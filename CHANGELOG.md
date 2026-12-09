@@ -47,6 +47,13 @@ had changed in them - which is the gap this file exists to close.
   the old unpaced behaviour. A fixture that schedules sends at the served
   companion is refused.
 
+### Fixed
+
+- **`meshbench dev` builds a checkout against the RadioLib it pins.** A fork
+  pinning a newer RadioLib than meshcore-native vendors failed inside the host
+  variant; the pinned version (a release or a git commit) is now fetched once
+  into the cache and used. `MESHCORE_RADIOLIB` points at a checkout instead.
+
 ## [0.4.1] - 2026-10-30
 
 Custom firmware on ESP32-S3 boards: a Heltec V4's console answers, and a
