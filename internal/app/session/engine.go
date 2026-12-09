@@ -199,6 +199,9 @@ type Sim struct {
 	// excessSet distinguishes "nobody has said" from "somebody said zero",
 	// which are different answers and only one of them is a default.
 	excessSet bool
+	// pinned are the measured links the open network carries. Set on every
+	// open, so a network without them clears the last one's.
+	pinned []scenario.PinnedLink
 
 	eng      *engine.Engine
 	nodes    []scenario.Node
@@ -417,6 +420,7 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 		FreqMHz: freqMHz, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: seed,
 		ExcessPathLossDB: s.excessLossDB,
+		PinnedLinks:      s.pinned,
 		RFMode:           rfModeOf(s.rfMode),
 		UnverifiedWiring: s.unverifiedWiring,
 		Realism:          engineRealism(s.realism),

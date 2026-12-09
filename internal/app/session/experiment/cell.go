@@ -62,6 +62,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 		FreqMHz: 869.618, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: seed,
 		ExcessPathLossDB: s.ExcessLossDB(),
+		PinnedLinks:      s.PinnedLinks(),
 		// The physics the session is switched to, not the zero value.
 		//
 		// A cell built its engine without this, so every sweep ran calculated

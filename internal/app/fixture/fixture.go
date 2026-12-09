@@ -32,7 +32,11 @@ import (
 // 1 is the format as it stood when the number was introduced. A file written
 // before that carries no number at all, reads as 0, and is still read: the
 // shape did not change on the day it started being declared.
-const Format = 1
+//
+// 2 adds links: measured path losses pinned on named pairs. A build that
+// ignored them would run the modelled figures instead and say nothing, which
+// is a misreading, so the number moved.
+const Format = 2
 
 // Fixture is a saved study: the nodes, the boundary they were chosen from, the
 // traffic to send, and what must be true afterwards.
@@ -57,6 +61,10 @@ type Fixture struct {
 	// same answer months later even if OSM's outline has moved.
 	Areas    []Area  `json:"areas"`
 	MarginKm float64 `json:"margin_km"`
+
+	// Links are measured path losses that replace the model's on the pairs
+	// they name. See scenario.PinnedLink.
+	Links []scenario.PinnedLink `json:"links,omitempty"`
 
 	Sends      []Send      `json:"sends"`
 	Assertions []Assertion `json:"assertions"`
@@ -113,6 +121,9 @@ func Load(path string) (*Fixture, error) {
 	}
 	if len(f.Nodes) == 0 {
 		return nil, fmt.Errorf("%s has no nodes", path)
+	}
+	if err := scenario.CheckPinnedLinks(f.Nodes, f.Links); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return &f, nil
 }

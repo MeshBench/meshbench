@@ -24,6 +24,7 @@ type Loaded struct {
 	margin     float64
 	sends      []state.Send
 	assertions []state.Assertion
+	links      []scenario.PinnedLink
 }
 
 func LoadFixture(path string) (Loaded, error) {
@@ -35,6 +36,7 @@ func LoadFixture(path string) (Loaded, error) {
 		scene:  f.Nodes,
 		margin: f.MarginKm,
 		nodes:  stateNodes(f.Nodes),
+		links:  f.Links,
 	}
 	for _, snd := range f.Sends {
 		out.sends = append(out.sends, state.Send{

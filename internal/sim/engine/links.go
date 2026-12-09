@@ -31,6 +31,10 @@ func (e *Engine) pathLoss(a, b int) (float64, bool) {
 	k := [2]int{a, b}
 
 	e.mu.Lock()
+	if v, ok := e.pinned[k]; ok {
+		e.mu.Unlock()
+		return v, true
+	}
 	if v, ok := e.linkCache[k]; ok {
 		excess := e.Config.ExcessPathLossDB
 		e.mu.Unlock()
@@ -135,6 +139,39 @@ func (e *Engine) pathLoss(a, b int) (float64, bool) {
 		return 0, false
 	}
 	return loss + excess, true
+}
+
+// resolvePins records the pinned links the node just added at index idx
+// completes. Called with e.mu held.
+func (e *Engine) resolvePins(idx int, name string) {
+	for _, p := range e.Config.PinnedLinks {
+		other := ""
+		switch name {
+		case p.A:
+			other = p.B
+		case p.B:
+			other = p.A
+		default:
+			continue
+		}
+		for j := 0; j < idx; j++ {
+			if e.nodes[j].specRef().Name != other {
+				continue
+			}
+			if e.pinned == nil {
+				e.pinned = map[[2]int]float64{}
+			}
+			e.pinned[[2]int{j, idx}] = p.LossDB
+		}
+	}
+}
+
+// PinnedLinkCount is how many pairs run on a measured loss rather than the
+// model's, so a caller can say so beside the result.
+func (e *Engine) PinnedLinkCount() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.pinned)
 }
 
 // profileCached is profile behind the geometry-keyed cache. The profile is

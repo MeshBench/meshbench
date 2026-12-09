@@ -52,6 +52,12 @@ type Config struct {
 	// thing the validation chain exists to prevent.
 	ExcessPathLossDB float64
 
+	// PinnedLinks are measured path losses that replace the model's on the
+	// pairs they name, excess loss included - see scenario.PinnedLink. A pin
+	// naming a node this engine never gets is never used; the fixture loader
+	// is where such a pin is refused.
+	PinnedLinks []scenario.PinnedLink
+
 	// RFMode selects which physics decides reception: RFCalculated (the
 	// zero value - link budgets and demodulator floors) or RFWaveform (IQ
 	// through the channel, verdict by the demodulator). See waveform.go.
@@ -183,6 +189,11 @@ type Engine struct {
 	// figures, so only these fall when a radio report changes them - a full
 	// loss is propagation, and propagation does not care about a FEM bit.
 	culled map[[2]int]bool
+	// pinned is Config.PinnedLinks resolved to node indices, filled as the
+	// second node of each pair is added. Read before the cache, so neither a
+	// warm nor a GPU prime can put a modelled figure in front of a measured
+	// one.
+	pinned map[[2]int]float64
 	// liveProfiles counts pathLoss calls that missed the cache and paid for a
 	// terrain profile during play rather than during a warm. A caller reads
 	// this to say why a tick just took a while, rather than leaving it looking
@@ -278,6 +289,7 @@ func (e *Engine) Add(spec scenario.Node, fw *firmware.Node) *Node {
 	}
 	n.state.Store(&nodeState{spec: spec})
 	e.nodes = append(e.nodes, n)
+	e.resolvePins(len(e.nodes)-1, spec.Name)
 	// Terrain has not changed, but the set of pairs has. The profiles keep:
 	// they are keyed by pair index, and existing indices still mean the
 	// same ground.
