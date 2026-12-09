@@ -70,6 +70,8 @@ const (
 	BoardRAK3112 Board = "RAK_3112"
 	// RAK_4631: nRF52840, SX1262, by RAKwireless.
 	BoardRAK4631 Board = "RAK_4631"
+	// SenseCap_Solar: nRF52840, SX1262, by Seeed.
+	BoardSenseCapSolar Board = "SenseCap_Solar"
 	// Station_G2: ESP32-S3, SX1262, by LILYGO.
 	BoardStationG2 Board = "Station_G2"
 	// Station_G3_ESP32: ESP32-S3, SX1262, by LILYGO.
@@ -107,6 +109,7 @@ var Boards = []Board{
 	BoardLilyGoTDeck,
 	BoardRAK3112,
 	BoardRAK4631,
+	BoardSenseCapSolar,
 	BoardStationG2,
 	BoardStationG3ESP32,
 	BoardTbeamSX1262,
