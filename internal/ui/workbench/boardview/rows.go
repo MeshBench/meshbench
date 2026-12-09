@@ -460,13 +460,14 @@ func flashRow(b hw.Board, st *state.NodeStat) (Row, bool) {
 	}
 	f := b.Renode.QSPI
 	r := Row{Group: "Storage", Name: "external flash",
-		Where:    fmt.Sprintf("QSPI, P0.%d/%d/%d/%d", f.SCK, f.CSN, f.IO0, f.IO1),
+		Where:    "QSPI",
 		Declared: fmt.Sprintf("%s, %d MB", f.Part, f.SizeBytes>>20),
 		Why: "Where an OTA build stages an update: the application writes it " +
 			"through the QSPI controller, and Stage0 copies it inward at the " +
-			"next boot by bit-banging the same pins. Both reach one modelled " +
-			"chip, kept between runs of the same build. Instant rather than " +
-			"timed: a page program here takes no time at all."}
+			fmt.Sprintf("next boot by bit-banging the same pins - clock P0.%d, "+
+				"chip select P0.%d, IO0 P0.%d and IO1 P0.%d. ", f.SCK, f.CSN, f.IO0, f.IO1) +
+			"Both reach one modelled chip, kept between runs of the same build. " +
+			"Instant rather than timed: a page program here takes no time at all."}
 	if st == nil || !st.Running {
 		r.Observed, r.Verdict = "not powered", Undeclared
 		return r, true
