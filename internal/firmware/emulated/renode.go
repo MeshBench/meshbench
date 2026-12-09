@@ -61,6 +61,7 @@ lora: Radio.VirtualSX1262 @ radiospi
 		wiring += renode.Oled(e.PanelPort, e.PanelAddr, e.PanelWidth, e.PanelHgt, e.PanelOffset)
 	}
 	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.LampPins)
+	wiring += qspiWiring(e.QSPI)
 	if err := os.WriteFile(repl, []byte(wiring), 0o644); err != nil {
 		return "", err
 	}
@@ -92,6 +93,8 @@ i @%[1]s/peripherals/NRF52840_Clock.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
+i @%[1]s/peripherals/NRF52840_QSPI.cs
+i @%[1]s/peripherals/CryptoCellSymmetric.cs
 i @%[1]s/peripherals/NRF52840_CryptoCell.cs
 i @%[1]s/peripherals/UsbdRegisters.cs
 i @%[1]s/peripherals/UsbCdcHost.cs
