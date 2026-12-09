@@ -12,7 +12,7 @@ meshbench <command> [flags]
 ```
 
 There are **16**<!--flagdoc:commands--> commands and
-**171**<!--flagdoc:flags--> flags between them, of which
+**172**<!--flagdoc:flags--> flags between them, of which
 **39**<!--flagdoc:capture--> exist only so a panel, a menu or a view can be
 reached without a click.
 
@@ -65,7 +65,7 @@ Every flag below carries one of these, because a flag that arranges a screenshot
 | `traffic` | flood a message through a network and report what happened | 15 |
 | `basemap` | download map tiles for an area | 8 |
 | `dev` | build a MeshCore checkout and give it to the workbench | 5 |
-| `serve` | run a mesh and expose a companion to your app | 8 |
+| `serve` | run a mesh and expose a companion to your app | 9 |
 | `test` | run a fixture on real firmware and check its assertions | 10 |
 | `headless` | run the verbs over the control socket, with no window | 7 |
 | `workbench` | open the desktop workbench: build a scenario on a map and run it | 44 |
@@ -352,6 +352,7 @@ meshbench serve -fixture fixtures/fixture-fife-strict.json
 | `-offline` | `false` | data | never download; answer from the cache and fail loudly otherwise |
 | `-quiet` | `false` | output | print the endpoint and nothing else |
 | `-serial` | `false` | output | expose a virtual serial device instead of TCP |
+| `-speed` | `1` | result | simulated seconds per wall-clock second; 0 runs as fast as the engine can, which a client with timeouts will misread |
 | `-terrain-cache` | `<cache>/meshbench/terrain` | data | where downloaded elevation tiles live |
 | `-zoom` | `12` | result | tile zoom; 12 is about 30 m per pixel and matches the data |
 
