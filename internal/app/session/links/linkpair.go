@@ -118,6 +118,10 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 	}
 	terr := s.Terrain()
 	excess := s.ExcessLossDB()
+	pin, pinned := session.PinnedLoss(s.PinnedLinks(), a.n.Name, b.n.Name)
+	_, errA := nodeEnd(s, a.n.Name)
+	_, errB := nodeEnd(s, b.n.Name)
+	pinnable := errA == nil && errB == nil
 	go func() {
 		ctx := context.Background()
 		cut, err := pathview.Analyse(terr,
@@ -138,12 +142,23 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 		loss := terrain.FSPLdB(cut.DistanceKm, freq) +
 			terrain.MultiEdgeLossDB(pts, a.n.HeightAGLm, b.n.HeightAGLm, freq) +
 			excess
+		model := loss
+		if pinned {
+			// The engine runs this pair on the measurement, so the margins
+			// the panel shows are the ones the simulation will use.
+			loss = pin.LossDB
+		}
 		ab := linkbudget.OneWayDB(a.n, b.n, loss)
 		ba := linkbudget.OneWayDB(b.n, a.n, loss)
 		p := session.StateProfile(cut, a.label, b.label, ab, ba,
 			a.n.HeightAGLm, b.n.HeightAGLm, freq)
 		p.Assumed = fmt.Sprintf(
 			"bare earth + %.1f dB excess, default noise floor%s", excess, assumedFreq)
+		p.Pinnable = pinnable
+		if pinned {
+			p.Pinned, p.PinnedDB, p.ModelDB, p.PinnedNote = true, pin.LossDB, model, pin.Note
+			p.Assumed = fmt.Sprintf("a measured path loss, default noise floor%s", assumedFreq)
+		}
 		_, _ = st.Do(ctx, "link.pair_set", &pairResult{
 			profile: p,
 			budgets: []state.Budget{

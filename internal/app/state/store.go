@@ -314,6 +314,7 @@ func (s *Store) publish() {
 		WaterfallNote:      s.world.WaterfallNote,
 		Budgets:            s.world.Budgets,
 		LinkProfile:        s.world.LinkProfile,
+		PinnedLinks:        s.world.PinnedLinks,
 		Matrix:             s.world.Matrix,
 		Energy:             s.world.Energy,
 		Sends:              s.world.Sends,

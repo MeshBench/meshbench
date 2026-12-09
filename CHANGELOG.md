@@ -29,6 +29,11 @@ had changed in them - which is the gap this file exists to close.
   the figure instead of the terrain model, excess loss included. `serve`,
   `test`, the workbench, experiments and sweeps all honour it, and a pin naming
   a node the fixture lacks is refused when the file is opened.
+- **The Link panel pins a measured link.** Cut through two nodes and the panel
+  offers a measured path loss and where it came from; **pin** runs the pair on
+  it and redraws the margins, and a pinned pair shows the measured figure beside
+  the model's with **unpin** to put it back. The `link.pin` and `link.unpin`
+  verbs do the same from a script, and a save writes the pins into the file.
 
 ### Changed
 
