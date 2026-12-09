@@ -144,6 +144,9 @@ func wiringRows(b hw.Board, st *state.NodeStat) []Row {
 			Observed: obs, Verdict: v, Why: why})
 	}
 	out = append(out, consoleRow(b, st))
+	if r, ok := flashRow(b, st); ok {
+		out = append(out, r)
+	}
 	for _, part := range p.Parts {
 		out = append(out, partRow(b, part, st))
 	}
@@ -222,9 +225,9 @@ func consoleWhere(b hw.Board) string {
 // order printed "Other", then "Input", then "Other" again - which reads as two
 // groups that happen to share a name rather than one group split in half.
 func grouped(rows []Row) []Row {
-	rank := map[string]int{"Radio": 0, "Display": 1, "Input": 2, "Lamps": 3, "Other": 4}
+	rank := map[string]int{"Radio": 0, "Display": 1, "Input": 2, "Lamps": 3, "Storage": 4, "Other": 5}
 	out := make([]Row, 0, len(rows))
-	for r := 0; r <= 4; r++ {
+	for r := 0; r <= 5; r++ {
 		for _, row := range rows {
 			if rank[row.Group] == r {
 				out = append(out, row)
@@ -445,3 +448,29 @@ func whereOf(part hw.Part) string {
 }
 
 func pin(n int) string { return fmt.Sprintf("GPIO %d", n) }
+
+// flashRow is the board's external flash, on a board that has one.
+//
+// It is the chip an over-the-air update is staged on, so a board without it
+// modelled cannot take one: the driver waits for a controller that never
+// answers, and the update looks like a bad link rather than a missing part.
+func flashRow(b hw.Board, st *state.NodeStat) (Row, bool) {
+	if b.Renode == nil || b.Renode.QSPI == nil {
+		return Row{}, false
+	}
+	f := b.Renode.QSPI
+	r := Row{Group: "Storage", Name: "external flash",
+		Where:    fmt.Sprintf("QSPI, P0.%d/%d/%d/%d", f.SCK, f.CSN, f.IO0, f.IO1),
+		Declared: fmt.Sprintf("%s, %d MB", f.Part, f.SizeBytes>>20),
+		Why: "Where an OTA build stages an update: the application writes it " +
+			"through the QSPI controller, and Stage0 copies it inward at the " +
+			"next boot by bit-banging the same pins. Both reach one modelled " +
+			"chip, kept between runs of the same build. Instant rather than " +
+			"timed: a page program here takes no time at all."}
+	if st == nil || !st.Running {
+		r.Observed, r.Verdict = "not powered", Undeclared
+		return r, true
+	}
+	r.Observed, r.Verdict = "modelled", Agrees
+	return r, true
+}

@@ -433,3 +433,28 @@ func TestARenodeBoardsConsoleIsAlwaysUSB(t *testing.T) {
 		t.Fatal("no board declares Renode wiring, so this checked nothing")
 	}
 }
+
+// The P1 carries a flash chip an update is staged on, and the table says so -
+// with the part, the size and the pins - while a board without one has no row
+// pretending otherwise.
+func TestTheExternalFlashHasItsOwnRow(t *testing.T) {
+	b := board(t, "SenseCap_Solar")
+	var flash *Row
+	for _, r := range wiringRows(b, &state.NodeStat{Running: true}) {
+		if r.Group == "Storage" {
+			r := r
+			flash = &r
+		}
+	}
+	if flash == nil {
+		t.Fatal("no storage row for a board with QSPI flash")
+	}
+	if flash.Declared != "P25Q16H, 2 MB" || flash.Verdict != Agrees {
+		t.Fatalf("got %+v", *flash)
+	}
+	for _, r := range wiringRows(board(t, "RAK_4631"), nil) {
+		if r.Group == "Storage" {
+			t.Fatalf("RAK_4631 has no external flash, but got %+v", r)
+		}
+	}
+}
