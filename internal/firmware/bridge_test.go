@@ -358,3 +358,70 @@ func TestConsoleSinkFollowsWhoeverHoldsThePort(t *testing.T) {
 		t.Errorf("the client saw %q, want %q", got, want)
 	}
 }
+
+// What a frame measured goes to the chip just before it, so the firmware's
+// packet status reads the link it arrived on - but only to a node that has
+// said it takes the kind. Before that the frame goes alone, as it always did.
+func TestASignalGoesBeforeTheFrameOnlyToANodeThatTakesIt(t *testing.T) {
+	b, _ := Listen("127.0.0.1:0", "GB7XYZ")
+	defer func() { _ = b.Close() }()
+	c := fakeRadio(t, b.Addr())
+	defer func() { _ = c.Close() }()
+
+	for i := 0; i < 50 && !b.Attached(); i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
+	read := func() (byte, []byte) {
+		t.Helper()
+		var hdr [3]byte
+		_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+		if _, err := io.ReadFull(c, hdr[:]); err != nil {
+			t.Fatal(err)
+		}
+		buf := make([]byte, binary.BigEndian.Uint16(hdr[1:]))
+		if _, err := io.ReadFull(c, buf); err != nil {
+			t.Fatal(err)
+		}
+		return hdr[0], buf
+	}
+
+	if err := b.DeliverSignal([]byte{0x11}, -97.5, -6.25); err != nil {
+		t.Fatal(err)
+	}
+	if k, buf := read(); k != kindFrame || !bytes.Equal(buf, []byte{0x11}) {
+		t.Fatalf("before it said so, got kind 0x%02x % x, want the frame alone", k, buf)
+	}
+
+	record := make([]byte, 48)
+	record[47] = capSignal
+	if _, err := c.Write(append([]byte{kindRadioStats, 0, 48}, record...)); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && !b.TakesSignal(); i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := b.DeliverSignal([]byte{0x22}, -97.5, -6.25); err != nil {
+		t.Fatal(err)
+	}
+	k, buf := read()
+	if k != kindSignal {
+		t.Fatalf("got kind 0x%02x, want the signal first", k)
+	}
+	// -97.5 dBm is -390 quarter-dBs, -6.25 dB is -25.
+	if want := []byte{0xFE, 0x7A, 0xFF, 0xE7}; !bytes.Equal(buf, want) {
+		t.Errorf("signal % x, want % x", buf, want)
+	}
+	if k, buf := read(); k != kindFrame || !bytes.Equal(buf, []byte{0x22}) {
+		t.Errorf("then kind 0x%02x % x, want the frame", k, buf)
+	}
+}
+
+func TestASignalOutOfRangeIsClamped(t *testing.T) {
+	p := signalPayload(-1e9, 1e9)
+	if got := int16(binary.BigEndian.Uint16(p[0:])); got != -32768 {
+		t.Errorf("rssi %d, want -32768", got)
+	}
+	if got := int16(binary.BigEndian.Uint16(p[2:])); got != 32767 {
+		t.Errorf("snr %d, want 32767", got)
+	}
+}

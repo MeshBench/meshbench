@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -69,6 +70,15 @@ const (
 	// and sees what it always saw - nothing.
 	kindFrameFailed = 0x0A
 
+	// kindSignal is host → node: what the next frame measured on arrival, as
+	// [rssi int16][snr int16], both big-endian quarter-dBs, so the chip's
+	// packet status reads it back as the part would. Without it every frame
+	// reads the chip's defaults, and a firmware ranking routes by SNR - a
+	// trace, a neighbour table - sees every link as the same. Sent just before
+	// the frame, and only to a node that says it takes it (capSignal): a
+	// native bridge built before this kind ends its connection on it.
+	kindSignal = 0x0C
+
 	// capFrameFailed is the bit in byte 47 of the radio stats record by which a
 	// node says it takes kindFrameFailed.
 	capFrameFailed = 0x01
@@ -79,6 +89,9 @@ const (
 	// capRxFaults is the bit by which it says its chip reads FailedNoCRC,
 	// FailedNextBeforeRead and FailedNextDuringRead (virtual-sx1262 ABI 1.8).
 	capRxFaults = 0x04
+	// capSignal is the bit by which it says it takes kindSignal. 0x08 is
+	// claimed by frames-as-they-start (#806).
+	capSignal = 0x10
 )
 
 // FrameFailure is where a frame the receiver locked onto went wrong, numbered
@@ -157,6 +170,8 @@ type Bridge struct {
 	// A native bridge built before that kind closes its connection on any kind
 	// it does not know, so it is sent only to a node that has asked for it.
 	takesFailed bool
+	// takesSignal is whether the node has said it takes kindSignal.
+	takesSignal bool
 	takesNoLock bool
 	// takesRxFaults is whether its chip reads failures 4 to 6.
 	takesRxFaults bool
@@ -328,6 +343,7 @@ func (b *Bridge) read(c net.Conn) {
 				b.takesFailed = n >= 48 && buf[47]&capFrameFailed != 0
 				b.takesNoLock = n >= 48 && buf[47]&capNoLock != 0
 				b.takesRxFaults = n >= 48 && buf[47]&capRxFaults != 0
+				b.takesSignal = n >= 48 && buf[47]&capSignal != 0
 				b.mu.Unlock()
 			}
 
@@ -355,6 +371,41 @@ func (b *Bridge) Deliver(frame []byte) error {
 		return fmt.Errorf("firmware: deliver: %w", err)
 	}
 	return nil
+}
+
+// DeliverSignal hands the node a frame with what it measured on arrival: the
+// signal first, where the node takes it, then the frame as Deliver sends it.
+func (b *Bridge) DeliverSignal(frame []byte, rssiDBm, snrDB float64) error {
+	b.mu.Lock()
+	takes := b.takesSignal
+	b.mu.Unlock()
+	if takes {
+		if err := b.send(kindSignal, signalPayload(rssiDBm, snrDB)); err != nil {
+			return fmt.Errorf("firmware: deliver signal: %w", err)
+		}
+	}
+	return b.Deliver(frame)
+}
+
+// TakesSignal reports whether the node has said it takes kindSignal.
+func (b *Bridge) TakesSignal() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.takesSignal
+}
+
+// signalPayload is [rssi][snr], int16 big-endian quarter-dBs, clamped to what
+// the field can hold.
+func signalPayload(rssiDBm, snrDB float64) []byte {
+	q := func(v float64) uint16 {
+		x := math.Round(v * 4)
+		x = math.Max(math.MinInt16, math.Min(math.MaxInt16, x))
+		return uint16(int16(x))
+	}
+	p := make([]byte, 4)
+	binary.BigEndian.PutUint16(p[0:], q(rssiDBm))
+	binary.BigEndian.PutUint16(p[2:], q(snrDB))
+	return p
 }
 
 // Takes reports whether the node has said its chip reads this failure. Before

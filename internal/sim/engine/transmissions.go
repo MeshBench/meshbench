@@ -398,7 +398,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// Only a node running firmware is handed the frame. An observer
 			// hears it and does nothing, which is what an observer is.
 			if dst.Firmware != nil {
-				if err := dst.Firmware.Bridge.Deliver(t.frame); err != nil {
+				if err := dst.Firmware.Bridge.DeliverSignal(t.frame, rec.RSSIdBm, reported); err != nil {
 					// The verdict was reached before the handoff, so this
 					// receiver's row is owed to the ledger and the capture
 					// whatever the bridge then did. A run that abandons them

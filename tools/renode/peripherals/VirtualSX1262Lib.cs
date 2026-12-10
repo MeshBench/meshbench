@@ -186,6 +186,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public TransmitFinishedFn TransmitFinished;
         public TakeTxFn TakeTx;
         public SetFemEnabledFn SetFemEnabled;
+        public SetLastSignalFn SetLastSignal;
         public GetStateFn GetState;
         public GetCountersFn GetCounters;
         public SetNoiseSeedFn SetNoiseSeed;
@@ -204,6 +205,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public delegate void TransmitFinishedFn(IntPtr chip);
         public delegate UIntPtr TakeTxFn(IntPtr chip, byte[] dst, UIntPtr cap);
         public delegate void SetFemEnabledFn(IntPtr chip, int enabled);
+        public delegate void SetLastSignalFn(IntPtr chip, float rssiDbm, float snrDb);
         public delegate void GetStateFn(IntPtr chip, out VsxState state);
         public delegate void GetCountersFn(IntPtr chip, out VsxCounters counters);
         public delegate void SetNoiseSeedFn(IntPtr chip, ulong seed);
@@ -227,6 +229,8 @@ namespace Antmicro.Renode.Peripherals.Radio
             TransmitFinished = (TransmitFinishedFn)Bind("vsx_transmit_finished", typeof(TransmitFinishedFn));
             TakeTx = (TakeTxFn)Bind("vsx_take_tx", typeof(TakeTxFn));
             SetFemEnabled = (SetFemEnabledFn)Bind("vsx_set_fem_enabled", typeof(SetFemEnabledFn));
+            // In the ABI from 1.0, so bound without a version check.
+            SetLastSignal = (SetLastSignalFn)Bind("vsx_set_last_signal", typeof(SetLastSignalFn));
             GetState = (GetStateFn)Bind("vsx_get_state", typeof(GetStateFn));
             GetCounters = (GetCountersFn)Bind("vsx_get_counters", typeof(GetCountersFn));
             SetNoiseSeed = (SetNoiseSeedFn)Bind("vsx_set_noise_seed", typeof(SetNoiseSeedFn));
