@@ -96,7 +96,50 @@ type RadioStats struct {
 	// ignored the mask and so had nothing to suppress - not zero, unknown.
 	IRQSuppressed      uint32
 	SuppressedReported bool
+
+	// CPUMs is how far the firmware's own clock has run, and ChipMs how far
+	// the engine has run the chip, both in milliseconds since the board
+	// started. Lockstep says the two are held together.
+	//
+	// Running free, the chip keeps the engine's time and the CPU the
+	// emulator's, which cannot go faster than the host and goes slower on a
+	// busy one. The firmware's af waits, retry timers and relay delays then
+	// stretch against the channel by the ratio of the two, and nothing else
+	// shows it: the node simply looks slow, or deaf.
+	//
+	// ClockReported is false from an emulator that does not say, which is
+	// every one but Renode's radio peripheral, and from an older one.
+	CPUMs, ChipMs uint32
+	Lockstep      bool
+	ClockReported bool
 }
+
+// ClockRatio is how fast the firmware's clock has run against the engine's,
+// over the whole run: 1 keeps up, 0.4 means every timer the firmware sets takes
+// two and a half times as long on the channel. ok is false until the board has
+// said, and while too little engine time has passed to tell.
+func (r RadioStats) ClockRatio() (ratio float64, ok bool) {
+	if !r.ClockReported || r.ChipMs < clockRatioAfterMs {
+		return 0, false
+	}
+	return float64(r.CPUMs) / float64(r.ChipMs), true
+}
+
+// ClockBehind reports a firmware clock far enough behind the engine's to
+// change what the node does on the air.
+func (r RadioStats) ClockBehind() bool {
+	ratio, ok := r.ClockRatio()
+	return ok && !r.Lockstep && ratio < clockKeepsUp
+}
+
+const (
+	// Boot is where the two part first: the emulator spends host time
+	// building the machine before the engine starts counting.
+	clockRatioAfterMs = 10000
+	// A tenth behind is a tenth on every timer: past that, results are about
+	// the host rather than the firmware.
+	clockKeepsUp = 0.9
+)
 
 // FemState is whether a board's front-end module was in circuit when the node
 // transmitted. Three states rather than a bool: a node that has not transmitted

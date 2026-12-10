@@ -62,6 +62,16 @@ type RadioState struct {
 	// same way Reported does for the block above: a radioserver older than this
 	// field sends a shorter record.
 	DIO1Reported bool
+
+	// ClockRatio is how fast the firmware's own clock has run against the
+	// engine's: 1 keeps up. ClockKnown is false where the emulator does not
+	// say, or too early to tell; ClockBehind marks a board far enough behind
+	// that its timers no longer mean what the firmware meant by them, which
+	// only happens running free. Lockstep is a board held to the engine.
+	ClockRatio  float64
+	ClockKnown  bool
+	ClockBehind bool
+	Lockstep    bool
 }
 
 // TxPowerUnset is what TxPowerDBm holds when the firmware has never called

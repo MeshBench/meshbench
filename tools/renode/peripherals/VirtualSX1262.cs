@@ -108,6 +108,7 @@ namespace Antmicro.Renode.Peripherals.Radio
             }
             engine = new VirtualSX1262Engine(lib, chip, chipLock, SettleIrq,
                                              () => femLevel,
+                                             () => (ulong)machine.ElapsedVirtualTime.TimeElapsed.TotalMilliseconds,
                                              m => this.Log(LogLevel.Warning, m));
             if(engine.Connect(engineHost, enginePort))
             {

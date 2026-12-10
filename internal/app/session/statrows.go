@@ -48,6 +48,10 @@ func statRows(stats []state.NodeStat) []map[string]any {
 			// Absent from a chip that ignores IrqMask, for the same reason
 			// the costs above are: it did not count, so there is no zero.
 			"irq_suppressed": suppressedOrNil(n),
+			// How fast the firmware's own clock runs against the engine's,
+			// from an emulator that says. Absent, not 1, where nothing said:
+			// a host build shares the engine's clock and has no ratio.
+			"firmware_clock": clockOrNil(n.Radio),
 		})
 		// The board's lamps, by pin, where something watches them. Absent
 		// rather than empty where nothing does, because "every lamp off" and
@@ -101,4 +105,16 @@ func costOrNil(measured bool, v float64) any {
 		return nil
 	}
 	return v
+}
+
+// clockOrNil is how far an emulated board's firmware clock has kept up, or
+// nothing from a board that does not report it.
+func clockOrNil(r state.RadioState) any {
+	if r.Lockstep {
+		return map[string]any{"lockstep": true, "ratio": 1.0, "behind": false}
+	}
+	if !r.ClockKnown {
+		return nil
+	}
+	return map[string]any{"lockstep": false, "ratio": r.ClockRatio, "behind": r.ClockBehind}
 }

@@ -490,7 +490,13 @@ Console input reaches Renode's UART over a socket, on the wall clock, so the
 lines provisioning types at boot and any `console.type` land wherever the
 machine happens to be. A third run with every core busy diverged for that
 reason. It also costs about five times real time for two boards on this
-machine. Gating the console by virtual time, and the QEMU half (`-icount` and
+machine. Running free has its own cost, and it is not only reproducibility: the
+CPU's clock falls behind the chip's whenever the host cannot keep up, and the
+firmware's timers stretch against the channel by the same ratio. Two SenseCAP
+Solar boards on a two-hop route ran at 42-53% of engine time and forwarded
+logins tens of seconds late. The Radio tab's "firmware clock" row and
+`nodes.stats`' `firmware_clock` show the ratio, so a run affected by it can be
+told apart from a firmware that is slow. Gating the console by virtual time, and the QEMU half (`-icount` and
 a hold in the fork's SX1262 device), are what remain.
 
 **Consequence.** A run containing an emulated node can be compared with nothing

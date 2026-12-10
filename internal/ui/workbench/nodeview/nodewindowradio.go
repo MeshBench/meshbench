@@ -111,6 +111,7 @@ func (p *WindowPanel) radio(t *theme.Theme, gtx layout.Context, s *state.Snapsho
 			why: "what the firmware allowed into the chip's interrupt register"},
 		dio1MaskRow(r),
 		suppressedRow(st),
+		clockRow(r),
 		radioRow{label: "IRQ flags", value: fmt.Sprintf("%#04x", r.IRQFlags),
 			why: "what is raised now; a flag that sticks is a node that stops transmitting"},
 		radioRow{label: "IRQ reads", value: fmt.Sprintf("%d, %d found the air busy",
@@ -187,6 +188,35 @@ func suppressedRow(st state.NodeStat) radioRow {
 	}
 	row.value = fmt.Sprintf("%d", st.IRQSuppressed)
 	row.warn = st.IRQSuppressed > 0
+	return row
+}
+
+// clockRow is how far the firmware's own clock has kept up with the engine's.
+//
+// An emulated board running free ticks its radio on the engine's time and its
+// CPU on the emulator's, which no host runs faster than real time and a busy
+// one runs slower. Every timer the firmware sets - af, retries, relay delays -
+// then stretches against the channel, and the node looks slow or deaf for a
+// reason that is the host's, not the firmware's. Nothing else on this panel
+// shows it.
+func clockRow(r state.RadioState) radioRow {
+	row := radioRow{label: "firmware clock"}
+	switch {
+	case r.Lockstep:
+		row.value = "in lockstep with the engine"
+		row.why = "the CPU runs a millisecond for every millisecond the engine asks"
+	case !r.ClockKnown:
+		row.value = "-"
+		row.why = "this node's emulator does not report its own time, or it is too early to tell"
+	case r.ClockBehind:
+		row.value = fmt.Sprintf("%.0f%% of the engine's", 100*r.ClockRatio)
+		row.warn = true
+		row.why = "running free, behind the engine: its timers take longer on the air " +
+			"than the firmware meant. Run slower, or set MESHBENCH_RENODE_LOCKSTEP=1"
+	default:
+		row.value = fmt.Sprintf("keeping up (%.0f%%)", 100*r.ClockRatio)
+		row.why = "running free and keeping pace with the engine"
+	}
 	return row
 }
 

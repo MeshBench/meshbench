@@ -31,11 +31,15 @@ namespace Antmicro.Renode.Peripherals.Radio
         // write because setting a Renode GPIO can enter the CPU, and doing that
         // under the lock while the CPU thread waits on the same lock in
         // Transmit is a deadlock.
+        // cpuMs is the machine's own virtual time, in milliseconds. It is what
+        // the firmware's millis() counts, and it only agrees with the chip's
+        // time, which is the engine's, when the board runs in lockstep.
         public VirtualSX1262Engine(VirtualSX1262Lib lib, IntPtr chip, object chipLock,
                                    Action settle, Func<bool> femLevel,
-                                   Action<string> log)
+                                   Func<ulong> cpuMs, Action<string> log)
         {
             this.lib = lib;
+            this.cpuMs = cpuMs;
             this.chip = chip;
             this.chipLock = chipLock;
             this.settle = settle;
@@ -346,15 +350,22 @@ namespace Antmicro.Renode.Peripherals.Radio
             {
                 Put32(sb, 43, counters.IrqSuppressed);
                 // What this host takes: the signal before each frame. Not
-                // failed frames, so those bits stay clear.
+                // failed frames, so those bits stay clear. Then the two
+                // clocks. Running free, the chip is ticked on the engine's
+                // time and the CPU on the machine's, which a busy host holds
+                // back: the firmware's timers then stretch against the channel
+                // by however far the second falls behind the first.
                 sb[47] = CapSignal;
+                Put32(sb, 48, (uint)Math.Min(cpuMs(), uint.MaxValue));
+                Put32(sb, 52, simMs);
+                sb[56] = (byte)(Lockstep ? 1 : 0);
             }
             else
             {
                 // Before the count, so a zero is not read as "none". A chip
                 // this old still has its signal set, but the record cannot
                 // say so without claiming the count; it goes without.
-                length = 43;
+                length = IrqSuppressedAt;
             }
 
             Send(RadioStats, sb, length);
@@ -445,8 +456,13 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte CapSignal = 0x10;
 
         // The stats record, whose layout the engine reads on length: up to
-        // irq_suppressed, which ends at byte 47, then the capabilities byte.
-        private const int StatsLength = 48;
+        // irq_suppressed, which ends at byte 47; then the capabilities byte;
+        // then the CPU's and the chip's milliseconds and whether the two are
+        // held together.
+        private const int StatsLength = 57;
+        // Where the record stops for a chip too old to count suppressed
+        // events: before the count, so a zero is not read as "none".
+        private const int IrqSuppressedAt = 43;
 
         // gate guards granted, how far the engine has asked the machine to
         // run in lockstep, and released, set once nothing will ask again.
@@ -459,6 +475,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         private readonly object chipLock;
         private readonly Action settle;
         private readonly Func<bool> femLevel;
+        private readonly Func<ulong> cpuMs;
         private readonly Action<string> log;
         private readonly byte[] txBuffer = new byte[512];
         private readonly object writeLock = new object();

@@ -22,7 +22,6 @@ had changed in them - which is the gap this file exists to close.
 ## [Unreleased]
 
 ### Added
-
 - **A fixture can pin a measured path loss on a pair of nodes.** `links` names
   two nodes and the loss between them, `{"a": "Pole", "b": "West Lomond",
   "loss_db": 145, "note": "status last_snr, 20 samples"}`, and that pair runs on
@@ -46,12 +45,21 @@ had changed in them - which is the gap this file exists to close.
   booted and relayed but never answered a login. SHA-1, SHA-256, HMAC and AES
   ECB, CBC and CTR are modelled; `MESHBENCH_CC_TRACE` writes each operation to
   a file for checking against a known answer.
-
 - **A node's chip is told when each frame it can hear starts**, not only when
   it ends, so a native node on virtual-sx1262 ABI 1.9 lands frames in its
   buffer as they arrive. A firmware that reads its radio late then finds the
   next frame's header behind the last one, as on silicon. Nodes that do not
   say they take it receive each frame whole, as before.
+
+- **An emulated board says when its firmware's clock falls behind.** A Renode
+  board running free ticks its radio on the engine's time and its CPU on the
+  emulator's, which a busy host holds back: two SenseCAP Solar boards measured
+  at 42-53% of the engine's time, so every relay delay, retry and timeout the
+  firmware set took twice as long on the air, and a two-hop route looked deaf.
+  The node window's Radio tab now has a "firmware clock" row - in lockstep,
+  keeping up, or behind and marked - and `nodes.stats` carries
+  `firmware_clock` (`lockstep`, `ratio`, `behind`). The fix for an affected run
+  is `MESHBENCH_RENODE_LOCKSTEP=1`, which held both boards to engine time.
 
 ### Changed
 
