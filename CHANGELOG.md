@@ -82,6 +82,11 @@ had changed in them - which is the gap this file exists to close.
   can take that long, and the link used to give up for good: the node ran
   deaf, or provisioning stopped `serve` before the run began. It now waits
   up to two minutes.
+- An emulated or native node reads the RSSI and SNR the engine gave each frame
+  it receives. Before, every frame read the chip's defaults, so a trace or any
+  firmware that ranks links by SNR saw every link at 0 dB. Needs a native build
+  from meshcore-native with the matching bridge change; older ones are sent
+  nothing new.
 
 ## [0.4.1] - 2026-10-30
 
