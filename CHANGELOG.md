@@ -77,6 +77,11 @@ had changed in them - which is the gap this file exists to close.
   the whole word, which corrupted any record packed next to another (Stage0's
   OTA journal lost its job record, halted, and waited for the watchdog). The
   NVMC model applies the rule over each write window.
+- An emulated node whose serial socket takes more than ten seconds to appear
+  is still reached. Several Renode machines starting at once on a busy host
+  can take that long, and the link used to give up for good: the node ran
+  deaf, or provisioning stopped `serve` before the run began. It now waits
+  up to two minutes.
 
 ## [0.4.1] - 2026-10-30
 
