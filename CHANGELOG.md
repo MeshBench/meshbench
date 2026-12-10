@@ -72,6 +72,11 @@ had changed in them - which is the gap this file exists to close.
   kept an enabled interrupt through the reset, which fired before the driver
   had installed a handler and hard-faulted the boot. The macro also holds the
   board's idle-high inputs again, so a button does not read as held.
+- Emulated nRF52 flash now programs as the part does: a write only clears
+  bits, so ones written over programmed bytes leave them. The bus replaced
+  the whole word, which corrupted any record packed next to another (Stage0's
+  OTA journal lost its job record, halted, and waited for the watchdog). The
+  NVMC model applies the rule over each write window.
 
 ## [0.4.1] - 2026-10-30
 

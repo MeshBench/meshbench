@@ -73,6 +73,14 @@ namespace Antmicro.Renode.Peripherals.MTD
                 .WithEnumField<DoubleWordRegister, ConfigMode>(0, 2, out config, name: "WEN",
                     changeCallback: (was, now) =>
                     {
+                        if(now == ConfigMode.WriteEnable && was != ConfigMode.WriteEnable)
+                        {
+                            BeginProgramming();
+                        }
+                        else if(was == ConfigMode.WriteEnable && now != ConfigMode.WriteEnable)
+                        {
+                            EndProgramming();
+                        }
                         if(was != ConfigMode.ReadOnly && now == ConfigMode.ReadOnly)
                         {
                             Keep();
@@ -177,6 +185,57 @@ namespace Antmicro.Renode.Peripherals.MTD
             }
         }
 
+        // Programming only clears bits: a one written over a zero leaves the
+        // zero. Firmware relies on that to pack records - Stage0's journal
+        // writes a whole word with 0xFF in the lanes another record owns - but
+        // the bus writes straight into mapped memory and replaces the word, so
+        // that record's last bytes became FF, its CRC failed, and the journal
+        // looked empty. Renode gives no per-write hook on memory, so the rule
+        // is applied over the write window instead: what flash held when
+        // CONFIG enabled writing, ANDed with what it holds when writing ends.
+        // A byte written twice within one window keeps only the last write's
+        // zeros; no firmware here does that.
+        public override void Reset()
+        {
+            base.Reset();
+            before = null;
+        }
+
+        private void BeginProgramming()
+        {
+            before = sysbus.ReadBytes(FlashStart, (int)FlashSize);
+        }
+
+        private void EndProgramming()
+        {
+            if(before == null)
+            {
+                return;
+            }
+            var now = sysbus.ReadBytes(FlashStart, (int)FlashSize);
+            var start = -1;
+            for(var i = 0; i <= now.Length; i++)
+            {
+                var wrong = i < now.Length && (now[i] & before[i]) != now[i];
+                if(wrong)
+                {
+                    now[i] &= before[i];
+                    if(start < 0)
+                    {
+                        start = i;
+                    }
+                }
+                else if(start >= 0)
+                {
+                    var run = new byte[i - start];
+                    Array.Copy(now, start, run, 0, run.Length);
+                    sysbus.WriteBytes(run, FlashStart + (ulong)start, run.Length);
+                    start = -1;
+                }
+            }
+            before = null;
+        }
+
         // Keep writes the filesystem's pages to the node's own directory, so
         // what the firmware stored is there when the node next starts (#565).
         // Renode builds flash from the image at every start, so without this
@@ -204,6 +263,7 @@ namespace Antmicro.Renode.Peripherals.MTD
         }
 
         private readonly string keepPath;
+        private byte[] before;
         private IEnumRegisterField<ConfigMode> config;
 
         private const ulong KeepStart = 0xED000;

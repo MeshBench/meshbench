@@ -1,0 +1,67 @@
+package emulated_test
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+)
+
+// Programming flash only clears bits, and firmware packs records on that:
+// Stage0's journal writes a whole word with 0xFF in the lanes the previous
+// record owns. The bus used to replace the word, so that record's CRC turned
+// to FF FF, the journal read as empty, and an OTA apply halted Stage0 until
+// the watchdog fired. This programs a word over a written one and reads back.
+func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
+	if os.Getenv("MESHBENCH_LIVE") == "" {
+		t.Skip("set MESHBENCH_LIVE=1")
+	}
+	bin, err := emulated.FindTool("renode")
+	if err != nil {
+		t.Skipf("no emulator: %v", err)
+	}
+	sup := emulated.SupportDir()
+	const at = "0xEB054" // a word in a journal page, at offset 84
+	script := strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
+		`mach create "nvmc"`,
+		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
+		"machine LoadPlatformDescription @" + filepath.Join(sup, "nvmc.repl"),
+		// Erase the page, then program the record's last two bytes.
+		"sysbus WriteDoubleWord 0x4001E504 2",
+		"sysbus WriteDoubleWord 0x4001E508 0xEB000",
+		"sysbus WriteDoubleWord 0x4001E504 0",
+		"sysbus WriteDoubleWord 0x4001E504 1",
+		"sysbus WriteDoubleWord " + at + " 0xFFFF3412",
+		"sysbus WriteDoubleWord 0x4001E504 0",
+		// The next record starts two bytes in, with ones over the first two.
+		"sysbus WriteDoubleWord 0x4001E504 1",
+		"sysbus WriteDoubleWord " + at + " 0xA55AFFFF",
+		"sysbus WriteDoubleWord 0x4001E504 0",
+		"sysbus ReadDoubleWord " + at,
+		"quit",
+	}, "\n")
+	path := filepath.Join(t.TempDir(), "nvmc.resc")
+	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, bin, "--disable-xwt", "--console", "-e", "include @"+path).CombinedOutput()
+	if err != nil && ctx.Err() != nil {
+		t.Fatalf("renode did not finish: %v\n%s", err, out)
+	}
+	words := regexp.MustCompile(`(?m)^0x[0-9A-Fa-f]{8}\s*$`).FindAllString(string(out), -1)
+	if len(words) == 0 {
+		t.Fatalf("no word read back:\n%s", out)
+	}
+	if got := strings.ToUpper(strings.TrimSpace(words[len(words)-1])); got != "0XA55A3412" {
+		t.Errorf("read back %s, want 0xA55A3412: the ones written over 0x3412 must leave it", got)
+	}
+}
