@@ -63,6 +63,10 @@ had changed in them - which is the gap this file exists to close.
 
 ### Changed
 
+- **The chip model is virtual-sx1262 v1.6.0 (ABI 1.9)**, which lands an
+  announced frame in the buffer as it arrives. The Renode peripheral accepts
+  it; its struct layouts are unchanged, and emulated boards do not take frame
+  starts yet, so they receive each frame whole as before.
 - **A fixture with pinned links is format 2.** Builds before this one refuse
   it, because they would drop the links without a word. A fixture without
   links is still written as format 1, so older builds keep opening it.
