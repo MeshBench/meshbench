@@ -21,6 +21,14 @@ had changed in them - which is the gap this file exists to close.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+The Seeed SenseCAP Solar P1 under emulation, with its QSPI flash and the
+CryptoCell, so an nRF52 OTA update stages, applies and reboots; measured links
+pinned in a fixture; `serve` in step with the wall clock; each frame's real
+signal on emulated and native nodes, so a trace reads the links it crossed;
+and the chip model at virtual-sx1262 v1.6.0.
+
 ### Added
 - **A fixture can pin a measured path loss on a pair of nodes.** `links` names
   two nodes and the loss between them, `{"a": "Pole", "b": "West Lomond",
@@ -83,27 +91,30 @@ had changed in them - which is the gap this file exists to close.
   pinning a newer RadioLib than meshcore-native vendors failed inside the host
   variant; the pinned version (a release or a git commit) is now fetched once
   into the cache and used. `MESHCORE_RADIOLIB` points at a checkout instead.
-- An emulated nRF52 board now comes back from a reboot the firmware asks for
+- **An emulated nRF52 board comes back from a reboot the firmware asks for**
   (`reboot`, a watchdog, an OTA apply). Renode ran no reset macro, so the core
   stayed where it stopped; and the clock, SAADC, TWIM and temperature models
   kept an enabled interrupt through the reset, which fired before the driver
   had installed a handler and hard-faulted the boot. The macro also holds the
   board's idle-high inputs again, so a button does not read as held.
-- Emulated nRF52 flash now programs as the part does: a write only clears
+- **Emulated nRF52 flash programs as the part does:** a write only clears
   bits, so ones written over programmed bytes leave them. The bus replaced
   the whole word, which corrupted any record packed next to another (Stage0's
   OTA journal lost its job record, halted, and waited for the watchdog). The
   NVMC model applies the rule over each write window.
-- An emulated node whose serial socket takes more than ten seconds to appear
-  is still reached. Several Renode machines starting at once on a busy host
+- **An emulated node whose serial socket takes more than ten seconds to appear
+  is still reached.** Several Renode machines starting at once on a busy host
   can take that long, and the link used to give up for good: the node ran
   deaf, or provisioning stopped `serve` before the run began. It now waits
   up to two minutes.
-- An emulated or native node reads the RSSI and SNR the engine gave each frame
-  it receives. Before, every frame read the chip's defaults, so a trace or any
+- **An emulated or native node reads the RSSI and SNR the engine gave each frame
+  it receives.** Before, every frame read the chip's defaults, so a trace or any
   firmware that ranks links by SNR saw every link at 0 dB. Needs a native build
   from meshcore-native with the matching bridge change; older ones are sent
   nothing new.
+- **`link.pin` and `link.unpin` say which fields they need.** The reference
+  listed both node names and `loss_db` as optional, though a call without them
+  is refused.
 
 ## [0.4.1] - 2026-10-30
 
@@ -1180,7 +1191,8 @@ First release: one binary per platform.
 - The radio model reachable over TCP where there is no unix socket.
 - Two data races found by `-race` and fixed.
 
-[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/MeshBench/meshbench/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/MeshBench/meshbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/MeshBench/meshbench/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/MeshBench/meshbench/compare/v0.2.0...v0.3.0
