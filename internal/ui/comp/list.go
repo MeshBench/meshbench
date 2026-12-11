@@ -1,6 +1,7 @@
 package comp
 
 import (
+	"gioui.org/unit"
 	"image/color"
 
 	"gioui.org/layout"
@@ -18,6 +19,14 @@ func material_List(t *theme.Theme, l *widget.List) material.ListStyle {
 	ls.Indicator.Color = theme.Alpha(t.P.Ink, 0.25)
 	ls.Indicator.HoverColor = theme.Alpha(t.P.Accent, 0.6)
 	return ls
+}
+
+// ListGutter is the width a List keeps for its scrollbar beside the items.
+// A caller sizing items by measuring them measures at the width less this,
+// or text that wraps one line more in the list than it did when measured
+// overflows the height it was given.
+func ListGutter(t *theme.Theme) unit.Dp {
+	return material_List(t, &widget.List{}).Width()
 }
 
 // List is the themed scrolling list, for callers outside Table.

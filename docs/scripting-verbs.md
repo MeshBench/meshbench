@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**225**<!--verbdoc:public--> public verbs a script can call and
-**38**<!--verbdoc:internal--> internal callbacks it cannot, **263**<!--verbdoc:total-->
+**227**<!--verbdoc:public--> public verbs a script can call and
+**38**<!--verbdoc:internal--> internal callbacks it cannot, **265**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **225**<!--verbdoc:public--> public verbs, plus **38**<!--verbdoc:internal-->
-  the workbench keeps to itself, **263**<!--verbdoc:total--> registered in
+- **227**<!--verbdoc:public--> public verbs, plus **38**<!--verbdoc:internal-->
+  the workbench keeps to itself, **265**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -285,9 +285,11 @@ Two verbs are **not** in this table:
 | `budget.for_selection` | — | `budgets` | `wb.links.budget()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.pair` | `a` object, `b` object | `from`, `to`, `ground`, `note` | `wb.links.pair(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.pair_set` | — | `from`, `to`, `km`, `edges` | *none* — the pair worker publishing its answer |
+| `link.pin` | *a bare string*, `a` string, `b` string, `loss_db` number, `note` string | `pinned` | `wb.links.pin(a, b, loss_db, note)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile` | — | `from`, `to` | `wb.links.profile(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile_set` | — | `from`, `to`, `km`, `edges` | *none* — the profile worker publishing its answer |
 | `link.result` | — | `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note` | `wb.links.result()` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.unpin` | `a` string, `b` string | `pinned` | `wb.links.unpin(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.recompute` | — | `warming` | `wb.links.recompute()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.set` | — | `links` | *none* — the warm publishing its matrix |
 | `study.margin` | *a bare string*, `km` number | `km` | `wb.study.margin_km = n` - *planned*, no client defines `wb.study` yet; call the verb |

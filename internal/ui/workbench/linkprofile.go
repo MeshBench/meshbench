@@ -9,6 +9,7 @@ package workbench
 import (
 	"fmt"
 	"image"
+	"strconv"
 	"strings"
 
 	"gioui.org/layout"
@@ -42,6 +43,14 @@ const (
 // scrolls rather than dropping the chart.
 type linkPanel struct {
 	list widget.List
+
+	// do sends a verb; the pin row is offered only when it is set.
+	do Do
+	// The pin row: a measured loss for the pair on show, where it came
+	// from, and the buttons that pin it or put it back on the model.
+	loss, note comp.Field
+	pin, unpin comp.Button
+	inited     bool
 }
 
 func (lp *linkPanel) Draw(t *theme.Theme, gtx layout.Context, s *state.Snapshot) layout.Dimensions {
@@ -51,6 +60,7 @@ func (lp *linkPanel) Draw(t *theme.Theme, gtx layout.Context, s *state.Snapshot)
 				"one of each - and the ground between them is cut through here"))
 	}
 	p := s.LinkProfile
+	lp.update(gtx, p)
 	lp.list.Axis = layout.Vertical
 	chartH := lp.chartHeight(t, gtx, p)
 	tail := lp.notes(t, p, exaggeration(image.Pt(gtx.Constraints.Max.X, chartH), p))
@@ -61,6 +71,9 @@ func (lp *linkPanel) Draw(t *theme.Theme, gtx layout.Context, s *state.Snapshot)
 			return drawCutThrough(t, gtx, p)
 		},
 		tail,
+	}
+	if p.Pinnable && lp.do != nil {
+		parts = append(parts, lp.pinRow(t, p))
 	}
 	return comp.List(t, &lp.list, len(parts),
 		func(gtx layout.Context, i int) layout.Dimensions {
@@ -79,8 +92,15 @@ func (lp *linkPanel) Draw(t *theme.Theme, gtx layout.Context, s *state.Snapshot)
 // wins, the list around all three scrolls: a chart squeezed to nothing is the
 // panel saying nothing at all.
 func (lp *linkPanel) chartHeight(t *theme.Theme, gtx layout.Context, p *state.Profile) int {
+	// Measured at the width the list leaves beside its scrollbar: measured at
+	// the full width, the words wrapped a line short and the last row was cut.
+	gtx.Constraints.Max.X -= gtx.Dp(comp.ListGutter(t))
 	h := gtx.Constraints.Max.Y - heightOf(gtx, lp.header(t, p)) -
 		heightOf(gtx, lp.notes(t, p, exaggeration(gtx.Constraints.Max, p)))
+	if p.Pinnable && lp.do != nil {
+		// The pin row is words too: left out, it was pushed below the fold.
+		h -= heightOf(gtx, lp.pinRow(t, p))
+	}
 	if min := gtx.Dp(minChart); h < min {
 		return min
 	}
@@ -198,5 +218,105 @@ func marginBlockAt(t *theme.Theme, from, to string, db float64, maxW int) layout
 			layout.Rigid(comp.Mono(t, t.Sz.Caption, verdictColour(t, db),
 				fmt.Sprintf("%+.1f dB", db))),
 		)
+	}
+}
+
+// update acts on the pin row's buttons. A pin or an unpin rebuilds the
+// engine, and the pair is asked for again after it so the chart and margins
+// redraw on the figure the simulation now runs.
+func (lp *linkPanel) update(gtx layout.Context, p *state.Profile) {
+	if !lp.inited {
+		lp.loss.Label, lp.loss.Hint, lp.loss.Suffix = "Measured path loss", "e.g. 141.5", "dB"
+		lp.note.Label, lp.note.Hint = "Where it came from", "e.g. status last_snr, 20 samples"
+		lp.pin.Label, lp.pin.Kind = "pin", comp.Primary
+		lp.unpin.Label, lp.unpin.Kind = "unpin", comp.Secondary
+		lp.loss.Editor.SingleLine, lp.note.Editor.SingleLine = true, true
+		lp.inited = true
+	}
+	if lp.do == nil || !p.Pinnable {
+		return
+	}
+	pair := map[string]any{"a": p.From, "b": p.To}
+	if lp.pin.Click.Clicked(gtx) {
+		v, err := strconv.ParseFloat(strings.TrimSpace(comp.FieldText(&lp.loss)), 64)
+		if err != nil || v <= 0 {
+			lp.loss.Error = "a path loss in dB, above zero"
+		} else {
+			lp.loss.Error = ""
+			lp.do("link.pin", map[string]any{"a": p.From, "b": p.To, "loss_db": v,
+				"note": strings.TrimSpace(comp.FieldText(&lp.note))})
+			lp.do("link.pair", pair)
+		}
+	}
+	if lp.unpin.Click.Clicked(gtx) {
+		lp.do("link.unpin", pair)
+		lp.do("link.pair", pair)
+	}
+}
+
+// pinRow says whether the pair runs on a measurement or the model, and
+// offers to change which. A pinned link shows the measured figure beside
+// the model's, because the gap between them is the finding.
+func (lp *linkPanel) pinRow(t *theme.Theme, p *state.Profile) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		if p.Pinned {
+			line := fmt.Sprintf("measured link: %.1f dB path loss, the model says %.1f dB (%+.1f dB)",
+				p.PinnedDB, p.ModelDB, p.PinnedDB-p.ModelDB)
+			if p.PinnedNote != "" {
+				line += "  |  " + p.PinnedNote
+			}
+			unpin := func(gtx layout.Context) layout.Dimensions { return lp.unpin.Layout(t, gtx) }
+			if gtx.Constraints.Max.X < gtx.Dp(wideHeader) {
+				// Stacked in a rail, as the header is: beside the button the
+				// line wrapped into a column and lost its last words.
+				return layout.Inset{Top: t.Sp.S}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(comp.Text(t, t.Sz.Caption, t.P.Ink, line)),
+						layout.Rigid(layout.Spacer{Height: t.Sp.XS}.Layout),
+						layout.Rigid(unpin),
+					)
+				})
+			}
+			return layout.Inset{Top: t.Sp.S}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Flexed(1, comp.Text(t, t.Sz.Caption, t.P.Ink, line)),
+					layout.Rigid(layout.Spacer{Width: t.Sp.S}.Layout),
+					layout.Rigid(unpin),
+				)
+			})
+		}
+		return layout.Inset{Top: t.Sp.S}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(comp.Text(t, t.Sz.Caption, t.P.Dim,
+					"measured this link? pin its path loss and the simulation runs the pair on it")),
+				layout.Rigid(layout.Spacer{Height: t.Sp.XS}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if gtx.Constraints.Max.X < gtx.Dp(wideHeader) {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions { return lp.loss.Layout(t, gtx) }),
+							layout.Rigid(layout.Spacer{Height: t.Sp.XS}.Layout),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions { return lp.note.Layout(t, gtx) }),
+							layout.Rigid(layout.Spacer{Height: t.Sp.XS}.Layout),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions { return lp.pin.Layout(t, gtx) }),
+						)
+					}
+					return layout.Flex{Alignment: layout.End}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(160))
+							return lp.loss.Layout(t, gtx)
+						}),
+						layout.Rigid(layout.Spacer{Width: t.Sp.S}.Layout),
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return lp.note.Layout(t, gtx)
+						}),
+						layout.Rigid(layout.Spacer{Width: t.Sp.S}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return layout.Inset{Bottom: t.Sp.XXS}.Layout(gtx,
+								func(gtx layout.Context) layout.Dimensions { return lp.pin.Layout(t, gtx) })
+						}),
+					)
+				}),
+			)
+		})
 	}
 }

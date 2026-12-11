@@ -145,6 +145,13 @@ this release ships are the example everybody opens first.
 writes would be *misread* by the build before it. A new field that an older
 build ignores costs it nothing and does not move the number.
 
+Format 2 is the first move on that rule. It adds `links`, measured path losses
+pinned on named pairs, and a format 1 build would have ignored them and run the
+modelled losses instead, answering for a different network than the one in the
+file. Only a file that has links is written as format 2; one without them is
+exactly what format 1 always was, so it stays 1 and older builds still open
+it.
+
 ## Version stamping, and what each build path produces
 
 The version a build reports is a linker stamp, and the linker stamp only ever

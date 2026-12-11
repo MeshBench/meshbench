@@ -86,6 +86,7 @@ func runCell(s *session.Sim, ctx context.Context, p SweepPlan, arm session.Sweep
 	eng := engine.New(s.Terrain(), engine.Config{
 		FreqMHz: 869.618, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: seed,
+		PinnedLinks: s.PinnedLinks(),
 	})
 	defer func() { _ = eng.Close() }()
 	at := 0

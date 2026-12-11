@@ -304,6 +304,16 @@ type Profile struct {
 	// Assumed names the loss model the margins came from, for the panel to
 	// say out loud. A margin whose provenance is silent reads as measured.
 	Assumed string
+	// Pinned is set when the pair runs on a measured path loss: PinnedDB is
+	// that figure, ModelDB what the model would have said, and PinnedNote
+	// where the measurement came from. The margins are the measured ones.
+	Pinned   bool
+	PinnedDB float64
+	// Pinnable is set when both ends are nodes of the open network: a pin
+	// names nodes, so a pair with a clicked place at one end cannot carry one.
+	Pinnable   bool
+	ModelDB    float64
+	PinnedNote string
 }
 
 // ProfileSample is one point along the path, in metres.

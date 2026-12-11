@@ -16,6 +16,8 @@
 //     and a slow frame cannot delay a verb
 package state
 
+import "github.com/MeshBench/meshbench/internal/world/scenario"
+
 // Snapshot is an immutable view of the world for one frame.
 //
 // Every field is either a value or a slice the store will never write to
@@ -81,6 +83,9 @@ type Snapshot struct {
 	// LinkProfile the cut-through between that pair.
 	Budgets     []Budget
 	LinkProfile *Profile
+	// PinnedLinks are the open network's measured path losses. Shared, not
+	// copied: the session replaces the slice rather than editing it.
+	PinnedLinks []scenario.PinnedLink
 	// Matrix is the sweep last loaded, or nil.
 	Matrix *Matrix
 	// Energy is the site study last run, or nil.

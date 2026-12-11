@@ -97,3 +97,79 @@ func TestTheLinkPanelSurvivesBeingSquashed(t *testing.T) {
 		t.Error("the panel drew nothing at all")
 	}
 }
+
+// The pin row sends the pin and then asks for the pair again, so the chart
+// redraws on the figure the engine now runs.
+func TestTheLinkPanelPinsThePairItShows(t *testing.T) {
+	th := linkTestTheme()
+	p := longNamedProfile()
+	p.Pinnable = true
+	var sent []string
+	var got map[string]any
+	lp := &linkPanel{do: func(verb string, params any) {
+		sent = append(sent, verb)
+		if verb == "link.pin" {
+			got, _ = params.(map[string]any)
+		}
+	}}
+	var ops op.Ops
+	gtx := linkTestContext(&ops, image.Pt(1400, 900))
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	lp.loss.Editor.SetText("141.5")
+	lp.note.Editor.SetText("status last_snr")
+	lp.pin.Click.Click()
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	if len(sent) != 2 || sent[0] != "link.pin" || sent[1] != "link.pair" {
+		t.Fatalf("pressing pin sent %v", sent)
+	}
+	if got["loss_db"] != 141.5 || got["note"] != "status last_snr" ||
+		got["a"] != p.From || got["b"] != p.To {
+		t.Errorf("link.pin was sent %v", got)
+	}
+}
+
+// A loss that is not a number is caught at the field, and nothing is sent.
+func TestTheLinkPanelRefusesALossThatIsNotOne(t *testing.T) {
+	th := linkTestTheme()
+	p := longNamedProfile()
+	p.Pinnable = true
+	sent := 0
+	lp := &linkPanel{do: func(string, any) { sent++ }}
+	var ops op.Ops
+	gtx := linkTestContext(&ops, image.Pt(1400, 900))
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	lp.loss.Editor.SetText("loud")
+	lp.pin.Click.Click()
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	if sent != 0 || lp.loss.Error == "" {
+		t.Errorf("a loss of %q sent %d verb(s), field error %q", "loud", sent, lp.loss.Error)
+	}
+}
+
+// A pinned pair offers unpin, and a pair with a clicked place at one end
+// offers nothing: a pin names two nodes.
+func TestTheLinkPanelUnpinsAndKeepsPlacesUnpinnable(t *testing.T) {
+	th := linkTestTheme()
+	p := longNamedProfile()
+	p.Pinnable, p.Pinned, p.PinnedDB, p.ModelDB = true, true, 141.5, 128.2
+	var sent []string
+	lp := &linkPanel{do: func(verb string, _ any) { sent = append(sent, verb) }}
+	var ops op.Ops
+	gtx := linkTestContext(&ops, image.Pt(1400, 900))
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	lp.unpin.Click.Click()
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: p})
+	if len(sent) != 2 || sent[0] != "link.unpin" || sent[1] != "link.pair" {
+		t.Fatalf("pressing unpin sent %v", sent)
+	}
+
+	place := longNamedProfile()
+	sent = nil
+	lp = &linkPanel{do: func(verb string, _ any) { sent = append(sent, verb) }}
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: place})
+	lp.pin.Click.Click()
+	lp.Draw(th, gtx, &state.Snapshot{LinkProfile: place})
+	if len(sent) != 0 {
+		t.Errorf("a pair that cannot be pinned sent %v", sent)
+	}
+}

@@ -21,6 +21,26 @@ had changed in them - which is the gap this file exists to close.
 
 ## [Unreleased]
 
+### Added
+
+- **A fixture can pin a measured path loss on a pair of nodes.** `links` names
+  two nodes and the loss between them, `{"a": "Pole", "b": "West Lomond",
+  "loss_db": 145, "note": "status last_snr, 20 samples"}`, and that pair runs on
+  the figure instead of the terrain model, excess loss included. `serve`,
+  `test`, the workbench, experiments and sweeps all honour it, and a pin naming
+  a node the fixture lacks is refused when the file is opened.
+- **The Link panel pins a measured link.** Cut through two nodes and the panel
+  offers a measured path loss and where it came from; **pin** runs the pair on
+  it and redraws the margins, and a pinned pair shows the measured figure beside
+  the model's with **unpin** to put it back. The `link.pin` and `link.unpin`
+  verbs do the same from a script, and a save writes the pins into the file.
+
+### Changed
+
+- **A fixture with pinned links is format 2.** Builds before this one refuse
+  it, because they would drop the links without a word. A fixture without
+  links is still written as format 1, so older builds keep opening it.
+
 ## [0.4.1] - 2026-10-30
 
 Custom firmware on ESP32-S3 boards: a Heltec V4's console answers, and a

@@ -1,0 +1,67 @@
+{
+  "link.pin": {
+    "what": "run the link between two nodes on a path loss somebody measured instead of the model's, until it is unpinned; the engine is rebuilt and the links measured again",
+    "params": [
+      {
+        "name": "a",
+        "type": "string",
+        "what": "one end, a node name in the open network"
+      },
+      {
+        "name": "b",
+        "type": "string",
+        "what": "the other end"
+      },
+      {
+        "name": "loss_db",
+        "type": "number",
+        "primary": true,
+        "what": "the whole path loss in both directions, excess loss included; each end's power and antenna are still added, so asymmetric power stays asymmetric"
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "what": "where the figure came from, saved beside it so the number keeps its provenance"
+      }
+    ],
+    "returns": [
+      "pinned"
+    ],
+    "answers": "`pinned` is how many links the network now runs on measured losses. A pair pinned already takes the new figure. The links are empty until the rebuilt engine has measured them again.",
+    "example": {
+      "params": {
+        "a": "Pole",
+        "b": "West Lomond",
+        "loss_db": 141.5,
+        "note": "status last_snr -6.75 dB median of 15, 2026-12-09"
+      },
+      "what": "pin the weak first hop at what the repeater reported hearing"
+    }
+  },
+  "link.unpin": {
+    "what": "put the link between two nodes back on the model's path loss",
+    "params": [
+      {
+        "name": "a",
+        "type": "string",
+        "what": "one end"
+      },
+      {
+        "name": "b",
+        "type": "string",
+        "what": "the other end"
+      }
+    ],
+    "returns": [
+      "pinned"
+    ],
+    "answers": "`pinned` is how many measured links are left. A pair that is not pinned is refused rather than ignored.",
+    "example": {
+      "params": {
+        "a": "Pole",
+        "b": "West Lomond"
+      },
+      "what": "price the hop from terrain again"
+    }
+  }
+}

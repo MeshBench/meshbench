@@ -18,6 +18,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/study/coverage"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerPlanningVerbs(st *state.Store, s *session.Sim) {
@@ -121,10 +122,11 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		// meeting one of them years from now can tell whether it understands
 		// the file or only recognises it.
 		f := struct {
-			Format   int     `json:"format"`
-			Nodes    []any   `json:"nodes"`
-			MarginKm float64 `json:"margin_km"`
-		}{Format: fixture.Format, MarginKm: float64(w.MarginKm)}
+			Format   int                   `json:"format"`
+			Nodes    []any                 `json:"nodes"`
+			MarginKm float64               `json:"margin_km"`
+			Links    []scenario.PinnedLink `json:"links,omitempty"`
+		}{Format: fixture.FormatFor(w.PinnedLinks), MarginKm: float64(w.MarginKm), Links: w.PinnedLinks}
 		for _, n := range s.Nodes() {
 			f.Nodes = append(f.Nodes, n)
 		}

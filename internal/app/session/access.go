@@ -34,7 +34,12 @@ func (s *Sim) Engine() *engine.Engine { return s.eng }
 func (s *Sim) FreqMHz() float64      { return s.freqMHz }
 func (s *Sim) ExcessLossDB() float64 { return s.excessLossDB }
 func (s *Sim) ExcessSet() bool       { return s.excessSet }
-func (s *Sim) EnvDir() string        { return s.envDir }
+
+// PinnedLinks are the measured links the open network carries, for an engine
+// built beside the session's own - a sweep cell must price a pinned pair as
+// the session does.
+func (s *Sim) PinnedLinks() []scenario.PinnedLink { return s.pinned }
+func (s *Sim) EnvDir() string                     { return s.envDir }
 
 // GPUWarm reports whether the link matrix is measured on the GPU.
 func (s *Sim) GPUWarm() bool { return s.gpuWarm }

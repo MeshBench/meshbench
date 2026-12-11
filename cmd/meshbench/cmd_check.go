@@ -75,6 +75,7 @@ func runTest(ctx context.Context, args []string) error {
 	e := engine.New(t, engine.Config{
 		FreqMHz: freq, SF: sf, BandwidthHz: bw, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: runSeed,
+		PinnedLinks: fx.Links,
 	})
 	defer func() { _ = e.Close() }()
 	for _, n := range fx.Nodes {

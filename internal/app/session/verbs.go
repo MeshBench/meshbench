@@ -25,6 +25,7 @@ func Register(st *state.Store, s *Sim) {
 	registerJournal(st, s)
 	registerUI(st, s)
 	registerExcessLoss(st, s)
+	registerPinnedLinks(st, s)
 	registerConsole(st, s)
 	registerRegionsReadback(st, s)
 	registerLogs(st, s)
@@ -154,6 +155,7 @@ func Register(st *state.Store, s *Sim) {
 		// area" and still fetched only Fife.
 		s.areas = boundariesOf(f.areas)
 		w.Sends, w.Assertions = f.sends, f.assertions
+		s.pinned, w.PinnedLinks = f.links, f.links
 		w.Seed = 9001
 		// Every blank network and every open passes through here, so this is
 		// the one place the name can be recorded without a second route
