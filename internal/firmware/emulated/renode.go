@@ -78,6 +78,7 @@ lora: Radio.VirtualSX1262 @ radiospi
 	if err != nil {
 		return "", err
 	}
+	flash += e.resetMacro(idle)
 
 	script := filepath.Join(e.Dir, "node.resc")
 	// The host has to be included before the controller: Renode compiles each
@@ -235,3 +236,19 @@ func (e *EmulatedNode) consolePort(ctx context.Context) (int, error) {
 // registers that are not there, reads come back zero and EVENTS_END never
 // arrives. The two addresses that look like the other controllers - 0x40003000
 // and 0x40004000 - are the TWI blocks, which this script already replaces.
+
+// resetMacro is what Renode runs after a reset the firmware asks for -
+// SYSRESETREQ, or the watchdog. Renode resets every peripheral and then runs
+// the macro; with none registered the core was left where it stopped and the
+// board sat dead. An OTA apply is exactly that reset: the application reboots
+// so Stage0 can copy the staged image in.
+//
+// The core's own reset fetches SP and PC from the vector table, so the macro
+// only points that table at zero and puts back what the reset cleared: the
+// factory registers, and the inputs held high in copper (a button read low at
+// boot is a button held down). It must not set PC itself: a vector carries the
+// Thumb bit, and written as PC it faults the first instruction with INVSTATE.
+// Flash is not reloaded, so what the firmware wrote survives the reboot.
+func (e *EmulatedNode) resetMacro(idle string) string {
+	return "macro reset\n\"\"\"\ncpu VectorTableOffset 0x0\n" + e.ficrWrites() + idle + "\"\"\"\n"
+}

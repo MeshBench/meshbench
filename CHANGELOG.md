@@ -66,6 +66,12 @@ had changed in them - which is the gap this file exists to close.
   pinning a newer RadioLib than meshcore-native vendors failed inside the host
   variant; the pinned version (a release or a git commit) is now fetched once
   into the cache and used. `MESHCORE_RADIOLIB` points at a checkout instead.
+- An emulated nRF52 board now comes back from a reboot the firmware asks for
+  (`reboot`, a watchdog, an OTA apply). Renode ran no reset macro, so the core
+  stayed where it stopped; and the clock, SAADC, TWIM and temperature models
+  kept an enabled interrupt through the reset, which fired before the driver
+  had installed a handler and hard-faulted the boot. The macro also holds the
+  board's idle-high inputs again, so a button does not read as held.
 
 ## [0.4.1] - 2026-10-30
 

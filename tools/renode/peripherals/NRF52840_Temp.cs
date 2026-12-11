@@ -78,6 +78,14 @@ namespace Antmicro.Renode.Peripherals.Sensors
                                 name: "TEMP");
         }
 
+        // The flags are registers and the base reset clears them; the line is
+        // not, and a raised one would interrupt the next boot.
+        public override void Reset()
+        {
+            base.Reset();
+            IRQ.Unset();
+        }
+
         private void UpdateInterrupt()
         {
             IRQ.Set(dataReady.Value && interruptEnabled.Value);

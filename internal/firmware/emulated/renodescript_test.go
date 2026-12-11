@@ -63,3 +63,27 @@ func TestTheScriptAndTheWorkingDirectoryAgree(t *testing.T) {
 			dir, firmware.SafeNodeName(name))
 	}
 }
+
+// A board the firmware reboots - an OTA apply is one - has to come back. The
+// reset macro leaves SP and PC to the core, which fetches them from the vector
+// table itself: a vector written as PC keeps its Thumb bit, and the board
+// faulted with INVSTATE on its first instruction. And the reset clears the
+// inputs held high in copper, so they go back too, or a button reads as held.
+func TestAResetBringsTheBoardBackAsItStarted(t *testing.T) {
+	e := &EmulatedNode{NodeName: "n1"}
+	m := e.resetMacro("gpio1 OnGPIO 1 true\n")
+	if !strings.HasPrefix(m, "macro reset\n\"\"\"\n") || !strings.HasSuffix(m, "\"\"\"\n") {
+		t.Fatalf("not a reset macro:\n%s", m)
+	}
+	for _, want := range []string{"cpu VectorTableOffset 0x0", "gpio1 OnGPIO 1 true",
+		"sysbus WriteDoubleWord 0x10000010 0x00001000"} {
+		if !strings.Contains(m, want) {
+			t.Errorf("the macro does not %q:\n%s", want, m)
+		}
+	}
+	for _, bad := range []string{"cpu PC", "cpu SP", "LoadBinary"} {
+		if strings.Contains(m, bad) {
+			t.Errorf("the macro runs %q, which a reset must not:\n%s", bad, m)
+		}
+	}
+}

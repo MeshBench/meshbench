@@ -249,6 +249,19 @@ namespace Antmicro.Renode.Peripherals.I2C
             stopped.Value = true;
         }
 
+        // A reset the firmware asks for resets every peripheral, and the
+        // registers are only half of this one: the plain fields and the IRQ
+        // line are not in the collection. Left set, they carried an enabled
+        // interrupt through the reboot, which fired into a handler the driver
+        // had not installed yet and hard-faulted the board before it booted.
+        public override void Reset()
+        {
+            base.Reset();
+            rxdAmount = txdAmount = errorSource = interruptEnabled = 0;
+            enabled = false;
+            IRQ.Unset();
+        }
+
         private void UpdateInterrupt()
         {
             var pending =
