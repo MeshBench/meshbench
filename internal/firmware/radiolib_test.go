@@ -1,6 +1,9 @@
 package firmware
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -18,5 +21,25 @@ func TestRadioLibPin(t *testing.T) {
 		if got := RadioLibPin(strings.NewReader(c.ini)); got != c.want {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
+	}
+}
+
+// No platformio.ini is no pin, and the vendored copy is used; one that is
+// there but cannot be read is an error, not a silent fall back.
+func TestFindRadioLibTellsAbsentFromUnreadable(t *testing.T) {
+	t.Setenv("MESHCORE_RADIOLIB", "")
+	empty := t.TempDir()
+	if got, err := FindRadioLib(context.Background(), empty, nil); err != nil || got != "" {
+		t.Errorf("no platformio.ini: got %q, %v; want the vendored copy", got, err)
+	}
+	if os.Getuid() == 0 {
+		t.Skip("root reads a file whatever its mode")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "platformio.ini"), nil, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := FindRadioLib(context.Background(), dir, nil); err == nil {
+		t.Error("an unreadable platformio.ini fell back to the vendored copy")
 	}
 }

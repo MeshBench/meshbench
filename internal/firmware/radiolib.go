@@ -3,8 +3,10 @@ package firmware
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,8 +53,13 @@ func FindRadioLib(ctx context.Context, src string, log io.Writer) (string, error
 		return p, nil
 	}
 	f, err := os.Open(filepath.Join(src, "platformio.ini"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil // no platformio.ini, so no pin to honour
+	}
 	if err != nil {
-		return "", nil // no pin to honour
+		// Unreadable is not the same as absent: building on the vendored
+		// copy here would hide why the driver does not compile.
+		return "", fmt.Errorf("reading the checkout's RadioLib pin: %w", err)
 	}
 	pin := RadioLibPin(f)
 	_ = f.Close()
