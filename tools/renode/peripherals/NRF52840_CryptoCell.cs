@@ -51,6 +51,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         public NRF52840_CryptoCell(IMachine machine)
         {
             this.machine = machine;
+            // The hash and AES engines and their DMA are in their own file:
+            // see CryptoCellSymmetric for why a v1.17 board needs them at all.
+            var bus = machine.GetSystemBus(this);
+            symmetric = new CryptoCellSymmetric(
+                (addr, n) => bus.ReadBytes(addr, n),
+                (addr, bytes) => bus.WriteBytes(bytes, addr),
+                what => this.Log(LogLevel.Warning, "cc310 symmetric: {0}", what));
             Reset();
         }
 
@@ -61,6 +68,11 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
         public uint ReadDoubleWord(long offset)
         {
+            if(CryptoCellSymmetric.Owns(offset))
+            {
+                Watch(offset);
+                return symmetric.Read(offset);
+            }
             switch(offset)
             {
                 case PkaDone:
@@ -99,6 +111,11 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             polling = -1;
             polls = 0;
 
+            if(CryptoCellSymmetric.Owns(offset))
+            {
+                symmetric.Write(offset, value);
+                return;
+            }
             if(offset < MemoryMapEnd)
             {
                 map[offset / 4] = value;
@@ -149,6 +166,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 bits[i] = 0;
             }
             other.Clear();
+            symmetric.Reset();
             seen.Clear();
             said.Clear();
             ops.Clear();
@@ -652,5 +670,6 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private long polling;
         private int polls;
         private readonly IMachine machine;
+        private readonly CryptoCellSymmetric symmetric;
     }
 }

@@ -35,6 +35,19 @@ had changed in them - which is the gap this file exists to close.
   the model's with **unpin** to put it back. The `link.pin` and `link.unpin`
   verbs do the same from a script, and a save writes the pins into the file.
 
+- **The Seeed SenseCAP Solar P1 (`SenseCap_Solar`) runs under emulation.** Its
+  published repeater-v1.17.0 image passes every column of the board probe, and
+  the Board view lists its 2 MB QSPI flash in a new Storage row.
+- **The nRF52840's QSPI controller and an external NOR flash chip.** An OTA build
+  stages an update there and Stage0 copies it inward at the next boot by
+  bit-banging the same pins; both paths reach one modelled chip, kept between
+  runs of the same build.
+- **The CryptoCell's hash and AES engines.** MeshCore v1.17 hashes and encrypts
+  on the CC310, and the model had only its public-key unit: an nRF52 repeater
+  booted and relayed but never answered a login. SHA-1, SHA-256, HMAC and AES
+  ECB, CBC and CTR are modelled; `MESHBENCH_CC_TRACE` writes each operation to
+  a file for checking against a known answer.
+
 ### Changed
 
 - **A fixture with pinned links is format 2.** Builds before this one refuse

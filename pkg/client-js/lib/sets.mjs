@@ -77,6 +77,8 @@ export const Board = Object.freeze({
   RAK_3112: "RAK_3112",
   /** nRF52840, SX1262, by RAKwireless. */
   RAK_4631: "RAK_4631",
+  /** nRF52840, SX1262, by Seeed. */
+  SENSECAP_SOLAR: "SenseCap_Solar",
   /** ESP32-S3, SX1262, by LILYGO. */
   STATION_G2: "Station_G2",
   /** ESP32-S3, SX1262, by LILYGO. */

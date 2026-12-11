@@ -110,6 +110,15 @@ func TestDrawTheBoardView(t *testing.T) {
 		{"decoded", TabRadio, 0, "LilyGo_TDeck", func() *state.NodeStat {
 			return tdeckStat(bits, w, h)
 		}},
+		// A board with external flash: the Storage row, which says where an
+		// update is staged and whether the chip behind it is modelled.
+		{"p1-wiring", TabWiring, 0, "SenseCap_Solar", func() *state.NodeStat {
+			return &state.NodeStat{Name: "Deck", Board: "SenseCap_Solar",
+				Backend: "emulated", Running: true,
+				Radio: state.RadioState{Reported: true, Boosted: true, GainReg: 0x96,
+					TxPowerDBm: 22, Mode: 1, SF: 8, CR: 8, FreqHz: 869618000,
+					BandwidthHz: 62500, IRQMask: 2}, IRQReads: 9}
+		}},
 		// A node on a host build, which has no board to check.
 		{"no-board", TabRadio, 0, "", func() *state.NodeStat {
 			return &state.NodeStat{Name: "Deck", Backend: "native", Running: true}
@@ -126,6 +135,9 @@ func TestDrawTheBoardView(t *testing.T) {
 			// tail, which is not what this case is for.
 			p.decode.Bool.Value = true
 			p.logH = 300
+		}
+		if c.name == "p1-wiring" {
+			p.sel = 4 // the Storage row
 		}
 		if c.name == "layered-picked" {
 			// A row picked that is not the first, which this window could not

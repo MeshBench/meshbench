@@ -159,6 +159,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			// console at all, because nothing here models a USB device.
 			ConsoleOnUSB: board.Renode.ConsoleOnUSB,
 			IdleHighPins: idleHigh(board.Renode.IdleHighPins),
+			QSPI:         qspiFlash(board.Renode.QSPI),
 			NodeName:     spec.Name,
 			// As on the QEMU node below: the name alone collides, because
 			// every board the probe measures is called "bc-under-test".
@@ -381,4 +382,15 @@ func listenFrames(board hw.Board, path string) (*peripheral.PanelListener, error
 		return peripheral.ListenPanelTCP()
 	}
 	return peripheral.ListenPanel(path)
+}
+
+// qspiFlash copies a board's external flash onto the node that emulates it.
+func qspiFlash(f *hw.QSPIFlash) *emulated.QSPIFlash {
+	if f == nil {
+		return nil
+	}
+	return &emulated.QSPIFlash{
+		Part: f.Part, SizeBytes: f.SizeBytes, JEDEC: f.JEDEC,
+		SCK: f.SCK, CSN: f.CSN, IO0: f.IO0, IO1: f.IO1,
+	}
 }

@@ -13,6 +13,7 @@ var boards = []Board{
 	heltecMeshSolarBoard,
 	xiaoS3WIOBoard,
 	xiaoNrf52Board,
+	seeedSenseCapSolarBoard,
 	heltecT114Board,
 	stationG2Board,
 	rak4631Board,

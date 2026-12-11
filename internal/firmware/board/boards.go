@@ -169,6 +169,27 @@ type RenodeWiring struct {
 	// as Serial1 to look for a GPS - so a console attached there would carry
 	// somebody else's traffic and answer nothing.
 	ConsoleOnUSB bool
+
+	// QSPI is the external flash on the QSPI pins, on a board that has one.
+	// The SenseCAP Solar P1 stages an over-the-air update there; without the
+	// chip its driver waits for ever and the update never starts.
+	QSPI *QSPIFlash
+}
+
+// QSPIFlash is a NOR flash chip on the nRF52840's QSPI pins.
+//
+// The pins are what Stage0 bit-bangs, so they are the resolved P0.x numbers a
+// board's variant maps its QSPI defines to, all on the first GPIO port. The
+// application reaches the same chip through the QSPI controller instead and
+// takes no pins from here.
+type QSPIFlash struct {
+	// Part is the chip's name, as the variant's EXTERNAL_FLASH_DEVICES gives it.
+	Part string
+	// SizeBytes and JEDEC are what the chip answers to its own commands.
+	SizeBytes int
+	JEDEC     uint32
+	SCK, CSN  int
+	IO0, IO1  int
 }
 
 // QEMUWiring is everything an emulated node needs beyond its firmware image.
@@ -332,6 +353,11 @@ func BoardByName(name string) (Board, error) {
 // The wiring itself lives on the Board, in QEMUWiring. This is the shorter
 // question of whether anyone has confirmed it.
 var EmulationVerified = []string{
+	// Its published repeater-v1.17.0 image passed every column of the probe:
+	// build, boot, radio, tx, rx, flood and power. It needs the CryptoCell's
+	// hash and AES engines to answer a login, and its QSPI flash to stage an
+	// update, and both are modelled.
+	"SenseCap_Solar",
 	"Generic_E22_sx1262",
 	"RAK_4631",
 	"Heltec_t114",

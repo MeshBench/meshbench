@@ -73,6 +73,9 @@ type EmulatedNode struct {
 	// is a button held down.
 	IdleHighPins []GPIOPin
 
+	// QSPI is the board's external flash, or nil on a board without one.
+	QSPI *QSPIFlash
+
 	NodeName string
 	// BoardName and Position join the name and the run's seed in deciding this
 	// radio's noise, and through that the identity the firmware generates.
@@ -321,6 +324,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 
 	if e.Emulator == Renode {
 		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
+		if e.QSPI != nil {
+			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
+		}
 		if err := e.startRenode(ctx, bridge); err != nil {
 			return err
 		}

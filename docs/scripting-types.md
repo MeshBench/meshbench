@@ -936,7 +936,7 @@ autocompletion in Python rather than a verb refusing at run time.
 | `AssertionKind` | `delivered`, `deliveries`, `unique_deliveries`, `sent`, `transmissions` |
 | `ServeKind` | `tcp`, `serial` |
 | `View` | `Plan`, `Run`, `Debug`, `Validate`, `Bench`, `App` |
-| `Board` | 25 profiles — `Ebyte_EoRa-S3`, `Generic_E22_sx1262`, `Heltec_E213`, `Heltec_E290`, `Heltec_mesh_solar`, `Heltec_t096`, `Heltec_t114`, `heltec_tracker_v2`, `Heltec_v2`, `Heltec_v3`, `heltec_v4`, `Heltec_Wireless_Paper`, `Heltec_Wireless_Tracker`, `Heltec_WSL3`, `LilyGo_T3S3_sx1262`, `LilyGo_TBeam_1W`, `LilyGo_TDeck`, `RAK_3112`, `RAK_4631`, `Station_G2`, `Station_G3_ESP32`, `Tbeam_SX1262`, `Xiao_nrf52`, `Xiao_S3`, `Xiao_S3_WIO` |
+| `Board` | 26 profiles — `Ebyte_EoRa-S3`, `Generic_E22_sx1262`, `Heltec_E213`, `Heltec_E290`, `Heltec_mesh_solar`, `Heltec_t096`, `Heltec_t114`, `heltec_tracker_v2`, `Heltec_v2`, `Heltec_v3`, `heltec_v4`, `Heltec_Wireless_Paper`, `Heltec_Wireless_Tracker`, `Heltec_WSL3`, `LilyGo_T3S3_sx1262`, `LilyGo_TBeam_1W`, `LilyGo_TDeck`, `RAK_3112`, `RAK_4631`, `SenseCap_Solar`, `Station_G2`, `Station_G3_ESP32`, `Tbeam_SX1262`, `Xiao_nrf52`, `Xiao_S3`, `Xiao_S3_WIO` |
 | `RadioPreset` | 20 community presets, default `EU/UK (Narrow)` — the list is an *agreement between operators*, so it is baked in rather than fetched |
 
 Board and preset lists are generated from `internal/world/scenario`, not

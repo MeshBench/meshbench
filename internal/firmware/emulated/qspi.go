@@ -1,0 +1,60 @@
+package emulated
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// QSPIFlash is a NOR flash chip on the QSPI pins: see board.QSPIFlash, which
+// it is copied from, and NRF52840_QSPI.cs, which is the chip.
+type QSPIFlash struct {
+	Part      string
+	SizeBytes int
+	JEDEC     uint32
+	SCK, CSN  int
+	IO0, IO1  int
+}
+
+// qspiBase is the controller's address on the nRF52840, and qspiIRQ its line.
+const (
+	qspiBase = 0x40029000
+	qspiIRQ  = 41
+)
+
+// qspiWiring is the platform description for the chip and its pins.
+//
+// Stage0 bit-bangs the chip on the same pins the controller uses, so the clock,
+// chip select and IO0 are wired from the GPIO port into the model, and the model
+// answers on IO1 through the port.
+func qspiWiring(f *QSPIFlash) string {
+	if f == nil {
+		return ""
+	}
+	s := fmt.Sprintf(`
+qspi: MTD.NRF52840_QSPI @ sysbus 0x%X
+    gpio: gpio0
+    sckPin: %d
+    csPin: %d
+    io0Pin: %d
+    io1Pin: %d
+    sizeBytes: %d
+    jedecId: %d
+    IRQ -> nvic@%d
+`, qspiBase, f.SCK, f.CSN, f.IO0, f.IO1, f.SizeBytes, f.JEDEC, qspiIRQ)
+	for _, pin := range []int{f.SCK, f.CSN, f.IO0} {
+		s += fmt.Sprintf("\ngpio0:\n    %d -> qspi@%d\n", pin, pin)
+	}
+	return s
+}
+
+// keptQSPI is where this node's external flash is kept between starts, named
+// for the build as its internal storage is, so a reflashed board starts blank.
+func (e *EmulatedNode) keptQSPI() string {
+	sum := sha256.Sum256([]byte(e.Image))
+	if b, err := os.ReadFile(e.Image); err == nil {
+		sum = sha256.Sum256(b)
+	}
+	return filepath.Join(e.Dir, fmt.Sprintf("qspi-%x.bin", sum[:6]))
+}
