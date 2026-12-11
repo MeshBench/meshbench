@@ -32,12 +32,12 @@ func TestASerialPortThatAppearsLateIsStillReached(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := ln.Addr().String()
-	ln.Close() // nothing listens until the "emulator" starts
+	_ = ln.Close() // nothing listens until the "emulator" starts
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	link := DialSerial(ctx, addr, &lockedBuffer{})
-	defer link.Close()
+	defer func() { _ = link.Close() }()
 
 	got := make(chan []byte, 1)
 	go func() {
@@ -48,13 +48,13 @@ func TestASerialPortThatAppearsLateIsStillReached(t *testing.T) {
 			got <- nil
 			return
 		}
-		defer l.Close()
+		defer func() { _ = l.Close() }()
 		c, err := l.Accept()
 		if err != nil {
 			got <- nil
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		buf := make([]byte, 16)
 		n, _ := c.Read(buf)
 		got <- buf[:n]
@@ -84,10 +84,10 @@ func TestASerialPortThatNeverAppearsFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := ln.Addr().String()
-	ln.Close()
+	_ = ln.Close()
 
 	link := DialSerial(context.Background(), addr, &lockedBuffer{})
-	defer link.Close()
+	defer func() { _ = link.Close() }()
 	if _, err := link.Write([]byte("ver\r\n")); err == nil {
 		t.Fatal("wrote to a port that never existed")
 	}
