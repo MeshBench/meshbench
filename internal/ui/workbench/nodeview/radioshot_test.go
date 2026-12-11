@@ -36,6 +36,11 @@ func TestDrawTheRadioTab(t *testing.T) {
 			DIO1Reported: true,
 		}
 	}
+	clocked := func(r state.RadioState, ratio float64, lockstep bool) state.RadioState {
+		r.ClockKnown, r.ClockRatio, r.Lockstep = true, ratio, lockstep
+		r.ClockBehind = !lockstep && ratio < 0.9
+		return r
+	}
 	cases := []struct {
 		name string
 		stat state.NodeStat
@@ -47,6 +52,19 @@ func TestDrawTheRadioTab(t *testing.T) {
 		}},
 		{"meshcore-1.17", state.NodeStat{
 			Name: "node-1", Running: true, Radio: radio(0x0276),
+			IRQReads: 2501, BusyReads: 67, BusyMs: 4821,
+			IRQSuppressed: 0, SuppressedReported: true,
+		}},
+		// A SenseCAP Solar P1 under Renode running free on a busy host, and
+		// the same board held in lockstep: the first is what stretched an OTA
+		// session's timers to twice their length on the emulated route.
+		{"clock-behind", state.NodeStat{
+			Name: "node-1", Running: true, Radio: clocked(radio(0x0276), 0.47, false),
+			IRQReads: 2501, BusyReads: 67, BusyMs: 4821,
+			IRQSuppressed: 0, SuppressedReported: true,
+		}},
+		{"clock-lockstep", state.NodeStat{
+			Name: "node-1", Running: true, Radio: clocked(radio(0x0276), 1, true),
 			IRQReads: 2501, BusyReads: 67, BusyMs: 4821,
 			IRQSuppressed: 0, SuppressedReported: true,
 		}},
