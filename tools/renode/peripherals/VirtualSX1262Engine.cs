@@ -125,6 +125,21 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 break;
 
+            case Signal:
+                // What the next frame measured on arrival, for the packet
+                // status the firmware reads back: [rssi][snr], int16
+                // big-endian quarter-dBs.
+                if(payload.Length >= 4)
+                {
+                    var rssi = (short)((payload[0] << 8) | payload[1]) / 4.0f;
+                    var snr = (short)((payload[2] << 8) | payload[3]) / 4.0f;
+                    lock(chipLock)
+                    {
+                        lib.SetLastSignal(chip, rssi, snr);
+                    }
+                }
+                break;
+
             case ChannelBusy:
                 if(payload.Length >= 1)
                 {
@@ -330,10 +345,16 @@ namespace Antmicro.Renode.Peripherals.Radio
             if(lib.Minor >= VirtualSX1262Lib.AbiIrqSuppressed)
             {
                 Put32(sb, 43, counters.IrqSuppressed);
+                // What this host takes: the signal before each frame. Not
+                // failed frames, so those bits stay clear.
+                sb[47] = CapSignal;
             }
             else
             {
-                length = StatsLength - 4;
+                // Before the count, so a zero is not read as "none". A chip
+                // this old still has its signal set, but the record cannot
+                // say so without claiming the count; it goes without.
+                length = 43;
             }
 
             Send(RadioStats, sb, length);
@@ -419,11 +440,13 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte TxDone = 0x04;
         private const byte ChannelBusy = 0x08;
         private const byte RadioStats = 0x09;
+        private const byte Signal = 0x0C;
+        // Byte 47 of the stats record: this host takes Signal.
+        private const byte CapSignal = 0x10;
 
         // The stats record, whose layout the engine reads on length: up to
-        // irq_suppressed, which ends at byte 47. Byte 47 itself, the
-        // capabilities, is left off - this host sends no failed frames.
-        private const int StatsLength = 47;
+        // irq_suppressed, which ends at byte 47, then the capabilities byte.
+        private const int StatsLength = 48;
 
         // gate guards granted, how far the engine has asked the machine to
         // run in lockstep, and released, set once nothing will ask again.
