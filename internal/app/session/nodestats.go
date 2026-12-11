@@ -199,7 +199,9 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 				IRQMask:      r.IRQMask, IRQFlags: r.IRQFlags,
 				ConsoleBaud: r.ConsoleBaud,
 				DIO1Mask:    r.DIO1Mask, DIO1Reported: r.DIO1Reported,
+				Lockstep: r.Lockstep, ClockBehind: r.ClockBehind(),
 			}
+			st.Radio.ClockRatio, st.Radio.ClockKnown = r.ClockRatio()
 			if p, ok := n.Firmware.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}

@@ -30,3 +30,22 @@ func TestASuppressedCountIsShownAndMarked(t *testing.T) {
 		t.Errorf("fourteen suppressed events read %q, warn %v", some.value, some.warn)
 	}
 }
+
+// The firmware clock row says lockstep, unknown, behind or keeping up, and
+// only behind is marked.
+func TestTheFirmwareClockRow(t *testing.T) {
+	if r := clockRow(state.RadioState{}); r.value != "-" || r.warn {
+		t.Errorf("an unreported clock reads %q, warn %v", r.value, r.warn)
+	}
+	if r := clockRow(state.RadioState{Lockstep: true}); r.value != "in lockstep with the engine" || r.warn {
+		t.Errorf("lockstep reads %q, warn %v", r.value, r.warn)
+	}
+	behind := clockRow(state.RadioState{ClockKnown: true, ClockRatio: 0.4, ClockBehind: true})
+	if behind.value != "40% of the engine's" || !behind.warn {
+		t.Errorf("a clock at 40%% reads %q, warn %v", behind.value, behind.warn)
+	}
+	ok := clockRow(state.RadioState{ClockKnown: true, ClockRatio: 0.98})
+	if ok.value != "keeping up (98%)" || ok.warn {
+		t.Errorf("a clock keeping up reads %q, warn %v", ok.value, ok.warn)
+	}
+}

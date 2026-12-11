@@ -348,6 +348,14 @@ func (b *Bridge) read(c net.Conn) {
 					st.IRQSuppressed = binary.BigEndian.Uint32(buf[43:])
 					st.SuppressedReported = true
 				}
+				// The firmware's clock against the chip's, after the
+				// capabilities byte, from an emulator that runs the two apart.
+				if n >= 57 {
+					st.CPUMs = binary.BigEndian.Uint32(buf[48:])
+					st.ChipMs = binary.BigEndian.Uint32(buf[52:])
+					st.Lockstep = buf[56] != 0
+					st.ClockReported = true
+				}
 				b.mu.Lock()
 				b.stats = st
 				b.takesFailed = n >= 48 && buf[47]&capFrameFailed != 0

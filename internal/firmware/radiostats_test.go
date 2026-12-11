@@ -62,3 +62,51 @@ func TestAnOlderChipLeavesTheSuppressedCountUnreported(t *testing.T) {
 		t.Errorf("a 43-byte record reported a suppressed count of %d", st.IRQSuppressed)
 	}
 }
+
+// A board that runs its firmware's clock apart from the chip's says how far
+// apart, and one held in lockstep says so; neither is assumed from silence.
+func TestTheFirmwareClockIsReadFromTheRecordTail(t *testing.T) {
+	b, _ := Listen("127.0.0.1:0", "GB7XYZ")
+	defer func() { _ = b.Close() }()
+	c := fakeRadio(t, b.Addr())
+	defer func() { _ = c.Close() }()
+
+	record := make([]byte, 57)
+	binary.BigEndian.PutUint32(record[48:], 40000)
+	binary.BigEndian.PutUint32(record[52:], 100000)
+	if _, err := c.Write(append([]byte{kindRadioStats, 0, 57}, record...)); err != nil {
+		t.Fatal(err)
+	}
+	var st RadioStats
+	for i := 0; i < 200 && !st.ClockReported; i++ {
+		time.Sleep(5 * time.Millisecond)
+		st = b.Stats()
+	}
+	if !st.ClockReported || st.CPUMs != 40000 || st.ChipMs != 100000 || st.Lockstep {
+		t.Fatalf("read %+v", st)
+	}
+	if r, ok := st.ClockRatio(); !ok || r != 0.4 {
+		t.Errorf("ratio %v %v, want 0.4", r, ok)
+	}
+	if !st.ClockBehind() {
+		t.Error("a firmware clock at 40% of the engine's is not reported behind")
+	}
+}
+
+// Too early, too old, or in lockstep: none of them is a clock behind.
+func TestAClockIsOnlyBehindWhenItSaysSo(t *testing.T) {
+	cases := map[string]RadioStats{
+		"not reported": {},
+		"at boot":      {ClockReported: true, CPUMs: 1000, ChipMs: 5000},
+		"keeping up":   {ClockReported: true, CPUMs: 99000, ChipMs: 100000},
+		"in lockstep":  {ClockReported: true, CPUMs: 40000, ChipMs: 100000, Lockstep: true},
+	}
+	for name, st := range cases {
+		if st.ClockBehind() {
+			t.Errorf("%s reads as behind", name)
+		}
+	}
+	if _, ok := (RadioStats{ClockReported: true, CPUMs: 1000, ChipMs: 5000}).ClockRatio(); ok {
+		t.Error("a ratio is given five seconds in, while boot still dominates it")
+	}
+}
