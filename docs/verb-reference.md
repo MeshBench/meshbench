@@ -2906,9 +2906,9 @@ Run the link between two nodes on a path loss somebody measured instead of the m
 
 | parameter | type | | what |
 |---|---|---|---|
-| `a` | string | optional | one end, a node name in the open network |
-| `b` | string | optional | the other end |
-| `loss_db` | number | optional, primary | the whole path loss in both directions, excess loss included; each end's power and antenna are still added, so asymmetric power stays asymmetric |
+| `a` | string | required | one end, a node name in the open network |
+| `b` | string | required | the other end |
+| `loss_db` | number | required, primary | the whole path loss in both directions, excess loss included; each end's power and antenna are still added, so asymmetric power stays asymmetric |
 | `note` | string | optional | where the figure came from, saved beside it so the number keeps its provenance |
 
 **Answers** `pinned`. `pinned` is how many links the network now runs on measured losses. A pair pinned already takes the new figure. The links are empty until the rebuilt engine has measured them again.
@@ -2985,8 +2985,8 @@ Put the link between two nodes back on the model's path loss.
 
 | parameter | type | | what |
 |---|---|---|---|
-| `a` | string | optional | one end |
-| `b` | string | optional | the other end |
+| `a` | string | required | one end |
+| `b` | string | required | the other end |
 
 **Answers** `pinned`. `pinned` is how many measured links are left. A pair that is not pinned is refused rather than ignored.
 

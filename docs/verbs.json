@@ -2643,16 +2643,19 @@
         {
           "name": "a",
           "type": "string",
+          "required": true,
           "what": "one end, a node name in the open network"
         },
         {
           "name": "b",
           "type": "string",
+          "required": true,
           "what": "the other end"
         },
         {
           "name": "loss_db",
           "type": "number",
+          "required": true,
           "primary": true,
           "what": "the whole path loss in both directions, excess loss included; each end's power and antenna are still added, so asymmetric power stays asymmetric"
         },
@@ -2726,11 +2729,13 @@
         {
           "name": "a",
           "type": "string",
+          "required": true,
           "what": "one end"
         },
         {
           "name": "b",
           "type": "string",
+          "required": true,
           "what": "the other end"
         }
       ],
