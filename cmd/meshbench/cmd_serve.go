@@ -172,18 +172,23 @@ func (p *pacer) stepMs() uint32 {
 	return uint32(max(10, 20*p.speed))
 }
 
-// wait sleeps until the wall clock has caught up with simulated time. It does
-// not try to catch up when the engine is the slow one: a client cannot be
-// shown time the engine has not computed.
+// wait sleeps until the wall clock has caught up with simulated time. When
+// the engine is the slow one it does not make the lag up afterwards: running
+// flat out to repay it would hand the client a burst of simulated time, which
+// its timeouts read as a mesh gone silent. The lag is absorbed instead, and
+// pacing carries on from here.
 func (p *pacer) wait(simNow uint32) {
 	if p.speed <= 0 {
 		p.sleepFn(time.Millisecond)
 		return
 	}
+	now := p.nowFn()
 	due := p.wall0.Add(time.Duration(float64(simNow-p.sim0) / p.speed * float64(time.Millisecond)))
-	if d := due.Sub(p.nowFn()); d > 0 {
+	if d := due.Sub(now); d > 0 {
 		p.sleepFn(d)
+		return
 	}
+	p.wall0, p.sim0 = now, simNow
 }
 
 // defaultFixture finds a shipped network without the caller naming one.

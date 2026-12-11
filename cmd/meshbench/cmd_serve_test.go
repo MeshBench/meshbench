@@ -32,3 +32,20 @@ func TestPacerDoesNotSleepWhenBehind(t *testing.T) {
 		sleepFn: func(d time.Duration) { t.Fatalf("slept %v while behind", d) }}
 	p.wait(2000)
 }
+
+// Behind, the lag is absorbed rather than repaid: once the engine is quick
+// again, a simulated second still takes a wall second instead of none while
+// it races to catch up.
+func TestPacerDoesNotRaceToRepayALag(t *testing.T) {
+	wall := time.Unix(1000, 0)
+	var slept time.Duration
+	p := &pacer{speed: 1, wall0: wall, sim0: 0,
+		nowFn:   func() time.Time { return wall },
+		sleepFn: func(d time.Duration) { slept += d }}
+	wall = wall.Add(5 * time.Second) // the engine took five seconds over one
+	p.wait(1000)
+	p.wait(2000) // and then one simulated second, computed instantly
+	if slept != time.Second {
+		t.Errorf("slept %v for the second after the lag, want 1s", slept)
+	}
+}
