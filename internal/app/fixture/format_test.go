@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // write puts a one-node fixture on disk with whatever format number is asked
@@ -67,7 +68,7 @@ func TestLoadReadsAnEarlierFormat(t *testing.T) {
 	}
 }
 
-// The shipped set declares its format, so that the files a first-time user
+// The shipped set declares its format, the one a save would give it, so that the files a first-time user
 // opens are the worked example of a fixture that says what it is.
 func TestShippedFixturesDeclareTheFormat(t *testing.T) {
 	paths, err := filepath.Glob("../../../fixtures/fixture-*.json")
@@ -80,14 +81,17 @@ func TestShippedFixturesDeclareTheFormat(t *testing.T) {
 			t.Fatal(err)
 		}
 		var head struct {
-			Format int `json:"format"`
+			Format int                   `json:"format"`
+			Links  []scenario.PinnedLink `json:"links"`
 		}
 		if err := json.Unmarshal(b, &head); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
-		if head.Format != fixture.Format {
+		// The number a save would write for it: a fixture says it is format
+		// 2 only when it carries what format 2 added.
+		if want := fixture.FormatFor(head.Links); head.Format != want {
 			t.Errorf("%s declares format %d, want %d",
-				filepath.Base(p), head.Format, fixture.Format)
+				filepath.Base(p), head.Format, want)
 		}
 	}
 }

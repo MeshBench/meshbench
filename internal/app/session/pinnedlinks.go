@@ -17,12 +17,12 @@ import (
 func registerPinnedLinks(st *state.Store, s *Sim) {
 	st.Handle("link.pin", func(w *state.World, p any) (any, error) {
 		a, _ := stringField(p, "a")
-		b, _ := stringField(p, "b")
+		b, _ := namedField(p, "b")
 		db, ok := numField(p, "loss_db")
 		if a == "" || b == "" || !ok {
 			return nil, fmt.Errorf("link.pin needs the two node names and loss_db")
 		}
-		note, _ := stringField(p, "note")
+		note, _ := namedField(p, "note")
 		next := append(withoutPin(s.pinned, a, b),
 			scenario.PinnedLink{A: a, B: b, LossDB: db, Note: strings.TrimSpace(note)})
 		if err := scenario.CheckPinnedLinks(s.nodes, next); err != nil {
@@ -36,7 +36,7 @@ func registerPinnedLinks(st *state.Store, s *Sim) {
 	})
 	st.Handle("link.unpin", func(w *state.World, p any) (any, error) {
 		a, _ := stringField(p, "a")
-		b, _ := stringField(p, "b")
+		b, _ := namedField(p, "b")
 		next := withoutPin(s.pinned, a, b)
 		if len(next) == len(s.pinned) {
 			return nil, fmt.Errorf("the link %s - %s is not pinned", a, b)

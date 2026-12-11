@@ -126,7 +126,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 			Nodes    []any                 `json:"nodes"`
 			MarginKm float64               `json:"margin_km"`
 			Links    []scenario.PinnedLink `json:"links,omitempty"`
-		}{Format: fixture.Format, MarginKm: float64(w.MarginKm), Links: w.PinnedLinks}
+		}{Format: fixture.FormatFor(w.PinnedLinks), MarginKm: float64(w.MarginKm), Links: w.PinnedLinks}
 		for _, n := range s.Nodes() {
 			f.Nodes = append(f.Nodes, n)
 		}

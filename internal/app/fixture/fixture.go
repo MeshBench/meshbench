@@ -38,6 +38,16 @@ import (
 // is a misreading, so the number moved.
 const Format = 2
 
+// FormatFor is the number a file with these pinned links is written under: 2
+// only when it has some. A file without them is exactly what format 1 was, so
+// it keeps 1 and an older build still opens it.
+func FormatFor(links []scenario.PinnedLink) int {
+	if len(links) == 0 {
+		return 1
+	}
+	return Format
+}
+
 // Fixture is a saved study: the nodes, the boundary they were chosen from, the
 // traffic to send, and what must be true afterwards.
 //

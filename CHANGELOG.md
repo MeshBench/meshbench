@@ -37,9 +37,9 @@ had changed in them - which is the gap this file exists to close.
 
 ### Changed
 
-- **The fixture format is 2.** Builds before this one refuse files this one
-  writes, because they would drop the pinned links without a word. Format 1
-  files are still read.
+- **A fixture with pinned links is format 2.** Builds before this one refuse
+  it, because they would drop the links without a word. A fixture without
+  links is still written as format 1, so older builds keep opening it.
 
 ## [0.4.1] - 2026-10-30
 
