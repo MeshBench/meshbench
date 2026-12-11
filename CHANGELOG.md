@@ -34,7 +34,6 @@ had changed in them - which is the gap this file exists to close.
   it and redraws the margins, and a pinned pair shows the measured figure beside
   the model's with **unpin** to put it back. The `link.pin` and `link.unpin`
   verbs do the same from a script, and a save writes the pins into the file.
-
 - **The Seeed SenseCAP Solar P1 (`SenseCap_Solar`) runs under emulation.** Its
   published repeater-v1.17.0 image passes every column of the board probe, and
   the Board view lists its 2 MB QSPI flash in a new Storage row.
@@ -47,6 +46,12 @@ had changed in them - which is the gap this file exists to close.
   booted and relayed but never answered a login. SHA-1, SHA-256, HMAC and AES
   ECB, CBC and CTR are modelled; `MESHBENCH_CC_TRACE` writes each operation to
   a file for checking against a known answer.
+
+- **A node's chip is told when each frame it can hear starts**, not only when
+  it ends, so a native node on virtual-sx1262 ABI 1.9 lands frames in its
+  buffer as they arrive. A firmware that reads its radio late then finds the
+  next frame's header behind the last one, as on silicon. Nodes that do not
+  say they take it receive each frame whole, as before.
 
 ### Changed
 

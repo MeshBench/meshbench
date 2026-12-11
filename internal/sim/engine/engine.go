@@ -207,6 +207,9 @@ type Engine struct {
 	// firmwareAt is the instant the firmware was last advanced to, so each
 	// frame's start is announced once.
 	firmwareAt uint32
+	// announced is which in-flight transmissions have had their start told,
+	// so the overlap between one step's window and the next tells none twice.
+	announced map[uint64]bool
 	// debug is which nodes are being debugged, and held which of them a
 	// debugger is holding, at the tick they did not answer. See debug.go.
 	debug             map[string]Debug
