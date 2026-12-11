@@ -47,6 +47,20 @@ func serialNetwork(addr string) string {
 	return "tcp"
 }
 
+// serialPatience is how long a node's serial socket is waited for, and so how
+// long a write waits for it.
+//
+// It was ten seconds, which is how long one Renode takes to start on a quiet
+// machine. Several starting at once on a busy one take longer, and the link
+// then failed for good: the node ran deaf for the whole run, or provisioning
+// stopped serve before the run began. A node that never starts still fails,
+// only later.
+//
+// A variable so a test can shorten it.
+var serialPatience = 2 * time.Minute
+
+const serialRedial = 25 * time.Millisecond
+
 // DialSerial connects to the emulator's serial socket in the background and
 // pumps everything it says into log.
 func DialSerial(ctx context.Context, addr string, log io.Writer) *SerialLink {
@@ -58,7 +72,8 @@ func DialSerial(ctx context.Context, addr string, log io.Writer) *SerialLink {
 		// The emulator creates the socket as it starts. Retried rather than
 		// waited on by a fixed sleep, because how long that takes is a
 		// property of the machine this is running on.
-		for i := 0; i < 400; i++ {
+		deadline := time.Now().Add(serialPatience)
+		for {
 			if ctx.Err() != nil {
 				err = ctx.Err()
 				break
@@ -66,7 +81,10 @@ func DialSerial(ctx context.Context, addr string, log io.Writer) *SerialLink {
 			if conn, err = net.Dial(network, addr); err == nil {
 				break
 			}
-			time.Sleep(25 * time.Millisecond)
+			if time.Now().After(deadline) {
+				break
+			}
+			time.Sleep(serialRedial)
 		}
 		s.mu.Lock()
 		s.conn, s.err = conn, err
@@ -84,7 +102,7 @@ func DialSerial(ctx context.Context, addr string, log io.Writer) *SerialLink {
 func (s *SerialLink) Write(p []byte) (int, error) {
 	select {
 	case <-s.ready:
-	case <-time.After(10 * time.Second):
+	case <-time.After(serialPatience):
 		return 0, fmt.Errorf("firmware: the node's serial port never appeared")
 	}
 	s.mu.Lock()
