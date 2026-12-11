@@ -51,7 +51,7 @@ type Built struct {
 // Build compiles a checkout and puts the result in the cache.
 //
 // The whole sequence, because the parts are useless separately: find the build
-// script, find the Crypto library MeshCore needs, run it, and import what came
+// script, find the Crypto library and the RadioLib MeshCore pins, run it, and import what came
 // out under a name somebody can pin a node to.
 func Build(ctx context.Context, o BuildOptions) (Built, error) {
 	src, err := filepath.Abs(o.Source)
@@ -100,8 +100,17 @@ func buildNative(ctx context.Context, src, role string, log io.Writer) (string, 
 	if err != nil {
 		return "", err
 	}
+	radiolib, err := FindRadioLib(ctx, src, log)
+	if err != nil {
+		return "", err
+	}
 	cmd := exec.CommandContext(ctx, "bash", script, role, out)
 	cmd.Env = append(os.Environ(), "MESHCORE="+src, "CRYPTO="+crypto)
+	if radiolib != "" {
+		// A build.sh from before RADIOLIB existed ignores it and uses its
+		// vendored copy, as it always did.
+		cmd.Env = append(cmd.Env, "RADIOLIB="+radiolib)
+	}
 	if log != nil {
 		cmd.Stderr, cmd.Stdout = log, log
 	}
