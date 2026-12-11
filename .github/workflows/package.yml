@@ -389,7 +389,13 @@ jobs:
         # asks for - and every go command in this job died on
         # "go.mod requires go >= 1.25.0 (running go 1.24.13)".
         #
-        with: { go-version: '1.27' }
+        # Exact, not '1.27': this runner kept 1.27.4, and setup-go takes a
+        # cached version that satisfies the range. 1.27.4's cgo check refused
+        # the __LLVM,__bitcode section in wgpu's libwgpu_native.a ("disallowed
+        # LTO section"), which failed v0.5.0; 1.27.5 allows passive bitcode
+        # again. The Windows job must not follow blindly: 1.27.5 refuses the
+        # -exclude-symbols directives in wgpu's Windows archive.
+        with: { go-version: '1.27.5' }
 
       - name: Build the bundle
         env:
