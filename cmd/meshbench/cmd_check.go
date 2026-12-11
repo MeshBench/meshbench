@@ -185,46 +185,16 @@ func serveEndpoint(e *engine.Engine, spec string) (*engine.CompanionLink, error)
 
 // runSends plays the fixture's traffic schedule and then lets the run finish.
 func runSends(ctx context.Context, e *engine.Engine, sends []fixture.Send, forMs uint32, quiet bool) error {
-	type pending struct {
-		fixture.Send
-		next uint32
-	}
-	var queue []pending
-	for _, s := range sends {
-		queue = append(queue, pending{s, s.AtMs})
-	}
+	sch := newSchedule(sends, quiet)
 	for {
 		now := e.NowMs()
 		if now >= forMs {
 			return nil
 		}
 		// The next thing due, or the end of the run - whichever comes first.
-		until := forMs
-		for i := range queue {
-			if queue[i].next > now && queue[i].next < until {
-				until = queue[i].next
-			}
-		}
-		for i := range queue {
-			q := &queue[i]
-			if q.next > now || q.Command == "" {
-				continue
-			}
-			n, ok := e.NodeByName(q.Node)
-			if !ok || n.Firmware == nil {
-				return fmt.Errorf("send at %d ms: %s runs no firmware", q.AtMs, q.Node)
-			}
-			if err := say(n, q.Command, now); err != nil {
-				return fmt.Errorf("send at %d ms: %s: %w", q.AtMs, q.Node, err)
-			}
-			if !quiet {
-				fmt.Printf("  %6.1f s  %s: %s\n", float64(now)/1000, q.Node, q.Command)
-			}
-			if q.EveryMs > 0 {
-				q.next = now + q.EveryMs
-			} else {
-				q.next = forMs + 1
-			}
+		until := sch.nextDue(now, forMs)
+		if err := sch.fire(e, now); err != nil {
+			return err
 		}
 		if err := e.Run(ctx, until); err != nil {
 			return err

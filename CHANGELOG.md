@@ -40,6 +40,12 @@ had changed in them - which is the gap this file exists to close.
 - **A fixture with pinned links is format 2.** Builds before this one refuse
   it, because they would drop the links without a word. A fixture without
   links is still written as format 1, so older builds keep opening it.
+- **`serve` keeps simulated time in step with the wall clock** and plays the
+  fixture's sends. A client's timeouts are wall-clock, so a mesh stepped as
+  fast as the engine could made every timing a client measured a property of
+  the machine. `-speed` sets simulated seconds per wall second; `-speed 0` is
+  the old unpaced behaviour. A fixture that schedules sends at the served
+  companion is refused.
 
 ## [0.4.1] - 2026-10-30
 

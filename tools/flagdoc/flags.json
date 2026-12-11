@@ -214,6 +214,7 @@
     "offline": "data",
     "quiet": "output",
     "serial": "output",
+    "speed": "result",
     "terrain-cache": "data",
     "zoom": "result"
    }
