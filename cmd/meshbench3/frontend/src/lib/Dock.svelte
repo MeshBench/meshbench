@@ -1,0 +1,87 @@
+<script lang="ts">
+  // The Field's bottom dock: what the run has done, from the session's own
+  // event log. Nothing here is drawn from anything but that log.
+  import { D, S, run } from './store.svelte';
+
+  const TABS = ['Timeline', 'Events', 'Packet', 'Log'];
+  // A reception that failed, whichever spelling it arrives in: the event log
+  // says half-duplex, the run's counts HalfDuplex.
+  const MISSES = new Set(['halfduplex', 'interference', 'collision', 'receiverbusy', 'floor', 'unclassified']);
+  const missed = (c: string) => MISSES.has((c ?? '').toLowerCase().replace(/-/g, ''));
+  const evs = $derived(D.events ?? []);
+  const t0 = $derived(evs.length ? evs[0].at : 0);
+  const t1 = $derived(evs.length ? Math.max(evs[evs.length - 1].at, t0 + 1) : 1);
+  // The busiest nodes in the window get a lane; a lane per node would be
+  // fifty-eight rows of mostly nothing.
+  const lanes = $derived.by(() => {
+    const c: Record<string, number> = {};
+    for (const e of evs) if (e.from) c[e.from] = (c[e.from] ?? 0) + 1;
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+  });
+  const x = (at: number) => (((at - t0) / (t1 - t0)) * 100).toFixed(2) + '%';
+  const fmt = (ms: number) => { const s = ms / 1000; return `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
+  const pk = $derived(D.view?.packet);
+  function open(id: number) { if (id) { run('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
+  const counts = $derived(Object.entries(D.view?.counts ?? {}).filter(([, n]) => n));
+</script>
+
+<section class="dock">
+  <div class="dtabs">
+    {#each TABS as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}
+    <span class="sp"></span>
+    {#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{k} {n}</span>{/each}
+  </div>
+  <div class="dbody">
+    {#if S.dock === 'Timeline'}
+      {#if !evs.length}<p class="note">Nothing has happened yet. Press Play.</p>{/if}
+      {#each lanes as name}
+        <div class="lane"><span title={name}>{name}</span><div>
+          {#each evs.filter(e => e.from === name || e.to === name) as e}
+            {#if e.class === 'sent' && e.from === name}<button type="button" class="tx" style:left={x(e.at)} title="{fmt(e.at)} sent" onclick={() => open(e.packet)} aria-label="Sent at {fmt(e.at)}"></button>
+            {:else if e.to === name}<button type="button" class="rx" class:miss={missed(e.class)} style:left={x(e.at)} title="{fmt(e.at)} from {e.from}: {e.class}{e.snr ? `, ${e.snr} dB SNR` : ''}" onclick={() => open(e.packet)} aria-label="{e.class} from {e.from}"></button>{/if}
+          {/each}
+        </div></div>
+      {/each}
+      {#if evs.length}<p class="note axis">{fmt(t0)} to {fmt(t1)} · bars are transmissions, ticks receptions, red ticks a reception that failed. Click one to open the packet.</p>{/if}
+    {:else if S.dock === 'Events'}
+      {#each [...evs].reverse().slice(0, 150) as e}
+        <button type="button" class="ev" class:miss={missed(e.class)} onclick={() => open(e.packet)}><code>{fmt(e.at)}</code><span>{e.from}{e.to ? ` → ${e.to}` : ''}</span><span class="dim">{e.class}{e.snr ? `, ${e.snr} dB` : ''}{e.detail ? ` · ${e.detail}` : ''}</span></button>
+      {:else}<p class="note">No events yet.</p>{/each}
+    {:else if S.dock === 'Packet'}
+      {#if pk}
+        <div class="pk">
+          <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
+          <div class="fields">{#each pk.PayloadFields ?? [] as f}<div><b>{f.Name}</b><span>{f.Decoded || f.Value}</span></div>{/each}{#if pk.Readable}<div><b>Text</b><span>{pk.Readable}</span></div>{/if}</div>
+          <div class="btns"><button type="button" class="btn" onclick={() => run('packet.open', { id: String(pk.ID), seek: '-1' })}>Previous</button><button type="button" class="btn" onclick={() => run('packet.open', { id: String(pk.ID), seek: '1' })}>Next</button><button type="button" class="btn ghost" onclick={() => run('packet.close')}>Close</button></div>
+        </div>
+      {:else}<p class="note">Click a transmission on the Timeline or in Events to open it here.</p>{/if}
+    {:else}
+      {#each [...(D.log ?? [])].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
+    {/if}
+  </div>
+</section>
+
+<style>
+  .dock{height:190px;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .dtabs{display:flex;gap:2px;align-items:center;padding:2px 10px 0;border-bottom:1px solid var(--line)}
+  .dtabs button{border:0;background:none;color:var(--dim);padding:6px 10px;font-size:13px;border-bottom:2px solid transparent}
+  .dtabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
+  .sp{flex:1}
+  .cnt{font:12px var(--mono);color:var(--dim);margin-left:10px}.cnt.bad{color:var(--warn)}
+  .dbody{overflow:auto;padding:6px 12px;position:relative}
+  .lane{display:grid;grid-template-columns:150px 1fr;align-items:center;height:16px;font-size:12px}
+  .lane span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
+  .lane>div{position:relative;height:100%;border-bottom:1px solid var(--line)}
+  .tx,.rx{position:absolute;top:3px;height:10px;border:0;padding:0;cursor:pointer}
+  .tx{width:6px;background:#FF7A3D;border-radius:2px}
+  .rx{width:2px;background:#8B6CFF}.rx.miss{background:var(--warn)}
+  .axis{margin:4px 0 0 150px}
+  .ev{display:grid;grid-template-columns:80px 260px 1fr;gap:10px;width:100%;text-align:left;border:0;background:none;padding:2px 0;font-size:12.5px;color:var(--ink)}
+  .ev:hover{background:var(--s2)}.ev.miss .dim{color:var(--warn)}
+  .ev code{color:var(--faint)}
+  .pk{display:grid;grid-template-columns:minmax(260px,1fr) 2fr auto;gap:16px;align-items:start}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px;margin:0}.kv dt{color:var(--dim)}.kv dd{margin:0;font-family:var(--mono);font-size:12px}
+  .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px;font-size:12px}.fields div{display:flex;flex-direction:column}.fields b{color:var(--dim);font-weight:500}.fields span{font-family:var(--mono);overflow-wrap:anywhere}
+  .btns{display:flex;flex-direction:column;gap:4px}
+  .log{font:12px/1.5 var(--mono);color:var(--dim)}
+</style>

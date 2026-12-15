@@ -94,6 +94,9 @@ type View struct {
 	// CovKey changes whenever a new coverage raster lands, so the map knows
 	// to fetch it.
 	CovKey string `json:"covKey"`
+	// Packet is the transmission last opened, dissected, as the session
+	// describes it; nil when none is open.
+	Packet map[string]any `json:"packet"`
 }
 
 type Event struct {
@@ -104,6 +107,7 @@ type Event struct {
 	SNR    float64 `json:"snr"`
 	Class  string  `json:"class"`
 	Detail string  `json:"detail"`
+	Packet uint64  `json:"packet"`
 }
 
 // Exp is the A/B matrix as far as it has got: one summary per arm, and
@@ -331,7 +335,7 @@ func (b *Bridge) refresh(force bool) bool {
 		from = 0
 	}
 	for _, e := range s.Events[from:] {
-		v.Events = append(v.Events, Event{e.AtMs, e.Kind, e.From, e.To, round1(e.SNRdB), e.Class, e.Detail})
+		v.Events = append(v.Events, Event{e.AtMs, e.Kind, e.From, e.To, round1(e.SNRdB), e.Class, e.Detail, e.PacketID})
 	}
 	cj, _ := json.Marshal(s.Counts)
 	_ = json.Unmarshal(cj, &v.Counts)
@@ -362,6 +366,10 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	if c := s.Coverage; c != nil {
 		v.CovKey = fmt.Sprintf("%s %p", c.Node, c.Image)
+	}
+	if s.Packet != nil {
+		pj, _ := json.Marshal(s.Packet)
+		_ = json.Unmarshal(pj, &v.Packet)
 	}
 	bj, _ := json.Marshal(s.Budgets)
 	_ = json.Unmarshal(bj, &v.Budgets)

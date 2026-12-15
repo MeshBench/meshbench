@@ -6,6 +6,7 @@
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
   import Finder from './lib/Finder.svelte';
+  import Dock from './lib/Dock.svelte';
   import { BV } from './lib/board.svelte';
   import { BB } from './lib/api';
   import VerbForm from './lib/VerbForm.svelte';
@@ -46,8 +47,6 @@
   }
   async function toggle() { await tp(playing ? 'sim.pause' : 'sim.play'); }
   function fmt(t: number) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:${s}`; }
-  const lanes = [0, 1, 2, 3, 4, 5];
-  const rnd = (k: number) => ((k * 9301 + 49297) % 233280) / 233280;
 </script>
 
 {#if D.ready}
@@ -109,21 +108,7 @@
   </div>
 
   {#if !S.guided && S.lens === 'map'}
-    <section class="dock">
-      <div class="dtabs">{#each ['Timeline', 'Events', 'Console'] as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}</div>
-      <div class="dbody">
-        {#if S.dock === 'Timeline'}
-          {#each lanes as i}
-            <div class="lane"><span>{D.nodes[i].name}</span><div>{#each [0, 1, 2, 3, 4] as j}<i style:left="{(rnd(i * 5 + j) * 92).toFixed(1)}%" style:width="{(1.2 + rnd(i + j) * 2).toFixed(1)}%"></i><i class="rx" style:left="{(rnd(i * 5 + j) * 92 + 3).toFixed(1)}%"></i>{/each}</div></div>
-          {/each}
-          <div class="flag" style:left="calc(160px + 30%)"><b>checkpoint before storm</b></div>
-        {:else if S.dock === 'Events'}
-          {#each [['04:11.20', 'Bishop Hill', 'advert sent, flood'], ['04:11.53', 'West Lomond', 'heard it, SNR 8.1'], ['04:11.94', 'West Lomond', 'relayed after 412 ms'], ['04:12.01', 'Kellie Law', 'two frames overlapped, neither decoded']] as e}<div class="ev"><code>{e[0]}</code><span>{e[1]}</span><span class="dim">{e[2]}</span></div>{/each}
-        {:else}
-          <div class="ev"><code>04:12.01</code><span>West Lomond</span><span class="dim">&gt; stats-radio: rx 412, tx 87, dup 210</span></div>
-        {/if}
-      </div>
-    </section>
+    <Dock />
   {/if}
 
   <footer class="status"><span>{onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span><span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
