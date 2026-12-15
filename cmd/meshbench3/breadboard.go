@@ -282,15 +282,3 @@ func (bb *Breadboard) Close() Result {
 	defer bb.syncMu.Unlock()
 	return bb.Bridge.Close()
 }
-
-// Save is refused for now: a saved network keeps nodes and their margin, and
-// a board is made of its pinned links, which the file does not carry.
-func (bb *Breadboard) Save(string) Result {
-	return Result{Said: "A breadboard cannot be saved yet: the network file keeps nodes, not the links a board is made of"}
-}
-
-// Open is refused for the same reason: a network opened onto a board would
-// arrive without its links.
-func (bb *Breadboard) Open(string) Result {
-	return Result{Said: "Networks open on the Field; a breadboard starts from a template"}
-}

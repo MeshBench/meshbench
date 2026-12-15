@@ -5,6 +5,11 @@
   import { S, D, act, toast } from './store.svelte';
   import { B, BB } from './api';
   import { BV } from './board.svelte';
+  import NodeOutput from './NodeOutput.svelte';
+  import CompanionSettings from './CompanionSettings.svelte';
+  import NodeDevice from './NodeDevice.svelte';
+  import NodeAir from './NodeAir.svelte';
+  import NodeApps from './NodeApps.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string };
   let { n, onsend, bench = false, children, power }: {
@@ -44,6 +49,9 @@
     return Object.entries(x).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => [k.replace(/_/g, ' '), String(v)]);
   }
 
+  let gear = $state(false);
+  let out = $state(false);
+  const txOf = $derived((bench ? BV.view?.nodes : D.nodes)?.find(x => x.name === n.name)?.tx ?? 0);
   let text = $state('');
   let to = $state('0');
   let last = $state('');
@@ -89,8 +97,10 @@
     {#if !comp?.connected}
       <p class="plain">Nothing is holding this node's companion port yet.</p>
       <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
+    {:else if gear}
+      <CompanionSettings node={n.name} tx={txOf} {api} onclose={() => (gear = false)} />
     {:else}
-      <div class="chans">{#each chans as x}<button type="button" aria-pressed={to === String(x.i)} onclick={() => (to = String(x.i))}>{x.c}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button></div>
+      <div class="chans">{#each chans as x}<button type="button" aria-pressed={to === String(x.i)} onclick={() => (to = String(x.i))}>{x.c}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button><button type="button" class="gear" aria-label="Settings, as the phone sets them" title="Settings, as the phone sets them" onclick={() => (gear = true)}>⚙</button></div>
       <div class="inbox">
         {#each (comp.msgs ?? []).filter(m => m.ch === Number(to)) as m}
           <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{!m.mine && m.hops > 0 ? ` · ${m.hops} ${m.hops === 1 ? 'hop' : 'hops'}` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
@@ -104,11 +114,15 @@
     {@const r = rows(answer['Radio' + n.name])}
     {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{:else}<p class="note">Asking the node…</p>{/if}
     <div class="btns"><button type="button" class="btn" onclick={() => ask('Radio', 'node.radio', { node: n.name })}>Ask again</button><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
+    {#if !bench}<NodeAir node={n.name} />{/if}
     {#if bench}<p class="note">On a breadboard each link's loss is set by hand, so antenna and height do not apply.</p>{/if}
   {:else if S.ntab === 'Console'}
-    <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
-    <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; doit('console.type', { node: n.name, command: el.value }); el.value = ''; } }} />
-    <button type="button" class="lnk" onclick={() => doit('node.output_window', { node: n.name })}>Full output log in its own window</button>
+    <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
+    {#if out}<NodeOutput node={n.name} {api} />
+    {:else}
+      <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
+      <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; doit('console.type', { node: n.name, command: el.value }); el.value = ''; } }} />
+    {/if}
   {:else if S.ntab === 'Power'}
     {@render power?.()}
     {@const r = rows(answer['Power' + n.name])}
@@ -118,6 +132,7 @@
       <button type="button" class="btn" onclick={() => ask('Power', 'node.energy', { node: n.name })}>Run the year</button>
     {/if}
   {:else if S.ntab === 'Connect'}
+    {#if !bench}<NodeApps node={n.name} />{/if}
     <p class="plain">Let a real MeshCore app talk to this node. A phone app is not a node of its own: it attaches to a companion like this one, over Bluetooth, Wi-Fi or USB.</p>
     <div class="kits">
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>Appears as MSIM-{n.name} in the app's device list</span></button>
@@ -127,8 +142,9 @@
   {:else if S.ntab === 'Device'}
     <div class="dev"><div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div><div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     <p class="note">Emulated boards show their real screen in the board view; native builds have no screen.</p>
+    <NodeDevice node={n.name} {api} full={!S.guided} />
   {:else}
-    <div class="vlist">{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'node.window', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
+    <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
 
@@ -165,5 +181,6 @@
   .dev{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--s2);border:1px solid var(--line2);border-radius:22px;padding:16px}
   .scr{width:100%;background:#050409;border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;font:12px/1.6 var(--mono);color:var(--dim)}
   .scr b{color:var(--crest);font-weight:400}
+  .gear{margin-left:auto}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
 </style>

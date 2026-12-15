@@ -12,7 +12,7 @@ export type Ask =
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
-  system: '' as '' | 'sim' | 'map' | 'ui' | 'machine' | 'help' | 'history',
+  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'help' | 'history',
 });
 
 export const fieldOpen = () => !!D.view && !D.view.closed;
@@ -51,6 +51,7 @@ export async function openElsewhere() {
 // shipped one is never overwritten, so it asks.
 export async function save(as = false) {
   F.menu = false;
+  if (S.lens === 'bench' && F.board) return (await import('./boards.svelte')).saveBoard(as);
   if (!fieldOpen()) return toast('Nothing is open to save');
   if (!as) {
     const r = await B.Save('');

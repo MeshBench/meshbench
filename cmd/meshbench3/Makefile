@@ -1,3 +1,6 @@
+# wails3 is often installed by go install and not on the PATH.
+WAILS ?= $(shell command -v wails3 || echo $(HOME)/go/bin/wails3)
+
 # MeshBench 3. Its own module, so none of this runs in the main build or CI.
 BRANDFONT := ../../internal/ui/theme/brandfont
 FONTS := Inter.ttf SpaceGrotesk.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf
@@ -13,7 +16,7 @@ assets:
 	cd $(BRANDFONT) && cp $(FONTS) $(CURDIR)/frontend/public/fonts/
 
 bindings: assets
-	wails3 generate bindings -f '-tags gtk3' -clean=true -ts -i
+	$(WAILS) generate bindings -f '-tags gtk3' -clean=true -ts -i
 
 frontend: assets
 	cd frontend && npm install && npx vite build

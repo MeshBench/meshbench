@@ -29,16 +29,25 @@ session), 5 are not built.
 - [x] "Links out of date" with Recompute, only after a move, radio change or calibration
 - [x] System screen: Simulation, Map and ground, Interface, This machine (setup, downloads with licences, updates), Help, History with copy as a script
 - [x] -view (old view names mapped) and -play
+- [x] Dock: Nodes table (filter, kind pills, sort, click to select) and Scoreboard (last minute, 10 minutes, whole run; duty against the 10% limit)
+- [x] Record packets to a .pcapng or live into Wireshark, with the red recording line and Stop; Export the session log (every bench now writes one)
+- [x] Node panel: companion settings as the phone sets them (only changes sent), output log with source, search and follow, waterfall and rtl_tcp, connected apps with Drop, card and boot lines, debugger
+- [x] A node, or its output, in its own window for a second screen; System > Interface gathers windows and resets the layout
+- [x] Map: box select (Shift-drag or the box tool), drag to move, measure with bearing, kind pills, "only who hears it", name dimming, routes between two selected nodes, dark/topo/satellite basemap, coverage Clear
+- [x] Search finds nodes by name and centres the map on them
+- [x] System > Firmware: every build on this machine (import, rescan, details, rename, notes, delete) and the boards matrix with Check
+- [x] Full mode panels: run plan (what happens, passes if, check now), study area (find, add, remove, prune outside), results (arms, the arm-by-seed matrix with a verdict, saved runs side by side)
+- [x] Save a Breadboard with Ctrl+S; saved boards in Open and New bench
+- [x] Phone width: one column, map first, panel under it
 
 ## Next
 
 - [ ] Breadboard power instruments read the session's energy figures instead of the bench model
 - [ ] Traffic generator replays a real CoreScope day into the board's session; solar from a real day of sun
-- [ ] Box select, measure, nodes list panel, connected apps, save the board as a fixture
-- [ ] Own controls for the 61 verb-only features, starting with import, fleet, sweep and validate
+- [ ] Pass conditions beyond "delivered" and "sent" (the session measures only those)
+- [ ] Board version list comes from the library rather than three fixed versions
+- [ ] TestBreadboardSync waits a fixed 2 s for firmware; it flaked once under a loaded run
+- [ ] Own controls for the remaining verb-only features, starting with import, fleet, sweep and validate
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)
-- [ ] Save a Breadboard: the network file keeps nodes, not the pinned links a board is made of
-- [ ] Saved runs listed in Compare: run.save writes files, and no verb lists them yet
-- [ ] Basemap choice in Map and ground: MapLibre draws its own style, not the old map.basemap ids
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now

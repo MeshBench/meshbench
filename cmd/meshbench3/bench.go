@@ -19,6 +19,7 @@ type live struct {
 	sm     *session.Sim
 	cancel context.CancelFunc
 	srv    io.Closer
+	log    io.Closer
 }
 
 // NewField boots the Field's session, and keeps the means to boot another
@@ -44,8 +45,15 @@ func (b *Bridge) cur() *live {
 // application.
 func (b *Bridge) attach(st *state.Store, sm *session.Sim) {
 	ctx, cancel := context.WithCancel(b.ctx)
-	go st.Run(ctx)
 	l := &live{st: st, sm: sm, cancel: cancel}
+	// Before Run, while nothing else touches the store: the log has to be
+	// writing before anything goes wrong, which is the moment it is for.
+	if _, f, err := session.OpenLog(st, sm); err != nil {
+		fmt.Fprintln(os.Stderr, "session log:", err)
+	} else {
+		l.log = f
+	}
+	go st.Run(ctx)
 	if b.serve && b.socket != "off" {
 		if srv, err := session.ServeControlAt(ctx, st, b.socket); err != nil {
 			// A window with no socket is still usable; say so and go on.
@@ -97,6 +105,9 @@ func (b *Bridge) Close() Result {
 	l.sm.Close()
 	l.st.Close()
 	l.cancel()
+	if l.log != nil {
+		_ = l.log.Close()
+	}
 	b.mu.Lock()
 	b.view, b.dirty, b.name = View{Closed: true}, false, ""
 	b.mu.Unlock()

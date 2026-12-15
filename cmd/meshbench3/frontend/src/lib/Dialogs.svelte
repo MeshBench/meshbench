@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { BS, listBoards, openSavedBoard } from './boards.svelte';
+  $effect(() => { if (F.open) listBoards(); });
   // The File menu's dialogs: Open, a name, and the one question asked before
   // something unsaved would be lost.
   import { F, title, mine, openNet, openElsewhere, listProjects } from './files.svelte';
@@ -18,6 +20,10 @@
     {#if F.mine.length}
       <h5>Yours</h5>
       <div class="list">{#each F.mine as p}<button type="button" onclick={() => openNet(mine(p))}><b>{title(p)}</b><small>Field · saved network</small></button>{/each}</div>
+    {/if}
+    {#if BS.list.length}
+      <h5>Your breadboards</h5>
+      <div class="list">{#each BS.list as p}<button type="button" onclick={() => openSavedBoard(p)}><b>{p}</b><small>Breadboard · saved board</small></button>{/each}</div>
     {/if}
     <h5>Shipped with MeshBench</h5>
     <div class="list">{#each F.shipped as p}<button type="button" onclick={() => openNet(p + '.json')}><b>{title(p)}</b><small>{[SIZE[p], rule(p)].filter(Boolean).join(' · ')}</small></button>{/each}</div>

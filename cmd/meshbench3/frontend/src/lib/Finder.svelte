@@ -2,6 +2,7 @@
   import { B } from './api';
   import type { Hit } from './api';
   import { D, S, act, goTo, startFlow } from './store.svelte';
+  import { MT } from './maptool.svelte';
 
   let input: HTMLInputElement;
   let hits = $state<Hit[]>([]);
@@ -12,11 +13,24 @@
   $effect(() => {
     const q = S.query;
     if (!q.trim()) { hits = []; return; }
-    const t = setTimeout(async () => { hits = await B.Search(q); cur = 0; }, 60);
+    const t = setTimeout(async () => { hits = (await B.Search(q)) ?? []; cur = 0; }, 60);
     return () => clearTimeout(t);
   });
   $effect(() => { if (S.finder) setTimeout(() => input?.focus(), 0); });
 
+  // Nodes are found by name before anything else: on a network of sixty,
+  // the thing being looked for is usually one of them.
+  const nodeHits = $derived.by(() => {
+    const q = S.query.trim().toLowerCase();
+    if (!q || S.lens !== 'map') return [];
+    return D.nodes.map((n, i) => ({ n, i })).filter(x => x.n.name.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.n.name.toLowerCase().startsWith(q)) - Number(a.n.name.toLowerCase().startsWith(q))).slice(0, 5);
+  });
+  function pickNode(i: number) {
+    S.finder = false; S.query = ''; S.home = false;
+    S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview'; MT.centre++;
+  }
+  function filterNames() { MT.name = S.query.trim(); S.finder = false; S.query = ''; }
   function pick(h: Hit) {
     S.finder = false; S.query = '';
     if (h.kind === 'goal') startFlow(h.id);
@@ -25,9 +39,9 @@
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') { S.finder = false; input.blur(); }
-    if (e.key === 'ArrowDown') { cur = Math.min(hits.length - 1, cur + 1); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { cur = Math.min(nodeHits.length + hits.length - 1, cur + 1); e.preventDefault(); }
     if (e.key === 'ArrowUp') { cur = Math.max(0, cur - 1); e.preventDefault(); }
-    if (e.key === 'Enter' && hits[cur]) pick(hits[cur]);
+    if (e.key === 'Enter') { if (cur < nodeHits.length) pickNode(nodeHits[cur].i); else if (hits[cur - nodeHits.length]) pick(hits[cur - nodeHits.length]); }
   }
   const groups = $derived([
     ['goal', 'Things you can find out'],
@@ -66,13 +80,22 @@
           </div>
         </div>
         <button type="button" class="all" onclick={() => (browse = false)}>Back to search</button>
-      {:else if !hits.length}
+      {:else if !hits.length && !nodeHits.length}
         <div class="empty">Nothing matches "{S.query}". Try fewer words, or <button type="button" class="lnk" onclick={() => { S.query = ''; browse = true; }}>browse everything</button>.</div>
       {:else}
+        {#if nodeHits.length}
+          <div class="sec">Nodes</div>
+          {#each nodeHits as x, k}
+            <button type="button" class="hit" aria-selected={k === cur} onmouseenter={() => (cur = k)} onclick={() => pickNode(x.i)}>
+              <span class="t">{x.n.name}</span><span class="w">Selects it and centres the map on it.</span>
+            </button>
+          {/each}
+          <button type="button" class="hit" onclick={filterNames}><span class="t">Dim every node without “{S.query.trim()}” in its name</span><span class="w">A pill over the map takes it off.</span></button>
+        {/if}
         {#each groups as g}
           <div class="sec">{g.label}</div>
           {#each g.items as h}
-            {@const i = hits.indexOf(h)}
+            {@const i = nodeHits.length + hits.indexOf(h)}
             <button type="button" class="hit" aria-selected={i === cur} onmouseenter={() => (cur = i)} onclick={() => pick(h)}>
               <span class="t">{h.title}{#if h.kind === 'verb'} <code>{h.id}</code>{/if}</span>
               <span class="w">{h.kind === 'goal' ? 'Walks you through it.' : h.kind === 'place' ? 'Takes you there.' : 'Opens a form, filled in for you.'} Lives in {h.where}.</span>

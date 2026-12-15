@@ -1,0 +1,38 @@
+// Saving a Breadboard: the board as it is drawn - its parts, their builds,
+// every pinned strength and the instruments wired up - under a name. Save
+// works the same on both kinds of bench: Ctrl+S, named once.
+import { BB } from './api';
+import { S, toast } from './store.svelte';
+import { MB, W } from './bench.svelte';
+import { F } from './files.svelte';
+import { sync } from './board.svelte';
+
+export const BS = $state({ list: [] as string[], saved: '' });
+
+export async function listBoards() { BS.list = (await BB.Boards()) ?? []; }
+
+export async function saveBoard(as = false) {
+  const write = async (name: string) => {
+    const body = JSON.stringify({ format: 1, name, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
+    const r = await BB.SaveBoard(name, body);
+    toast(r.said);
+    if (r.ok) { BS.saved = name; MB.name = name; await listBoards(); }
+  };
+  if (BS.saved && !as) return write(BS.saved);
+  return new Promise<void>(done => {
+    F.ask = { kind: 'name', title: `Save “${MB.name}”`, value: MB.name, note: `Keeps the ${MB.nodes.length} parts, their builds and every link's strength. Opens again as a Breadboard, from Open or New bench.`,
+      then: async name => { await write(name); done(); } };
+  });
+}
+
+export async function openSavedBoard(name: string) {
+  F.open = false;
+  const r = await BB.LoadBoard(name);
+  if (!r.ok) return toast(r.said);
+  const b = JSON.parse(r.value as string);
+  MB.nodes = b.nodes ?? []; MB.pins = b.pins ?? {}; MB.name = b.name ?? name; MB.msgs = []; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
+  W.list = b.widgets ?? []; W.batt = {}; W.rx = {};
+  BS.saved = name; F.board = true; S.lens = 'bench'; S.flow = ''; S.home = false;
+  sync();
+  toast(`Opened ${name}`);
+}

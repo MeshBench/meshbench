@@ -4,6 +4,7 @@
   // rather than at it.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import { F } from './files.svelte';
   type Need = { role: string; nodes: number; choices: string[] | null };
   let open = $state(false), real = $state(true), needs = $state<Need[]>([]), busy = $state('');
   const running = $derived(D.nodes.filter(n => n.state === 'running').length);
@@ -50,10 +51,12 @@
         </div>
       </div>
     {/each}
+    <button type="button" class="lnk" onclick={() => { open = false; F.system = 'firmware'; }}>Every build on this machine…</button>
   </div>
 {/if}
 
 <style>
+  .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;margin-top:8px;font-size:12.5px}
   .chip.warn{border-color:var(--warn);color:var(--warn)}
   .chip.warn i{background:var(--warn)}
   .scrim{position:fixed;inset:0;z-index:40;background:none;border:0}

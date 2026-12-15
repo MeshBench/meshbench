@@ -7,14 +7,17 @@
   import { F } from './files.svelte';
   import Machine from './Machine.svelte';
   import History from './History.svelte';
-  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['history', 'History']] as const;
+  import Firmware from './Firmware.svelte';
+  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
     const [mode, loss, seed, cache, cov, gpu] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state'].map(get));
     v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu };
   }
-  $effect(() => { if (F.system && F.system !== 'machine' && F.system !== 'history') read(); });
+  $effect(() => { if (F.system && !['machine', 'history', 'firmware'].includes(F.system)) read(); });
+  function resetLayout() { S.dock = 'Timeline'; S.ntab = 'Overview'; S.lens = 'map'; S.sel = { kind: 'none' }; S.multi = []; toast('The dock and the panel are back as they start'); }
+  async function gather() { toast((await B.Gather()).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
   let scale = $state(Number(localStorage.getItem('mb3.scale') || 1));
   function setScale(x: number) { scale = x; localStorage.setItem('mb3.scale', String(x)); (document.documentElement.style as any).zoom = String(x); }
@@ -61,6 +64,12 @@
         <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
       <div class="set"><div><b>Start in</b><small>Guided starts from a goal in plain words; Full shows every area and tool.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={startGuided} onclick={() => setStart(true)}>Guided</button><button type="button" aria-pressed={!startGuided} onclick={() => setStart(false)}>Full</button></div></div>
+      <div class="set"><div><b>Layout</b><small>Put the dock and the node panel back as they start.</small></div>
+        <button type="button" class="btn" onclick={resetLayout}>Reset layout</button></div>
+      <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward: nodes and logs opened in their own, on any screen.</small></div>
+        <button type="button" class="btn" onclick={gather}>Gather windows</button></div>
+    {:else if F.system === 'firmware'}
+      <Firmware />
     {:else if F.system === 'machine'}
       <Machine />
     {:else if F.system === 'help'}

@@ -2,8 +2,11 @@
   // The Field's bottom dock: what the run has done, from the session's own
   // event log. Nothing here is drawn from anything but that log.
   import { D, S, run } from './store.svelte';
+  import NodesTable from './NodesTable.svelte';
+  import Scoreboard from './Scoreboard.svelte';
+  import DockTools from './DockTools.svelte';
 
-  const TABS = ['Timeline', 'Events', 'Packet', 'Log'];
+  const TABS = ['Timeline', 'Events', 'Packet', 'Log', 'Nodes', 'Scoreboard'];
   // A reception that failed, whichever spelling it arrives in: the event log
   // says half-duplex, the run's counts HalfDuplex.
   const MISSES = new Set(['halfduplex', 'interference', 'collision', 'receiverbusy', 'floor', 'unclassified']);
@@ -30,6 +33,7 @@
     {#each TABS as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}
     <span class="sp"></span>
     {#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{k} {n}</span>{/each}
+    <DockTools />
   </div>
   <div class="dbody">
     {#if S.dock === 'Timeline'}
@@ -55,6 +59,10 @@
           <div class="btns"><button type="button" class="btn" onclick={() => run('packet.open', { id: String(pk.ID), seek: '-1' })}>Previous</button><button type="button" class="btn" onclick={() => run('packet.open', { id: String(pk.ID), seek: '1' })}>Next</button><button type="button" class="btn ghost" onclick={() => run('packet.close')}>Close</button></div>
         </div>
       {:else}<p class="note">Click a transmission on the Timeline or in Events to open it here.</p>{/if}
+    {:else if S.dock === 'Nodes'}
+      <NodesTable />
+    {:else if S.dock === 'Scoreboard'}
+      <Scoreboard />
     {:else}
       {#each [...(D.log ?? [])].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
     {/if}

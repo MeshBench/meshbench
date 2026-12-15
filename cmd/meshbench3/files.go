@@ -187,6 +187,8 @@ var asks = map[string]bool{
 	"sim.kind": true, "firmware.needed": true, "firmware.download": true, "firmware.set": true,
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
+	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
+	"firmware.details": true, "firmware.update": true, "board.matrix": true, "board.probe": true,
 }
 
 func (b *Bridge) say(s string) {

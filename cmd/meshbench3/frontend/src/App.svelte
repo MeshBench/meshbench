@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { D, S, T, load, run, act, startFlow, home, toast, openForm } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate } from './lib/bench.svelte';
+  import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
   import MapView from './lib/MapView.svelte';
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
@@ -21,7 +22,9 @@
   import { Events } from '@wailsio/runtime';
 
   let chooser = $state(false);
-  function openBoard(tpl: string) { if (tpl) loadTemplate(tpl); else { MB.nodes = []; MB.pins = {}; } S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
+  $effect(() => { if (chooser) listBoards(); });
+  $effect(() => { if (F.open) chooser = false; });
+  function openBoard(tpl: string) { BS.saved = ''; MB.name = 'Breadboard 1'; if (tpl) loadTemplate(tpl); else { MB.nodes = []; MB.pins = {}; } S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
   async function openField(how: string) {
     chooser = false; S.lens = 'map';
     if (how === 'import') { if (!fieldOpen()) await BF.New(); S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
@@ -156,6 +159,7 @@
     {#if runTo}<span class="run">Running to {hms(runTo)} <b>{Math.max(0, Math.min(99, runPct))}%</b></span><button type="button" class="lk" onclick={() => tp('sim.pause')}>Stop</button>
     {:else}<span>{nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span>{/if}
     {#each (front?.jobs ?? []) as j}<span class="job">{j}</span>{/each}
+    {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {D.view.capture.split('/').pop()}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
     <span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
 </div>
@@ -189,6 +193,7 @@
         <div class="opts">
           <button type="button" onclick={() => openBoard('')}><b>Empty breadboard</b><small>Start with nothing</small></button>
           {#each Object.entries(TEMPLATES) as [id, t]}<button type="button" onclick={() => openBoard(id)}><b>{t.label}</b><small>{t.what}</small></button>{/each}
+          {#each BS.list as p}<button type="button" onclick={() => { chooser = false; openSavedBoard(p); }}><b>{p}</b><small>Your saved breadboard</small></button>{/each}
         </div>
       </section>
     </div>
@@ -237,6 +242,7 @@
   .run b{color:var(--ink);font-weight:600}
   .lk{border:0;background:none;color:var(--crest);font-size:12.5px;padding:0;text-decoration:underline}
   .stale{color:var(--warn)}
+  .rec{color:var(--ink);display:inline-flex;align-items:center;gap:6px}.rec i{width:8px;height:8px;border-radius:50%;background:var(--fail)}
   .job{color:var(--ink)}
   .help .row{display:flex;gap:8px}
   .sp{flex:1}
@@ -249,6 +255,13 @@
   .body{display:grid;grid-template-columns:210px minmax(0,1fr) 350px;min-height:0}
   .body.norail{grid-template-columns:minmax(0,1fr) 350px}
   .body.bare{grid-template-columns:minmax(0,1fr)}
+  /* A phone: one column, the map first and the panel under it. The rail's
+     items are reachable from the search box, so it gives up its width. */
+  @media (max-width:760px){
+    .body,.body.norail{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,62vh) auto;overflow:auto}
+    .body > nav{display:none}
+    .home h2{font-size:24px}
+  }
   .rail{border-right:1px solid var(--line);background:var(--s1);overflow:auto;padding:8px}
   .rail h4{font:600 12px var(--body);color:var(--faint);margin:12px 8px 4px}
   .rail button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;text-align:left;padding:7px 9px;border-radius:7px;color:var(--dim);min-height:34px}

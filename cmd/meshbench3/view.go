@@ -20,6 +20,9 @@ type Node struct {
 	Hardware string   `json:"hardware"`
 	Sent     int      `json:"sent"`
 	Heard    int      `json:"heard"`
+	// LastHeard is the simulated millisecond this node last heard anything;
+	// zero is never.
+	LastHeard uint32 `json:"lastHeard"`
 }
 
 // View is the part of the snapshot the interface draws, sent whenever the
@@ -63,6 +66,9 @@ type View struct {
 	StaleLinks bool `json:"staleLinks"`
 	// RunUntil is the simulated second a run to a time stops at; zero is open.
 	RunUntil float64 `json:"runUntil"`
+	// Capture is the file packets are being recorded to, empty when none
+	// is, so a recording is never left running unseen.
+	Capture string `json:"capture"`
 }
 
 type Event struct {

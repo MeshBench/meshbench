@@ -224,7 +224,8 @@ func (b *Bridge) refresh(force bool) bool {
 		return true
 	}
 	b.sentClosed = false
-	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name
+	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name &&
+		b.view.Capture == b.capturing()
 	if !force && s.Seq == b.lastSeq && same {
 		return false
 	}
@@ -235,7 +236,7 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
-		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000}
+		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: b.capturing()}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only
@@ -248,7 +249,7 @@ func (b *Bridge) refresh(force bool) bool {
 		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
-			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard})
+			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs})
 	}
 	for _, l := range s.Links {
 		if !l.Known || l.A >= len(s.Nodes) || l.B >= len(s.Nodes) {

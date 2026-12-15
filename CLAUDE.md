@@ -54,6 +54,8 @@ fails when the map below stops matching the tree.
 
 ```
 cmd/meshbench/    the binary
+cmd/meshbench3/   the Wails shell for the redesigned interface, its own module,
+                  driving the same session package as the binary
 
 internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
 

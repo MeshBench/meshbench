@@ -1,4 +1,7 @@
 <script lang="ts">
+  import RunPlan from './RunPlan.svelte';
+  import StudyArea from './StudyArea.svelte';
+  import Results from './Results.svelte';
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
   import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour } from './bench.svelte';
   import NodeTabs from './NodeTabs.svelte';
@@ -95,7 +98,11 @@
   {:else if !S.guided && item}
     <header><small>{D.modes.find(m => m.id === S.mode)?.name}</small><h3>{item.name}</h3><p class="dim" style="margin:4px 0 0">{item.blurb}</p></header>
     <div class="pad">
-      {#if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
+      {#if item.id === 'sched'}<RunPlan />
+      {:else if item.id === 'area'}<StudyArea />
+      {:else if item.id === 'exp'}<Results />
+      {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
+      {#if ['sched', 'area', 'exp'].includes(item.id)}<h4 class="also">Every action here</h4>{/if}
       <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
       {#if item.new}<p class="note">New in V3.</p>{/if}
     </div>
@@ -159,4 +166,5 @@
   .send input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus{border-color:var(--crest);outline:none}
   details summary{cursor:pointer;color:var(--crest)}
+  .also{margin:6px 0 0;font:600 12.5px var(--body);color:var(--faint)}
 </style>

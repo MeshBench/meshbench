@@ -175,7 +175,7 @@ func registerBoundary(st *state.Store, s *session.Sim) {
 		}
 		kept := make([]scenario.Node, 0, len(s.Nodes()))
 		for _, n := range s.Nodes() {
-			if withinAny(s.Areas(), n.Position.Lat, n.Position.Lon, margin) {
+			if WithinAny(s.Areas(), n.Position.Lat, n.Position.Lon, margin) {
 				kept = append(kept, n)
 			}
 		}
@@ -192,13 +192,13 @@ func registerBoundary(st *state.Store, s *session.Sim) {
 	})
 }
 
-// withinAny reports whether a position is inside any boundary, or within the
+// WithinAny reports whether a position is inside any boundary, or within the
 // margin of one.
 //
 // The margin is kept because a node just outside the study area still
 // interferes with one just inside it, and pruning it away makes the mesh look
 // quieter than it is.
-func withinAny(areas []scenario.Boundary, lat, lon, marginKm float64) bool {
+func WithinAny(areas []scenario.Boundary, lat, lon, marginKm float64) bool {
 	r := scenario.Region{Boundaries: areas}
 	if r.Contains(scenario.LatLon{Lat: lat, Lon: lon}) {
 		return true
