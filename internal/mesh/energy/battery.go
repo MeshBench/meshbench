@@ -71,8 +71,12 @@ func (b Battery) VoltageAt(soc float64) float64 {
 	case b.Chemistry == Alkaline:
 		// A steady sag from the start; no plateau to speak of.
 		v = empty + (full-empty)*math.Pow(soc, 0.75)
+	case b.Chemistry != LiFePO4:
+		v = liIonCellV(soc)
 	case soc > 0.9:
-		v = nominal + (full-nominal)*(soc-0.9)/0.1
+		// From the plateau's top edge, so the curve never steps back down.
+		top := nominal + (nominal-empty)*0.12
+		v = top + (full-top)*(soc-0.9)/0.1
 	case soc > 0.15:
 		// The plateau. Slightly sloped, so a reading is not perfectly ambiguous.
 		v = nominal + (nominal-empty)*0.12*(soc-0.15)/0.75
@@ -142,4 +146,31 @@ func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
 func (b Battery) EmptyV() float64 {
 	_, _, empty := b.cellVoltages()
 	return empty * float64(max(b.Cells, 1))
+}
+
+// liIonOCV is a typical resting voltage for an NMC 18650 cell at a light
+// load, by state of charge in tenths. Not a flat plateau: a Li-ion cell climbs
+// about 400 mV between 10% and 90%, and a model that flattens that reads a
+// three-quarters-full pack as nearly full.
+var liIonOCV = [11]float64{3.00, 3.60, 3.68, 3.73, 3.77, 3.81, 3.86, 3.93, 4.00, 4.08, 4.20}
+
+func liIonCellV(soc float64) float64 {
+	x := clamp(soc, 0, 1) * 10
+	i := min(int(x), 9)
+	return liIonOCV[i] + (liIonOCV[i+1]-liIonOCV[i])*(x-float64(i))
+}
+
+// SoCAt is the state of charge in [0,1] a resting pack voltage stands for,
+// the inverse of VoltageAt, by bisection: the curve rises everywhere.
+func (b Battery) SoCAt(volts float64) float64 {
+	lo, hi := 0.0, 1.0
+	for range 40 {
+		mid := (lo + hi) / 2
+		if b.VoltageAt(mid) < volts {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return (lo + hi) / 2
 }
