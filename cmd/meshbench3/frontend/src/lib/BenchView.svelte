@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { MB, PARTS, TEMPLATES, DEVICES, devOf, buildFor, loadTemplate, pairs, key, distLoss } from './bench.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, devOf, buildFor, loadTemplate, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle } from './emu.svelte';
   import { BV, listen, sync, stateOf } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, addWidget, nearestNode, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, record, supply, addWidget, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
+  import { floating } from './floating';
+  import { open as openMenu, type View as MenuView } from './benchmenu.svelte';
   let readT = 0, lastRun = -1, reading = false;
 
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
@@ -18,8 +20,9 @@
   let svg: SVGSVGElement;
   let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
   let wdrag: null | { id: number; dx: number; dy: number; moved: boolean; cx: number; cy: number } = null;
-  let ddrag: null | { i: number; sx: number; sy: number; ox: number; oy: number } = null;
+  let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
   let linking = $state<null | { from: number; x: number; y: number }>(null);
+  let wiring = $state<null | { id: number; side: any; x: number; y: number }>(null);
   let partDrag = $state<null | { k: string; x: number; y: number }>(null);
   let pop = $state<null | { x: number; y: number }>(null);
   let tplOpen = $state(false);
@@ -41,7 +44,7 @@
       if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).finally(() => (reading = false)); }
       if (now - sampleT > 250) {
         sampleT = now;
-        for (const w of W.list) if (w.type === 'graph' && w.node >= 0) { const h = (W.ma[w.node] ??= []); h.push(maNow(w.node, now)); if (h.length > 160) h.shift(); }
+        for (const w of W.list) if (w.type === 'graph' && w.node >= 0) record(w, run, maNow(w.node, now));
       }
       for (const w of W.list) {
         const g = W.gen[w.id];
@@ -68,14 +71,19 @@
   }
   function down(e: PointerEvent) {
     const t = e.target as Element; const p = pt(e);
+    // A link or wire started from a menu follows the pointer until this click,
+    // and up() finishes it just as it finishes a drag.
+    if (e.button === 2) return;
+    if (linking || wiring) { svg.setPointerCapture(e.pointerId); return; }
     const h = t.closest('[data-h]') as HTMLElement | null, g = t.closest('[data-b]') as HTMLElement | null, l = t.closest('[data-bl]') as HTMLElement | null;
-    const wc = t.closest('[data-wclose]') as HTMLElement | null, wg = t.closest('[data-w]') as HTMLElement | null;
+    const wc = t.closest('[data-wclose]') as HTMLElement | null, wg = t.closest('[data-w]') as HTMLElement | null, ws = t.closest('[data-wsock]') as HTMLElement | null;
+    if (ws) { const [id, side] = ws.dataset.wsock!.split(':'); wiring = { id: +id, side, x: p.x, y: p.y }; gpop = null; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (wc) { W.list = W.list.filter(w => w.id !== +wc.dataset.wclose!); return; }
     if (wg) { const w = W.list.find(w => w.id === +wg.dataset.w!)!; wdrag = { id: w.id, dx: p.x - w.x, dy: p.y - w.y, moved: false, cx: e.clientX, cy: e.clientY }; gpop = null; pop = null; svg.setPointerCapture(e.pointerId); return; }
     const dc = t.closest('[data-devclose]') as HTMLElement | null, dv = t.closest('[data-dev]') as HTMLElement | null, dop = t.closest('[data-devopen]') as HTMLElement | null;
-    if (dc) { MB.nodes[+dc.dataset.devclose!].devOpen = false; return; }
+    if (dc) { const [k, ph] = dc.dataset.devclose!.split(':'), n = MB.nodes[+k]; if (ph) n.phone = undefined; else n.devOpen = false; return; }
     if (dop) { MB.nodes[+dop.dataset.devopen!].devOpen = true; return; }
-    if (dv) { const i = +dv.dataset.dev!; const n = MB.nodes[i]; ddrag = { i, sx: p.x, sy: p.y, ox: n.ox ?? 0, oy: n.oy ?? -150 }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
+    if (dv) { const [k, ph] = dv.dataset.dev!.split(':'), i = +k, n = MB.nodes[i], o = ph ? n.phone! : { ox: n.ox ?? 0, oy: n.oy ?? -150 }; ddrag = { i, phone: !!ph, sx: p.x, sy: p.y, ox: o.ox, oy: o.oy }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (h) { linking = { from: +h.dataset.h!, x: p.x, y: p.y }; svg.setPointerCapture(e.pointerId); return; }
     if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, moved: false }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (l) { MB.link = l.dataset.bl!; MB.sel = -1; const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top }; return; }
@@ -84,29 +92,34 @@
   function move(e: PointerEvent) {
     const p = pt(e);
     if (wdrag) { if (Math.abs(e.clientX - wdrag.cx) + Math.abs(e.clientY - wdrag.cy) > 3) wdrag.moved = true; if (wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; w.x = p.x - wdrag.dx; w.y = p.y - wdrag.dy; } return; }
-    if (ddrag) { const n = MB.nodes[ddrag.i]; n.ox = ddrag.ox + p.x - ddrag.sx; n.oy = ddrag.oy + p.y - ddrag.sy; return; }
+    if (ddrag) { const n = MB.nodes[ddrag.i], ox = ddrag.ox + p.x - ddrag.sx, oy = ddrag.oy + p.y - ddrag.sy; if (ddrag.phone) n.phone = { ox, oy }; else { n.ox = ox; n.oy = oy; } return; }
     if (drag) { const n = MB.nodes[drag.i]; n.x = Math.max(40, Math.min(960, p.x - drag.dx)); n.y = Math.max(40, Math.min(540, p.y - drag.dy)); drag.moved = true; }
     else if (linking) linking = { ...linking, x: p.x, y: p.y };
+    else if (wiring) wiring = { ...wiring, x: p.x, y: p.y };
   }
   function up(e: PointerEvent) {
-    if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
-    if (wdrag) { const w = W.list.find(w => w.id === wdrag!.id)!; w.node = nearestNode(w.x, w.y); if (w.node >= 0 && W.batt[w.node] == null) W.batt[w.node] = 78; wdrag = null; return; }
+    if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb', 'graph'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
+    if (wdrag) { wdrag = null; return; }
+    if (wiring) { const p = pt(e), w = W.list.find(w => w.id === wiring!.id), wireSide = wiring.side; wiring = null; if (w) wireTo(w, nearestNode(p.x, p.y, 34), wireSide); return; }
     if (ddrag) { ddrag = null; return; }
     if (drag) drag = null;
     if (linking) {
       const p = pt(e); const from = linking.from; linking = null;
       const to = MB.nodes.findIndex((n, i) => i !== from && Math.hypot(n.x - p.x, n.y - p.y) < 30);
       if (to >= 0) {
-        const k = key(from, to); MB.pins[k] = { ab: 120, ba: 120 }; MB.link = k;
+        const k = key(from, to); MB.pins[k] ??= { ab: 120, ba: 120 }; MB.link = k;
         const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top };
       }
     }
   }
   function addPart(k: string, x = 500 + (Math.random() - 0.5) * 300, y = 280 + (Math.random() - 0.5) * 200, clickAdd = false) {
+    if (k === 'phone') { const why = attachPhone(clickAdd ? MB.sel : nearestNode(x, y, 34)); if (why) toast(why); return; }
     if (INSTRUMENTS.some(i => i.id === k)) {
-      const near = MB.sel >= 0 ? MB.nodes[MB.sel] : MB.nodes[0];
-      const at = clickAdd && near ? { x: near.x + 90, y: near.y + 110 } : { x, y };
-      addWidget(k, at.x, at.y); return;
+      // Added by a click it goes to the selected node; dropped, it is wired
+      // only if it landed on one. Never to whatever happens to be nearest.
+      const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
+      const at = clickAdd && near ? { x: near.x + 90, y: near.y + 110 } : on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y };
+      addWidget(k, at.x, at.y, on); return;
     }
     const dv = DEVICES.find(d => d.id === k);
     const kind = dv ? dv.k : k;
@@ -125,9 +138,27 @@
     if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e); addPart(k, p.x, p.y); }
     else addPart(k, undefined, undefined, true);
   }
+  // The right-click menus, lent the view's own actions.
+  let at = { x: 0, y: 0 };
+  const menu: MenuView = {
+    link: from => { const n = MB.nodes[from]; linking = { from, x: n.x, y: n.y }; toast('Click the node to link it to.'); },
+    wire: w => { wiring = { id: w.id, side: undefined, x: w.x, y: w.y }; toast('Click the node to wire it to.'); },
+    addPart: (k, x, y) => addPart(k, x, y),
+    openLink: k => { MB.link = k; MB.sel = -1; pop = { ...at }; },
+    openWidget: w => (gpop = { id: w.id, ...at }),
+    send: i => { MB.sel = i; send(); },
+    templates: () => (tplOpen = true),
+  };
+  function context(e: MouseEvent) {
+    const r = svg.parentElement!.getBoundingClientRect();
+    at = { x: e.clientX - r.left, y: e.clientY - r.top };
+    openMenu(e, menu, pt(e));
+  }
+  const fmtRun = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
   function setBand(b: string) {
     const L = { Strong: 120, OK: 131, Weak: 137 }[b];
-    MB.pins[MB.link] = b === 'None' ? { ab: 170, ba: 170, deaf: true } : { ab: L!, ba: L! };
+    if (b === 'None') { delete MB.pins[MB.link]; MB.link = ''; pop = null; return; }
+    MB.pins[MB.link] = { ab: L!, ba: L! };
   }
   // send floods an advert from the chosen node through its real firmware; the
   // relays it causes come back as trails and light the wires they crossed.
@@ -147,7 +178,7 @@
   $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
   $effect(() => { sync(); });
-  let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; const d = distLoss(MB.nodes[i], MB.nodes[j]); return { i, j, p, ab: p?.ab ?? d, ba: p?.ba ?? d }; })() : null);
+  let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; return p ? { i, j, p, ab: p.ab, ba: p.ba } : null; })() : null);
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
 
@@ -169,12 +200,15 @@
         <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
           {#if d.screen === 'tft'}<rect x="2" y="5" width="24" height="19" rx="3" fill="#1c1a24" stroke="#3a3456" /><rect x="5" y="7" width="18" height="9" fill="#14324d" /><rect x="5" y="18" width="18" height="4" rx="1" fill="#2b2835" />
           {:else if d.screen === 'oled'}<rect x="2" y="8" width="24" height="13" rx="2" fill="#0f2a1e" stroke="#2c4a3a" /><rect x="5" y="10" width="14" height="8" fill="#000" /><line x1="7" y1="13" x2="16" y2="13" stroke="#BFE9FF" />
-          {:else if d.screen === 'phone'}<rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" />
           {:else}<rect x="3" y="7" width="22" height="15" rx="3" fill="#1d1f24" stroke="#3a3d45" /><circle cx="9" cy="17" r="2" fill="#FF7A3D" /><circle cx="15" cy="17" r="2" fill="#2EBD6B" />{/if}
         </svg>
         <span><b>{d.name}</b><small>{d.what}</small></span>
       </button>
     {/each}
+    <button type="button" class="part dpart" onpointerdown={e => partDown(e, 'phone')} onpointermove={partMove} onpointerup={partUp}>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" /></svg>
+      <span><b>{PHONE.name}</b><small>Drop on a companion: it talks to it over Bluetooth</small></span>
+    </button>
     <h4 style="margin-top:14px">Instruments</h4>
     <p class="note">Drop near a node to wire it up</p>
     <div class="insts">
@@ -189,9 +223,8 @@
       <li><i style="background:#8B6CFF;height:3px"></i>Strong</li>
       <li><i style="background:#6b5bb0;height:2px"></i>OK</li>
       <li><i style="border-top:2px dashed #4a4370"></i>Weak, loses some</li>
-      <li><i style="border-top:2px dotted #E23D4E"></i>Pinned deaf</li>
     </ul>
-    <p class="note">Unpinned links follow distance. Drag from a node's small handle to another node to pin a link.</p>
+    <p class="note">Nodes hear only who they are linked to. Drag from a node's small handle to another node to link them, and from an instrument's socket to the node it powers or measures.</p>
   </aside>
 
   <div class="canvas">
@@ -213,7 +246,7 @@
       <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
     </div>
     <svg bind:this={svg} viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard"
-      onpointerdown={down} onpointermove={move} onpointerup={up}>
+      onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context}>
       <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f1c2e" /></pattern></defs>
       <rect width="1000" height="580" fill="url(#dots)" />
       {#each ps as l}
@@ -223,8 +256,8 @@
         {:else}
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={MB.link === l.key ? '#FF7A3D' : BC[l.band]} stroke-width={l.band === 'Strong' ? 3 : 2} stroke-dasharray={l.band === 'Weak' ? '5 4' : undefined} />
           <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" pointer-events="none">
-            <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke={l.pin ? '#C3B0FF' : '#2C2840'} />
-            <text y="4" font-size="11" text-anchor="middle" fill={l.pin ? '#F2EFF9' : '#9A93B8'}>{l.pin ? '◆ ' : ''}{l.band}</text>
+            <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke="#2C2840" />
+            <text y="4" font-size="11" text-anchor="middle" fill="#F2EFF9">{l.band}</text>
           </g>
         {/if}
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" stroke-width="16" data-bl={l.key} style="cursor:pointer" />
@@ -234,27 +267,28 @@
         {#if a && b}<line x1={a.x} y1={a.y} x2={a.x + (b.x - a.x) * f} y2={a.y + (b.y - a.y) * f} stroke="#FF7A3D" stroke-width="3.5" /><circle cx={a.x + (b.x - a.x) * f} cy={a.y + (b.y - a.y) * f} r="6" fill="#FF7A3D" />{/if}
       {/each}
       {#each W.list as w (w.id)}<Widget {w} {now} />{/each}
-      {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} />{/if}{/each}
+      {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} />{/if}{#if n.phone}<Device {n} {i} phone />{/if}{/each}
       {#each MB.nodes as n, i}
         <g data-b={i} style="cursor:grab" opacity={isFlat(i) ? 0.45 : 1}>
           {#if MB.sel === i}<circle cx={n.x} cy={n.y} r="29" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
           <circle cx={n.x} cy={n.y} r="23" fill="#13111D" stroke="#3a3456" stroke-width="1.5" />
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
-          {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">battery flat</text>{/if}
+          {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">{supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
           {#if n.dev && !n.devOpen}<g data-devopen={i} style="cursor:pointer"><rect x={n.x - 40} y={n.y + 48} width="80" height="18" rx="9" fill="#1A1826" stroke="#3a3456" /><text x={n.x} y={n.y + 60.5} text-anchor="middle" font-size="10.5" fill="#C3B0FF">show {devOf(n)?.name.replace('LilyGO ', '')}</text></g>{/if}
           {#if n.hop != null}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="12" fill="#FF7A3D">{n.hop === 0 ? 'sent' : 'hop ' + n.hop}</text>{/if}
           {#if n.bubble}{@const t = n.bubble.length > 26 ? n.bubble.slice(0, 25) + '…' : n.bubble}<g class="bub" pointer-events="none"><rect x={n.x - (t.length * 3.6 + 14)} y={n.y - 74} width={t.length * 7.2 + 28} height="26" rx="13" fill="#F2EFF9" /><path d="M{n.x - 6} {n.y - 49}L{n.x} {n.y - 40}L{n.x + 6} {n.y - 49}Z" fill="#F2EFF9" /><text x={n.x} y={n.y - 56} text-anchor="middle" font-size="12.5" fill="#0B0A12">{t}</text></g>{/if}
         </g>
-        <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to pin a link</title></circle>
+        <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
       {/each}
+      {#if wiring}{@const w = W.list.find(x => x.id === wiring!.id)}{#if w}<line x1={w.x} y1={w.y} x2={wiring.x} y2={wiring.y} stroke="#F2B705" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}{/if}
       {#if linking}{@const a = MB.nodes[linking.from]}<line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#C3B0FF" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}
       {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">Drag a part from the left, or pick Start from</text>{/if}
     </svg>
     {#if pop && curLink}
-      <div class="pop" style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
+      <div class="pop" use:floating style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
         <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
-        <div class="bands">{#each ['Strong', 'OK', 'Weak', 'None'] as bb}<button type="button" aria-pressed={curLink.p ? (curLink.p.deaf ? bb === 'None' : bb === pairs().find(x => x.key === MB.link)?.band) : false} onclick={() => setBand(bb)}>{bb}</button>{/each}</div>
+        <div class="bands">{#each ['Strong', 'OK', 'Weak'] as bb}<button type="button" aria-pressed={bb === pairs().find(x => x.key === MB.link)?.band} onclick={() => setBand(bb)}>{bb}</button>{/each}</div>
         {#each [[curLink.i, curLink.j, curLink.ab, 'ab'], [curLink.j, curLink.i, curLink.ba, 'ba']] as [from, to, loss, dir]}
           {@const m = 140 - (loss as number)}
           <div class="dir">
@@ -267,14 +301,14 @@
         {/each}
         <p class="why">Received signal in dBm: closer to zero is stronger. "To spare" is how far above what the radio can still decode.</p>
         <div class="btns" style="margin-top:8px">
-          {#if curLink.p}<button type="button" class="btn" onclick={() => { delete MB.pins[MB.link]; }}>Unpin, follow distance</button>{:else}<button type="button" class="btn pri" onclick={() => (MB.pins[MB.link] = { ab: curLink!.ab, ba: curLink!.ba })}>Pin it</button>{/if}
+          <button type="button" class="btn" onclick={() => setBand('None')}>Remove link</button>
           <button type="button" class="btn ghost" onclick={() => (pop = null)}>Done</button>
         </div>
       </div>
     {/if}
   </div>
   {#if gpop && pw && pw.type !== 'traffic'}
-    <div class="pop gpop" style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
+    <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
       {#if pw.type === 'battery'}
         <h5>Battery{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
         <label class="gl">Kind<select bind:value={pw.cfg.chem}>{#each CHEMS as [c, v]}<option value={c}>{c}, {v} V</option>{/each}</select></label>
@@ -293,6 +327,13 @@
         <p class="why">{!pv ? 'Wire it to a node with a battery to see it run.' : pv.weather === 'measured' ? `That day's measured hourly sunshine at ${pw.cfg.area.split(',')[0]}, from Open-Meteo, kept on this machine.` : pv.weather === 'fetching' ? 'Fetching that year of measured sunshine…' : `No measured sunshine yet (${pv.weather.replace(/^stated months: ?/, '')}), so the usual Scottish month is used.`}
           {pv ? ` At ${fmtHour(W.hour)}: ${pv.harvest_w.toFixed(2)} W.` : ''}</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the panel</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      {:else if pw.type === 'graph'}
+        {@const pts = W.trace[pw.id] ?? []}
+        <h5>Current graph{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
+        <label class="gl">Shows<select value={pw.cfg.span} onchange={e => (pw!.cfg.span = +(e.target as HTMLSelectElement).value)}>{#each SPANS as [l, s]}<option value={s}>{s ? `The last ${l}` : 'The whole run, growing forward'}</option>{/each}</select></label>
+        <label class="gl">Scale<select value={pw.cfg.fit ? 'fit' : 'fixed'} onchange={e => (pw!.cfg.fit = (e.target as HTMLSelectElement).value === 'fit')}><option value="fixed">0 to 130 mA</option><option value="fit">Fit to what it recorded</option></select></label>
+        <p class="why">Time is the run's clock: at ten times speed the last minute fills in six seconds. {pts.length > 1 ? `${pts.length} points kept, from ${fmtRun(pts[0].t)} to ${fmtRun(pts[pts.length - 1].t)}.` : 'Nothing recorded yet: it records while the run\'s clock moves.'}</p>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" onclick={() => (pw!.cfg.paused = !pw!.cfg.paused)}>{pw.cfg.paused ? 'Record' : 'Pause recording'}</button><button type="button" class="btn" onclick={() => (W.trace[pw!.id] = [])}>Clear</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else}
         <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
         <label class="gl">From<select bind:value={pw.cfg.src}>{#each USBS as u}<option>{u}</option>{/each}</select></label>
@@ -303,7 +344,7 @@
   {/if}
   {#if gpop && W.gen[gpop.id]}
     {@const g = W.gen[gpop.id]}
-    <div class="pop gpop" style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
+    <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
       <h5>Traffic generator</h5>
       <label class="gl">Replay<select bind:value={g.src}>{#each SOURCES as x}<option>{x}</option>{/each}</select></label>
       <label class="gl">Repeater on CoreScope<select bind:value={g.repeater}>{#each REPEATERS as x}<option>{x}</option>{/each}</select></label>
@@ -313,7 +354,7 @@
       <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on;  }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
-  {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...DEVICES.map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}
+  {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}
 </div>
 
 <style>
@@ -339,9 +380,10 @@
   .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}
   .menu button:hover{background:var(--s3)}.menu b{font-weight:600}.menu small{color:var(--dim)}
   .canvas>svg{width:100%;height:100%;display:block;touch-action:none}
+  .pop :global(h5){cursor:move}
   .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
   .pop h5{margin:0 0 8px;font:600 14px var(--body)}
-  .bands{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+  .bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin-bottom:8px}
   .bands button{border:1px solid var(--line);background:var(--s2);border-radius:7px;font-size:12px;padding:6px 0}
   .bands button[aria-pressed=true]{border-color:var(--crest)}
   .pop label{display:flex;justify-content:space-between;color:var(--dim);margin-top:4px}.pop label b{color:var(--ink);font-family:var(--mono);font-weight:400;font-size:12px}

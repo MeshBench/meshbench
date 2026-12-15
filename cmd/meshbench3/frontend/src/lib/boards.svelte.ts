@@ -3,7 +3,7 @@
 // works the same on both kinds of bench: Ctrl+S, named once.
 import { BB } from './api';
 import { S, toast } from './store.svelte';
-import { MB, W } from './bench.svelte';
+import { MB, W, byDistance, type BLink, type BNode } from './bench.svelte';
 import { F } from './files.svelte';
 import { sync } from './board.svelte';
 
@@ -13,7 +13,7 @@ export async function listBoards() { BS.list = (await BB.Boards()) ?? []; }
 
 export async function saveBoard(as = false) {
   const write = async (name: string) => {
-    const body = JSON.stringify({ format: 1, name, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
+    const body = JSON.stringify({ format: 2, name, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
     const r = await BB.SaveBoard(name, body);
     toast(r.said);
     if (r.ok) { BS.saved = name; MB.name = name; await listBoards(); }
@@ -30,8 +30,15 @@ export async function openSavedBoard(name: string) {
   const r = await BB.LoadBoard(name);
   if (!r.ok) return toast(r.said);
   const b = JSON.parse(r.value as string);
-  MB.nodes = b.nodes ?? []; MB.pins = b.pins ?? {}; MB.name = b.name ?? name; MB.msgs = []; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
+  // Older boards stood a phone on the board as a node of its own; it is the
+  // app on that companion.
+  MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.msgs = []; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
   W.list = b.widgets ?? []; W.batt = {}; W.rx = {};
+  // A board saved before links were drawn by hand linked by distance: keep
+  // what it heard, as drawn links, and drop the deaf pins that are now the
+  // same as no link.
+  const old = (b.format ?? 1) < 2;
+  MB.pins = Object.fromEntries(Object.entries({ ...(old ? byDistance() : {}), ...(b.pins ?? {}) }).filter(([, p]) => !(p as BLink).deaf)) as Record<string, BLink>;
   BS.saved = name; F.board = true; S.lens = 'bench'; S.flow = ''; S.home = false;
   sync();
   toast(`Opened ${name}`);

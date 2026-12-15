@@ -3,7 +3,7 @@
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
-  import { MB, W, pairs, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
+  import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
   import RunsOn from './RunsOn.svelte';
@@ -32,7 +32,7 @@
   {:else if S.lens === 'bench' && MB.sel >= 0 && MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
-    <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span><span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.dev === 'phone'}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
+    <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span><span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
     <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name) }}
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
@@ -51,7 +51,7 @@
               {#if sp.batt}
                 <select bind:value={sp.batt.cfg.chem} aria-label="Battery kind">{#each CHEMS as [c]}<option>{c}</option>{/each}</select>
                 <label class="mah"><input type="number" min="100" step="100" bind:value={sp.batt.cfg.mah} aria-label="Capacity in mAh" /> mAh</label>
-                <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(0)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
+                <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(P.by[n.name].soc > 0.99 && P.by[n.name].soc < 1 ? 2 : 1)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
               {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130)}>Add a battery</button>{/if}
             </div>
@@ -79,7 +79,7 @@
         </div>
       {/snippet}
     </NodeTabs>
-    <div class="pad"><button type="button" class="btn ghost" onclick={() => { MB.nodes.splice(MB.sel, 1); MB.pins = {}; MB.sel = -1; }}>Remove from the breadboard</button></div>
+    <div class="pad"><button type="button" class="btn ghost" onclick={() => removeNode(MB.sel)}>Remove from the breadboard</button></div>
   {:else if S.lens === 'bench'}
     <header><small>Breadboard</small><h3>A network with no map</h3></header>
     <div class="pad"><p class="dim">Drag parts in from the left. Pull two nodes together and they hear each other; push them apart and the link weakens. Click a link to pin its strength.</p><p class="note">The breadboard is its own bench: nothing here changes your real network.</p></div>
@@ -125,7 +125,7 @@
 
 <style>
   .insp{border-left:1px solid var(--line);background:var(--s1);overflow:auto;display:flex;flex-direction:column}
-  header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+  header{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-shrink:0}
   header small{color:var(--faint);font-size:12.5px}
   header h3{font-size:19px;margin:2px 0 6px;overflow-wrap:anywhere}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
@@ -145,7 +145,8 @@
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
   .fld input,.cmd{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
-  .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+  /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */
+  .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0;position:sticky;top:0;z-index:2;background:var(--s1)}
   .tabs button{flex:none;border:0;background:none;color:var(--dim);padding:7px 9px;font-size:13px;border-bottom:2px solid transparent}
   .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
   .plain{margin:0;font-size:14px}

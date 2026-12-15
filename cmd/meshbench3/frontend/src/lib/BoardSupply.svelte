@@ -21,6 +21,7 @@
   const volts = $derived((CHEMS.find(c => c[0] === chem) ?? cells[0])[1]);
   const total = $derived(sup.parallel ? count * per : (count ? per : 0));
   const avg = $derived(P.by[n.name]?.avg_ma ?? 0);
+  const soc = $derived(P.by[n.name]?.soc);
 
   function setSlots(f: boolean[], cell = per, kind = chem) {
     cell0 = cell; chem0 = kind;
@@ -44,6 +45,7 @@
     <label class="fld">mAh per cell<input type="number" min="100" step="100" value={per} onchange={e => { const v = +(e.target as HTMLInputElement).value; if (v > 0) setSlots(fitted, v); }} /></label>
   </div>
   <div class="tot"><span>{count ? `${count} of ${sup.slots} × ${per} mAh` : 'No cells fitted'}</span><b>{total.toLocaleString('en-GB')} mAh · {(total * volts / 1000).toFixed(1)} Wh</b></div>
+  {#if total && soc != null}<p class="dim">This run has used {((1 - soc) * total).toFixed(1)} mAh so far: {(soc * 100).toFixed(soc > 0.99 && soc < 1 ? 2 : 1)}% left, {P.by[n.name]?.volts?.toFixed(2)} V at the pack.</p>{/if}
 </section>
 
 <section class="bs">
@@ -65,7 +67,7 @@
 
 <section class="bs">
   <h4>What it gives you</h4>
-  <p class="plain">{!total ? 'No cells fitted: it runs only while something else powers it.' : avg > 0 ? `With no sun at all, about ${Math.round(total / avg / 24)} days from full to the cut-off, at the ${avg.toFixed(1)} mA it has averaged this run.` : 'Press Play: once it has run, this says how many days the pack lasts with no sun.'}</p>
+  <p class="plain">{!total ? (sup.solar && supply(i).solar ? 'No cells fitted: it runs only while the panel covers what it draws, so it goes off at night.' : 'No cells fitted: it runs only while something else powers it.') : avg > 0 ? `With no sun at all, about ${Math.round(total / avg / 24)} days from full to the cut-off, at the ${avg.toFixed(1)} mA it has averaged this run.` : 'Press Play: once it has run, this says how many days the pack lasts with no sun.'}</p>
 </section>
 
 <style>

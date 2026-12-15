@@ -5,7 +5,7 @@
 import { Events } from '@wailsio/runtime';
 import { B } from './api';
 import { S, D, toast } from './store.svelte';
-import { MB, CHEMS, loadTemplate, TEMPLATES } from './bench.svelte';
+import { MB, W, CHEMS, loadTemplate, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
 import { BS } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
@@ -60,6 +60,24 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     const cells = Math.max(0, Math.min(sup.slots, Number(p.cells ?? sup.slots)));
     const chem = CHEMS.find(c => c[0] === p.chemistry)?.[0] ?? 'Li-ion 18650';
     fitCells(i, Array.from({ length: sup.slots }, (_, j) => j < cells), Number(p.cell_mah ?? 3000), chem);
+  },
+  'shell.link': p => {
+    const a = benchNode(p.a), b = benchNode(p.b);
+    if (a < 0 || b < 0 || a === b) return `Link needs two nodes on the breadboard: ${p.a} and ${p.b}?`;
+    const L = ({ strong: 120, ok: 131, weak: 137 } as Record<string, number>)[String(p.band ?? 'strong').toLowerCase()];
+    if (!L) { delete MB.pins[key(a, b)]; return; }
+    MB.pins[key(a, b)] = { ab: L, ba: L };
+  },
+  'shell.wire': p => {
+    const from = p.from ? benchNode(p.from) : -1, to = p.node ? benchNode(p.node) : -1;
+    const w = W.list.find(w => w.type === p.instrument && w.node === from);
+    if (!w) return `No ${p.instrument} ${p.from ? 'on ' + p.from : 'unwired'} to move.`;
+    wireTo(w, to, p.side);
+  },
+  'shell.phone': p => {
+    const i = benchNode(p.node);
+    if (p.on === false) { if (MB.nodes[i]) MB.nodes[i].phone = undefined; return; }
+    return attachPhone(i) ?? undefined;
   },
   'shell.panel': p => {
     const i = benchNode(p.node);

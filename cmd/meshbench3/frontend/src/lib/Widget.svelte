@@ -2,7 +2,7 @@
 
 <script lang="ts">
   // A breadboard instrument, wired by a jumper to one node.
-  import { MB, W, INSTRUMENTS, supply, maNow, modelMa, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
+  import { MB, W, INSTRUMENTS, SPANS, supply, maNow, modelMa, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
   import { P } from './power.svelte';
 
   let { w, now }: { w: Widget; now: number } = $props();
@@ -19,19 +19,34 @@
   const watts = $derived(w.type === 'solar' && pv ? pv.harvest_w : 0);
   const air = $derived(pv ? (100 * pv.tx_ms) / Math.max(1, pv.tx_ms + pv.rx_ms + pv.listen_ms) : 0);
   const rx = $derived(w.node >= 0 ? (W.rx[w.node] ?? []) : []);
+  // What the run has taken out so far: a big pack on a quiet node moves by
+  // hundredths of a percent an hour, and a whole-percent figure looked stuck.
+  const used = $derived(w.type === 'battery' ? (1 - batt / 100) * w.cfg.mah : 0);
   const hrs = $derived(w.type === 'battery' && pv && pv.avg_ma > 0 ? Math.round(((batt / 100) * w.cfg.mah) / pv.avg_ma) : 0);
-  const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [84, 116], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122] };
-  const hist = $derived(w.node >= 0 ? (W.ma[w.node] ?? []) : []);
+  const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122] };
+  const pts = $derived(w.type === 'graph' ? (W.trace[w.id] ?? []) : []);
+  // The graph's window: the last span of run time, or everything since the
+  // first sample when it keeps the whole run.
+  const t1 = $derived(pts.length ? pts[pts.length - 1].t : 0);
+  const t0 = $derived(w.cfg?.span ? t1 - w.cfg.span * 1000 : pts.length ? pts[0].t : 0);
+  const top = $derived(w.cfg?.fit && pts.length ? Math.max(5, Math.ceil(Math.max(...pts.map(p => p.v)) * 1.15)) : 130);
+  const spanLabel = $derived(w.cfg?.span ? `last ${SPANS.find(s => s[1] === w.cfg.span)?.[0] ?? w.cfg.span + ' s'}` : `whole run, ${Math.round((t1 - t0) / 60000)} min`);
   const avg = $derived(w.node >= 0 ? (void now, void W.hour, modelMa(w.node)) : 0);
   const g = $derived(W.gen[w.id]);
   const dmax = Math.max(...DAY);
   const wh = $derived(dims[w.type]);
   const x0 = $derived(w.x - wh[0] / 2), y0 = $derived(w.y - wh[1] / 2);
-  // The jumper leaves from the widget edge that faces its node.
-  const below = $derived(!!n && n.y < w.y);
-  const sy = $derived(below ? y0 : y0 + wh[1]);
+  // A socket on each side; the jumper leaves from the one it was dragged
+  // from, or from the side facing its node until somebody chooses.
+  const socks = $derived({ top: [w.x, y0, 0, -1], right: [x0 + wh[0], w.y, 1, 0], bottom: [w.x, y0 + wh[1], 0, 1], left: [x0, w.y, -1, 0] } as Record<string, number[]>);
+  const side = $derived(w.side ?? (n && n.y < w.y ? 'top' : 'bottom'));
+  const below = $derived(!!n && n.y < socks[side][1]);
   const ny = $derived(n ? (below ? n.y + 22 : n.y - 22) : 0);
-  const wire = $derived(n ? `M${w.x} ${sy} C ${w.x} ${sy + (below ? -50 : 50)}, ${n.x} ${ny + (below ? 50 : -50)}, ${n.x} ${ny}` : '');
+  const wire = $derived.by(() => {
+    if (!n) return '';
+    const [sx, sy, dx, dy] = socks[side];
+    return `M${sx} ${sy} C ${sx + dx * 50} ${sy + dy * 50}, ${n.x} ${ny + (below ? 50 : -50)}, ${n.x} ${ny}`;
+  });
   const bcol = $derived(batt > 40 ? '#2EBD6B' : batt > 15 ? '#F2B705' : '#E23D4E');
 </script>
 
@@ -42,9 +57,10 @@
     <rect x={w.x - 16} y={y0 + 14} width="32" height="58" rx="5" fill="none" stroke="#9A93B8" stroke-width="2" /><rect x={w.x - 7} y={y0 + 9} width="14" height="5" rx="1.5" fill="#9A93B8" />
     <rect x={w.x - 12} y={y0 + 18 + 50 * (1 - batt / 100)} width="24" height={50 * batt / 100} rx="2" fill={bcol} />
     {#if sup.usb || (hasSolar && sun > 0.02)}<path d="M{w.x + 2} {y0 + 30}l-7 13h6l-3 11 9-15h-6l3-9z" fill="#F2EFF9" />{/if}
-    <text x={w.x} y={y0 + 86} text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{batt.toFixed(0)}%</text>
-    <text x={w.x} y={y0 + 98} text-anchor="middle" font-size="8.5" fill="#9A93B8">{w.cfg.mah} mAh {w.cfg.chem.split(' ')[0]}</text>
-    <text x={w.x} y={y0 + 110} text-anchor="middle" font-size="8.5" fill={batt <= 0 && !sup.usb ? '#E23D4E' : '#9A93B8'}>{sup.usb ? 'on USB, charging' : hasSolar && sun > 0.02 ? 'charging from sun' : pv?.flat ? 'flat, firmware off' : !pv ? 'waiting for the run' : `~${hrs} h left`}</text>
+    <text x={w.x} y={y0 + 86} text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{batt.toFixed(batt > 99 && batt < 100 ? 2 : batt < 100 ? 1 : 0)}%</text>
+    <text x={w.x} y={y0 + 99} text-anchor="middle" font-size="10" font-family="JetBrains Mono" fill="#C3B0FF">{pv?.volts ? `${pv.volts.toFixed(2)} V` : '– V'}</text>
+    <text x={w.x} y={y0 + 111} text-anchor="middle" font-size="8.5" fill="#9A93B8">{used >= 0.05 ? `${used < 10 ? used.toFixed(1) : Math.round(used)} mAh used` : `${w.cfg.mah} mAh ${w.cfg.chem.split(' ')[0]}`}</text>
+    <text x={w.x} y={y0 + 122} text-anchor="middle" font-size="8.5" fill={batt <= 0 && !sup.usb ? '#E23D4E' : '#9A93B8'}>{sup.usb ? 'on USB, charging' : hasSolar && sun > 0.02 ? 'charging from sun' : pv?.flat ? 'flat, firmware off' : !pv ? 'waiting for the run' : hrs > 72 ? `~${Math.round(hrs / 24)} days left` : `~${hrs} h left`}</text>
   {:else if w.type === 'solar'}
     <circle cx={x0 + wh[0] - 16} cy={y0 + 16 + (1 - Math.min(1, sun * 3)) * 10} r="7" fill={sun > 0 ? '#F2B705' : '#4a4370'} opacity={0.35 + Math.min(1, sun * 3) * 0.65} />
     <g transform="translate({x0 + 10},{y0 + 12}) skewX(-12)">{#each [0, 1, 2] as r}{#each [0, 1, 2, 3] as c}<rect x={8 + c * 17} y={r * 13} width="15" height="11" fill={sun > 0 ? '#2a3f7a' : '#1b2240'} stroke="#4a5a9a" stroke-width=".6" />{/each}{/each}</g>
@@ -72,12 +88,12 @@
     <text x={x0 + wh[0] - 10} y={y0 + 53} text-anchor="end" font-size="8.5" fill="#9A93B8">limit 10%</text>
   {:else if w.type === 'graph'}
     {@const gx = x0 + 8}{@const gw = wh[0] - 16}{@const gy = y0 + 18}{@const gh = 54}
-    <text x={gx} y={y0 + 13} font-size="8.5" fill="#9A93B8">Current, last 40 s</text>
-    <text x={x0 + wh[0] - 8} y={y0 + 13} font-size="8.5" fill="#9A93B8" text-anchor="end">0 to 130 mA</text>
+    <text x={gx} y={y0 + 13} font-size="8.5" fill="#9A93B8">Current, {spanLabel}{w.cfg?.paused ? ' · paused' : ''}</text>
+    <text x={x0 + wh[0] - 8} y={y0 + 13} font-size="8.5" fill="#9A93B8" text-anchor="end">0 to {top} mA</text>
     <rect x={gx} y={gy} width={gw} height={gh} rx="3" fill="#07060c" />
-    {#if hist.length > 1}
-      <path d={'M' + hist.map((v, k) => `${gx + (k / 159) * gw} ${gy + gh - (Math.min(v, 130) / 130) * gh}`).join(' L')} fill="none" stroke="#F2B705" stroke-width="1.4" stroke-linejoin="round" />
-      <line x1={gx} x2={gx + gw} y1={gy + gh - (avg / 130) * gh} y2={gy + gh - (avg / 130) * gh} stroke="#F2EFF9" stroke-width="1" stroke-dasharray="3 3" opacity=".7" />
+    {#if pts.length > 1}
+      <path d={'M' + pts.map(p => `${gx + Math.max(0, (p.t - t0) / Math.max(1, t1 - t0)) * gw} ${gy + gh - (Math.min(p.v, top) / top) * gh}`).join(' L')} fill="none" stroke="#F2B705" stroke-width="1.4" stroke-linejoin="round" />
+      <line x1={gx} x2={gx + gw} y1={gy + gh - (Math.min(avg, top) / top) * gh} y2={gy + gh - (Math.min(avg, top) / top) * gh} stroke="#F2EFF9" stroke-width="1" stroke-dasharray="3 3" opacity=".7" />
     {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#6A6480">sampling…</text>{/if}
     <text x={gx} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">avg {avg.toFixed(1)} mA</text>
     <text x={x0 + wh[0] - 8} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{(avg * 24).toFixed(0)} mAh/day</text>
@@ -101,9 +117,13 @@
     <text x={x0 + 8} y={y0 + 75} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">{rx.length ? rx[rx.length - 1] + ' dBm' : '-'}</text>
   {/if}
   <text x={w.x} y={y0 - 5} text-anchor="middle" font-size="10" fill={n ? '#9A93B8' : '#E23D4E'}>{spec.name}{n ? ' · ' + n.name : ' · not wired, drop near a node'}</text>
+  {#each Object.entries(socks) as [s, [cx, cy]]}<g data-wsock="{w.id}:{s}" class="sock" class:on={!!n && s === side} style="cursor:crosshair"><circle {cx} {cy} r="6.5" fill={n && s === side ? spec.wire : '#24212F'} stroke={spec.wire} stroke-width="1.5" /><title>{n ? `Wired to ${n.name}. Drag from any side to another node, or off into space to unplug` : 'Drag to a node to wire it'}</title></g>{/each}
+  {#if !n}<text x={w.x} y={y0 + wh[1] + 20} text-anchor="middle" font-size="10" fill="#F2B705" pointer-events="none">not wired: drag its socket to a node</text>{/if}
   <g data-wclose={w.id} style="cursor:pointer"><circle cx={x0 + wh[0] - 1} cy={y0 + 1} r="7" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 4} {y0 - 2}l6 6m0-6l-6 6" stroke="#9A93B8" stroke-width="1.3" /><title>Remove</title></g>
 </g>
 
 <style>
   .inst{filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  /* The unused sockets show on hover, so a wired instrument stays tidy. */
+  .sock{opacity:0;transition:opacity .12s}.inst:hover .sock,.sock.on{opacity:1}
 </style>

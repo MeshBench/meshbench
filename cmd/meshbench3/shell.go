@@ -42,7 +42,7 @@ type ShellState struct {
 
 // asked are the window verbs: each is passed to the window as it came.
 var asked = []string{"shell.view", "shell.bench", "shell.select", "shell.tab",
-	"shell.runs_on", "shell.battery", "shell.panel"}
+	"shell.runs_on", "shell.battery", "shell.panel", "shell.link", "shell.wire", "shell.phone"}
 
 func (sh *shell) register(st *state.Store) {
 	for _, v := range asked {

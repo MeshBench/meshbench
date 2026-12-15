@@ -11,7 +11,7 @@ import { MB, W, PLACES, supply, avgMa, flat } from './bench.svelte';
 import { EMU, profileOf } from './emu.svelte';
 
 export type Power = {
-  soc: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
+  soc: number; volts: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
   tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
   measured_by?: 'hardware' | 'airtime'; draw?: Draw;
@@ -37,7 +37,7 @@ export function params(node: number): Record<string, string> {
   if (s.batt) {
     const [chem, cells] = PACKS[s.batt.cfg.chem] ?? ['li-ion', 1];
     Object.assign(p, { battery: chem, cells: String(cells), capacity_mah: String(s.batt.cfg.mah) });
-  }
+  } else p.capacity_mah = '0';
   if (s.solar) {
     const c = s.solar.cfg, pl = PLACES.find(x => x[0] === c.area) ?? PLACES[0];
     Object.assign(p, { panel_w: String(c.watts), tilt_deg: String(c.tilt), facing_deg: String(c.facing), lat: String(pl[1]), lon: String(pl[2]), day: c.day });
@@ -55,11 +55,14 @@ export function params(node: number): Record<string, string> {
 }
 
 let sent: Record<string, string> = {};
-// push tells the session about every powered node whose wiring changed, and
-// forgets the ones that lost their battery.
+// wired is whether anything powers node i. With nothing wired it is on the
+// bench supply and never runs flat; with only a panel it runs on the sun.
+const wired = (i: number) => { const s = supply(i); return !!(s.batt || s.solar || s.usb); };
+
+// push tells the session about every powered node whose wiring changed.
 export async function push() {
   for (let i = 0; i < MB.nodes.length; i++) {
-    if (!supply(i).batt) continue;
+    if (!wired(i)) continue;
     const p = params(i), k = JSON.stringify(p);
     if (sent[p.node] === k) continue;
     sent[p.node] = k;
@@ -74,23 +77,31 @@ export async function read() {
   if (!BV.view) return;
   for (let i = 0; i < MB.nodes.length; i++) {
     const name = MB.nodes[i].name;
-    if (!supply(i).batt) { delete P.by[name]; delete avgMa[name]; flat[name] = false; continue; }
+    if (!wired(i)) {
+      delete P.by[name]; delete avgMa[name]; flat[name] = false; delete sent[name];
+      // Taken off everything while flat: the bench supply brings it back.
+      if (P.stopped[name] && (await BB.Do('node.start', { node: name })).ok) P.stopped[name] = false;
+      continue;
+    }
     const r = await BB.Do('node.power', { node: name });
     if (!r.ok) { P.said[name] = r.said; continue; }
     const v = r.value as Power;
     P.by[name] = v;
-    W.batt[i] = v.soc * 100;
+    if (supply(i).batt) W.batt[i] = v.soc * 100;
     avgMa[name] = v.avg_ma;
     flat[name] = v.flat;
-    await flatness(name, v);
+    await flatness(name, v, !!supply(i).batt);
   }
 }
 
-async function flatness(name: string, v: Power) {
+// flatness takes a flat node off the air, and brings it back: with a pack at
+// 20%, so it does not flicker at the cut-off; with none, as soon as the sun
+// covers it again.
+async function flatness(name: string, v: Power, pack: boolean) {
   if (v.flat && !P.stopped[name] && BV.view?.playing) {
     const r = await BB.Do('node.stop', { node: name });
     if (r.ok) P.stopped[name] = true;
-  } else if (P.stopped[name] && v.soc >= 0.2) {
+  } else if (P.stopped[name] && (pack ? v.soc >= 0.2 : !v.flat)) {
     const r = await BB.Do('node.start', { node: name });
     if (r.ok) P.stopped[name] = false;
   }

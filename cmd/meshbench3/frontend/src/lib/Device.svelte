@@ -4,11 +4,14 @@
   // A device drawn beside its node on the breadboard. The screen shows what
   // that firmware would draw: the emulated board's own display, or the phone
   // app's chat for a phone talking to the node over Bluetooth.
-  import { MB, devOf, type BNode } from './bench.svelte';
+  import { MB, devOf, PHONE, type BNode } from './bench.svelte';
 
-  let { n, i }: { n: BNode; i: number } = $props();
-  const d = $derived(devOf(n)!);
-  const cx = $derived(n.x + (n.ox ?? 0)), cy = $derived(n.y + (n.oy ?? -150));
+  // phone draws the companion's phone app rather than its board.
+  let { n, i, phone = false }: { n: BNode; i: number; phone?: boolean } = $props();
+  const d = $derived(phone ? PHONE : devOf(n)!);
+  const off = $derived(phone ? n.phone! : { ox: n.ox ?? 0, oy: n.oy ?? -150 });
+  const cx = $derived(n.x + off.ox), cy = $derived(n.y + off.oy);
+  const tag = $derived(phone ? `${i}:p` : `${i}`);
   const inbox = $derived(MB.msgs.filter(m => m.from === n.name || m.got.some(g => g.name === n.name)).slice(0, 5));
   const line = (m: (typeof MB.msgs)[number], max: number) => { const s = (m.from === n.name ? 'me' : m.from) + ': ' + m.text; return s.length > max ? s.slice(0, max - 1) + '…' : s; };
   const size: Record<string, [number, number]> = { tft: [200, 176], oled: [132, 78], phone: [118, 214], led: [96, 70] };
@@ -16,8 +19,9 @@
   const x0 = $derived(cx - wh[0] / 2), y0 = $derived(cy - wh[1] / 2);
 </script>
 
-<line x1={n.x} y1={n.y} x2={cx} y2={y0 + wh[1]} stroke="#3a3456" stroke-width="1.5" stroke-dasharray="2 4" pointer-events="none" />
-<g data-dev={i} style="cursor:grab" class="dev">
+<line x1={n.x} y1={n.y} x2={cx} y2={y0 + wh[1]} stroke={phone ? '#2A9DB0' : '#3a3456'} stroke-width="1.5" stroke-dasharray="2 4" pointer-events="none" />
+{#if phone}<text x={n.x + (cx >= n.x ? 10 : -10)} y={n.y - 30} text-anchor={cx >= n.x ? "start" : "end"} font-size="9.5" fill="#2A9DB0" pointer-events="none">Bluetooth</text>{/if}
+<g data-dev={tag} style="cursor:grab" class="dev">
   {#if d.screen === 'tft'}
     <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="12" fill="#1c1a24" stroke="#3a3456" />
     <rect x={x0 + 12} y={y0 + 10} width={wh[0] - 24} height="92" rx="3" fill="#0d1b2a" />
@@ -57,8 +61,8 @@
     <circle cx={x0 + 24} cy={y0 + 48} r="4" fill={n.hop != null ? '#FF7A3D' : '#3a2a20'} /><text x={x0 + 34} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">TX</text>
     <circle cx={x0 + 58} cy={y0 + 48} r="4" fill="#2EBD6B" /><text x={x0 + 68} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">PWR</text>
   {/if}
-  <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={n.board ? '#C3B0FF' : '#2A9DB0'}>{'\u00a0· '}{n.board ? 'emulated' : 'your real phone'}</tspan></text>
-  <g data-devclose={i} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>Hide the device</title></g>
+  <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={phone ? '#2A9DB0' : '#C3B0FF'}>{'\u00a0· '}{phone ? `on ${n.name}` : n.board ? 'emulated' : 'picture'}</tspan></text>
+  <g data-devclose={tag} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>{phone ? 'Disconnect the phone' : 'Hide the device'}</title></g>
 </g>
 
 <style>

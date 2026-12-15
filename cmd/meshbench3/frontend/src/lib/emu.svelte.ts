@@ -73,7 +73,7 @@ export function runOn(n: BNode, board: string) {
 
 export function runHere(n: BNode) {
   n.board = undefined; n.bbuild = undefined;
-  if (n.dev !== 'phone') { n.dev = undefined; n.devOpen = false; }
+  n.dev = undefined; n.devOpen = false;
 }
 
 // fetchImage downloads one board image and takes it as the node's build when

@@ -1,7 +1,7 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number };
+export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number } };
 export type Msg = { from: string; to: string; text: string; at: number; got: { name: string; hops: number }[] };
 export type BLink = { ab: number; ba: number; deaf?: boolean };
 
@@ -28,18 +28,27 @@ export const PARTS = [
 export const DEVICES: { id: string; name: string; k: string; screen: string; what: string; board?: string }[] = [
   { id: 'tdeck', name: 'LilyGO T-Deck', k: 'c', screen: 'tft', what: 'Colour screen and keyboard', board: 'LilyGo_TDeck' },
   { id: 'heltec', name: 'Heltec V3', k: 'c', screen: 'oled', what: 'Tiny OLED, one button', board: 'Heltec_v3' },
-  { id: 'phone', name: 'Phone app', k: 'c', screen: 'phone', what: 'The MeshCore app on a phone' },
   { id: 'p1', name: 'SenseCAP Solar', k: 'r', screen: 'led', what: 'Solar repeater, LEDs only', board: 'SenseCap_Solar' },
 ];
 export const devOf = (n: BNode) => DEVICES.find(d => d.id === n.dev);
+// A phone is not on the mesh: the MeshCore app talks to one companion radio
+// over Bluetooth, and that radio is the node. So it attaches to a companion
+// rather than standing on the board itself.
+export const PHONE = { id: 'phone', name: 'Phone app', k: 'c', screen: 'phone', what: 'Talks to a companion over Bluetooth' };
+export function attachPhone(i: number): string | void {
+  const n = MB.nodes[i];
+  if (!n) return 'A phone connects to a companion radio over Bluetooth: drop it on one.';
+  if (n.k !== 'c') return `A phone connects to a companion radio over Bluetooth, not to a ${n.k === 'r' ? 'repeater' : 'room server'}: drop it on a companion.`;
+  n.phone ??= { ox: n.x > 500 ? 60 : -60, oy: -170 };
+}
 export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : k === 'o' ? '' : 'companion-v1.17.1');
 
 export const TEMPLATES: Record<string, { label: string; what: string; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
-  power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Phone A'], ['c', 780, 420, 'Phone B']] as any }) },
-  devices: { label: 'T-Deck to a phone', what: 'A T-Deck and a phone app, one repeater between, screens showing', make: () => ({ n: [['c', 230, 330, 'T-Deck', 'tdeck'], ['r', 500, 330, 'Repeater'], ['c', 770, 330, 'Phone', 'phone']] as any }) },
-  hidden: { label: 'Hidden terminal', what: 'Two phones that cannot hear each other, one relay between', make: () => ({ n: [['c', 250, 280, 'Phone A'], ['r', 500, 280, 'Relay'], ['c', 750, 280, 'Phone C']] }) },
+  power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Companion A'], ['c', 780, 420, 'Companion B']] as any }) },
+  devices: { label: 'T-Deck to a phone', what: 'A T-Deck, one repeater, and a companion with the phone app on it over Bluetooth', make: () => ({ n: [['c', 230, 330, 'T-Deck', 'tdeck'], ['r', 500, 330, 'Repeater'], ['c', 770, 330, 'Companion']] as any }) },
+  hidden: { label: 'Hidden terminal', what: 'Two companions that cannot hear each other, one relay between', make: () => ({ n: [['c', 250, 280, 'Companion A'], ['r', 500, 280, 'Relay'], ['c', 750, 280, 'Companion C']] }) },
   chain: { label: 'Chain of five', what: 'Each repeater hears only its neighbours', make: () => ({ n: [0, 1, 2, 3, 4].map(i => ['r', 160 + i * 170, 280, 'R' + (i + 1)] as [string, number, number, string]) }) },
-  star: { label: 'Star', what: 'One busy repeater, six phones', make: () => ({ n: [['r', 500, 280, 'Hub'] as [string, number, number, string]].concat([0, 1, 2, 3, 4, 5].map(i => ['c', 500 + Math.cos(i * 1.047) * 190, 280 + Math.sin(i * 1.047) * 170, 'Phone ' + (i + 1)] as [string, number, number, string])) }) },
+  star: { label: 'Star', what: 'One busy repeater, six companions', make: () => ({ n: [['r', 500, 280, 'Hub'] as [string, number, number, string]].concat([0, 1, 2, 3, 4, 5].map(i => ['c', 500 + Math.cos(i * 1.047) * 190, 280 + Math.sin(i * 1.047) * 170, 'Companion ' + (i + 1)] as [string, number, number, string])) }) },
   ring: { label: 'Ring', what: 'Two ways round; watch duplicates', make: () => ({ n: [0, 1, 2, 3, 4, 5].map(i => ['r', 500 + Math.cos(i * 1.047) * 210, 280 + Math.sin(i * 1.047) * 185, 'R' + (i + 1)] as [string, number, number, string]) }) },
   pole: { label: 'Pole to Lucklaw', what: 'The real OTA route, with the weak first hop pinned', make: () => ({ n: [['c', 140, 360, 'Pole companion'], ['r', 320, 270, 'Pole'], ['r', 560, 210, 'West Lomond'], ['r', 800, 290, 'Lucklaw'], ['c', 880, 420, 'Lucklaw companion']], pins: { '1-2': { ab: 141.5, ba: 141.5 } } }) },
 };
@@ -52,8 +61,8 @@ export function loadTemplate(id: string) {
   for (const k of Object.keys(avgMa)) delete avgMa[k];
   for (const k of Object.keys(flat)) delete flat[k];
   if (id === 'power') { addWidget('traffic', 270, 330, 0); addWidget('graph', 520, 150, 0); addWidget('battery', 450, 480, 0); addWidget('solar', 590, 480, 0); }
-  if (id === 'devices') { addWidget('battery', 430, 470, 1); addWidget('solar', 575, 470, 1); addWidget('meter', 500, 175, 1); addWidget('usb', 160, 470, 0); }
-  MB.pins = t.pins ?? {};
+  if (id === 'devices') { MB.nodes[2].phone = { ox: 40, oy: -150 }; addWidget('battery', 430, 470, 1); addWidget('solar', 575, 470, 1); addWidget('meter', 500, 175, 1); addWidget('usb', 160, 470, 0); }
+  MB.pins = { ...byDistance(), ...(t.pins ?? {}) };
   MB.sel = 0; MB.link = '';
 }
 
@@ -61,15 +70,41 @@ export function key(i: number, j: number) { return Math.min(i, j) + '-' + Math.m
 export function distLoss(a: BNode, b: BNode) { return Math.round(96 + Math.hypot(a.x - b.x, a.y - b.y) * 0.13); }
 export function bandOf(loss: number) { const m = 140 - loss; return m > 14 ? 'Strong' : m > 4 ? 'OK' : m > 0 ? 'Weak' : 'None'; }
 
+// pairs are the links somebody drew. Two nodes hear each other only when
+// linked: where they sit on the board is layout, not range.
 export function pairs() {
-  const out: { i: number; j: number; key: string; loss: number; band: string; pin: boolean }[] = [];
-  for (let i = 0; i < MB.nodes.length; i++) for (let j = i + 1; j < MB.nodes.length; j++) {
-    const k = key(i, j); const p = MB.pins[k];
-    const loss = p ? Math.max(p.ab, p.ba) : distLoss(MB.nodes[i], MB.nodes[j]);
-    const band = p?.deaf ? 'None' : bandOf(loss);
-    if (band !== 'None' || p) out.push({ i, j, key: k, loss, band, pin: !!p });
+  const out: { i: number; j: number; key: string; loss: number; band: string }[] = [];
+  for (const [k, p] of Object.entries(MB.pins)) {
+    const [i, j] = k.split('-').map(Number);
+    if (p.deaf || !MB.nodes[i] || !MB.nodes[j]) continue;
+    const loss = Math.max(p.ab, p.ba);
+    out.push({ i, j, key: k, loss, band: bandOf(loss) });
   }
   return out;
+}
+
+// byDistance draws the links a layout implies, as a template or an older
+// saved board meant them: close pairs linked, strength by how close.
+export function byDistance() {
+  const out: Record<string, BLink> = {};
+  for (let i = 0; i < MB.nodes.length; i++) for (let j = i + 1; j < MB.nodes.length; j++) {
+    const loss = distLoss(MB.nodes[i], MB.nodes[j]);
+    if (bandOf(loss) !== 'None') out[key(i, j)] = { ab: loss, ba: loss };
+  }
+  return out;
+}
+
+// removeNode takes node i off the board with its links and wires; every
+// later node moves down one, and its links and wires with it.
+export function removeNode(i: number) {
+  const at = (n: number) => (n > i ? n - 1 : n);
+  const pins: Record<string, BLink> = {};
+  for (const [k, p] of Object.entries(MB.pins)) {
+    const [a, b] = k.split('-').map(Number);
+    if (a !== i && b !== i) pins[key(at(a), at(b))] = p;
+  }
+  for (const w of W.list) w.node = w.node === i ? -1 : at(w.node);
+  MB.nodes.splice(i, 1); MB.pins = pins; MB.sel = -1; MB.link = '';
 }
 
 export function flood(src: number) {
@@ -112,7 +147,7 @@ export function sendMsg(src: number, text: string, to: string) {
 
 // Instruments are breadboard widgets wired to one node. The power ones read
 // the bench's session through node.power, on the run's own clock.
-export type Widget = { id: number; type: string; x: number; y: number; node: number; hist: number[]; cfg: any };
+export type Widget = { id: number; type: string; x: number; y: number; node: number; side?: 'top' | 'right' | 'bottom' | 'left'; hist: number[]; cfg: any };
 export const INSTRUMENTS = [
   { id: 'battery', name: 'Battery', what: 'Pick chemistry and capacity', wire: '#E23D4E' },
   { id: 'solar', name: 'Solar panel', what: 'Measured sun for a real day and place', wire: '#F2B705' },
@@ -124,7 +159,7 @@ export const INSTRUMENTS = [
   { id: 'traffic', name: 'Traffic generator', what: 'Replays a real day from CoreScope', wire: '#FF7A3D' },
 ] as const;
 export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number };
-export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, ma: {} as Record<number, number[]>, gen: {} as Record<number, Gen>, hour: 0 });
+export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0 });
 
 // Sample shape of a day at one Fife repeater, packets per hour. The real
 // generator pulls this from CoreScope for the chosen repeater and day.
@@ -164,10 +199,37 @@ export function nearestNode(x: number, y: number, max = 190) {
   MB.nodes.forEach((n, i) => { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = i; } });
   return best;
 }
+// How far back a current graph keeps, in run seconds; 0 keeps the whole run
+// and grows forward from the first sample.
+export const SPANS: [string, number][] = [['30 s', 30], ['1 min', 60], ['10 min', 600], ['1 hour', 3600], ['1 day', 86400], ['Whole run', 0]];
+const KEEP = 600;
+
+// record adds one sample to graph w at run time t. Points are on the run's
+// clock, not the screen's, so a run at ten times speed fills ten times the
+// span; a stopped run adds nothing, and a run that restarted starts afresh.
+export function record(w: Widget, t: number, v: number) {
+  const pts = (W.trace[w.id] ??= []);
+  const last = pts[pts.length - 1];
+  if (w.cfg.paused || (last && t === last.t)) return;
+  if (last && t < last.t) pts.length = 0;
+  pts.push({ t, v });
+  if (w.cfg.span) while (pts.length && pts[0].t < t - w.cfg.span * 1000) pts.shift();
+  // Past KEEP points, every other one goes: the shape survives, the memory
+  // stays flat however long it records.
+  if (pts.length > KEEP) W.trace[w.id] = pts.filter((_, k) => k % 2 === 0 || k === pts.length - 1);
+}
+
+// wireTo moves an instrument's jumper to node i, or off every node at -1.
+// A node that has never had a battery reading starts full.
+export function wireTo(w: Widget, i: number, side?: Widget['side']) {
+  w.node = i;
+  if (side) w.side = side;
+  if (i >= 0 && W.batt[i] == null) W.batt[i] = 100;
+}
 export function addWidget(type: string, x: number, y: number, wire?: number) {
-  const node = wire ?? nearestNode(x, y);
+  const node = wire ?? -1;
   const id = W.seq++;
-  const cfg = type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
+  const cfg = type === 'graph' ? { span: 60, paused: false, fit: false } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
   if (type === 'traffic') W.gen[id] = { src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 };
   if (node >= 0 && W.batt[node] == null) W.batt[node] = 100;

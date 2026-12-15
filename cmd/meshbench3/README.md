@@ -29,5 +29,8 @@ says why in a toast if it could not.
 | `shell.runs_on` | `node`, `board`: a profile name, or `here` | runs a bench node on this computer or a board |
 | `shell.battery` | `node`, `cells`, `cell_mah`, `chemistry` | fills that many of its board's slots |
 | `shell.panel` | `node`, `charger`: own or mppt, `watts` | wires a panel to it |
+| `shell.link` | `a`, `b`, `band`: strong, ok, weak, or none to remove | links two bench nodes; nothing else hears anything |
+| `shell.wire` | `instrument`, `from` (omit for an unwired one), `node` (omit to unplug), `side` | moves an instrument's jumper |
+| `shell.phone` | `node`, `on` | connects the phone app to a companion over Bluetooth, or `on: false` to disconnect |
 | `shell.state` | | what the window shows: lens, node, tab, bench nodes |
 | `breadboard.do` | `verb`, `params` | runs any verb on the Breadboard's session, by the names the board shows |
