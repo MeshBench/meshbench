@@ -38,6 +38,9 @@ type Supply struct {
 	// NoPanel is a node with no solar at all, which a zero Panel cannot say:
 	// zero means "the stated panel".
 	NoPanel bool
+	// NoBattery is a board with no cells fitted, for the same reason: a zero
+	// capacity reads as "not said" and takes the default pack.
+	NoBattery bool
 	// Hours is a measured year (8760 of them) or nil for the stated months.
 	Hours []energy.Hour
 	// WeatherYear is which year Hours is, for saying so.
@@ -68,7 +71,9 @@ func (s *Sim) SetSupply(name string, sp Supply) {
 // Supply is the node's recorded supply, with the defaults filled in.
 func (s *Sim) Supply(name string) Supply {
 	sp := s.supplies[name]
-	if sp.Battery.CapacityMAh <= 0 {
+	if sp.NoBattery {
+		sp.Battery = energy.Battery{}
+	} else if sp.Battery.CapacityMAh <= 0 {
 		sp.Battery = defaultBattery
 	}
 	if sp.NoPanel {

@@ -51,8 +51,27 @@ func ledgerFor(w *state.World, n scenario.Node, sp session.Supply, wr *wiring) l
 	}
 	l.MAhPerDay = l.AvgMA * 24
 	l.SoC, l.HarvestW = charge(sp, wr, n, now, l.AvgMA)
-	l.Flat = wr.usb != "adapter" && wr.usb != "computer" && sp.Battery.Dead(l.SoC)
+	l.Flat = flat(sp, wr, l)
 	return l
+}
+
+// boardV is what a panel's watts are divided by to compare them with a
+// board's draw when nothing stores the charge: the regulated rail the draw is
+// quoted at, near enough for whether it runs.
+const boardV = 3.7
+
+// flat is whether the node has no power at this moment. On mains it never
+// is; with a pack, when the pack is dead; with no pack at all - a panel
+// straight into the board - whenever the panel gives less than it draws,
+// which is every night.
+func flat(sp session.Supply, wr *wiring, l ledger) bool {
+	if wr.usb == "adapter" || wr.usb == "computer" {
+		return false
+	}
+	if sp.Battery.CapacityMAh <= 0 && wr.usb != "bank" {
+		return l.HarvestW*1000/boardV < l.AvgMA
+	}
+	return sp.Battery.Dead(l.SoC)
 }
 
 // hardware replaces the airtime estimate with what the hardware measured, and
@@ -61,7 +80,7 @@ func (l *ledger) hardware(d energy.Draw, sp session.Supply, wr *wiring, n scenar
 	l.AvgMA = d.TotalMA()
 	l.MAhPerDay = l.AvgMA * 24
 	l.SoC, l.HarvestW = charge(sp, wr, n, float64(nowMs), l.AvgMA)
-	l.Flat = wr.usb != "adapter" && wr.usb != "computer" && sp.Battery.Dead(l.SoC)
+	l.Flat = flat(sp, wr, *l)
 }
 
 // charge runs the pack from full at the start of the run to now, in
@@ -72,7 +91,7 @@ func charge(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64
 		capMAh += wr.bankMAh
 	}
 	if capMAh <= 0 {
-		return 0, 0
+		return 0, panelW(sp, n, wr.day.Add(time.Duration(nowMs)*time.Millisecond))
 	}
 	soc = 1
 	const step = 10 * 60 * 1000.0
@@ -126,6 +145,15 @@ func answer(name string, sp session.Supply, wr *wiring, l ledger) map[string]any
 		"day": wr.day.Format("2006-01-02"), "weather": wr.weather, "lat": sp.Lat, "lon": sp.Lon,
 		"tx_ms": l.TxMs, "rx_ms": l.RxMs, "listen_ms": l.ListenMs,
 		"avg_ma": l.AvgMA, "mah_per_day": l.MAhPerDay,
-		"soc": l.SoC, "harvest_w": l.HarvestW, "flat": l.Flat,
+		"soc": l.SoC, "harvest_w": l.HarvestW, "flat": l.Flat, "volts": volts(sp, l),
 	}
+}
+
+// volts is the pack's terminal voltage at its charge now, which is what a
+// board's battery ADC reads; none without a pack.
+func volts(sp session.Supply, l ledger) float64 {
+	if sp.Battery.CapacityMAh <= 0 {
+		return 0
+	}
+	return math.Round(sp.Battery.VoltageAt(l.SoC)*1000) / 1000
 }

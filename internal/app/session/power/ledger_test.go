@@ -28,6 +28,35 @@ func TestTheBatteryDrainsOnTheRunsClockAndUSBKeepsItFull(t *testing.T) {
 	}
 }
 
+// With no battery a panel powers the board only while the sun covers its
+// draw: running at a June noon, flat at midnight, and never flat on mains.
+func TestWithNoBatteryTheNodeRunsOnlyOnTheSun(t *testing.T) {
+	n := scenario.Node{Position: scenario.LatLon{Lat: 56.2, Lon: -3.2}}
+	sp := session.Supply{Panel: energy.Panel{PeakW: 6, TiltDeg: 40, AzimuthDeg: 180, ChargeEfficiency: 0.75}}
+	noon := time.Date(2025, 6, 21, 0, 0, 0, 0, time.UTC)
+	wr := &wiring{day: noon}
+	at := func(h float64) ledger {
+		var l ledger
+		l.AvgMA = 14
+		l.SoC, l.HarvestW = charge(sp, wr, n, h*3600*1000, l.AvgMA)
+		l.Flat = flat(sp, wr, l)
+		return l
+	}
+	if l := at(12); l.Flat {
+		t.Fatalf("June noon, %.2f W in: flat", l.HarvestW)
+	}
+	if l := at(0.5); !l.Flat {
+		t.Fatalf("half past midnight, %.2f W in: not flat", l.HarvestW)
+	}
+	if v := volts(sp, at(12)); v != 0 {
+		t.Fatalf("no battery reads %.2f V", v)
+	}
+	wr.usb = "adapter"
+	if l := at(0.5); l.Flat {
+		t.Fatal("on a USB adapter at night: flat")
+	}
+}
+
 // A panel facing south at midday in June gives power; the same panel at
 // midnight gives none, and so does no panel.
 func TestThePanelFollowsTheSunOnTheChosenDay(t *testing.T) {

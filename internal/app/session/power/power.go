@@ -151,6 +151,9 @@ func apply(p any, sp *session.Supply, wr *wiring) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if v, ok := session.NamedNum(p, "capacity_mah"); ok {
+		sp.NoBattery = v == 0
+	}
 	pl, err := applyPlace(p, sp, wr)
 	if err != nil {
 		return false, err
@@ -194,7 +197,9 @@ func applyBattery(p any, b *energy.Battery) (bool, error) {
 		b.Cells, pack = int(v), true
 	}
 	changed := pack
-	if v, ok := session.NamedNum(p, "capacity_mah"); ok && v > 0 {
+	// Zero is no battery at all: a panel straight into the board, which runs
+	// only while the sun covers what it draws.
+	if v, ok := session.NamedNum(p, "capacity_mah"); ok && v >= 0 {
 		b.CapacityMAh, changed = v, true
 	}
 	if v, ok := session.NamedNum(p, "cutoff_v"); ok && v > 0 {
