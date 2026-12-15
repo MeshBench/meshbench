@@ -129,6 +129,11 @@ func typeParam(p Param, raw string) (any, error) {
 		}
 		return a, nil
 	case "object":
+		// Several object params also take a bare name, a node's for one;
+		// only something that looks like JSON is parsed as JSON.
+		if !strings.HasPrefix(raw, "{") {
+			return raw, nil
+		}
 		var m map[string]any
 		if err := json.Unmarshal([]byte(raw), &m); err != nil {
 			return nil, fmt.Errorf("needs a JSON object: %w", err)

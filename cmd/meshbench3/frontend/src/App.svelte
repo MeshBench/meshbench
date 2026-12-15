@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { D, S, T, load, run, act, startFlow, home, toast } from './lib/store.svelte';
+  import { D, S, T, load, run, act, startFlow, home, toast, openForm } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate } from './lib/bench.svelte';
   import MapView from './lib/MapView.svelte';
   import BenchView from './lib/BenchView.svelte';
@@ -14,10 +14,12 @@
   function openField(how: string) {
     chooser = false; S.lens = 'map';
     if (how === 'import') { S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
-    else if (how === 'fife') { S.home = false; }
-    else toast('demo: would open an empty Field over the place you search for');
+    else if (how === 'empty') { S.home = false; openForm('project.new'); }
+    else { S.home = false; run('project.open', { path: how }); }
   }
   let help = $state(false);
+  // The project's own name, not its file: fixture-fife-strict.json reads as Fife strict.
+  function projName(p: string) { const b = (p || 'Untitled').split('/').pop()!.replace(/\.json$/, '').replace(/^fixture-/, '').replace(/-/g, ' '); return b[0].toUpperCase() + b.slice(1); }
   $effect(() => { if (S.lens === 'bench') benchOpen = true; });
   onMount(() => {
     load();
@@ -41,7 +43,7 @@
 <div class="app" class:guided={S.guided}>
   <div class="docs">
     <img src="/mark.svg" alt="" width="22" height="22" />
-    <button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>Fife strict</b><small>Field · 58 nodes</small></button>
+    <button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{projName(D.project)}</b><small>Field · {D.nodes.length} nodes</small></button>
     {#if benchOpen}<button type="button" class="doc bench" aria-pressed={S.lens === 'bench'} onclick={() => (S.lens = 'bench')}><b>{MB.name}</b><small>Breadboard · no map</small><span role="button" tabindex="0" class="x" aria-label="Close bench" onclick={e => { e.stopPropagation(); benchOpen = false; S.lens = 'map'; }} onkeydown={() => {}}>×</span></button>{/if}
     <button type="button" class="newdoc" aria-expanded={chooser} onclick={() => (chooser = !chooser)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New bench</button>
     <span class="sp"></span>
@@ -87,7 +89,7 @@
             <h2>What do you want to find out?</h2>
             <p class="dim">Pick one and it walks you through. Or type anything in the search box above.</p>
             <div class="goals">{#each D.goals as g}<button type="button" class="goal" onclick={() => startFlow(g.id)}><b>{g.title}</b><span>{g.ask}</span></button>{/each}</div>
-            <div class="recent"><span class="note">Or open</span><button type="button" class="btn" onclick={() => (S.home = false)}>Fife strict</button><button type="button" class="btn" onclick={() => { S.home = false; toast('demo: would open Scotland and Ireland'); }}>Scotland and Ireland</button><button type="button" class="btn" onclick={() => { S.guided = false; S.home = false; S.mode = 'build'; S.item = 'import'; }}>Bring in my real network</button></div>
+            <div class="recent"><span class="note">Or open</span><button type="button" class="btn" onclick={() => openField('fixture-fife-strict.json')}>Fife strict</button><button type="button" class="btn" onclick={() => openField('fixture-scotland-ireland-strict.json')}>Scotland and Ireland</button><button type="button" class="btn" onclick={() => { S.guided = false; S.home = false; S.mode = 'build'; S.item = 'import'; }}>Bring in my real network</button></div>
           </div>
         </div>
       {/if}
@@ -134,7 +136,8 @@
         <div class="opts">
           <button type="button" onclick={() => openField('import')}><b>Bring in my real network</b><small>From CoreScope, with your traffic</small></button>
           <button type="button" onclick={() => openField('empty')}><b>Start empty over a place</b><small>Search a town or hill</small></button>
-          <button type="button" onclick={() => openField('fife')}><b>Fife strict</b><small>58 nodes, already open</small></button>
+          <button type="button" onclick={() => openField('fixture-fife-strict.json')}><b>Fife strict</b><small>58 nodes, a built-in example</small></button>
+          <button type="button" onclick={() => openField('fixture-scotland-strict.json')}><b>Scotland</b><small>The national network, a built-in example</small></button>
         </div>
       </section>
       <section class="kind">

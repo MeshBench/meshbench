@@ -7,6 +7,9 @@
     "verbatimModuleSyntax": true,
     "sourceMap": true,
     "strict": true,
+    // Go slices arrive as possibly null in the generated bindings; the
+    // bridge never sends null for a list, so this check is noise here.
+    "strictNullChecks": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,

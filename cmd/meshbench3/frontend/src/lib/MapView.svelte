@@ -3,6 +3,7 @@
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount } from 'svelte';
   import { D, S, KIND, KCOL, run } from './store.svelte';
+  import { B } from './api';
 
   let el: HTMLDivElement;
   let map: maplibregl.Map;
@@ -99,8 +100,24 @@
       { label: 'Routes through here', verb: 'plan.routes' },
     ] };
   }
-  // Pixels for a distance in km at the current zoom, for coverage circles.
-  function kmPx(lat: number, lon: number, km: number) { const a = P(lat, lon), b = P(lat, lon + km / (111.32 * Math.cos((lat * Math.PI) / 180))); return Math.abs(b[0] - a[0]); }
+  // The session's coverage raster, fetched when a new one lands and shown
+  // under the overlay. Turned on by itself, because asking for coverage and
+  // then having to find a switch to see it is one step too many.
+  let covNote = $state('');
+  $effect(() => {
+    const key = D.view?.covKey;
+    if (!ready || !key) return;
+    B.Coverage().then(r => {
+      if (!r.url) return;
+      const coords: [[number, number], [number, number], [number, number], [number, number]] = [[r.west, r.north], [r.east, r.north], [r.east, r.south], [r.west, r.south]];
+      const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
+      if (src) src.updateImage({ url: r.url, coordinates: coords });
+      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
+      layers.Coverage = true;
+      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '');
+    });
+  });
+  $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
 </script>
 
@@ -108,10 +125,6 @@
   <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
   {#if mounted}
   <svg width={w} height={h} class="ov" aria-hidden="true">
-    {#if layers.Coverage && S.sel.kind === 'node'}
-      {@const n = D.nodes[S.sel.i]}{@const p = P(n.lat, n.lon)}
-      <circle cx={p[0]} cy={p[1]} r={kmPx(n.lat, n.lon, 18)} fill="#7C5CFF" opacity=".13" /><circle cx={p[0]} cy={p[1]} r={kmPx(n.lat, n.lon, 9)} fill="#7C5CFF" opacity=".15" />
-    {/if}
     {#if layers.Links}
       {#each D.links as l, k}
         {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
@@ -150,7 +163,6 @@
     {/if}
     {#if S.ghost}
       {@const g = P(S.ghost[0], S.ghost[1])}
-      {#if S.flow === 'site' && S.step >= 2}<circle cx={g[0]} cy={g[1]} r={kmPx(S.ghost[0], S.ghost[1], [6, 11, 16][S.kit])} fill="#7C5CFF" opacity=".2" />{/if}
       <circle cx={g[0]} cy={g[1]} r="10" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-dasharray="3 2" />
       <circle cx={g[0]} cy={g[1]} r="5" fill="#FF7A3D" />
       <text x={g[0] + 13} y={g[1] + 4} font-size="12" fill="#F2EFF9" paint-order="stroke" stroke="#0B0A12" stroke-width="3">New site</text>
@@ -163,7 +175,7 @@
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
   </div>
-  <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, right-click anything for options'}</div>
+  <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : layers.Coverage && covNote ? covNote + '. Best case: bare earth, no multipath.' : 'Scroll to zoom, drag to move, right-click anything for options'}</div>
 </div>
 
 <style>

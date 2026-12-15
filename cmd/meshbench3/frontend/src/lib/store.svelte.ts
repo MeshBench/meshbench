@@ -100,7 +100,7 @@ export function goTo(mode: string, item: string) {
 export function startFlow(id: string) {
   S.home = false; S.guided = true; S.flow = id; S.step = 0; S.ghost = null; S.lens = 'map';
   if (id === 'mini') { S.flow = ''; S.lens = 'bench'; S.sel = { kind: 'none' }; return; }
-  if (id === 'link') { let w = 0; D.links.forEach((l, k) => { if (l[3] > 0 && l[3] < D.links[w][3]) w = k; }); S.sel = { kind: 'link', i: w }; }
+  if (id === 'link') { let w = -1; D.links.forEach((l, k) => { if (l[3] > 0 && (w < 0 || l[3] < D.links[w][3])) w = k; }); if (w >= 0) S.sel = { kind: 'link', i: w }; }
   if (id === 'msg') S.sel = { kind: 'node', i: Math.max(0, D.nodes.findIndex(n => n.kind === 'companion')) };
   if (id === 'app') { S.flow = ''; S.sel = { kind: 'node', i: D.nodes.findIndex(n => n.kind === 'companion') }; S.ntab = 'Connect'; }
 }
@@ -114,7 +114,7 @@ export const KIND: Record<string, [string, string]> = {
 export const KCOL: Record<string, string> = { r: '#F2EFF9', a: '#C3B0FF', c: '#2A9DB0', s: '#B49A2C', o: '#8B6CFF', e: '#E23D4E' };
 
 export function pathBetween(a: number, b: number): number[] {
-  const adj: number[][] = D.nodes.map(() => []);
+  const adj: number[][] = D.nodes.map((): number[] => []);
   D.links.forEach(l => { if (l[3] > 3) { adj[l[0]].push(l[1]); adj[l[1]].push(l[0]); } });
   const prev: Record<number, number> = { [a]: -1 }; const q = [a];
   while (q.length) { const x = q.shift()!; if (x === b) break; for (const y of adj[x]) if (!(y in prev)) { prev[y] = x; q.push(y); } }

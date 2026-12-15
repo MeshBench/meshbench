@@ -19,7 +19,7 @@
   const hrs = $derived(w.type === 'battery' ? Math.round(((batt / 100) * w.cfg.mah) / 15) : 0);
   const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [84, 116], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122] };
   const hist = $derived(w.node >= 0 ? (W.ma[w.node] ?? []) : []);
-  const avg = $derived(w.node >= 0 ? (now, W.hour, modelMa(w.node)) : 0);
+  const avg = $derived(w.node >= 0 ? (void now, void W.hour, modelMa(w.node)) : 0);
   const g = $derived(W.gen[w.id]);
   const dmax = Math.max(...DAY);
   const wh = $derived(dims[w.type]);

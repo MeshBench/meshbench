@@ -63,6 +63,8 @@ type Node struct {
 	State    string   `json:"state"`
 	Backend  string   `json:"backend"`
 	Hardware string   `json:"hardware"`
+	Sent     int      `json:"sent"`
+	Heard    int      `json:"heard"`
 }
 
 // View is the part of the snapshot the interface draws, sent whenever the
@@ -85,6 +87,13 @@ type View struct {
 	Comps     []Comp         `json:"comps"`
 	Console   []string       `json:"console"`
 	ConsoleOf string         `json:"consoleOf"`
+	Exp       Exp            `json:"exp"`
+	// Budgets are the two directions of the link last asked about, each a
+	// row of named decibels.
+	Budgets []map[string]any `json:"budgets"`
+	// CovKey changes whenever a new coverage raster lands, so the map knows
+	// to fetch it.
+	CovKey string `json:"covKey"`
 }
 
 type Event struct {
@@ -97,14 +106,26 @@ type Event struct {
 	Detail string  `json:"detail"`
 }
 
+// Exp is the A/B matrix as far as it has got: one summary per arm, and
+// what it concluded or why it cannot yet.
+type Exp struct {
+	Arms    []map[string]any `json:"arms"`
+	Cells   int              `json:"cells"`
+	Verdict string           `json:"verdict"`
+	Warning string           `json:"warning"`
+}
+
 // Comp is a companion session: the chat the phone app would show.
 type Comp struct {
-	Node      string   `json:"node"`
-	Connected bool     `json:"connected"`
-	Channels  []string `json:"channels"`
-	Scope     string   `json:"scope"`
-	Msgs      []Msg    `json:"msgs"`
-	Serving   string   `json:"serving"`
+	Node      string `json:"node"`
+	Connected bool   `json:"connected"`
+	// Ready is the node having answered since it was connected, which is
+	// what companion.send waits for.
+	Ready    bool     `json:"ready"`
+	Channels []string `json:"channels"`
+	Scope    string   `json:"scope"`
+	Msgs     []Msg    `json:"msgs"`
+	Serving  string   `json:"serving"`
 }
 
 type Msg struct {
@@ -272,9 +293,17 @@ func (b *Bridge) refresh(force bool) bool {
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
+		// The snapshot's rows carry Running on every tick but State only
+		// when nodes.stats is asked, so a blank State is read from Running.
+		if st.State == "" && st.Backend != "" {
+			st.State = "stopped"
+			if st.Running {
+				st.State = "running"
+			}
+		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
-			State: st.State, Backend: st.Backend, Hardware: n.Hardware})
+			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard})
 	}
 	for _, l := range s.Links {
 		if !l.Known || l.A >= len(s.Nodes) || l.B >= len(s.Nodes) {
@@ -309,7 +338,7 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Calib = fmt.Sprintf("default model, %.1f dB excess loss", s.ExcessLossDB)
 	}
 	for _, c := range s.Companions {
-		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope}
+		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope, Ready: c.Name != "" || c.Key != ""}
 		if c.Serving.Addr != "" {
 			cp.Serving = c.Serving.Kind + " " + c.Serving.Addr
 		}
@@ -328,6 +357,14 @@ func (b *Bridge) refresh(force bool) bool {
 	if b.console != "" && s.ConsoleNode == b.console {
 		v.Console, v.ConsoleOf = s.Console, s.ConsoleNode
 	}
+	if c := s.Coverage; c != nil {
+		v.CovKey = fmt.Sprintf("%s %p", c.Node, c.Image)
+	}
+	bj, _ := json.Marshal(s.Budgets)
+	_ = json.Unmarshal(bj, &v.Budgets)
+	aj, _ := json.Marshal(s.Experiment)
+	_ = json.Unmarshal(aj, &v.Exp.Arms)
+	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
 	b.view = v
 	return true
 }

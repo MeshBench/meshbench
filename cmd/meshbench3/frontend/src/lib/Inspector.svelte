@@ -1,86 +1,18 @@
 <script lang="ts">
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
-  let msg = $state('');
   import { MB, W, pairs, sendMsg, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour } from './bench.svelte';
   import NodeTabs from './NodeTabs.svelte';
+  import Flows from './Flows.svelte';
   import { B } from './api';
 
-  const KITS = [['Small', 'Heltec V3, 3 dBi whip, 3 m'], ['Typical', 'RAK4631, 6 dBi collinear, 6 m pole'], ['Big', 'RAK with 1 W amplifier, 8 dBi, 12 m mast']];
-  const TESTS = [['Busy evening', 'Twelve phones chatting for 10 minutes'], ['Quiet night', 'Adverts only, 30 minutes'], ['Across the network', 'One message, every repeater'], ['Your own', 'Set every detail']];
   let goal = $derived(D.goals.find(g => g.id === S.flow));
   let item = $derived.by(() => { for (const m of D.modes) for (const g of m.groups) for (const it of g.items) if (it.id === S.item && m.id === S.mode) return it; return null; });
-  const bishop = $derived(D.nodes.findIndex(n => n.name.startsWith('Bishop')));
-  const luck = $derived(D.nodes.findIndex(n => n.name.startsWith('Lucklaw')));
-
-  function send() {
-    const p = pathBetween(bishop, luck);
-    p.slice(1).forEach((b, k) => setTimeout(() => S.pulses.push({ a: p[k], b, t0: performance.now() }), k * 650));
-    run('companion.send', { node: D.nodes[bishop].name, text: 'Testing from Bishop Hill' });
-    S.step = 2;
-  }
-  function numbers() { S.guided = false; S.flow = ''; if (S.sel.kind === 'link') { S.mode = 'explain'; S.item = 'linkb'; } }
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
 
 <aside class="insp">
   {#if S.flow && goal}
-    <header><small>Step {S.step + 1} of {goal.steps.length}</small><h3>{goal.title}</h3></header>
-    <div class="pad">
-      <ol class="steps">{#each goal.steps as s, i}<li class:done={i < S.step} class:on={i === S.step}>{s}</li>{/each}</ol>
-      {#if S.flow === 'site'}
-        {#if S.step === 0}
-          <div class="ask">{S.ghost ? `Placed at ${S.ghost[0].toFixed(3)}, ${S.ghost[1].toFixed(3)}. Click again to move it.` : 'Click anywhere on the map.'}</div>
-          <button type="button" class="btn" onclick={() => (S.ghost = [56.22, -2.98])}>Use a sample spot near Largo</button>
-        {:else if S.step === 1}
-          <div class="kits">{#each KITS as k, i}<button type="button" class="kit" aria-pressed={S.kit === i} onclick={() => (S.kit = i)}><b>{k[0]}</b><span>{k[1]}</span></button>{/each}</div>
-          <button type="button" class="lnk" onclick={() => openForm('node.set_board')}>Something else: choose any board and antenna</button>
-        {:else if S.step === 2}
-          <div class="verdict ok"><b>Yes, this works.</b> It covers about {[12, 41, 96][S.kit]} km² that nothing reaches today, hears {[3, 6, 9][S.kit]} repeaters well and {[3, 2, 1][S.kit]} weakly. On a 10 W panel and 6 Ah battery it runs all year.</div>
-          <button type="button" class="lnk" onclick={numbers}>Show the numbers</button>
-        {:else}
-          <div class="btns"><button type="button" class="btn pri" onclick={() => { run('nodes.place', { name: 'New site', lat: String(S.ghost?.[0] ?? ''), lon: String(S.ghost?.[1] ?? '') }); home(); }}>Keep it</button><button type="button" class="btn" onclick={() => { S.ghost = null; S.step = 0; }}>Try another spot</button></div>
-        {/if}
-      {:else if S.flow === 'msg'}
-        {#if S.step === 0}
-          <div class="ask">From <b>{D.nodes[bishop]?.name}</b> to <b>{D.nodes[luck]?.name}</b>.</div>
-        {:else if S.step === 1}
-          <label class="fld">Message<input value="Testing from Bishop Hill" /></label>
-          <button type="button" class="btn pri" onclick={send}>Send</button>
-        {:else}
-          {@const p = pathBetween(bishop, luck)}
-          <div class="verdict ok"><b>Arrived in 2.1 s over {p.length - 1} hops.</b> {p.slice(1, -1).map(i => D.nodes[i].name).join(', then ')} relayed it. Kellie Law heard two copies at once and dropped both, which did not matter here.</div>
-          <button type="button" class="btn" onclick={send}>Play it again</button>
-        {/if}
-      {:else if S.flow === 'link' && S.sel.kind === 'link'}
-        {@const l = D.links[S.sel.i]}
-        {#if S.step === 0}
-          <div class="ask">The link between <b>{D.nodes[l[0]].name}</b> and <b>{D.nodes[l[1]].name}</b>, the weakest on the map. Click another line to change.</div>
-        {:else if S.step === 1}
-          <div class="verdict bad"><b>They only just hear each other, one way.</b> A shoulder of the hills between them costs about 18 dB. Raising {D.nodes[l[0]].name}'s antenna to 12 m would make it reliable.</div>
-          <svg viewBox="0 0 300 70" class="prof" aria-label="The hill in the way"><path d="M0 62 L60 52 L120 30 L150 22 L180 36 L240 52 L300 58 L300 70 L0 70Z" fill="#3A2597" opacity=".7" /><path d="M0 36 L300 40" stroke="#FF7A3D" stroke-width="2" /><text x="150" y="14" fill="#C3B0FF" font-size="11" text-anchor="middle">in the way</text></svg>
-        {:else}
-          <button type="button" class="btn" onclick={numbers}>Show both directions in decibels</button>
-        {/if}
-      {:else if S.flow === 'compare'}
-        {#if S.step === 0}
-          <label class="fld">Build A<select><option>Official repeater 1.17.1</option></select></label>
-          <label class="fld">Build B<select><option>Filter fork 1.17.1-jh</option><option>SACK OTA test build</option></select></label>
-        {:else if S.step === 1}
-          <div class="kits">{#each TESTS as k, i}<button type="button" class="kit" aria-pressed={S.test === i} onclick={() => (S.test = i)}><b>{k[0]}</b><span>{k[1]}</span></button>{/each}</div>
-          <p class="note">Repeated 5 times with different timing, about 4 minutes on this machine.</p>
-        {:else}
-          <div class="verdict ok"><b>The filter fork sends 39% fewer packets</b> and uses about 5% less power. Delivery is the same: 93.8% against 94.1% is within the noise of 5 repeats.</div>
-          <button type="button" class="lnk" onclick={() => { S.guided = false; S.flow = ''; S.mode = 'compare'; S.item = 'exp'; }}>Open the full results</button>
-        {/if}
-      {/if}
-      <div class="btns nav">
-        {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
-        {#if S.step < goal.steps.length - 1}
-          <button type="button" class="btn pri" disabled={S.flow === 'site' && S.step === 0 && !S.ghost} onclick={() => { S.step++; if (S.flow === 'msg' && S.step === 2) send(); }}>Next</button>
-        {:else}<button type="button" class="btn pri" onclick={home}>Done</button>{/if}
-        <button type="button" class="btn ghost" onclick={home}>Start over</button>
-      </div>
-    </div>
+    <Flows />
   {:else if S.lens === 'bench' && MB.sel >= 0 && MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
@@ -133,7 +65,8 @@
     <div class="pad"><p class="dim">Drag parts in from the left. Pull two nodes together and they hear each other; push them apart and the link weakens. Click a link to pin its strength.</p><p class="note">The breadboard is its own bench: nothing here changes your real network.</p></div>
   {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}
     {@const n = D.nodes[S.sel.i]}
-    {@const ls = D.links.filter(l => l[0] === S.sel.i || l[1] === S.sel.i)}
+    {@const si = (S.sel as any).i}
+    {@const ls = D.links.filter(l => l[0] === si || l[1] === si)}
     <header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.state || 'Not started'}</span><span class="chip">{n.version || 'no build'}</span>{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>
     <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, busy: 0, state: n.state }}
       others={[]} msgs={[]}

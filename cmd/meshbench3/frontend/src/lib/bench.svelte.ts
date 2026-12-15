@@ -46,7 +46,7 @@ export const TEMPLATES: Record<string, { label: string; what: string; make: () =
 
 export function loadTemplate(id: string) {
   const t = TEMPLATES[id].make();
-  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null, build: buildFor(k), dev, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
+  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
   MB.msgs = [];
   W.list = []; W.batt = {}; W.rx = {};
   if (id === 'power') { addWidget('traffic', 270, 330, 0); addWidget('graph', 520, 150, 0); addWidget('battery', 450, 480, 0); addWidget('solar', 590, 480, 0); }
@@ -72,13 +72,13 @@ export function pairs() {
 
 export function flood(src: number) {
   MB.nodes.forEach(n => (n.hop = null));
-  const adj: number[][] = MB.nodes.map(() => []);
+  const adj: number[][] = MB.nodes.map((): number[] => []);
   for (const l of pairs()) {
     if (l.band === 'None') continue;
     if (l.band === 'Weak' && Math.random() < 0.5) continue;
     adj[l.i].push(l.j); adj[l.j].push(l.i);
   }
-  const hop: (number | null)[] = MB.nodes.map(() => null); hop[src] = 0;
+  const hop: (number | null)[] = MB.nodes.map((): number | null => null); hop[src] = 0;
   let front = [src]; let h = 0; const seq: [number, number, number][] = [];
   while (front.length) {
     const nx: number[] = [];
@@ -101,7 +101,7 @@ export function sendMsg(src: number, text: string, to: string) {
     const wants = to.startsWith('#') || to === 'Public' ? n.k === 'c' || n.k === 's' : n.name === to;
     if (wants) {
       got.push({ name: n.name, hops: r.hop[i]! });
-      setTimeout(() => { n.bubble = text; setTimeout(() => (n.bubble = undefined), 3500); }, r.hop[i]! * 700 + 500);
+      setTimeout(() => { n.bubble = text; setTimeout(() => { n.bubble = undefined; }, 3500); }, r.hop[i]! * 700 + 500);
     }
   });
   MB.msgs.unshift({ from: MB.nodes[src].name, to, text, at: Date.now(), got });
