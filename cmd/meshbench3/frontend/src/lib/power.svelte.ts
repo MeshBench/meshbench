@@ -13,6 +13,13 @@ export type Power = {
   soc: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
   tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
+  measured_by?: 'hardware' | 'airtime'; draw?: Draw;
+};
+// Where the current went, from the emulated hardware's own time in each state.
+export type Draw = {
+  radio_rx_ma: number; radio_tx_ma: number; radio_rest_ma: number;
+  cpu_run_ma: number; cpu_sleep_ma: number; board_ma: number;
+  cpu_share: number; cpu_priced: boolean; mcu: string; regulator: 'dcdc' | 'ldo';
 };
 export const P = $state({ by: {} as Record<string, Power>, said: {} as Record<string, string>, stopped: {} as Record<string, boolean> });
 

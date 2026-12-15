@@ -5,6 +5,7 @@
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
   import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
+  import PowerDraw from './PowerDraw.svelte';
   import PanelAim from './PanelAim.svelte';
   import NodeTabs from './NodeTabs.svelte';
   import Flows from './Flows.svelte';
@@ -67,6 +68,7 @@
             </div>
             {#if sp.solar}<div class="aimwrap"><PanelAim bind:facing={sp.solar.cfg.facing} bind:tilt={sp.solar.cfg.tilt} lat={(PLACES.find(x => x[0] === sp.solar!.cfg.area) ?? PLACES[0])[1]} /></div>{/if}
           </div>
+          <PowerDraw p={P.by[n.name]} />
           <p class="note">{!sp.batt && !sp.usb && !sp.solar ? 'Nothing wired, so it runs on the bench supply and never goes flat.' : sp.usb ? 'On USB: it never goes flat.' : `Battery only${sp.solar ? ' plus sun' : ''}: it can run flat, and then its firmware stops until the battery is back to 20%. Run time ${fmtHour(W.hour)} UTC.`} Click a part on the breadboard for all its settings.</p>
         </div>
       {/snippet}

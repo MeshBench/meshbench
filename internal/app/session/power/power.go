@@ -24,6 +24,9 @@ type wiring struct {
 	// tried is the year last asked of the archive, so a failure is not
 	// retried on every poll.
 	tried int
+	// hwBase is the hardware ledger's first report this run, so the boot is
+	// not priced as though the node had been running.
+	hwBase *session.HardwareSample
 }
 
 // weatherDone carries a fetched year back onto the store's goroutine.
@@ -75,7 +78,16 @@ func registerPower(st *state.Store, s *session.Sim) {
 				_, _ = st.Do(context.Background(), "power.weather", weatherDone{node: name, year: year, hours: hs, err: err})
 			}()
 		}
-		return answer(n.Name, sp, wr, ledgerFor(w, n, sp, wr)), nil
+		l := ledgerFor(w, n, sp, wr)
+		if d, mcu, ok := hardwareDraw(s, name, wr); ok {
+			l.hardware(d, sp, wr, n, w.NowMs)
+			out := answer(n.Name, sp, wr, l)
+			out["measured_by"], out["draw"] = "hardware", drawAnswer(d, mcu, wr.hwBase.Power.DCDC)
+			return out, nil
+		}
+		out := answer(n.Name, sp, wr, l)
+		out["measured_by"] = "airtime"
+		return out, nil
 	})
 
 	// The same year as node.energy, at a duty cycle the caller names rather
@@ -116,7 +128,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 			// looks like a run on a real day is the mistake to prevent.
 			wr.weather = "stated months: " + d.err.Error()
 			w.Say(fmt.Sprintf("%s: no measured weather (%v); using the stated months", d.node, d.err))
-			return nil, nil
+			return nil, nil //nolint:nilerr // a failed fetch falls back and says so; it is not this verb failing
 		}
 		sp := s.Supply(d.node)
 		sp.Hours, sp.WeatherYear = d.hours, d.year

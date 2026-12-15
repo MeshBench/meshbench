@@ -55,6 +55,15 @@ func ledgerFor(w *state.World, n scenario.Node, sp session.Supply, wr *wiring) l
 	return l
 }
 
+// hardware replaces the airtime estimate with what the hardware measured, and
+// runs the pack again on it.
+func (l *ledger) hardware(d energy.Draw, sp session.Supply, wr *wiring, n scenario.Node, nowMs uint32) {
+	l.AvgMA = d.TotalMA()
+	l.MAhPerDay = l.AvgMA * 24
+	l.SoC, l.HarvestW = charge(sp, wr, n, float64(nowMs), l.AvgMA)
+	l.Flat = wr.usb != "adapter" && wr.usb != "computer" && sp.Battery.Dead(l.SoC)
+}
+
 // charge runs the pack from full at the start of the run to now, in
 // ten-minute steps, and says what the panel gives at this moment.
 func charge(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) (soc, harvestW float64) {
