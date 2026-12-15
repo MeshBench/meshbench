@@ -335,7 +335,25 @@ func summariseArm(name string, rs []Result) map[string]any {
 		row["at_risk_2db"] = at2 / at2n
 	}
 	chipMeans(row, ran)
+	if d := meanDuty(ran); len(d) > 0 {
+		row["duty_pct"] = d
+	}
 	return row
+}
+
+// meanDuty is each node's duty cycle averaged over the seeds that measured it.
+func meanDuty(ran []Result) map[string]float64 {
+	sum, n := map[string]float64{}, map[string]float64{}
+	for _, r := range ran {
+		for k, v := range r.DutyPct {
+			sum[k] += v
+			n[k]++
+		}
+	}
+	for k := range sum {
+		sum[k] /= n[k]
+	}
+	return sum
 }
 
 // chipMeans adds the chip's counters to an arm's row, averaged over the seeds

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**227**<!--verbdoc:public--> public verbs a script can call and
-**38**<!--verbdoc:internal--> internal callbacks it cannot, **265**<!--verbdoc:total-->
+**230**<!--verbdoc:public--> public verbs a script can call and
+**39**<!--verbdoc:internal--> internal callbacks it cannot, **269**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **227**<!--verbdoc:public--> public verbs, plus **38**<!--verbdoc:internal-->
-  the workbench keeps to itself, **265**<!--verbdoc:total--> registered in
+- **230**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
+  the workbench keeps to itself, **269**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -135,6 +135,7 @@ Two verbs are **not** in this table:
 | `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
+| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `flat`, `harvest_w`, `lat`, `lon` | `node.power(**supply)` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |
 | `node.radio_adopt` | *a bare string*, `node` string | `node`, `tx_dbm` | `node.adopt_radio()` |
@@ -306,10 +307,13 @@ Two verbs are **not** in this table:
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
+| `energy.enable` | *a bare string*, `on` bool | `on` | `wb.study.energy_enable(on)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.failed` | — | — | *none* — the planner reporting a failure |
 | `plan.routes` | — | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer |
+| `power.weather` | — | — | *none* — the weather fetch handing its year back |
+| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year` | `node.power_year(duty_pct)` |
 
 ### Boundary, import and feeds
 

@@ -27,6 +27,57 @@ type Site struct {
 	// exactly the site error this exists to catch. When the sun is above 0
 	// but below the horizon, only diffuse skylight reaches the panel.
 	Horizon func(azimuthDeg float64) float64
+	// Hours, when it holds a whole year (8760 of them, from 1 January 00:00
+	// UTC), is measured weather and replaces the cloud and temperature
+	// tables: a real December, dark weeks and bright ones, rather than its
+	// average.
+	Hours []Hour
+}
+
+// Hour is one hour of measured weather: the mean light on flat ground over the
+// hour, and the temperature.
+type Hour struct {
+	GHIWM2 float64
+	TempC  float64
+}
+
+// measured reports whether a site carries a whole year of weather.
+func (s Site) measured() bool { return len(s.Hours) >= 8760 }
+
+// dayTempC is the day's temperature: the mean of its measured hours when
+// there are some, or the month's figure.
+func (s Site) dayTempC(day int) float64 {
+	if !s.measured() {
+		return s.TempCByMonth[monthOf(day)]
+	}
+	sum := 0.0
+	for h := 0; h < 24; h++ {
+		sum += s.Hours[(day-1)*24+h].TempC
+	}
+	return sum / 24
+}
+
+// harvestW is the panel's output for one hour of one day, and what it would
+// have been with no hill in the way.
+func (s Site) harvestW(sun Sun, day, hour int, cloud float64) (got, open float64) {
+	behind := s.Horizon != nil && sun.ElevationDeg > 0 && sun.ElevationDeg < s.Horizon(sun.AzimuthDeg)
+	if s.measured() {
+		ghi := s.Hours[(day-1)*24+hour].GHIWM2
+		open = s.Panel.fromGHIW(sun, day, ghi, false)
+		if behind {
+			// Behind the hill only the sky's share arrives.
+			return s.Panel.fromGHIW(sun, day, ghi, true), open
+		}
+		return open, open
+	}
+	open = s.Panel.HarvestW(sun, cloud)
+	if behind {
+		// Behind the hill: the direct beam is gone, the sky is not.
+		// Full-overcast harvest is the closest honest stand-in for
+		// diffuse-only light.
+		return s.Panel.HarvestW(sun, 1), open
+	}
+	return open, open
 }
 
 // Day is one day of the simulated year.
@@ -82,7 +133,7 @@ func SimulateYear(s Site) (YearResult, error) {
 	for day := 1; day <= 365; day++ {
 		month := monthOf(day)
 		cloud := s.CloudByMonth[month]
-		tempC := s.TempCByMonth[month]
+		tempC := s.dayTempC(day)
 
 		avgMA := s.Load.AverageMA(s.Duty, s.TxPowerDBm)
 		capacityMAh := s.Battery.CapacityAt(tempC, avgMA)
@@ -93,20 +144,13 @@ func SimulateYear(s Site) (YearResult, error) {
 
 		for hour := 0.0; hour < 24; hour++ {
 			sun := SunAt(s.LatDeg, s.LonDeg, day, hour+0.5)
-			harvestW := s.Panel.HarvestW(sun, cloud)
-			if s.Horizon != nil && sun.ElevationDeg > 0 &&
-				sun.ElevationDeg < s.Horizon(sun.AzimuthDeg) {
-				// Behind the hill: the direct beam is gone, the sky is not.
-				// Full-overcast harvest is the closest honest stand-in for
-				// diffuse-only light.
-				harvestW = s.Panel.HarvestW(sun, 1)
-			}
+			harvestW, openW := s.harvestW(sun, day, int(hour), cloud)
 			drawW := avgMA / 1000 * packV
 
 			d.HarvestWh += harvestW
 			d.ConsumedWh += drawW
 			if sun.ElevationDeg > 0 {
-				d.SunHoursEq += s.Panel.HarvestW(sun, cloud) / math.Max(s.Panel.PeakW, 1e-9)
+				d.SunHoursEq += openW / math.Max(s.Panel.PeakW, 1e-9)
 			}
 
 			if capacityWh > 0 {

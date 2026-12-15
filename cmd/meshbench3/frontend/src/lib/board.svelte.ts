@@ -4,7 +4,7 @@
 import { Events } from '@wailsio/runtime';
 import { BB } from './api';
 import type { View, Comp } from './api';
-import { MB, pairs } from './bench.svelte';
+import { MB, W, pairs } from './bench.svelte';
 
 export const BV = $state({ view: null as null | View, comps: [] as Comp[], console: [] as string[], said: '', syncing: false });
 
@@ -28,6 +28,7 @@ function apply(v: View) {
     if (b < 0) continue;
     const i = MB.nodes.findIndex(n => n.name === v.nodes[a]?.name), j = MB.nodes.findIndex(n => n.name === v.nodes[b]?.name);
     if (i >= 0 && j >= 0) MB.pulses.push({ a: i, b: j, t0: now });
+    if (i >= 0) W.tx[i] = now;
   }
   if (MB.pulses.length > 60) MB.pulses.splice(0, MB.pulses.length - 60);
 }

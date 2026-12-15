@@ -12,6 +12,7 @@ package session
 import (
 	"errors"
 	"os"
+	"sync/atomic"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
@@ -22,7 +23,69 @@ import (
 // by default: the model is not yet trusted (#254), and a plausible-looking
 // worst-day figure from an untrusted model is worse than none. Set
 // MESHBENCH_ENERGY to any non-empty value to run the work in progress.
-func EnergyEnabled() bool { return os.Getenv("MESHBENCH_ENERGY") != "" }
+func EnergyEnabled() bool { return os.Getenv("MESHBENCH_ENERGY") != "" || energyOn.Load() }
+
+// energyOn is the same switch thrown from a window or a script, for whoever
+// has read the caveat and wants the numbers anyway.
+var energyOn atomic.Bool
+
+// Supply is what powers one node, where it differs from the stated hilltop:
+// its battery, its panel as mounted, and a year of measured weather at its
+// square when one has been fetched. A zero field keeps the default.
+type Supply struct {
+	Battery energy.Battery
+	Panel   energy.Panel
+	// NoPanel is a node with no solar at all, which a zero Panel cannot say:
+	// zero means "the stated panel".
+	NoPanel bool
+	// Hours is a measured year (8760 of them) or nil for the stated months.
+	Hours []energy.Hour
+	// WeatherYear is which year Hours is, for saying so.
+	WeatherYear int
+	// Lat and Lon place the panel where the node has no place of its own -
+	// a breadboard node sits on a bench, not a hill - and are zero to use
+	// the node's position.
+	Lat, Lon float64
+}
+
+// Where is the point the sun is worked out for: the supply's own place when
+// it has one, otherwise the node's.
+func (sp Supply) Where(n scenario.Node) (lat, lon float64) {
+	if sp.Lat != 0 || sp.Lon != 0 {
+		return sp.Lat, sp.Lon
+	}
+	return n.Position.Lat, n.Position.Lon
+}
+
+// SetSupply records what powers a node; Supply reads it back.
+func (s *Sim) SetSupply(name string, sp Supply) {
+	if s.supplies == nil {
+		s.supplies = map[string]Supply{}
+	}
+	s.supplies[name] = sp
+}
+
+// Supply is the node's recorded supply, with the defaults filled in.
+func (s *Sim) Supply(name string) Supply {
+	sp := s.supplies[name]
+	if sp.Battery.CapacityMAh <= 0 {
+		sp.Battery = defaultBattery
+	}
+	if sp.NoPanel {
+		sp.Panel = energy.Panel{}
+	} else if sp.Panel == (energy.Panel{}) {
+		sp.Panel = defaultPanel
+	}
+	return sp
+}
+
+// StatedWeather is the monthly cloud and temperature the year falls back on
+// without a measured year, so the live ledger and the year agree.
+func StatedWeather() (cloud, tempC [12]float64) { return ukCloud, ukTempC }
+
+// NodeLoad is the current a node draws by radio state, the same figures the
+// year is run on.
+func NodeLoad() energy.Load { return defaultLoad }
 
 // ErrEnergyDisabled is what the energy verbs return while the feature is off,
 // so a script gets a reason rather than a wrong number.
@@ -42,7 +105,10 @@ var (
 	defaultPanel = energy.Panel{
 		PeakW: 50, TiltDeg: 50, AzimuthDeg: 180, SoilingFactor: 0.8,
 	}
-	defaultLoad = energy.Load{SleepUA: 20, IdleMA: 12, RxMA: 14}
+	// The transmit current is the SX1262's own curve against output power.
+	// Without it a transmission cost nothing, and two builds that differ only
+	// in how much they send came out identical.
+	defaultLoad = energy.Load{SleepUA: 20, IdleMA: 12, RxMA: 14, TxMA: energy.SX1262TxCurrentMA}
 	// Scotland, monthly mean cloud cover and temperature. Not climate data -
 	// that is a separate problem - but stated numbers rather than an implied
 	// clear sky, which would make every site look like it works.
@@ -52,14 +118,15 @@ var (
 
 // EnergyFor simulates a year at one node, using the duty cycle the run
 // measured for it.
-func EnergyFor(n scenario.Node, dutyPct float64) (*state.Energy, error) {
+func EnergyFor(n scenario.Node, dutyPct float64, sp Supply) (*state.Energy, error) {
+	lat, lon := sp.Where(n)
 	tx := dutyPct / 100
 	if tx < 0 {
 		tx = 0
 	}
 	site := energy.Site{
-		Name: n.Name, LatDeg: n.Position.Lat, LonDeg: n.Position.Lon,
-		Battery: defaultBattery, Panel: defaultPanel, Load: defaultLoad,
+		Name: n.Name, LatDeg: lat, LonDeg: lon,
+		Battery: sp.Battery, Panel: sp.Panel, Load: defaultLoad, Hours: sp.Hours,
 		// Whatever is not transmitting is listening: a repeater's receiver is
 		// what sets its battery life, not its transmitter, and assuming it
 		// sleeps between packets would flatter the site by a factor.

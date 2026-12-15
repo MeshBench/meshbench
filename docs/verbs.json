@@ -1317,12 +1317,33 @@
         "what": "find the ground nobody reaches"
       }
     },
+    "energy.enable": {
+      "what": "switch the unfinished energy model on or off for this session, the same as setting MESHBENCH_ENERGY, for a window that has said what is unfinished about it and been told to go ahead",
+      "params": [
+        {
+          "name": "on",
+          "type": "bool",
+          "primary": true,
+          "what": "true to allow the energy verbs, false to refuse them again; absent asks without changing anything"
+        }
+      ],
+      "returns": [
+        "on"
+      ],
+      "answers": "on is whether the energy verbs now run, which is true whatever this call said while MESHBENCH_ENERGY is set in the environment.",
+      "example": {
+        "params": {
+          "on": true
+        },
+        "what": "read a site's year despite the caveat"
+      }
+    },
     "energy.for_selection": {
       "what": "run the same year of sun and battery at whichever node is selected, for the panel that has a selection and no name",
       "returns": [
         "node"
       ],
-      "answers": "Refused outright unless MESHBENCH_ENERGY is set, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
+      "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
       "example": {
         "params": {},
         "what": "size the selected site's panel and pack"
@@ -3152,7 +3173,7 @@
       "returns": [
         "node"
       ],
-      "answers": "Refused outright unless MESHBENCH_ENERGY is set: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
+      "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
       "example": {
         "params": "West Lomond",
         "what": "ask whether one repeater's pack survives December"
@@ -3227,6 +3248,108 @@
           "source": "emulator"
         },
         "what": "watch the emulator's log beside the board's screen"
+      }
+    },
+    "node.power": {
+      "what": "set and read what powers one node - its battery, its solar panel as mounted, a USB source - and where its charge has gone so far in the run, on measured weather for a real day at the node's square",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node; a name this network has not got is refused"
+        },
+        {
+          "name": "battery",
+          "type": "string",
+          "what": "the chemistry: li-ion, lifepo4 or alkaline"
+        },
+        {
+          "name": "capacity_mah",
+          "type": "number",
+          "what": "the pack's capacity at 20 °C"
+        },
+        {
+          "name": "cells",
+          "type": "number",
+          "what": "cells in series, which sets the pack voltage"
+        },
+        {
+          "name": "cutoff_v",
+          "type": "number",
+          "what": "the pack voltage the board stops at; absent, a new chemistry or cell count takes the cells' own empty voltage"
+        },
+        {
+          "name": "panel_w",
+          "type": "number",
+          "what": "the panel's label wattage; 0 means no panel"
+        },
+        {
+          "name": "tilt_deg",
+          "type": "number",
+          "what": "the panel's tilt from flat: 0 lies flat, 90 stands upright"
+        },
+        {
+          "name": "facing_deg",
+          "type": "number",
+          "what": "the compass bearing the panel faces: 180 is south"
+        },
+        {
+          "name": "usb",
+          "type": "string",
+          "what": "none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's"
+        },
+        {
+          "name": "bank_mah",
+          "type": "number",
+          "what": "the power bank's capacity, used when usb is bank"
+        },
+        {
+          "name": "day",
+          "type": "string",
+          "what": "the real day the run's clock starts on, YYYY-MM-DD at midnight UTC; it must be in a year the weather archive holds whole"
+        },
+        {
+          "name": "lat",
+          "type": "number",
+          "what": "where the panel stands, for a node with no real place such as one on a breadboard; give lon with it. Absent, the node's own position is used"
+        },
+        {
+          "name": "lon",
+          "type": "number",
+          "what": "the longitude to go with lat"
+        }
+      ],
+      "returns": [
+        "node",
+        "battery",
+        "panel",
+        "usb",
+        "bank_mah",
+        "day",
+        "weather",
+        "tx_ms",
+        "rx_ms",
+        "listen_ms",
+        "avg_ma",
+        "mah_per_day",
+        "soc",
+        "flat",
+        "harvest_w",
+        "lat",
+        "lon"
+      ],
+      "answers": "Every parameter but node is optional and only what is named changes, so the node alone reads. weather says whether the panel is running on measured light (measured), still waiting for it (fetching) or on the stated Scottish months, and why. The first call with a panel fetches that year's hourly sunlight and temperature for the node's 0.1° square from Open-Meteo's archive in the background - the exact position never leaves the machine - and keeps it on disk. tx_ms is the channel's airtime for the node, rx_ms what it heard at its own mean packet length, and listen_ms the rest; avg_ma is the mean current over the run on the datasheet load the year model uses. soc is the pack from full at the run's start, drained by that current and charged by the panel and USB, and flat says it is past its cut-off - which this verb reports and does not act on. lat and lon are zero while the node's own position is used; moving the panel drops the fetched year, since its weather was for the old square.",
+      "example": {
+        "params": {
+          "day": "2025-12-21",
+          "facing_deg": 180,
+          "node": "Lucklaw",
+          "panel_w": 10,
+          "tilt_deg": 60
+        },
+        "what": "put a small south-facing panel on a repeater and run it through the shortest day"
       }
     },
     "node.provisioning": {
@@ -4210,6 +4333,44 @@
         "routes"
       ],
       "answers": "Anything that is not a []state.Route leaves the world holding no routes rather than being refused, so a caller from outside the process would silently erase them - which is why the socket is not allowed to reach it."
+    },
+    "power.weather": {
+      "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the stated months",
+      "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
+    },
+    "power.year": {
+      "what": "run a year of sun and battery at one node at a duty cycle you name, on the node's own battery and panel, so two firmware builds' measured duty can be run through the same site",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node whose site, battery and panel are used"
+        },
+        {
+          "name": "duty_pct",
+          "type": "number",
+          "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent is zero"
+        }
+      ],
+      "returns": [
+        "node",
+        "duty_pct",
+        "soc",
+        "worst_soc",
+        "worst_day",
+        "dead_days",
+        "weather_year"
+      ],
+      "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+      "example": {
+        "params": {
+          "duty_pct": 1.8,
+          "node": "Lucklaw"
+        },
+        "what": "one repeater's year at the filter build's measured duty"
+      }
     },
     "project.list": {
       "what": "name everything that can be opened: what project.save has written, where it writes them, and the networks that shipped with this copy",

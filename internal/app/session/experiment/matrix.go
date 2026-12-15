@@ -74,6 +74,12 @@ type Result struct {
 	// Chip is what every node's radio counted over the cell, from the same
 	// baseline as the totals above.
 	Chip *ChipStats `json:"chip,omitempty"`
+
+	// DutyPct is each node's share of the cell spent transmitting, by name.
+	// Power is per node - one busy repeater goes flat while the network
+	// total looks fine - so comparing two builds' batteries needs it here
+	// rather than summed into AirtimeMs.
+	DutyPct map[string]float64 `json:"duty_pct,omitempty"`
 }
 
 // BuildRef identifies one firmware a cell ran: the version the arm asked for

@@ -16,7 +16,7 @@
     "returns": [
       "node"
     ],
-    "answers": "Refused outright unless MESHBENCH_ENERGY is set, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
+    "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
     "example": {
       "params": {},
       "what": "size the selected site's panel and pack"
@@ -36,10 +36,31 @@
     "returns": [
       "node"
     ],
-    "answers": "Refused outright unless MESHBENCH_ENERGY is set: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
+    "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
     "example": {
       "params": "West Lomond",
       "what": "ask whether one repeater's pack survives December"
+    }
+  },
+  "energy.enable": {
+    "what": "switch the unfinished energy model on or off for this session, the same as setting MESHBENCH_ENERGY, for a window that has said what is unfinished about it and been told to go ahead",
+    "params": [
+      {
+        "name": "on",
+        "type": "bool",
+        "primary": true,
+        "what": "true to allow the energy verbs, false to refuse them again; absent asks without changing anything"
+      }
+    ],
+    "returns": [
+      "on"
+    ],
+    "answers": "on is whether the energy verbs now run, which is true whatever this call said while MESHBENCH_ENERGY is set in the environment.",
+    "example": {
+      "params": {
+        "on": true
+      },
+      "what": "read a site's year despite the caveat"
     }
   }
 }

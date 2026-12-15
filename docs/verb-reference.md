@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 265 verbs: 227 a script may call and
-38 the workbench calls on itself, which the socket refuses. Of those,
-265 say what they are for and 0 do not yet; the ones that
+The store registers 269 verbs: 230 a script may call and
+39 the workbench calls on itself, which the socket refuses. Of those,
+269 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -525,7 +525,7 @@ Run a year of sun and battery at one named node, at the duty cycle the run measu
 |---|---|---|---|
 | `node` | string | required, primary | the node to study; a name this network has not got, or none at all, is refused - and note that the call selects whatever it names and deselects everything else |
 
-**Answers** `node`. Refused outright unless MESHBENCH_ENERGY is set: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.
+**Answers** `node`. Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.
 
 **Example** - ask whether one repeater's pack survives December
 
@@ -583,6 +583,40 @@ Open one node's one log in a window of its own, so a board's screen and several 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.output_window(source)`
+
+### `node.power`
+
+Set and read what powers one node - its battery, its solar panel as mounted, a USB source - and where its charge has gone so far in the run, on measured weather for a real day at the node's square.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node; a name this network has not got is refused |
+| `battery` | string | optional | the chemistry: li-ion, lifepo4 or alkaline |
+| `capacity_mah` | number | optional | the pack's capacity at 20 °C |
+| `cells` | number | optional | cells in series, which sets the pack voltage |
+| `cutoff_v` | number | optional | the pack voltage the board stops at; absent, a new chemistry or cell count takes the cells' own empty voltage |
+| `panel_w` | number | optional | the panel's label wattage; 0 means no panel |
+| `tilt_deg` | number | optional | the panel's tilt from flat: 0 lies flat, 90 stands upright |
+| `facing_deg` | number | optional | the compass bearing the panel faces: 180 is south |
+| `usb` | string | optional | none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's |
+| `bank_mah` | number | optional | the power bank's capacity, used when usb is bank |
+| `day` | string | optional | the real day the run's clock starts on, YYYY-MM-DD at midnight UTC; it must be in a year the weather archive holds whole |
+| `lat` | number | optional | where the panel stands, for a node with no real place such as one on a breadboard; give lon with it. Absent, the node's own position is used |
+| `lon` | number | optional | the longitude to go with lat |
+
+**Answers** `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `flat`, `harvest_w`, `lat`, `lon`. Every parameter but node is optional and only what is named changes, so the node alone reads. weather says whether the panel is running on measured light (measured), still waiting for it (fetching) or on the stated Scottish months, and why. The first call with a panel fetches that year's hourly sunlight and temperature for the node's 0.1° square from Open-Meteo's archive in the background - the exact position never leaves the machine - and keeps it on disk. tx_ms is the channel's airtime for the node, rx_ms what it heard at its own mean packet length, and listen_ms the rest; avg_ma is the mean current over the run on the datasheet load the year model uses. soc is the pack from full at the run's start, drained by that current and charged by the panel and USB, and flat says it is past its cut-off - which this verb reports and does not act on. lat and lon are zero while the node's own position is used; moving the panel drops the fetched year, since its weather was for the old square.
+
+**Example** - put a small south-facing panel on a repeater and run it through the shortest day
+
+```json
+{"id":1,"method":"node.power","params":{"day":"2025-12-21","facing_deg":180,"node":"Lucklaw","panel_w":10,"tilt_deg":60}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.power(**supply)`
 
 ### `node.provisioning`
 
@@ -3211,13 +3245,37 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
 
+### `energy.enable`
+
+Switch the unfinished energy model on or off for this session, the same as setting MESHBENCH_ENERGY, for a window that has said what is unfinished about it and been told to go ahead.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `on` | bool | optional, primary | true to allow the energy verbs, false to refuse them again; absent asks without changing anything |
+
+**Answers** `on`. on is whether the energy verbs now run, which is true whatever this call said while MESHBENCH_ENERGY is set in the environment.
+
+**Example** - read a site's year despite the caveat
+
+```json
+{"id":1,"method":"energy.enable","params":{"on":true}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.study.energy_enable(on)`
+
+Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
+
 ### `energy.for_selection`
 
 Run the same year of sun and battery at whichever node is selected, for the panel that has a selection and no name.
 
 **Takes** nothing.
 
-**Answers** `node`. Refused outright unless MESHBENCH_ENERGY is set, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.
+**Answers** `node`. Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.
 
 **Example** - size the selected site's panel and pack
 
@@ -3274,6 +3332,41 @@ Take a finished route search onto the world, which is the only place the paths b
 **Answers** `routes`. Anything that is not a []state.Route leaves the world holding no routes rather than being refused, so a caller from outside the process would silently erase them - which is why the socket is not allowed to reach it.
 
 **Client** none: the planner publishing its answer
+
+### `power.weather`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the stated months.
+
+**Takes** nothing.
+
+**Answers** Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same.
+
+**Client** none: the weather fetch handing its year back
+
+### `power.year`
+
+Run a year of sun and battery at one node at a duty cycle you name, on the node's own battery and panel, so two firmware builds' measured duty can be run through the same site.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node whose site, battery and panel are used |
+| `duty_pct` | number | optional | the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent is zero |
+
+**Answers** `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`. Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.
+
+**Example** - one repeater's year at the filter build's measured duty
+
+```json
+{"id":1,"method":"power.year","params":{"duty_pct":1.8,"node":"Lucklaw"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.power_year(duty_pct)`
 
 ## Boundary, import and feeds
 

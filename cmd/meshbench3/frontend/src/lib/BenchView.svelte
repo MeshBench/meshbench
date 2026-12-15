@@ -4,7 +4,11 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, addWidget, nearestNode, maNow, relayFrom, powerStep, isFlat, fmtHour, sunNow, DAY, SOURCES, REPEATERS, SPEEDS, CHEMS, USBS, AREAS, SUNDAYS } from './bench.svelte';
+  import { W, INSTRUMENTS, addWidget, nearestNode, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { P, push, read, runHour } from './power.svelte';
+  import PanelAim from './PanelAim.svelte';
+  let readT = 0, lastRun = -1, reading = false;
+
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
   let sampleT = 0;
@@ -27,10 +31,13 @@
     const loop = () => {
       now = performance.now(); const dt = (now - last) / 1000; last = now;
       MB.pulses = MB.pulses.filter(p => now - p.t0 < 600);
-      const playing = W.list.map(w => W.gen[w.id]).find(g => g?.on);
-      if (playing) W.speed = playing.speed;
-      W.hour = (W.hour + (dt * 24) / W.speed) % 24;
-      powerStep(dt, now);
+      // One clock, the run's: the hour, the sun and the traffic all follow
+      // how far the session has actually got, at whatever speed it reaches.
+      const run = BV.view?.now ?? 0;
+      const runDt = lastRun < 0 || run < lastRun ? 0 : (run - lastRun) / 1000;
+      lastRun = run;
+      W.hour = runHour();
+      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).finally(() => (reading = false)); }
       if (now - sampleT > 250) {
         sampleT = now;
         for (const w of W.list) if (w.type === 'graph' && w.node >= 0) { const h = (W.ma[w.node] ??= []); h.push(maNow(w.node, now)); if (h.length > 160) h.shift(); }
@@ -39,8 +46,8 @@
         const g = W.gen[w.id];
         if (w.type !== 'traffic' || !g?.on || w.node < 0) continue;
         g.pos = W.hour;
-        const perSec = DAY[Math.floor(g.pos)] / 3600 * (86400 / g.speed);
-        g.acc += perSec * dt;
+        const perSec = DAY[Math.floor(g.pos)] / 3600 * (dt > 0 ? runDt / dt : 0);
+        g.acc += DAY[Math.floor(g.pos)] / 3600 * runDt;
         while (g.acc >= 1) { g.acc -= 1; g.sent++; }
         // Draw at most a couple of relays a second; the counter keeps the true number.
         g.vis += Math.min(perSec, 2.2) * dt;
@@ -198,8 +205,7 @@
           </div>
         {/if}
       </div>
-      <span class="clockc" title="One clock for the sun, the traffic and the batteries">Bench day <b>{fmtHour(W.hour)}</b>
-        <select aria-label="Bench speed" bind:value={W.speed} disabled={W.list.some(w => W.gen[w.id]?.on)}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></span>
+      <span class="clockc" title="The run's clock: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
       <span class="sp"></span>
       <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
       <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
@@ -272,14 +278,18 @@
         <label class="gl">Kind<select bind:value={pw.cfg.chem}>{#each CHEMS as [c, v]}<option value={c}>{c}, {v} V</option>{/each}</select></label>
         <label class="gl">Capacity, mAh<input type="number" min="100" max="100000" step="100" bind:value={pw.cfg.mah} /></label>
         <div class="btns quick">{#each [1000, 2000, 3000, 6000, 10000] as m}<button type="button" class="chip" aria-pressed={pw.cfg.mah === m} onclick={() => (pw!.cfg.mah = m)}>{m >= 1000 ? m / 1000 + 'k' : m}</button>{/each}</div>
-        {#if pw.node >= 0}<label class="gl">Charge now, {(W.batt[pw.node] ?? 78).toFixed(0)}%<input type="range" min="0" max="100" bind:value={W.batt[pw.node]} /></label>{/if}
+        {#if pw.node >= 0}{@const pv = P.by[MB.nodes[pw.node].name]}
+          <p class="why">{pv ? `${(pv.soc * 100).toFixed(0)}% now. It starts the run full; the session drains it by the firmware's own airtime and charges it from the panel and USB. At its cut-off the node's firmware stops, and starts again at 20%.` : 'Starts the run full.'}</p>{/if}
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the battery</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else if pw.type === 'solar'}
         <h5>Solar panel{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
+        {@const pv = pw.node >= 0 ? P.by[MB.nodes[pw.node].name] : undefined}
         <label class="gl">Panel, watts<input type="number" min="0.5" max="100" step="0.5" bind:value={pw.cfg.watts} /></label>
-        <label class="gl">Sun from<select bind:value={pw.cfg.area}>{#each AREAS as [a]}<option>{a}</option>{/each}</select></label>
-        <label class="gl">Which day<select bind:value={pw.cfg.day}>{#each SUNDAYS as d}<option>{d[0]}</option>{/each}</select></label>
-        <p class="why">The real build takes that day's hourly sunshine for that place from Open-Meteo. Sample curve shown. Right now: {(pw.cfg.watts * sunNow(pw.cfg, W.hour)).toFixed(2)} W at {fmtHour(W.hour)}.</p>
+        <PanelAim bind:facing={pw.cfg.facing} bind:tilt={pw.cfg.tilt} lat={(PLACES.find(x => x[0] === pw!.cfg.area) ?? PLACES[0])[1]} />
+        <label class="gl">Where it stands<select bind:value={pw.cfg.area}>{#each PLACES as [a]}<option>{a}</option>{/each}</select></label>
+        <label class="gl">The day the run starts<input type="date" max={lastArchiveDay()} bind:value={pw.cfg.day} /></label>
+        <p class="why">{!pv ? 'Wire it to a node with a battery to see it run.' : pv.weather === 'measured' ? `That day's measured hourly sunshine at ${pw.cfg.area.split(',')[0]}, from Open-Meteo, kept on this machine.` : pv.weather === 'fetching' ? 'Fetching that year of measured sunshine…' : `No measured sunshine yet (${pv.weather.replace(/^stated months: ?/, '')}), so the usual Scottish month is used.`}
+          {pv ? ` At ${fmtHour(W.hour)}: ${pv.harvest_w.toFixed(2)} W.` : ''}</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the panel</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else}
         <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
@@ -296,8 +306,8 @@
       <label class="gl">Replay<select bind:value={g.src}>{#each SOURCES as x}<option>{x}</option>{/each}</select></label>
       <label class="gl">Repeater on CoreScope<select bind:value={g.repeater}>{#each REPEATERS as x}<option>{x}</option>{/each}</select></label>
       <label class="gl">Which day<select bind:value={g.day}><option>Yesterday</option><option>Last Saturday</option><option>Busiest day this month</option><option>Pick a date…</option></select></label>
-      <label class="gl">Speed<select bind:value={g.speed}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></label>
-      <p class="why">Packets come from CoreScope prod, as heard by the chosen repeater, and arrive at the node this is wired to. Sample shape shown until it is connected.</p>
+
+      <p class="why">Packets come from CoreScope prod, as heard by the chosen repeater, and arrive at the node this is wired to. Sample shape shown until it is connected. It plays on the run's clock, at the speed set in the top bar.</p>
       <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on;  }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
@@ -344,10 +354,8 @@
   .gpop{width:300px}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
-  .gl input[type=range]{padding:0;accent-color:var(--crest)}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
   .clockc{font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
-  .clockc select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:13px var(--body)}
   .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
   .bub{animation:pop .25s ease-out}
   @keyframes pop{from{opacity:0;transform:translateY(6px)}}

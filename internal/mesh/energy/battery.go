@@ -136,3 +136,10 @@ func (b Battery) Dead(soc float64) bool {
 }
 
 func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
+
+// EmptyV is the pack voltage at which its cells are empty, the cut-off a pack
+// takes when nothing better is known about the board's regulator.
+func (b Battery) EmptyV() float64 {
+	_, _, empty := b.cellVoltages()
+	return empty * float64(max(b.Cells, 1))
+}

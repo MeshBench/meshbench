@@ -3,7 +3,9 @@
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
-  import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour } from './bench.svelte';
+  import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
+  import { P } from './power.svelte';
+  import PanelAim from './PanelAim.svelte';
   import NodeTabs from './NodeTabs.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
@@ -45,7 +47,7 @@
               {#if sp.batt}
                 <select bind:value={sp.batt.cfg.chem} aria-label="Battery kind">{#each CHEMS as [c]}<option>{c}</option>{/each}</select>
                 <label class="mah"><input type="number" min="100" step="100" bind:value={sp.batt.cfg.mah} aria-label="Capacity in mAh" /> mAh</label>
-                <span class="dim">{(W.batt[MB.sel] ?? 78).toFixed(0)}% now</span>
+                <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(0)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
               {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130)}>Add a battery</button>{/if}
             </div>
@@ -59,12 +61,13 @@
             <div class="src" class:on={!!sp.solar}>
               <b>Solar</b>
               {#if sp.solar}
-                <span class="dim">{sp.solar.cfg.watts} W, {sp.solar.cfg.area.split(',')[0]}, {sp.solar.cfg.day.split(',')[0].toLowerCase()}</span>
+                <span class="dim">{sp.solar.cfg.watts} W at {sp.solar.cfg.area.split(',')[0]}, from {sp.solar.cfg.day}</span>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.solar))}>Remove</button>
               {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('solar', n.x + 90, n.y + 130)}>Add a panel</button>{/if}
             </div>
+            {#if sp.solar}<div class="aimwrap"><PanelAim bind:facing={sp.solar.cfg.facing} bind:tilt={sp.solar.cfg.tilt} lat={(PLACES.find(x => x[0] === sp.solar!.cfg.area) ?? PLACES[0])[1]} /></div>{/if}
           </div>
-          <p class="note">{!sp.batt && !sp.usb && !sp.solar ? 'Nothing wired, so it runs on the bench supply and never goes flat.' : sp.usb ? 'On USB: it never goes flat.' : `Battery only${sp.solar ? ' plus sun' : ''}: it can run flat. Bench day is ${fmtHour(W.hour)}.`} Click a part on the breadboard for all its settings.</p>
+          <p class="note">{!sp.batt && !sp.usb && !sp.solar ? 'Nothing wired, so it runs on the bench supply and never goes flat.' : sp.usb ? 'On USB: it never goes flat.' : `Battery only${sp.solar ? ' plus sun' : ''}: it can run flat, and then its firmware stops until the battery is back to 20%. Run time ${fmtHour(W.hour)} UTC.`} Click a part on the breadboard for all its settings.</p>
         </div>
       {/snippet}
     </NodeTabs>
@@ -167,4 +170,5 @@
   .send input:focus{border-color:var(--crest);outline:none}
   details summary{cursor:pointer;color:var(--crest)}
   .also{margin:6px 0 0;font:600 12.5px var(--body);color:var(--faint)}
+  .aimwrap{grid-column:1/-1;margin-top:6px}
 </style>

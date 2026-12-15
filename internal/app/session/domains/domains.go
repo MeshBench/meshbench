@@ -19,6 +19,7 @@ import (
 	_ "github.com/MeshBench/meshbench/internal/app/session/nodeantenna"
 	_ "github.com/MeshBench/meshbench/internal/app/session/nodelookup"
 	_ "github.com/MeshBench/meshbench/internal/app/session/nodewipe"
+	_ "github.com/MeshBench/meshbench/internal/app/session/power"
 	_ "github.com/MeshBench/meshbench/internal/app/session/provisioning"
 	_ "github.com/MeshBench/meshbench/internal/app/session/resources"
 	_ "github.com/MeshBench/meshbench/internal/app/session/sdr"

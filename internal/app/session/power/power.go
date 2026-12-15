@@ -1,0 +1,247 @@
+package power
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/MeshBench/meshbench/internal/app/session"
+	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/energy"
+	"github.com/MeshBench/meshbench/internal/world/weather"
+)
+
+// wiring is what a node is plugged into beyond the battery and panel the
+// year model already knows: a USB source, and which real day the run is.
+type wiring struct {
+	usb     string // "", "adapter", "computer" or "bank"
+	bankMAh float64
+	day     time.Time
+	// weather is "measured", "fetching", or why it fell back to the stated
+	// months, said as it is shown.
+	weather string
+	// tried is the year last asked of the archive, so a failure is not
+	// retried on every poll.
+	tried int
+}
+
+// weatherDone carries a fetched year back onto the store's goroutine.
+type weatherDone struct {
+	node  string
+	year  int
+	hours []energy.Hour
+	err   error
+}
+
+func registerPower(st *state.Store, s *session.Sim) {
+	wired := map[string]*wiring{}
+	archive := weather.Archive{}
+
+	st.Handle("node.power", func(w *state.World, p any) (any, error) {
+		name := session.PrimaryString(p, "node")
+		idx := -1
+		for i, n := range s.Nodes() {
+			if n.Name == name {
+				idx = i
+			}
+		}
+		if idx < 0 {
+			return nil, session.NoSuchNode(name)
+		}
+		n := s.Nodes()[idx]
+		wr := wired[name]
+		if wr == nil {
+			wr = &wiring{day: darkestDay(time.Now()), weather: "stated months: no real day fetched yet"}
+			wired[name] = wr
+		}
+		sp := s.Supply(name)
+		changed, err := apply(p, &sp, wr)
+		if err != nil {
+			return nil, err
+		}
+		if changed {
+			s.SetSupply(name, sp)
+		}
+		// A real day wants its year of weather; fetch it once, off the store.
+		if !sp.NoPanel && sp.WeatherYear != wr.day.Year() && wr.tried != wr.day.Year() {
+			wr.weather, wr.tried = "fetching", wr.day.Year()
+			year := wr.day.Year()
+			lat, lon := sp.Where(n)
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+				defer cancel()
+				hs, err := archive.Year(ctx, lat, lon, year)
+				_, _ = st.Do(context.Background(), "power.weather", weatherDone{node: name, year: year, hours: hs, err: err})
+			}()
+		}
+		return answer(n.Name, sp, wr, ledgerFor(w, n, sp, wr)), nil
+	})
+
+	// The same year as node.energy, at a duty cycle the caller names rather
+	// than the one the live run measured: how the compare view runs two
+	// builds' measured duty through one site.
+	st.Handle("power.year", func(w *state.World, p any) (any, error) {
+		if !session.EnergyEnabled() {
+			return nil, session.ErrEnergyDisabled
+		}
+		name := session.PrimaryString(p, "node")
+		for _, n := range s.Nodes() {
+			if n.Name != name {
+				continue
+			}
+			duty, _ := session.NamedNum(p, "duty_pct")
+			e, err := session.EnergyFor(n, duty, s.Supply(name))
+			if err != nil {
+				return nil, err
+			}
+			measured := s.Supply(name).WeatherYear
+			return map[string]any{"node": name, "duty_pct": duty, "soc": e.SoC, "worst_soc": e.WorstSoC,
+				"worst_day": e.WorstDay, "dead_days": e.DeadDays, "weather_year": measured}, nil
+		}
+		return nil, session.NoSuchNode(name)
+	})
+
+	st.HandleInternal("power.weather", func(w *state.World, p any) (any, error) {
+		d, ok := p.(weatherDone)
+		if !ok {
+			return nil, session.WrongCallback("power.weather")
+		}
+		wr := wired[d.node]
+		if wr == nil {
+			return nil, nil
+		}
+		if d.err != nil {
+			// Said in the status line too: a run on the stated months that
+			// looks like a run on a real day is the mistake to prevent.
+			wr.weather = "stated months: " + d.err.Error()
+			w.Say(fmt.Sprintf("%s: no measured weather (%v); using the stated months", d.node, d.err))
+			return nil, nil
+		}
+		sp := s.Supply(d.node)
+		sp.Hours, sp.WeatherYear = d.hours, d.year
+		s.SetSupply(d.node, sp)
+		wr.weather = "measured"
+		w.Say(fmt.Sprintf("%s: measured weather for %d at its square", d.node, d.year))
+		return nil, nil
+	})
+}
+
+// darkestDay is the winter solstice of the last whole year the archive holds,
+// the day a solar site is most likely to fail.
+func darkestDay(now time.Time) time.Time {
+	return time.Date(weather.LatestFullYear(now), time.December, 21, 0, 0, 0, 0, time.UTC)
+}
+
+// apply sets whatever the call named and leaves the rest.
+func apply(p any, sp *session.Supply, wr *wiring) (bool, error) {
+	b, err := applyBattery(p, &sp.Battery)
+	if err != nil {
+		return false, err
+	}
+	pl, err := applyPlace(p, sp, wr)
+	if err != nil {
+		return false, err
+	}
+	w, err := applyWiring(p, wr)
+	if err != nil {
+		return false, err
+	}
+	return applyPanel(p, sp) || b || pl || w, nil
+}
+
+func applyBattery(p any, b *energy.Battery) (bool, error) {
+	pack := false
+	if v, ok := session.StringField(p, "battery"); ok && v != "" {
+		switch c := energy.Chemistry(strings.ToLower(v)); c {
+		case energy.LiIon, energy.LiFePO4, energy.Alkaline:
+			b.Chemistry, pack = c, true
+		default:
+			return false, fmt.Errorf("battery %q: want li-ion, lifepo4 or alkaline", v)
+		}
+	}
+	if v, ok := session.NamedNum(p, "cells"); ok && v >= 1 {
+		b.Cells, pack = int(v), true
+	}
+	changed := pack
+	if v, ok := session.NamedNum(p, "capacity_mah"); ok && v > 0 {
+		b.CapacityMAh, changed = v, true
+	}
+	if v, ok := session.NamedNum(p, "cutoff_v"); ok && v > 0 {
+		b.CutoffV, changed = v, true
+	} else if pack {
+		// A new chemistry or cell count with the old cut-off reads a
+		// one-cell pack as flat against a four-cell floor.
+		b.CutoffV = b.EmptyV()
+	}
+	return changed, nil
+}
+
+func applyPanel(p any, sp *session.Supply) bool {
+	changed := false
+	if v, ok := session.NamedNum(p, "panel_w"); ok {
+		sp.Panel.PeakW, sp.NoPanel, changed = v, v <= 0, true
+	}
+	if v, ok := session.NamedNum(p, "tilt_deg"); ok {
+		sp.Panel.TiltDeg, changed = max(0, min(90, v)), true
+	}
+	if v, ok := session.NamedNum(p, "facing_deg"); ok {
+		sp.Panel.AzimuthDeg, changed = mod360(v), true
+	}
+	return changed
+}
+
+func applyWiring(p any, wr *wiring) (bool, error) {
+	changed := false
+	if v, ok := session.StringField(p, "usb"); ok {
+		switch v {
+		case "", "none", "adapter", "computer", "bank":
+			wr.usb, changed = strings.TrimPrefix(v, "none"), true
+		default:
+			return false, fmt.Errorf("usb %q: want none, adapter, computer or bank", v)
+		}
+	}
+	if v, ok := session.NamedNum(p, "bank_mah"); ok && v >= 0 {
+		wr.bankMAh, changed = v, true
+	}
+	if v, ok := session.StringField(p, "day"); ok && v != "" {
+		d, err := time.Parse("2006-01-02", v)
+		if err != nil {
+			return false, fmt.Errorf("day %q: want YYYY-MM-DD", v)
+		}
+		if last := weather.LatestFullYear(time.Now()); d.Year() > last {
+			return false, fmt.Errorf("day %s: the weather archive holds whole years up to %d", v, last)
+		}
+		wr.day, changed = d, true
+	}
+	return changed, nil
+}
+
+// applyPlace sets where the panel stands, when the call names a place.
+func applyPlace(p any, sp *session.Supply, wr *wiring) (bool, error) {
+	changed := false
+	lat, okLat := session.NamedNum(p, "lat")
+	lon, okLon := session.NamedNum(p, "lon")
+	if okLat != okLon {
+		return false, fmt.Errorf("a place needs both lat and lon")
+	}
+	if okLat {
+		if lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+			return false, fmt.Errorf("%.4f, %.4f is not a place on Earth", lat, lon)
+		}
+		// Moving the panel moves its weather: the fetched year was for the
+		// old square.
+		sp.Lat, sp.Lon, sp.Hours, sp.WeatherYear, wr.tried, changed = lat, lon, nil, 0, 0, true
+	}
+	return changed, nil
+}
+
+func mod360(v float64) float64 {
+	for v < 0 {
+		v += 360
+	}
+	for v >= 360 {
+		v -= 360
+	}
+	return v
+}

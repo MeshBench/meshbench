@@ -2,21 +2,24 @@
 
 <script lang="ts">
   // A breadboard instrument, wired by a jumper to one node.
-  import { MB, W, INSTRUMENTS, sunNow, supply, maNow, modelMa, fmtHour, DAY, MIX, CHEMS, type Widget } from './bench.svelte';
+  import { MB, W, INSTRUMENTS, supply, maNow, modelMa, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
+  import { P } from './power.svelte';
 
   let { w, now }: { w: Widget; now: number } = $props();
   const spec = $derived(INSTRUMENTS.find(i => i.id === w.type)!);
   const n = $derived(w.node >= 0 ? MB.nodes[w.node] : null);
   const sup = $derived(w.node >= 0 ? supply(w.node) : { batt: undefined, usb: undefined, solar: undefined });
-  const sun = $derived(w.type === 'solar' ? sunNow(w.cfg, W.hour) : sup.solar ? sunNow(sup.solar.cfg, W.hour) : 0);
+  const pv = $derived(n ? P.by[n.name] : undefined);
+  // The panel's output now as a share of its rating, from the session.
+  const sun = $derived(pv && sup.solar ? pv.harvest_w / Math.max(sup.solar.cfg.watts, 0.1) : 0);
   const hasSolar = $derived(!!sup.solar);
   const txing = $derived(w.node >= 0 && now - (W.tx[w.node] ?? -1e9) < 450);
-  const ma = $derived(!n ? 0 : txing ? 118 : 13.6 + (Math.sin(now / 900) + 1) * 0.6);
-  const batt = $derived(w.node >= 0 ? (W.batt[w.node] ?? 78) : 0);
-  const watts = $derived(w.type === 'solar' ? w.cfg.watts * sun : 0);
-  const air = $derived(w.node >= 0 ? Math.min(9.9, 0.6 + (W.rx[w.node]?.length ?? 0) * 0.18) : 0);
+  const ma = $derived(!n ? 0 : maNow(w.node, now));
+  const batt = $derived(w.node >= 0 ? (W.batt[w.node] ?? 100) : 0);
+  const watts = $derived(w.type === 'solar' && pv ? pv.harvest_w : 0);
+  const air = $derived(pv ? (100 * pv.tx_ms) / Math.max(1, pv.tx_ms + pv.rx_ms + pv.listen_ms) : 0);
   const rx = $derived(w.node >= 0 ? (W.rx[w.node] ?? []) : []);
-  const hrs = $derived(w.type === 'battery' ? Math.round(((batt / 100) * w.cfg.mah) / 15) : 0);
+  const hrs = $derived(w.type === 'battery' && pv && pv.avg_ma > 0 ? Math.round(((batt / 100) * w.cfg.mah) / pv.avg_ma) : 0);
   const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [84, 116], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122] };
   const hist = $derived(w.node >= 0 ? (W.ma[w.node] ?? []) : []);
   const avg = $derived(w.node >= 0 ? (void now, void W.hour, modelMa(w.node)) : 0);
@@ -41,12 +44,12 @@
     {#if sup.usb || (hasSolar && sun > 0.02)}<path d="M{w.x + 2} {y0 + 30}l-7 13h6l-3 11 9-15h-6l3-9z" fill="#F2EFF9" />{/if}
     <text x={w.x} y={y0 + 86} text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{batt.toFixed(0)}%</text>
     <text x={w.x} y={y0 + 98} text-anchor="middle" font-size="8.5" fill="#9A93B8">{w.cfg.mah} mAh {w.cfg.chem.split(' ')[0]}</text>
-    <text x={w.x} y={y0 + 110} text-anchor="middle" font-size="8.5" fill={batt <= 0 && !sup.usb ? '#E23D4E' : '#9A93B8'}>{sup.usb ? 'on USB, charging' : hasSolar && sun > 0.02 ? 'charging from sun' : batt <= 0 ? 'flat' : `~${hrs} h left`}</text>
+    <text x={w.x} y={y0 + 110} text-anchor="middle" font-size="8.5" fill={batt <= 0 && !sup.usb ? '#E23D4E' : '#9A93B8'}>{sup.usb ? 'on USB, charging' : hasSolar && sun > 0.02 ? 'charging from sun' : pv?.flat ? 'flat, firmware off' : !pv ? 'waiting for the run' : `~${hrs} h left`}</text>
   {:else if w.type === 'solar'}
     <circle cx={x0 + wh[0] - 16} cy={y0 + 16 + (1 - Math.min(1, sun * 3)) * 10} r="7" fill={sun > 0 ? '#F2B705' : '#4a4370'} opacity={0.35 + Math.min(1, sun * 3) * 0.65} />
     <g transform="translate({x0 + 10},{y0 + 12}) skewX(-12)">{#each [0, 1, 2] as r}{#each [0, 1, 2, 3] as c}<rect x={8 + c * 17} y={r * 13} width="15" height="11" fill={sun > 0 ? '#2a3f7a' : '#1b2240'} stroke="#4a5a9a" stroke-width=".6" />{/each}{/each}</g>
     <text x={x0 + 10} y={y0 + 64} font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{watts.toFixed(2)} W</text>
-    <text x={x0 + 10} y={y0 + 77} font-size="8.5" fill="#9A93B8">{sun > 0 ? 'daylight' : 'dark'} · {w.cfg.watts} W · {w.cfg.area.split(',')[0]}</text>
+    <text x={x0 + 10} y={y0 + 77} font-size="8.5" fill="#9A93B8">{w.cfg.watts} W · {w.cfg.tilt}° · faces {w.cfg.facing}°</text>
   {:else if w.type === 'usb'}
     <rect x={w.x - 30} y={y0 + 12} width="40" height="26" rx="5" fill="#E9E7F0" /><rect x={w.x + 10} y={y0 + 20} width="14" height="10" rx="1.5" fill="#B8B4C6" /><rect x={w.x + 24} y={y0 + 22.5} width="8" height="5" rx="1" fill="#6A6480" />
     {#if w.cfg.src.startsWith('Power')}<rect x={w.x - 26} y={y0 + 17} width="18" height="5" rx="1" fill="#2EBD6B" />{:else if w.cfg.src.startsWith('5 V')}<path d="M{w.x - 22} {y0 + 18}v-8M{w.x - 14} {y0 + 18}v-8" stroke="#B8B4C6" stroke-width="2.5" />{/if}
@@ -61,7 +64,7 @@
     <text x={w.x} y={y0 + 72} text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill={txing ? '#FF7A3D' : '#F2EFF9'}>{ma.toFixed(1)} mA</text>
     <text x={w.x} y={y0 + 85} text-anchor="middle" font-size="8.5" fill="#9A93B8">{txing ? 'transmitting' : 'listening'}</text>
   {:else if w.type === 'airtime'}
-    <text x={x0 + 10} y={y0 + 18} font-size="8.5" fill="#9A93B8">Airtime, last hour</text>
+    <text x={x0 + 10} y={y0 + 18} font-size="8.5" fill="#9A93B8">Airtime, this run</text>
     <rect x={x0 + 10} y={y0 + 26} width={wh[0] - 20} height="10" rx="3" fill="#24212F" />
     <rect x={x0 + 10} y={y0 + 26} width={(wh[0] - 20) * air / 10} height="10" rx="3" fill="#7C5CFF" />
     <line x1={x0 + 10 + (wh[0] - 20)} y1={y0 + 22} x2={x0 + 10 + (wh[0] - 20)} y2={y0 + 40} stroke="#E23D4E" stroke-width="1.5" />
@@ -78,7 +81,7 @@
     {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#6A6480">sampling…</text>{/if}
     <text x={gx} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">avg {avg.toFixed(1)} mA</text>
     <text x={x0 + wh[0] - 8} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{(avg * 24).toFixed(0)} mAh/day</text>
-    <text x={gx} y={y0 + 99} font-size="7.5" fill="#6A6480">dashed: true average at this hour's traffic</text>
+    <text x={gx} y={y0 + 99} font-size="7.5" fill="#6A6480">dashed: the run's average, from its airtime</text>
   {:else if w.type === 'traffic'}
     {@const gx = x0 + 10}{@const gw = wh[0] - 20}{@const gy = y0 + 22}{@const gh = 40}
     <text x={gx} y={y0 + 14} font-size="8.5" fill="#9A93B8">{g?.repeater ?? ''} · {g?.day ?? ''}</text>

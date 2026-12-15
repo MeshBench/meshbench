@@ -283,7 +283,11 @@
     "board.reset": "node.device.reset()",
     "link.result": "wb.links.result()",
     "update.channel": "wb.update.channel(channel)",
-    "session.detach": ""
+    "session.detach": "",
+    "node.power": "node.power(**supply)",
+    "energy.enable": "wb.study.energy_enable(on)",
+    "power.weather": "",
+    "power.year": "node.power_year(duty_pct)"
   },
   "no_facade": {
     "node.reflashed": "the store telling itself a reflash finished",
@@ -324,7 +328,8 @@
     "coverage.combined": "the raster worker publishing the network-wide answer",
     "update.checked": "the release check reporting back from its own worker",
     "update.staged": "the update download reporting back from its own worker",
-    "session.detach": "the store taking the engine off the Sim so Close can shut it down off its goroutine"
+    "session.detach": "the store taking the engine off the Sim so Close can shut it down off its goroutine",
+    "power.weather": "the weather fetch handing its year back"
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",
@@ -436,7 +441,8 @@
       "prefixes": [
         "coverage",
         "energy",
-        "plan"
+        "plan",
+        "power"
       ]
     },
     {

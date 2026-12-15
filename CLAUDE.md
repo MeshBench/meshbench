@@ -102,6 +102,8 @@ internal/world/     what is being simulated, and where it came from
   boundary/           named administrative areas
   basemap/            hillshaded terrain under the simulation
   sdr/                IQ export, SigMF, streaming
+  weather/            a year of measured hourly sun and temperature for a place,
+                      from Open-Meteo's archive, cached on disk
 
 internal/sim/       running it, and recording what happened
   engine/             firmware nodes exchanging traffic over the channel
@@ -149,6 +151,8 @@ internal/app/       orchestration, no toolkit
                         way it points, wired in by init
     nodelookup/         the node-finding verbs (search, near), wired in by init
     nodewipe/           node.wipe - one node back to factory, wired in by init
+    power/              what powers each node - battery, panel as mounted, USB - and
+                        the live battery on the run's clock, wired in by init
     sdr/                the rtl_tcp observer server, state off Sim via the seam
     updates/            the update verbs - whether the release feed may be
                         asked, asking it, and fetching what it names, wired

@@ -29,6 +29,14 @@ func registerBudgetVerbs(st *state.Store, s *Sim) {
 		return map[string]any{"budgets": len(w.Budgets)}, nil
 	})
 
+	st.Handle("energy.enable", func(w *state.World, p any) (any, error) {
+		on, ok := BoolField(p, "on")
+		if ok {
+			energyOn.Store(on)
+		}
+		return map[string]any{"on": EnergyEnabled()}, nil
+	})
+
 	st.Handle("node.energy", func(w *state.World, p any) (any, error) {
 		if !EnergyEnabled() {
 			return nil, ErrEnergyDisabled
@@ -50,7 +58,7 @@ func registerBudgetVerbs(st *state.Store, s *Sim) {
 				duty = v.DutyCyclePct
 			}
 		}
-		e, err := EnergyFor(s.nodes[at], duty)
+		e, err := EnergyFor(s.nodes[at], duty, s.Supply(s.nodes[at].Name))
 		if err != nil {
 			return nil, err
 		}
@@ -81,7 +89,7 @@ func registerBudgetVerbs(st *state.Store, s *Sim) {
 				duty = v.DutyCyclePct
 			}
 		}
-		e, err := EnergyFor(s.nodes[at], duty)
+		e, err := EnergyFor(s.nodes[at], duty, s.Supply(s.nodes[at].Name))
 		if err != nil {
 			return nil, err
 		}

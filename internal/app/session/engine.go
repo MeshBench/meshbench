@@ -26,6 +26,9 @@ import (
 
 // Sim holds the engine and the scenario it was built from.
 type Sim struct {
+	// supplies is what powers each node where it is not the stated
+	// hilltop, keyed by name; touched only on the store's goroutine.
+	supplies map[string]Supply
 	// ui is whatever is drawing this session, if anything.
 	ui UI
 	// consoles is one scrollback per node, keyed by name.

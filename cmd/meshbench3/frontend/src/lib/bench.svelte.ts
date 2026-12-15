@@ -49,6 +49,8 @@ export function loadTemplate(id: string) {
   MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
   MB.msgs = [];
   W.list = []; W.batt = {}; W.rx = {};
+  for (const k of Object.keys(avgMa)) delete avgMa[k];
+  for (const k of Object.keys(flat)) delete flat[k];
   if (id === 'power') { addWidget('traffic', 270, 330, 0); addWidget('graph', 520, 150, 0); addWidget('battery', 450, 480, 0); addWidget('solar', 590, 480, 0); }
   if (id === 'devices') { addWidget('battery', 430, 470, 1); addWidget('solar', 575, 470, 1); addWidget('meter', 500, 175, 1); addWidget('usb', 160, 470, 0); }
   MB.pins = t.pins ?? {};
@@ -108,12 +110,12 @@ export function sendMsg(src: number, text: string, to: string) {
   return { got, missed: to.startsWith('#') || to === 'Public' ? MB.nodes.filter((n, i) => i !== src && (n.k === 'c' || n.k === 's') && r.hop[i] == null).map(n => n.name) : got.length ? [] : [to] };
 }
 
-// Instruments are breadboard widgets wired to one node. Readings are drawn
-// from a demo clock: a day lasts a minute so solar charging is visible.
+// Instruments are breadboard widgets wired to one node. The power ones read
+// the bench's session through node.power, on the run's own clock.
 export type Widget = { id: number; type: string; x: number; y: number; node: number; hist: number[]; cfg: any };
 export const INSTRUMENTS = [
   { id: 'battery', name: 'Battery', what: 'Pick chemistry and capacity', wire: '#E23D4E' },
-  { id: 'solar', name: 'Solar panel', what: 'A real day of sun for a place', wire: '#F2B705' },
+  { id: 'solar', name: 'Solar panel', what: 'Measured sun for a real day and place', wire: '#F2B705' },
   { id: 'usb', name: 'USB power', what: 'Wall adapter, power bank or computer', wire: '#9A93B8' },
   { id: 'meter', name: 'Current meter', what: 'mA now, spikes on transmit', wire: '#F2B705' },
   { id: 'airtime', name: 'Airtime', what: 'Share of time transmitting', wire: '#7C5CFF' },
@@ -121,8 +123,8 @@ export const INSTRUMENTS = [
   { id: 'graph', name: 'Current graph', what: 'mA over time, average, mAh a day', wire: '#F2B705' },
   { id: 'traffic', name: 'Traffic generator', what: 'Replays a real day from CoreScope', wire: '#FF7A3D' },
 ] as const;
-export type Gen = { src: string; repeater: string; day: string; speed: number; on: boolean; pos: number; sent: number; acc: number; vis: number };
-export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, ma: {} as Record<number, number[]>, gen: {} as Record<number, Gen>, hour: 8, speed: 120 });
+export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number };
+export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, ma: {} as Record<number, number[]>, gen: {} as Record<number, Gen>, hour: 0 });
 
 // Sample shape of a day at one Fife repeater, packets per hour. The real
 // generator pulls this from CoreScope for the chosen repeater and day.
@@ -130,20 +132,18 @@ export const DAY = [22, 15, 11, 9, 8, 10, 18, 35, 52, 60, 64, 70, 74, 72, 69, 71
 export const MIX = [['Adverts', 38], ['Channel messages', 31], ['Direct messages', 18], ['Acks', 9], ['Other', 4]] as const;
 export const SOURCES = ['Everything this repeater heard', 'All floods in #sco', 'Only adverts', 'Sample: busy evening'];
 export const REPEATERS = ['Pole (Glenrothes)', 'West Lomond', 'Lucklaw Hill', 'Kellie Law', 'Bishop Hill'];
-export const SPEEDS: [number, string][] = [[120, 'a day in 2 minutes'], [600, 'a day in 10 minutes'], [86400, 'real time']];
 
+// maNow is the current at this instant: the SX1262's transmit current at 22
+// dBm while the session has the node on the air, its listening current
+// otherwise - the datasheet figures node.power averages over the run.
 export function maNow(node: number, now: number) {
-  const tx = now - (W.tx[node] ?? -1e9) < 160;
-  return tx ? 118 : 13.6 + (Math.sin(now / 900 + node) + 1) * 0.6;
+  return now - (W.tx[node] ?? -1e9) < 300 ? 118 : 14;
 }
 
-// modelMa is the true average: idle receive plus airtime for this hour's
-// packet rate (about 0.35 s on air per relay at SF8, 104 mA above idle).
-export function modelMa(node: number) {
-  const g = W.list.find(w => w.type === 'traffic' && w.node === node);
-  const perHour = g && W.gen[g.id]?.on ? DAY[Math.floor(W.hour)] : 0;
-  return 14.2 + (perHour * 0.35 * 104) / 3600;
-}
+// modelMa is the run's average current at a node, as its session measured
+// it from the firmware's own airtime; zero until node.power has answered.
+export const avgMa: Record<string, number> = $state({});
+export function modelMa(node: number) { return avgMa[MB.nodes[node]?.name] ?? 0; }
 
 // relayFrom: a packet arrives at node i from outside the bench and the node
 // repeats it to everyone it hears.
@@ -167,53 +167,33 @@ export function nearestNode(x: number, y: number, max = 190) {
 export function addWidget(type: string, x: number, y: number, wire?: number) {
   const node = wire ?? nearestNode(x, y);
   const id = W.seq++;
-  const cfg = type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: AREAS[0][0], day: SUNDAYS[0][0] } : type === 'usb' ? { src: USBS[0] } : {};
+  const cfg = type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
-  if (type === 'traffic') W.gen[id] = { src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', speed: 120, on: false, pos: 0, sent: 0, acc: 0, vis: 0 };
-  if (node >= 0 && W.batt[node] == null) W.batt[node] = 78;
+  if (type === 'traffic') W.gen[id] = { src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 };
+  if (node >= 0 && W.batt[node] == null) W.batt[node] = 100;
 }
 
 // Power supplies. Batteries, USB and solar are widgets wired to a node; a
 // node with none of them is on the bench supply and never runs flat.
 export const CHEMS: [string, number][] = [['Li-ion 18650', 3.7], ['LiPo pouch', 3.7], ['LiFePO4', 3.2], ['3 x AA alkaline', 4.5]];
 export const USBS = ['5 V wall adapter', 'Power bank, 10,000 mAh', 'Computer USB port'];
-// Sun: the real build takes hourly shortwave radiation for the place and day
-// from Open-Meteo's history. These are sample curves of the same shape.
-export const AREAS: [string, number][] = [['Glenrothes, Fife', 1], ['Edinburgh', 1], ['Aberdeen', 0.9], ['Fort William', 0.7]];
-export const SUNDAYS: [string, number, number, number, number][] = [
-  // name, sunrise, sunset, clear-sky peak (fraction of panel rating), cloud factor
-  ['Yesterday, overcast with bright spells', 8.7, 15.6, 0.28, 0.4],
-  ['Last Saturday, clear', 8.6, 15.6, 0.3, 0.95],
-  ['Shortest day', 8.8, 15.5, 0.25, 0.55],
-  ['Midsummer', 4.5, 22.0, 1.0, 0.85],
+// Places a bench panel can stand: a breadboard has no map, and the sun
+// depends on where.
+export const PLACES: [string, number, number][] = [
+  ['Glenrothes, Fife', 56.195, -3.177], ['Edinburgh', 55.953, -3.188], ['Aberdeen', 57.149, -2.094],
+  ['Fort William', 56.819, -5.105], ['Lerwick, Shetland', 60.155, -1.145], ['London', 51.507, -0.128],
 ];
-export function sunNow(cfg: any, hour: number) {
-  const d = SUNDAYS.find(x => x[0] === cfg.day) ?? SUNDAYS[0];
-  const a = AREAS.find(x => x[0] === cfg.area)?.[1] ?? 1;
-  if (hour < d[1] || hour > d[2]) return 0;
-  const clear = Math.sin(((hour - d[1]) / (d[2] - d[1])) * Math.PI) * d[3];
-  const spells = d[4] < 0.6 ? 0.55 + 0.45 * Math.abs(Math.sin(hour * 2.3)) : 1;
-  return Math.max(0, clear * d[4] * spells * a);
+// darkestDay is the winter solstice of the last year the weather archive
+// holds whole, the day a solar node is most likely to fail.
+export function darkestDay() {
+  return `${new Date(Date.now() - 8 * 864e5).getUTCFullYear() - 1}-12-21`;
 }
+export const lastArchiveDay = () => `${new Date(Date.now() - 8 * 864e5).getUTCFullYear() - 1}-12-31`;
 export const supply = (node: number) => ({
   batt: W.list.find(w => w.type === 'battery' && w.node === node),
   usb: W.list.find(w => w.type === 'usb' && w.node === node),
   solar: W.list.find(w => w.type === 'solar' && w.node === node),
 });
-export const isFlat = (node: number) => { const s = supply(node); return !!s.batt && !s.usb && (W.batt[node] ?? 78) <= 0; };
+export const flat: Record<string, boolean> = $state({});
+export const isFlat = (node: number) => !!flat[MB.nodes[node]?.name];
 export const fmtHour = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-
-// powerStep moves every battery on by dt real seconds of bench time.
-export function powerStep(dt: number, now: number) {
-  const simH = (dt * 24) / W.speed;
-  const seen = new Set<number>();
-  for (const w of W.list) {
-    if (w.type !== 'battery' || w.node < 0 || seen.has(w.node)) continue;
-    seen.add(w.node);
-    const s = supply(w.node);
-    let ma = s.usb ? -500 : modelMa(w.node);
-    if (s.solar) ma -= (s.solar.cfg.watts * sunNow(s.solar.cfg, W.hour) / 3.7) * 1000 * 0.8;
-    const pct = (W.batt[w.node] ?? 78) - ((ma * simH) / w.cfg.mah) * 100;
-    W.batt[w.node] = Math.max(0, Math.min(100, pct));
-  }
-}
