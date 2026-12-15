@@ -50,6 +50,7 @@
   const bcol = $derived(batt > 40 ? '#2EBD6B' : batt > 15 ? '#F2B705' : '#E23D4E');
 </script>
 
+{#each (w.also ?? []).map(k => MB.nodes[k]).filter(Boolean) as m}{@const [sx, sy, dx, dy] = socks[side]}{@const my = m.y < sy ? m.y + 22 : m.y - 22}<path d="M{sx} {sy} C {sx + dx * 50} {sy + dy * 50}, {m.x} {my + (m.y < sy ? 50 : -50)}, {m.x} {my}" fill="none" stroke={spec.wire} stroke-width="2.6" stroke-linecap="round" opacity=".85" pointer-events="none" /><circle cx={m.x} cy={my} r="3.5" fill={spec.wire} pointer-events="none" />{/each}
 {#if n}<path d={wire} fill="none" stroke={spec.wire} stroke-width="2.6" stroke-linecap="round" opacity=".85" pointer-events="none" /><circle cx={n.x} cy={ny} r="3.5" fill={spec.wire} pointer-events="none" />{/if}
 <g data-w={w.id} style="cursor:grab" class="inst">
   <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="9" fill="#15131f" stroke={n ? '#3a3456' : '#5a2a30'} stroke-dasharray={n ? undefined : '4 3'} />
@@ -105,9 +106,9 @@
     {#if g}<line x1={gx + (W.hour / 24) * gw} x2={gx + (W.hour / 24) * gw} y1={gy - 3} y2={gy + gh + 2} stroke="#FF7A3D" stroke-width="1.5" />{/if}
     <text x={gx} y={gy + gh + 10} font-size="7" fill="#6A6480">00</text><text x={gx + gw / 2} y={gy + gh + 10} font-size="7" fill="#6A6480" text-anchor="middle">12</text><text x={gx + gw} y={gy + gh + 10} font-size="7" fill="#6A6480" text-anchor="end">24</text>
     <text x={gx} y={y0 + 90} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">{fmtHour(W.hour)}</text>
-    <text x={x0 + wh[0] - 10} y={y0 + 90} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{g?.sent ?? 0} packets</text>
+    <text x={x0 + wh[0] - 10} y={y0 + 90} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{g?.loaded ? `${(g.sent ?? 0).toLocaleString('en-GB')} of ${(g.total ?? 0).toLocaleString('en-GB')}` : `${g?.sent ?? 0} packets`}</text>
     <text x={gx} y={y0 + 104} font-size="7.5" fill="#9A93B8">{MIX.slice(0, 3).map(m => `${m[0].toLowerCase()} ${m[1]}%`).join(' · ')}</text>
-    <text x={gx} y={y0 + 116} font-size="7.5" fill={g?.on ? '#FF7A3D' : '#6A6480'}>{g?.on ? 'playing · click for settings' : 'paused · click to set up and play'}</text>
+    <text x={gx} y={y0 + 116} font-size="7.5" fill={g?.on ? '#FF7A3D' : '#6A6480'}>{g?.on ? (g.loaded ? 'flying the recorded day · click for settings' : 'picture only, nothing reaches the firmware · click to choose a capture') : g?.file ? 'capture chosen · click, then Play the day' : 'no capture · click to choose one and play'}</text>
   {:else}
     <text x={x0 + 8} y={y0 + 15} font-size="8.5" fill="#9A93B8">Heard, dBm</text>
     <rect x={x0 + 8} y={y0 + 20} width={wh[0] - 16} height="42" rx="3" fill="#07060c" />
@@ -116,7 +117,7 @@
     {#if !rx.length}<text x={w.x} y={y0 + 45} text-anchor="middle" font-size="8.5" fill="#6A6480">send something</text>{/if}
     <text x={x0 + 8} y={y0 + 75} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">{rx.length ? rx[rx.length - 1] + ' dBm' : '-'}</text>
   {/if}
-  <text x={w.x} y={y0 - 5} text-anchor="middle" font-size="10" fill={n ? '#9A93B8' : '#E23D4E'}>{spec.name}{n ? ' · ' + n.name : ' · not wired, drop near a node'}</text>
+  <text x={w.x} y={y0 - 5} text-anchor="middle" font-size="10" fill={n ? '#9A93B8' : '#E23D4E'}>{spec.name}{n ? ' · ' + [n, ...(w.also ?? []).map(k => MB.nodes[k])].filter(Boolean).map(m => m.name).join(', ') : ' · not wired'}</text>
   {#each Object.entries(socks) as [s, [cx, cy]]}<g data-wsock="{w.id}:{s}" class="sock" class:on={!!n && s === side} style="cursor:crosshair"><circle {cx} {cy} r="6.5" fill={n && s === side ? spec.wire : '#24212F'} stroke={spec.wire} stroke-width="1.5" /><title>{n ? `Wired to ${n.name}. Drag from any side to another node, or off into space to unplug` : 'Drag to a node to wire it'}</title></g>{/each}
   {#if !n}<text x={w.x} y={y0 + wh[1] + 20} text-anchor="middle" font-size="10" fill="#F2B705" pointer-events="none">not wired: drag its socket to a node</text>{/if}
   <g data-wclose={w.id} style="cursor:pointer"><circle cx={x0 + wh[0] - 1} cy={y0 + 1} r="7" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 4} {y0 - 2}l6 6m0-6l-6 6" stroke="#9A93B8" stroke-width="1.3" /><title>Remove</title></g>

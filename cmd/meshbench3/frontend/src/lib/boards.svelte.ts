@@ -3,7 +3,7 @@
 // works the same on both kinds of bench: Ctrl+S, named once.
 import { BB } from './api';
 import { S, toast } from './store.svelte';
-import { MB, W, byDistance, type BLink, type BNode } from './bench.svelte';
+import { MB, W, byDistance, newGen, type BLink, type BNode } from './bench.svelte';
 import { F } from './files.svelte';
 import { sync } from './board.svelte';
 
@@ -33,7 +33,10 @@ export async function openSavedBoard(name: string) {
   // Older boards stood a phone on the board as a node of its own; it is the
   // app on that companion.
   MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.msgs = []; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
-  W.list = b.widgets ?? []; W.batt = {}; W.rx = {};
+  W.list = b.widgets ?? []; W.batt = {}; W.rx = {}; W.gen = {};
+  // A generator keeps its capture in its settings; the rest starts again.
+  for (const w of W.list) if (w.type === 'traffic') W.gen[w.id] = { ...newGen(), file: w.cfg?.file };
+  W.seq = Math.max(W.seq, ...W.list.map(w => w.id + 1));
   // A board saved before links were drawn by hand linked by distance: keep
   // what it heard, as drawn links, and drop the deaf pins that are now the
   // same as no link.

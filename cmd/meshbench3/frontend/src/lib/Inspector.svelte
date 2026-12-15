@@ -6,6 +6,7 @@
   import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
+  import StartupScript from './StartupScript.svelte';
   import RunsOn from './RunsOn.svelte';
   import BoardSupply from './BoardSupply.svelte';
   import { profileOf, boardLabel } from './emu.svelte';
@@ -37,7 +38,7 @@
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
         <label class="fld">Name<input bind:value={n.name} /></label>
-        {#if n.k !== 'o'}<RunsOn {n} builds={buildsFor(n.k)} />{/if}
+        {#if n.k !== 'o'}<RunsOn {n} builds={buildsFor(n.k)} /><StartupScript {n} />{/if}
       </div>
       {#snippet power()}
         {@const sp = supply(MB.sel)}

@@ -1,7 +1,7 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number } };
+export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string };
 export type Msg = { from: string; to: string; text: string; at: number; got: { name: string; hops: number }[] };
 export type BLink = { ab: number; ba: number; deaf?: boolean };
 
@@ -103,7 +103,10 @@ export function removeNode(i: number) {
     const [a, b] = k.split('-').map(Number);
     if (a !== i && b !== i) pins[key(at(a), at(b))] = p;
   }
-  for (const w of W.list) w.node = w.node === i ? -1 : at(w.node);
+  for (const w of W.list) {
+    const keep = fed(w).filter(x => x !== i).map(at);
+    w.node = keep[0] ?? -1; w.also = keep.slice(1);
+  }
   MB.nodes.splice(i, 1); MB.pins = pins; MB.sel = -1; MB.link = '';
 }
 
@@ -147,7 +150,7 @@ export function sendMsg(src: number, text: string, to: string) {
 
 // Instruments are breadboard widgets wired to one node. The power ones read
 // the bench's session through node.power, on the run's own clock.
-export type Widget = { id: number; type: string; x: number; y: number; node: number; side?: 'top' | 'right' | 'bottom' | 'left'; hist: number[]; cfg: any };
+export type Widget = { id: number; type: string; x: number; y: number; node: number; also?: number[]; side?: 'top' | 'right' | 'bottom' | 'left'; hist: number[]; cfg: any };
 export const INSTRUMENTS = [
   { id: 'battery', name: 'Battery', what: 'Pick chemistry and capacity', wire: '#E23D4E' },
   { id: 'solar', name: 'Solar panel', what: 'Measured sun for a real day and place', wire: '#F2B705' },
@@ -158,13 +161,14 @@ export const INSTRUMENTS = [
   { id: 'graph', name: 'Current graph', what: 'mA over time, average, mAh a day', wire: '#F2B705' },
   { id: 'traffic', name: 'Traffic generator', what: 'Replays a real day from CoreScope', wire: '#FF7A3D' },
 ] as const;
-export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number };
+export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string };
 export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0 });
 
 // Sample shape of a day at one Fife repeater, packets per hour. The real
 // generator pulls this from CoreScope for the chosen repeater and day.
 export const DAY = [22, 15, 11, 9, 8, 10, 18, 35, 52, 60, 64, 70, 74, 72, 69, 71, 80, 96, 118, 131, 122, 98, 66, 40];
 export const MIX = [['Adverts', 38], ['Channel messages', 31], ['Direct messages', 18], ['Acks', 9], ['Other', 4]] as const;
+export const newGen = (): Gen => ({ src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 });
 export const SOURCES = ['Everything this repeater heard', 'All floods in #sco', 'Only adverts', 'Sample: busy evening'];
 export const REPEATERS = ['Pole (Glenrothes)', 'West Lomond', 'Lucklaw Hill', 'Kellie Law', 'Bishop Hill'];
 
@@ -219,9 +223,27 @@ export function record(w: Widget, t: number, v: number) {
   if (pts.length > KEEP) W.trace[w.id] = pts.filter((_, k) => k % 2 === 0 || k === pts.length - 1);
 }
 
+// fed is every node an instrument is wired to: one, or for a traffic
+// generator, as many repeaters as it feeds.
+export const fed = (w: Widget) => [w.node, ...(w.also ?? [])].filter(x => x >= 0);
+// FEEDER is the node in the session a generator's frames fly from: no
+// firmware, so it adds nothing of its own, linked strongly to each repeater
+// the generator feeds and to nothing else.
+export const FEEDER = 'Traffic feeder';
+
 // wireTo moves an instrument's jumper to node i, or off every node at -1.
 // A node that has never had a battery reading starts full.
 export function wireTo(w: Widget, i: number, side?: Widget['side']) {
+  // A generator feeds every repeater wired to it: another node is added,
+  // one already wired comes off, and off into space unplugs them all.
+  if (w.type === 'traffic' && i >= 0) {
+    const all = fed(w);
+    const next = all.includes(i) ? all.filter(x => x !== i) : [...all, i];
+    w.node = next[0] ?? -1; w.also = next.slice(1);
+    if (side) w.side = side;
+    return;
+  }
+  if (w.type === 'traffic') w.also = [];
   w.node = i;
   if (side) w.side = side;
   if (i >= 0 && W.batt[i] == null) W.batt[i] = 100;
@@ -231,7 +253,7 @@ export function addWidget(type: string, x: number, y: number, wire?: number) {
   const id = W.seq++;
   const cfg = type === 'graph' ? { span: 60, paused: false, fit: false } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
-  if (type === 'traffic') W.gen[id] = { src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 };
+  if (type === 'traffic') W.gen[id] = newGen();
   if (node >= 0 && W.batt[node] == null) W.batt[node] = 100;
 }
 

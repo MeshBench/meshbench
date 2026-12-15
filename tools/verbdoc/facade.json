@@ -70,6 +70,9 @@
     "board.touch": "node.device.touch(x, y, down) / .tap_at(x, y)",
     "board.matrix": "wb.boards.matrix(version)",
     "board.profiles": "wb.boards.profiles()",
+    "replay.frames": "wb.replay.frames(node, file)",
+    "replay.status": "wb.replay.status()",
+    "replay.stop": "wb.replay.stop()",
     "board.probe": "wb.boards.probe(board, version)",
     "board.probe_finished": "",
     "sim.start": "wb.sim.start()",
@@ -334,6 +337,7 @@
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",
+    "replay": "flying a recorded day of traffic from a feeder node",
     "capture": "frame capture to a pcapng, and the Wireshark launch beside it",
     "endpoints": "the TCP and serial endpoints a node is served on",
     "experiment": "the whole experiment chain, which is the largest thing still only reachable by verb",
@@ -389,7 +393,8 @@
     {
       "title": "Simulation",
       "prefixes": [
-        "sim"
+        "sim",
+        "replay"
       ]
     },
     {

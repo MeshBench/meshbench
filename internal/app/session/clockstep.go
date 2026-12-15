@@ -79,6 +79,7 @@ func (s *Sim) step(w *state.World) {
 	_ = s.eng.Step(context.Background())
 	s.fireDueSends(w)
 	s.fireDueInputs(w)
+	s.fireDueFrames(w)
 }
 
 // engineStepMs is the simulated time one engine step covers.

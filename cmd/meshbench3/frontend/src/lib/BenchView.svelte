@@ -5,9 +5,11 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, record, supply, addWidget, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, record, supply, addWidget, type Gen, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
+  import { Dialogs } from '@wailsio/runtime';
+  import { watchStarts } from './startup.svelte';
   import { floating } from './floating';
   import { open as openMenu, type View as MenuView } from './benchmenu.svelte';
   let readT = 0, lastRun = -1, reading = false;
@@ -41,7 +43,7 @@
       const runDt = lastRun < 0 || run < lastRun ? 0 : (run - lastRun) / 1000;
       lastRun = run;
       W.hour = runHour();
-      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).finally(() => (reading = false)); }
+      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
       if (now - sampleT > 250) {
         sampleT = now;
         for (const w of W.list) if (w.type === 'graph' && w.node >= 0) record(w, run, maNow(w.node, now));
@@ -52,7 +54,8 @@
         g.pos = W.hour;
         const perSec = DAY[Math.floor(g.pos)] / 3600 * (dt > 0 ? runDt / dt : 0);
         g.acc += DAY[Math.floor(g.pos)] / 3600 * runDt;
-        while (g.acc >= 1) { g.acc -= 1; g.sent++; }
+        // With a capture loaded the count is the session's, not this curve's.
+        while (g.acc >= 1) { g.acc -= 1; if (!g.loaded) g.sent++; }
         // Draw at most a couple of relays a second; the counter keeps the true number.
         g.vis += Math.min(perSec, 2.2) * dt;
         if (g.vis >= 1) { g.vis -= 1; relayFrom(w.node); }
@@ -153,6 +156,34 @@
     const r = svg.parentElement!.getBoundingClientRect();
     at = { x: e.clientX - r.left, y: e.clientY - r.top };
     openMenu(e, menu, pt(e));
+  }
+  // replayRead takes the real count of frames flown into each loaded generator.
+  async function replayRead() {
+    const gs = Object.values(W.gen).filter(g => g.loaded);
+    if (!gs.length) return;
+    const r = await BB.Do('replay.status', {});
+    if (r.ok) for (const g of gs) { g.sent = (r.value as any)?.sent ?? g.sent; g.total = (r.value as any)?.total ?? g.total; }
+  }
+  // chooseCapture picks the recorded day a generator flies.
+  async function chooseCapture(g: Gen) {
+    const p = await Dialogs.OpenFile({ Title: 'A recorded day of frames', Filters: [{ DisplayName: 'Capture', Pattern: '*.csv' }] });
+    if (typeof p === 'string' && p) {
+      g.file = p; g.loaded = false; g.said = '';
+      const w = W.list.find(x => W.gen[x.id] === g);
+      if (w) w.cfg = { ...w.cfg, file: p };
+    }
+  }
+  // playDay loads the capture onto the feeder once the board has it, and plays.
+  async function playDay(g: Gen) {
+    g.said = '';
+    if (g.file && !g.loaded) {
+      for (let t = 0; t < 20000 && !BV.view?.nodes?.some(n => n.name === FEEDER); t += 400) await new Promise(r => setTimeout(r, 400));
+      const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file });
+      if (!r.ok) { g.said = r.said; return; }
+      g.loaded = true; g.total = (r.value as any)?.total ?? 0;
+    }
+    if (!BV.view?.playing) await BB.Do('sim.play', {});
+    g.on = true;
   }
   const fmtRun = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
   function setBand(b: string) {
@@ -344,14 +375,13 @@
   {/if}
   {#if gpop && W.gen[gpop.id]}
     {@const g = W.gen[gpop.id]}
+    {@const gw = W.list.find(w => w.id === gpop!.id)}
     <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
       <h5>Traffic generator</h5>
-      <label class="gl">Replay<select bind:value={g.src}>{#each SOURCES as x}<option>{x}</option>{/each}</select></label>
-      <label class="gl">Repeater on CoreScope<select bind:value={g.repeater}>{#each REPEATERS as x}<option>{x}</option>{/each}</select></label>
-      <label class="gl">Which day<select bind:value={g.day}><option>Yesterday</option><option>Last Saturday</option><option>Busiest day this month</option><option>Pick a date…</option></select></label>
-
-      <p class="why">Packets come from CoreScope prod, as heard by the chosen repeater, and arrive at the node this is wired to. Sample shape shown until it is connected. It plays on the run's clock, at the speed set in the top bar.</p>
-      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on;  }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? g.file.split('/').pop() : 'None chosen'}</span><button type="button" class="btn" onclick={() => chooseCapture(g)}>Choose a CSV…</button></div></div>
+      <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
+      {#if g.said}<p class="why" style="color:#E23D4E">{g.said}</p>{/if}
+      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => (g.on ? (g.on = false) : playDay(g))}>{g.on ? 'Pause the picture' : 'Play the day'}</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}
@@ -396,6 +426,7 @@
   .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-2px}
   .why{margin:8px 0 0;font-size:11.5px;color:var(--faint);line-height:1.4}
   .gpop{width:300px}
+  .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}

@@ -331,6 +331,7 @@ func Register(st *state.Store, s *Sim) {
 
 	registerBenchVerbs(st, s)
 	registerRadioVerbs(st, s)
+	registerReplayVerbs(st, s)
 	registerRunAndPlanVerbs(st, s)
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)

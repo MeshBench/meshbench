@@ -4668,6 +4668,70 @@
         "what": "put the whole network on the settings its neighbours use"
       }
     },
+    "replay.frames": {
+      "what": "fly a recorded day of traffic again from a feeder node: each frame's bytes, unaltered, on the air at the moment it was heard, counted from midnight UTC of its day",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "primary": true,
+          "what": "the feeder that transmits them; give it no firmware, so it originates nothing of its own"
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "what": "a CSV with timestamp (Unix seconds) and raw_packet (hex) columns, the shape openHop's repeater.db exports"
+        },
+        {
+          "name": "day",
+          "type": "string",
+          "what": "the UTC day, YYYY-MM-DD, whose midnight is the run's zero; absent means the first frame's day"
+        }
+      ],
+      "returns": [
+        "node",
+        "total",
+        "sent",
+        "day",
+        "next_at_ms"
+      ],
+      "answers": "Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day are left out. A file with none on that day is refused.",
+      "example": {
+        "params": {
+          "file": "pole-2026-12-14.csv",
+          "node": "Feeder"
+        },
+        "what": "fly what the Pole heard yesterday"
+      }
+    },
+    "replay.status": {
+      "what": "how far the recorded day has got: how many frames there are, how many have flown, and when the next one goes",
+      "returns": [
+        "node",
+        "total",
+        "sent",
+        "day",
+        "next_at_ms"
+      ],
+      "answers": "total is zero when nothing is loaded.",
+      "example": {
+        "params": {},
+        "what": "check the replay's progress"
+      }
+    },
+    "replay.stop": {
+      "what": "stop flying the recorded day and forget it",
+      "returns": [
+        "node",
+        "total",
+        "sent"
+      ],
+      "answers": "Frames already flown stay flown.",
+      "example": {
+        "params": {},
+        "what": "stop the replay"
+      }
+    },
     "resource.fetch": {
       "what": "download one runtime resource as a job that can be stopped, which is how a headless machine gets the SoftDevice or the emulator toolchain an emulated board is blocked on",
       "params": [

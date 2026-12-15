@@ -36,6 +36,8 @@ type Sim struct {
 	// sendClock is when each scheduled send last fired, so a repeating one
 	// repeats per interval rather than per tick.
 	sendClock sendClock
+	// replay is a recorded day of frames being flown from a feeder node.
+	replay frameReplay
 	// tickOwed is simulated time a tick has been given and the engine has not
 	// yet stepped through, because a tick can be shorter than one step.
 	tickOwed uint32

@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 270 verbs: 231 a script may call and
+The store registers 273 verbs: 234 a script may call and
 39 the workbench calls on itself, which the socket refuses. Of those,
-270 say what they are for and 0 do not yet; the ones that
+273 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1468,6 +1468,72 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
 
 ## Simulation
+
+### `replay.frames`
+
+Fly a recorded day of traffic again from a feeder node: each frame's bytes, unaltered, on the air at the moment it was heard, counted from midnight UTC of its day.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | optional, primary | the feeder that transmits them; give it no firmware, so it originates nothing of its own |
+| `file` | string | optional | a CSV with timestamp (Unix seconds) and raw_packet (hex) columns, the shape openHop's repeater.db exports |
+| `day` | string | optional | the UTC day, YYYY-MM-DD, whose midnight is the run's zero; absent means the first frame's day |
+
+**Answers** `node`, `total`, `sent`, `day`, `next_at_ms`. Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day are left out. A file with none on that day is refused.
+
+**Example** - fly what the Pole heard yesterday
+
+```json
+{"id":1,"method":"replay.frames","params":{"file":"pole-2026-12-14.csv","node":"Feeder"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.frames(node, file)`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
+
+### `replay.status`
+
+How far the recorded day has got: how many frames there are, how many have flown, and when the next one goes.
+
+**Takes** nothing.
+
+**Answers** `node`, `total`, `sent`, `day`, `next_at_ms`. total is zero when nothing is loaded.
+
+**Example** - check the replay's progress
+
+```json
+{"id":1,"method":"replay.status","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.status()`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
+
+### `replay.stop`
+
+Stop flying the recorded day and forget it.
+
+**Takes** nothing.
+
+**Answers** `node`, `total`, `sent`. Frames already flown stay flown.
+
+**Example** - stop the replay
+
+```json
+{"id":1,"method":"replay.stop","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.stop()`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
 
 ### `sim.faster`
 
