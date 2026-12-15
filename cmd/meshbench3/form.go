@@ -91,7 +91,7 @@ func (b *Bridge) Suggest(verb, param, typed string, ctx Context) []Suggestion {
 			}
 		}
 	}
-	s := b.st.Snapshot()
+	s := b.snap()
 	var all []Suggestion
 	add := func(x ...Suggestion) { all = append(all, x...) }
 	switch {

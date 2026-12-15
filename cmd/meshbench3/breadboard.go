@@ -22,7 +22,6 @@ import (
 // the Field does, against its own store.
 type Breadboard struct {
 	*Bridge
-	boot func() (*state.Store, *session.Sim)
 
 	syncMu sync.Mutex
 	nodes  map[string]BoardNode
@@ -84,24 +83,23 @@ const outOfReach = 200
 // nobody could draw.
 const spacingDeg = 0.02
 
-func NewBreadboard(ctx context.Context, boot func() (*state.Store, *session.Sim)) *Breadboard {
-	return &Breadboard{boot: boot, nodes: map[string]BoardNode{}, losses: map[string]float64{}, Bridge: &Bridge{ctx: ctx}}
+// NewBreadboard makes a board with no session yet. The verb catalogue is
+// the Field's, since every session answers the same verbs.
+func NewBreadboard(ctx context.Context, field *Bridge, boot func() (*state.Store, *session.Sim)) *Breadboard {
+	b := &Bridge{ctx: ctx, boot: boot, verbs: field.verbs, byName: field.byName, outward: stripNames}
+	return &Breadboard{nodes: map[string]BoardNode{}, losses: map[string]float64{}, Bridge: b}
 }
 
 // start boots the board's session on first use: most people never open a
 // Breadboard, and a session is a store, a simulator and a goroutine.
-func (bb *Breadboard) start() {
-	if bb.st != nil {
-		return
+func (bb *Breadboard) start() *live {
+	if l := bb.cur(); l != nil {
+		return l
 	}
-	st, sm := bb.boot()
-	go st.Run(bb.ctx)
-	_, _ = st.Do(bb.ctx, "project.new", nil)
-	app := bb.Bridge.app
-	*bb.Bridge = *NewBridge(bb.ctx, st, sm)
-	bb.Bridge.app = app
-	bb.Bridge.outward = stripNames
-	go bb.pumpAs("benchview")
+	l := bb.Bridge.ensure()
+	_, _ = l.st.Do(bb.ctx, "project.new", nil)
+	bb.nodes, bb.losses = map[string]BoardNode{}, map[string]float64{}
+	return l
 }
 
 var kinds = map[string]string{"r": "simple-repeater", "c": "companion", "s": "room-server", "o": "sdr-observer"}
@@ -113,7 +111,7 @@ var officialBuild = map[string]string{"r": "repeater-v1.17.1", "c": "companion-v
 func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 	bb.syncMu.Lock()
 	defer bb.syncMu.Unlock()
-	bb.start()
+	l := bb.start()
 	want := map[string]BoardNode{}
 	for _, n := range nodes {
 		if n.Build == "" {
@@ -172,7 +170,7 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		}
 	}
 	playing := false
-	if snap := bb.st.Snapshot(); snap != nil {
+	if snap := l.st.Snapshot(); snap != nil {
 		playing = snap.Playing
 	}
 	pinned := 0
@@ -191,7 +189,7 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 	// board that was running is brought back up, so moving a slider reads
 	// as changing a link rather than as switching the bench off.
 	if playing && (pinned > 0 || len(said) > 0) {
-		if err := bb.sm.PlayWhenReady(bb.ctx, bb.st, 0, 0); err != nil {
+		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
 			return Result{Said: err.Error()}
 		}
 	}
@@ -227,13 +225,13 @@ func splitKey(k string) (string, string) {
 
 // View answers the board's picture, starting its session if need be.
 func (bb *Breadboard) View() View {
-	bb.ensure()
+	bb.up()
 	return bb.Bridge.View()
 }
 
 // Do runs a verb on the board's session.
 func (bb *Breadboard) Do(verb string, params map[string]string) Result {
-	bb.ensure()
+	bb.up()
 	in := make(map[string]string, len(params))
 	for k, v := range params {
 		if nodeParam(k) && v != "" {
@@ -250,10 +248,10 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 	return r
 }
 
-// ensure starts the board's session under the sync lock; every promoted
-// method that reaches the store goes through it, because the store does not
-// exist until the board is first used.
-func (bb *Breadboard) ensure() {
+// up starts the board's session under the sync lock; every method that
+// reaches the store goes through it, because the store does not exist until
+// the board is first used.
+func (bb *Breadboard) up() {
 	bb.syncMu.Lock()
 	bb.start()
 	bb.syncMu.Unlock()
@@ -261,7 +259,7 @@ func (bb *Breadboard) ensure() {
 
 // WatchConsole picks the board node whose console the view carries.
 func (bb *Breadboard) WatchConsole(node string) Result {
-	bb.ensure()
+	bb.up()
 	if node != "" {
 		node = inward(node)
 	}
@@ -270,21 +268,29 @@ func (bb *Breadboard) WatchConsole(node string) Result {
 
 // Playing reports whether the board's run is advancing.
 func (bb *Breadboard) Playing() bool {
-	bb.ensure()
+	bb.up()
 	return bb.Bridge.Playing()
 }
 
 // Coverage has no meaning on a board with no ground; it is always empty.
 func (bb *Breadboard) Coverage() Raster { return Raster{} }
 
-// Close takes the board's firmware down and stops its session, in that
-// order: the simulator hands its engine over on the store's goroutine.
-func (bb *Breadboard) Close() {
+// Close takes the board's firmware down and lets its session go; the next
+// use of the board starts a new, empty one.
+func (bb *Breadboard) Close() Result {
 	bb.syncMu.Lock()
 	defer bb.syncMu.Unlock()
-	if bb.st == nil {
-		return
-	}
-	bb.sm.Close()
-	bb.st.Close()
+	return bb.Bridge.Close()
+}
+
+// Save is refused for now: a saved network keeps nodes and their margin, and
+// a board is made of its pinned links, which the file does not carry.
+func (bb *Breadboard) Save(string) Result {
+	return Result{Said: "A breadboard cannot be saved yet: the network file keeps nodes, not the links a board is made of"}
+}
+
+// Open is refused for the same reason: a network opened onto a board would
+// arrive without its links.
+func (bb *Breadboard) Open(string) Result {
+	return Result{Said: "Networks open on the Field; a breadboard starts from a template"}
 }

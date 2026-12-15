@@ -1,0 +1,97 @@
+<script lang="ts">
+  // One screen for everything about the session and the machine rather than
+  // the bench: settings, what is installed, help and history. Every control
+  // changes at once and says what it does underneath. Esc goes back.
+  import { B } from './api';
+  import { S, toast } from './store.svelte';
+  import { F } from './files.svelte';
+  import Machine from './Machine.svelte';
+  import History from './History.svelte';
+  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['history', 'History']] as const;
+  let v = $state<Record<string, any>>({});
+  async function read() {
+    const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
+    const [mode, loss, seed, cache, cov, gpu] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state'].map(get));
+    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu };
+  }
+  $effect(() => { if (F.system && F.system !== 'machine' && F.system !== 'history') read(); });
+  async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
+  let scale = $state(Number(localStorage.getItem('mb3.scale') || 1));
+  function setScale(x: number) { scale = x; localStorage.setItem('mb3.scale', String(x)); (document.documentElement.style as any).zoom = String(x); }
+  let startGuided = $state(localStorage.getItem('mb3.start') !== 'full');
+  function setStart(g: boolean) { startGuided = g; localStorage.setItem('mb3.start', g ? 'guided' : 'full'); }
+  function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && F.system) F.system = ''; }
+</script>
+
+<svelte:window onkeydown={onkey} />
+{#if F.system}
+<div class="sys" role="dialog" aria-label="System">
+  <nav>
+    <h2>System</h2>
+    {#each SECTIONS as [id, name]}<button type="button" aria-current={F.system === id} onclick={() => (F.system = id)}>{name}</button>{/each}
+    <span class="sp"></span>
+    <button type="button" class="btn" onclick={() => (F.system = '')}>Back to the bench <kbd>Esc</kbd></button>
+  </nav>
+  <main>
+    {#if F.system === 'sim'}
+      <h3>Simulation</h3>
+      <div class="set"><div><b>Reception physics</b><small>Fast works out each link from its budget; the full chain demodulates every packet, which is slower and catches collisions.</small></div>
+        <div class="seg" role="group"><button type="button" aria-pressed={v.mode === 'calculated'} onclick={() => set('rf.mode', { mode: 'calculated' })}>Fast</button><button type="button" aria-pressed={v.mode === 'waveform'} onclick={() => set('rf.mode', { mode: 'waveform' })}>Full chain</button></div></div>
+      <div class="set"><div><b>Excess loss</b><small>A flat loss on every path for the clutter and bodies the bare-earth model leaves out. Calibrating against a real network sets it.</small></div>
+        <span class="num"><input type="number" step="0.5" value={v.loss ?? ''} onchange={e => set('rf.excess_loss', { db: Number(e.currentTarget.value) })} /> dB</span></div>
+      <div class="set"><div><b>Seed</b><small>Same seed, same network, same result. Change it to see whether a difference is real or one draw.</small></div>
+        <span class="num"><input type="number" value={v.seed ?? ''} onchange={e => set('sim.seed', { seed: Number(e.currentTarget.value) })} /></span></div>
+      <div class="set"><div><b>Realism</b><small>Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
+        <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
+    {:else if F.system === 'map'}
+      <h3>Map and ground</h3>
+      <div class="set"><div><b>Terrain downloads</b><small>Elevation tiles from public data, kept in {v.dir ?? 'the cache'}. Without them every link is over flat ground.</small></div>
+        <div class="seg" role="group"><button type="button" aria-pressed={v.downloads === true} onclick={() => set('terrain.allow', { on: true })}>Allowed</button><button type="button" aria-pressed={v.downloads === false} onclick={() => set('terrain.allow', { on: false })}>Flat ground only</button></div></div>
+      <div class="set"><div><b>Terrain memory</b><small>How much memory decoded tiles may use before the oldest are let go.</small></div>
+        <span class="num"><input type="number" min="1" value={v.gb ?? ''} onchange={e => set('terrain.cache', { gb: Number(e.currentTarget.value) })} /> GB</span></div>
+      <div class="set"><div><b>Buildings</b><small>Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>
+        <button type="button" class="btn" onclick={() => set('environ.fetch', {})}>Fetch buildings</button></div>
+      <div class="set"><div><b>Coverage detail</b><small>Cells across a coverage map. Twice the detail takes four times as long.</small></div>
+        <select value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each [120, 240, 480, 960] as c}<option value={String(c)}>{c} cells</option>{/each}</select></div>
+      <div class="set"><div><b>Measure links on</b><small>{v.gpu?.present ? `${v.gpu.device}. Both give the same answer; the GPU is quicker.` : 'No usable GPU here, so the processor measures links. Same answer, more slowly.'}</small></div>
+        <div class="seg" role="group"><button type="button" disabled={!v.gpu?.present} aria-pressed={v.gpu?.enabled === true} onclick={() => set('gpu.set', { on: true })}>GPU</button><button type="button" aria-pressed={v.gpu?.enabled === false} onclick={() => set('gpu.set', { on: false })}>Processor</button></div></div>
+    {:else if F.system === 'ui'}
+      <h3>Interface</h3>
+      <div class="set"><div><b>Size</b><small>How large everything is drawn. A dense screen wants more.</small></div>
+        <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
+      <div class="set"><div><b>Start in</b><small>Guided starts from a goal in plain words; Full shows every area and tool.</small></div>
+        <div class="seg" role="group"><button type="button" aria-pressed={startGuided} onclick={() => setStart(true)}>Guided</button><button type="button" aria-pressed={!startGuided} onclick={() => setStart(false)}>Full</button></div></div>
+    {:else if F.system === 'machine'}
+      <Machine />
+    {:else if F.system === 'help'}
+      <h3>Help</h3>
+      <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>Ctrl O</kbd> <kbd>Ctrl S</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>Ctrl W</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
+      <h4>What this run assumes</h4>
+      <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
+      <p><a href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">The full manual, online</a></p>
+    {:else if F.system === 'history'}
+      <History />
+    {/if}
+  </main>
+</div>
+{/if}
+
+<style>
+  .sys{position:fixed;inset:0;z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
+  nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}
+  nav h2{font-size:20px;margin:0 8px 12px}
+  nav button:not(.btn){border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;color:var(--dim);font-size:14px}
+  nav button[aria-current=true]{background:var(--s3);color:var(--ink)}
+  .sp{flex:1}
+  main{overflow:auto;padding:24px 32px;max-width:860px}
+  main :global(h3){font-size:22px;margin-bottom:14px}
+  main :global(h4){font-size:15px;margin:18px 0 6px}
+  .set{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .set b{font-weight:600;font-size:14.5px;display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
+  .num{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:13px}
+  input,select{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:13.5px;width:110px}
+  select{width:auto}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px}dd{margin:0;color:var(--dim)}
+  p{color:var(--dim);font-size:13.5px}a{color:var(--crest)}
+  kbd{font:11px var(--mono);color:var(--faint)}
+</style>

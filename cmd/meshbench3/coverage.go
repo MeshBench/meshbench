@@ -22,7 +22,7 @@ type Raster struct {
 
 // Coverage is the raster last computed, or an empty one.
 func (b *Bridge) Coverage() Raster {
-	s := b.st.Snapshot()
+	s := b.snap()
 	if s == nil || s.Coverage == nil || s.Coverage.Image == nil {
 		return Raster{}
 	}

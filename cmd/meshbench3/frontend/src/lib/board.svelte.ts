@@ -85,3 +85,7 @@ export async function send(name: string, text: string, channel = '0') {
   const r = await BB.Do('companion.send', { node: name, text, channel });
   return r.ok ? 'Sent. Relays light up on the board; replies land in Messages.' : r.said;
 }
+
+// forget is called when the board's session is closed: the next one starts
+// empty, so the whole board has to be sent again.
+export function forget() { pending = ''; clearTimeout(timer); BV.view = null; BV.comps = []; BV.console = []; }

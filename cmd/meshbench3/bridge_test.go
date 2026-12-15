@@ -7,6 +7,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	_ "github.com/MeshBench/meshbench/internal/app/session/domains"
+	"github.com/MeshBench/meshbench/internal/app/state"
 )
 
 // The view carries each node's firmware state once the mesh is up, which is
@@ -17,17 +18,17 @@ func TestViewCarriesNodeState(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	st, sm := session.Boot(session.Options{Headless: true, NoPrefs: true})
-	defer st.Close()
-	defer sm.Close()
-	go st.Run(ctx)
-	if _, err := st.Do(ctx, "project.open", "fixture-fife-strict.json"); err != nil {
+	b := NewField(ctx, func() (*state.Store, *session.Sim) {
+		return session.Boot(session.Options{Headless: true, NoPrefs: true})
+	}, "off")
+	defer b.Close()
+	if r := b.Open("fixture-fife-strict.json"); !r.OK {
+		t.Fatal(r.Said)
+	}
+	l := b.cur()
+	if err := l.sm.PlayWhenReady(ctx, l.st, 0, 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := sm.PlayWhenReady(ctx, st, 0, 0); err != nil {
-		t.Fatal(err)
-	}
-	b := NewBridge(ctx, st, sm)
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		v := b.View()
@@ -43,5 +44,5 @@ func TestViewCarriesNodeState(t *testing.T) {
 		time.Sleep(500 * time.Millisecond)
 	}
 	v := b.View()
-	t.Fatalf("no node reported running; first node %+v, stats rows in snapshot: %d", v.Nodes[0], len(st.Snapshot().Stats))
+	t.Fatalf("no node reported running; first node %+v, stats rows in snapshot: %d", v.Nodes[0], len(l.st.Snapshot().Stats))
 }

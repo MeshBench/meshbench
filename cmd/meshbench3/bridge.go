@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -46,100 +47,6 @@ type Verb struct {
 	Internal bool           `json:"internal"`
 	Home     string         `json:"home"`
 	Title    string         `json:"title"`
-}
-
-// Node is one node as the map and the inspector draw it.
-type Node struct {
-	Name     string   `json:"name"`
-	Kind     string   `json:"kind"`
-	Lat      float64  `json:"lat"`
-	Lon      float64  `json:"lon"`
-	Board    string   `json:"board"`
-	Version  string   `json:"version"`
-	Height   float64  `json:"height"`
-	TxDBm    float64  `json:"tx"`
-	Regions  []string `json:"regions"`
-	Scope    string   `json:"scope"`
-	State    string   `json:"state"`
-	Backend  string   `json:"backend"`
-	Hardware string   `json:"hardware"`
-	Sent     int      `json:"sent"`
-	Heard    int      `json:"heard"`
-}
-
-// View is the part of the snapshot the interface draws, sent whenever the
-// snapshot moves on.
-type View struct {
-	Seq       uint64         `json:"seq"`
-	NowMs     uint32         `json:"now"`
-	Playing   bool           `json:"playing"`
-	Speed     float64        `json:"speed"`
-	Project   string         `json:"project"`
-	Status    string         `json:"status"`
-	Log       []string       `json:"log"`
-	Nodes     []Node         `json:"nodes"`
-	Links     [][6]float64   `json:"links"` // a, b, km, margin, a→b, b→a
-	Trails    [][3]int       `json:"trails"`
-	Jobs      []string       `json:"jobs"`
-	Events    []Event        `json:"events"`
-	Counts    map[string]int `json:"counts"`
-	Calib     string         `json:"calib"`
-	Comps     []Comp         `json:"comps"`
-	Console   []string       `json:"console"`
-	ConsoleOf string         `json:"consoleOf"`
-	Exp       Exp            `json:"exp"`
-	// Budgets are the two directions of the link last asked about, each a
-	// row of named decibels.
-	Budgets []map[string]any `json:"budgets"`
-	// CovKey changes whenever a new coverage raster lands, so the map knows
-	// to fetch it.
-	CovKey string `json:"covKey"`
-	// Packet is the transmission last opened, dissected, as the session
-	// describes it; nil when none is open.
-	Packet map[string]any `json:"packet"`
-}
-
-type Event struct {
-	At     uint32  `json:"at"`
-	Kind   string  `json:"kind"`
-	From   string  `json:"from"`
-	To     string  `json:"to"`
-	SNR    float64 `json:"snr"`
-	Class  string  `json:"class"`
-	Detail string  `json:"detail"`
-	Packet uint64  `json:"packet"`
-}
-
-// Exp is the A/B matrix as far as it has got: one summary per arm, and
-// what it concluded or why it cannot yet.
-type Exp struct {
-	Arms    []map[string]any `json:"arms"`
-	Cells   int              `json:"cells"`
-	Verdict string           `json:"verdict"`
-	Warning string           `json:"warning"`
-}
-
-// Comp is a companion session: the chat the phone app would show.
-type Comp struct {
-	Node      string `json:"node"`
-	Connected bool   `json:"connected"`
-	// Ready is the node having answered since it was connected, which is
-	// what companion.send waits for.
-	Ready    bool     `json:"ready"`
-	Channels []string `json:"channels"`
-	Scope    string   `json:"scope"`
-	Msgs     []Msg    `json:"msgs"`
-	Serving  string   `json:"serving"`
-}
-
-type Msg struct {
-	From string  `json:"from"`
-	Text string  `json:"text"`
-	Mine bool    `json:"mine"`
-	Ch   int     `json:"ch"`
-	Hops int     `json:"hops"`
-	SNR  float64 `json:"snr"`
-	At   string  `json:"at"`
 }
 
 type Suggestion struct {
@@ -180,16 +87,36 @@ type Result struct {
 
 type Bridge struct {
 	ctx    context.Context
-	st     *state.Store
-	sm     *session.Sim
 	app    *application.App
 	verbs  []Verb
 	byName map[string]*Verb
 
-	mu      sync.Mutex
-	view    View
-	lastSeq uint64
-	console string
+	// sess is the running session, nil once the bench is closed; boot makes
+	// a new one when it is opened again, and socket is where it answers
+	// scripts, if anywhere.
+	smu    sync.RWMutex
+	sess   *live
+	bootMu sync.Mutex
+	boot   func() (*state.Store, *session.Sim)
+	socket string
+	serve  bool
+
+	start    Startup
+	unsaved  func() []string
+	quitting atomic.Bool
+
+	mu                sync.Mutex
+	view              View
+	lastSeq           uint64
+	console           string
+	dirty, staleLinks bool
+	jseq              int64
+	projects          Projects
+	// spare is another bench's session, which settings are read through
+	// while this one is closed.
+	spare      func() *live
+	name       string
+	sentClosed bool
 	// outward rewrites the view before anyone sees it. The Breadboard uses
 	// it to take back off the prefix its session's node names carry.
 	outward func(*View)
@@ -197,8 +124,11 @@ type Bridge struct {
 
 var internalRE = regexp.MustCompile(`\.(set|failed|fetched|finished|built|published|started|progress|result|done|checked|staged|reflashed|reflash_failed|build_failed|probe_finished|cache_moved|shade_set|shade_failed|pair_set|profile_set|replies|detach)$`)
 
-func NewBridge(ctx context.Context, st *state.Store, sm *session.Sim) *Bridge {
-	b := &Bridge{ctx: ctx, st: st, sm: sm, byName: map[string]*Verb{}}
+// catalogue reads the verbs from the documentation, checked against the
+// ones a session actually answers. Every session answers the same verbs, so
+// it is read once, from the first.
+func (b *Bridge) catalogue(st *state.Store) {
+	b.byName = map[string]*Verb{}
 	var doc struct {
 		Verbs map[string]struct {
 			What    string  `json:"what"`
@@ -229,7 +159,7 @@ func NewBridge(ctx context.Context, st *state.Store, sm *session.Sim) *Bridge {
 	}
 	for name, v := range doc.Verbs {
 		vb := Verb{Name: name, What: v.What, Params: v.Params, Example: exampleParams(v.Example.Params),
-			Internal: st.IsInternal(name) || !live[name] || (internalRE.MatchString(name) && name != "sim.seed"),
+			Internal: st.IsInternal(name) || !live[name] || (internalRE.MatchString(name) && name != "sim.seed" && name != "gpu.set"),
 			Home:     home[name], Title: title(name)}
 		if vb.Home == "" {
 			vb.Home = "System"
@@ -240,7 +170,6 @@ func NewBridge(ctx context.Context, st *state.Store, sm *session.Sim) *Bridge {
 	for i := range b.verbs {
 		b.byName[b.verbs[i].Name] = &b.verbs[i]
 	}
-	return b
 }
 
 func title(v string) string {
@@ -262,6 +191,7 @@ func (b *Bridge) Goals() []Goal { return goals }
 
 // View is the latest picture of the session.
 func (b *Bridge) View() View {
+	b.catchUp()
 	b.refresh(true)
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -282,13 +212,20 @@ func (b *Bridge) WatchConsole(node string) Result {
 // refresh rebuilds the view from the snapshot when it has moved on, and
 // reports whether it did.
 func (b *Bridge) refresh(force bool) bool {
-	s := b.st.Snapshot()
-	if s == nil {
-		return false
-	}
+	s := b.snap()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if !force && s.Seq == b.lastSeq {
+	if s == nil {
+		// A closed bench is said once, so the window can put its tab away.
+		if b.sentClosed && !force {
+			return false
+		}
+		b.view, b.sentClosed = View{Closed: true}, true
+		return true
+	}
+	b.sentClosed = false
+	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name
+	if !force && s.Seq == b.lastSeq && same {
 		return false
 	}
 	b.lastSeq = s.Seq
@@ -297,7 +234,8 @@ func (b *Bridge) refresh(force bool) bool {
 		stats[x.Name] = x
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
-		Status: s.Status, Log: s.Log, Counts: map[string]int{}}
+		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
+		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only
@@ -328,7 +266,14 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Trails = append(v.Trails, [3]int{t.From, t.To, ok})
 	}
 	for _, j := range s.Jobs {
-		v.Jobs = append(v.Jobs, fmt.Sprint(j))
+		if j.Finished {
+			continue
+		}
+		line := j.What
+		if j.Total > 0 {
+			line += fmt.Sprintf(" %d%%", 100*j.Done/j.Total)
+		}
+		v.Jobs = append(v.Jobs, line)
 	}
 	from := len(s.Events) - 200
 	if from < 0 {
@@ -393,11 +338,17 @@ func (b *Bridge) pump() { b.pumpAs("view") }
 func (b *Bridge) pumpAs(topic string) {
 	t := time.NewTicker(125 * time.Millisecond)
 	defer t.Stop()
+	n := 0
 	for {
 		select {
 		case <-b.ctx.Done():
 			return
 		case <-t.C:
+			// The journal is read twice a second: often enough that an
+			// unsaved mark appears with the change, cheap beside the tick.
+			if n++; n%4 == 0 {
+				b.catchUp()
+			}
 			if b.app != nil && b.refresh(false) {
 				b.mu.Lock()
 				v := b.view
@@ -406,6 +357,14 @@ func (b *Bridge) pumpAs(topic string) {
 			}
 		}
 	}
+}
+
+// snap is the session's latest snapshot, or nil for a closed bench.
+func (b *Bridge) snap() *state.Snapshot {
+	if l := b.cur(); l != nil {
+		return l.st.Snapshot()
+	}
+	return nil
 }
 
 func km(lat1, lon1, lat2, lon2 float64) float64 {

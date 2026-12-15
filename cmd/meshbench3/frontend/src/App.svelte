@@ -10,26 +10,51 @@
   import { BV } from './lib/board.svelte';
   import { BB } from './lib/api';
   import VerbForm from './lib/VerbForm.svelte';
+  import FileMenu from './lib/FileMenu.svelte';
+  import Dialogs from './lib/Dialogs.svelte';
+  import RunTo from './lib/RunTo.svelte';
+  import FirmwareChip from './lib/FirmwareChip.svelte';
+  import System from './lib/System.svelte';
+  import { R } from './lib/run.svelte';
+  import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit } from './lib/files.svelte';
+  import { B as BF } from './lib/api';
+  import { Events } from '@wailsio/runtime';
 
-  let benchOpen = $state(false);
   let chooser = $state(false);
   function openBoard(tpl: string) { if (tpl) loadTemplate(tpl); else { MB.nodes = []; MB.pins = {}; } S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
-  function openField(how: string) {
+  async function openField(how: string) {
     chooser = false; S.lens = 'map';
-    if (how === 'import') { S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
-    else if (how === 'empty') { S.home = false; openForm('project.new'); }
-    else { S.home = false; run('project.open', { path: how }); }
+    if (how === 'import') { if (!fieldOpen()) await BF.New(); S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
+    else if (how === 'empty') { if (!fieldOpen()) await BF.New(); S.home = false; openForm('project.new'); }
+    else await openNet(how);
   }
   let help = $state(false);
-  // The project's own name, not its file: fixture-fife-strict.json reads as Fife strict.
-  function projName(p: string) { const b = (p || 'Untitled').split('/').pop()!.replace(/\.json$/, '').replace(/^fixture-/, '').replace(/-/g, ' '); return b[0].toUpperCase() + b.slice(1); }
-  $effect(() => { if (S.lens === 'bench') benchOpen = true; });
+  $effect(() => { if (S.lens === 'bench') F.board = true; });
+  const nothingOpen = $derived(!fieldOpen() && !F.board);
+  // -view names, the old workbench's included, so a script that started the
+  // old one with a view still lands somewhere sensible.
+  const VIEWS: Record<string, string> = { plan: 'build', run: 'run', debug: 'explain', validate: 'compare', bench: 'breadboard', app: 'connect' };
+  async function startup() {
+    const st = await BF.Start();
+    let v = (st.view || localStorage.getItem('mb3.start') || 'guided').toLowerCase();
+    v = VIEWS[v] ?? v;
+    if (v === 'breadboard') openBoard('');
+    else if (v === 'full') { S.guided = false; S.home = false; }
+    else if (v !== 'guided' && D.modes.some(m => m.id === v)) { S.guided = false; S.home = false; S.mode = v; S.item = D.modes.find(m => m.id === v)!.groups[0].items[0].id; }
+    const z = Number(localStorage.getItem('mb3.scale') || 1); if (z !== 1) (document.documentElement.style as any).zoom = String(z);
+  }
   onMount(() => {
-    load();
+    load().then(startup);
+    Events.On('confirmquit', (e: any) => askQuit(e.data as string[]));
     const k = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest('input,textarea,select');
-      if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (!typing && e.key === '/')) { e.preventDefault(); S.finder = true; (document.querySelector('.finder input') as HTMLInputElement | null)?.focus(); }
-      else if (!typing && e.key === ' ') { e.preventDefault(); toggle(); }
+      const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+      if (mod && !e.altKey && ['n', 'o', 's', 'w', 'q'].includes(key)) {
+        e.preventDefault();
+        if (key === 'n') chooser = true; else if (key === 'o') F.open = true; else if (key === 's') save(e.shiftKey); else if (key === 'w') closeFront(); else quit();
+      }
+      else if ((mod && key === 'k') || (!typing && e.key === '/')) { e.preventDefault(); S.finder = true; (document.querySelector('.finder input') as HTMLInputElement | null)?.focus(); }
+      else if (!typing && e.key === ' ' && !nothingOpen) { e.preventDefault(); toggle(); }
       else if (!typing && e.key === '?') help = !help;
       else if (e.key === 'Escape') { S.ctx = null; help = false; }
     };
@@ -41,20 +66,25 @@
   const onBoard = $derived(S.lens === 'bench');
   const playing = $derived(onBoard ? !!BV.view?.playing : S.playing);
   const clock = $derived(onBoard ? (BV.view?.now ?? 0) / 1000 : S.t);
+  const front = $derived(onBoard ? BV.view : D.view);
+  // A run sent to a time, while it is getting there.
+  const runTo = $derived(front && front.playing && front.runUntil > clock ? front.runUntil : 0);
+  const runPct = $derived(runTo ? Math.round(100 * (clock - (R.to === runTo ? R.from : 0)) / Math.max(1, runTo - (R.to === runTo ? R.from : 0))) : 0);
+  async function recompute() { const r = await BF.Ask('links.recompute', {}); toast(r.said); }
   async function tp(verb: string, p: Record<string, string> = {}) {
     if (!onBoard) return run(verb, p);
     const r = await BB.Do(verb, p); toast(r.said); return r;
   }
   async function toggle() { await tp(playing ? 'sim.pause' : 'sim.play'); }
-  function fmt(t: number) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:${s}`; }
+  function hms(t: number) { const s = Math.round(t); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':'); }
 </script>
 
 {#if D.ready}
 <div class="app" class:guided={S.guided}>
   <div class="docs">
-    <img src="/mark.svg" alt="" width="22" height="22" />
-    <button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{projName(D.project)}</b><small>Field · {D.nodes.length} nodes</small></button>
-    {#if benchOpen}<button type="button" class="doc bench" aria-pressed={S.lens === 'bench'} onclick={() => (S.lens = 'bench')}><b>{MB.name}</b><small>Breadboard · no map</small><span role="button" tabindex="0" class="x" aria-label="Close bench" onclick={e => { e.stopPropagation(); benchOpen = false; S.lens = 'map'; }} onkeydown={() => {}}>×</span></button>{/if}
+    <FileMenu onnew={() => (chooser = true)} />
+    {#if fieldOpen()}<button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{#if D.view?.dirty}<i class="dot" aria-hidden="true"></i>{/if}{D.view?.name ? title(D.view.name) : title(D.project)}</b><small>Field · {D.nodes.length} nodes{#if D.view?.dirty}{' · unsaved'}{/if}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeField(); }} onkeydown={e => { if (e.key === 'Enter') closeField(); }}>×</span></button>{/if}
+    {#if F.board}<button type="button" class="doc bench" aria-pressed={S.lens === 'bench'} onclick={() => (S.lens = 'bench')}><b>{MB.name}</b><small>Breadboard · {MB.nodes.length} parts</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeBoard(); }} onkeydown={e => { if (e.key === 'Enter') closeBoard(); }}>×</span></button>{/if}
     <button type="button" class="newdoc" aria-expanded={chooser} onclick={() => (chooser = !chooser)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New bench</button>
     <span class="sp"></span>
     
@@ -64,24 +94,28 @@
     {#if !S.guided}
       <div class="seg" role="group" aria-label="Mode">{#each D.modes as m}<button type="button" aria-pressed={S.mode === m.id} title={m.plain} onclick={() => { S.mode = m.id; S.item = m.groups[0].items[0].id; }}>{m.name}</button>{/each}</div>
     {:else}
-      <button type="button" class="btn" onclick={() => { S.lens = 'map'; home(); }}>Start screen</button>
+      <button type="button" class="btn" disabled={!fieldOpen()} onclick={() => { S.lens = 'map'; home(); }}>Start screen</button>
     {/if}
     <Finder />
     <div class="tp">
+      {#if !nothingOpen}
       <button type="button" class="ib" title="Play or pause (Space)" onclick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
         {#if playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
       </button>
       <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => tp('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
       {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => tp('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
-      <span class="clock" title={onBoard ? 'Breadboard time' : 'Simulated time'}>{fmt(clock)}</span>
+      <RunTo now={clock} {onBoard} />
       <button type="button" class="chip" title="How fast simulated time runs" onclick={async () => { S.speed = S.speed >= 8 ? 0.5 : S.speed * 2; await tp('sim.speed', { factor: String(S.speed) }); }}>{S.speed}x</button>
-      {#if !S.guided}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
+      {/if}
+      {#if !S.guided && !onBoard}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
+      {#if !onBoard && fieldOpen()}<FirmwareChip />{/if}
+      <button type="button" class="btn sysb" title="Settings, this machine, help and history" onclick={() => (F.system = 'sim')}>System</button>
       <button type="button" class="ib" title="Shortcuts and help (?)" aria-label="Help" onclick={() => (help = !help)}>?</button>
     </div>
   </div>
 
-  <div class="body" class:norail={S.guided || S.lens === 'bench'}>
-    {#if !S.guided && S.lens === 'map'}
+  <div class="body" class:norail={S.guided || S.lens === 'bench'} class:bare={nothingOpen}>
+    {#if !S.guided && S.lens === 'map' && !nothingOpen}
       <nav class="rail">
         {#each D.modes.find(m => m.id === S.mode)?.groups ?? [] as g}
           <h4>{g.name}</h4>
@@ -92,8 +126,15 @@
       </nav>
     {/if}
     <main class="stage">
-      {#if S.lens === 'bench'}<BenchView />{:else}<MapView />{/if}
-      {#if S.lens === 'map' && S.home && S.guided}
+      {#if S.lens === 'bench'}<BenchView />{:else if fieldOpen()}<MapView />{/if}
+      {#if nothingOpen}
+        <div class="home"><div class="hbox">
+          <h2>Nothing is open</h2>
+          <p class="dim">Every bench is closed and none of its firmware is running. Start one, or open a network you saved.</p>
+          <div class="recent"><button type="button" class="btn pri" onclick={() => (chooser = true)}>New bench</button><button type="button" class="btn" onclick={() => (F.open = true)}>Open…</button></div>
+        </div></div>
+      {/if}
+      {#if S.lens === 'map' && S.home && S.guided && fieldOpen()}
         <div class="home">
           <div class="hbox">
             <h2>What do you want to find out?</h2>
@@ -104,14 +145,19 @@
         </div>
       {/if}
     </main>
-    <Inspector />
+    {#if !nothingOpen}<Inspector />{/if}
   </div>
 
-  {#if !S.guided && S.lens === 'map'}
+  {#if !S.guided && S.lens === 'map' && fieldOpen()}
     <Dock />
   {/if}
 
-  <footer class="status"><span>{onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span><span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
+  <footer class="status">
+    {#if runTo}<span class="run">Running to {hms(runTo)} <b>{Math.max(0, Math.min(99, runPct))}%</b></span><button type="button" class="lk" onclick={() => tp('sim.pause')}>Stop</button>
+    {:else}<span>{nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span>{/if}
+    {#each (front?.jobs ?? []) as j}<span class="job">{j}</span>{/each}
+    {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
+    <span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
 </div>
 
 {#if S.ctx}
@@ -149,11 +195,13 @@
   </div>
 {/if}
 <VerbForm />
+<Dialogs />
+<System />
 {#if help}
   <div class="help" role="dialog" aria-label="Shortcuts">
     <h3>Getting around</h3>
     <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
-    <button type="button" class="btn" onclick={() => (help = false)}>Close</button>
+    <div class="row"><button type="button" class="btn" onclick={() => { help = false; F.system = 'help'; }}>More help</button><button type="button" class="btn" onclick={() => (help = false)}>Close</button></div>
   </div>
 {/if}
 {#if T.msg}<div class="toast" role="status">{T.msg}{#if T.act}<button type="button" onclick={() => { const f = T.act; T.msg = ''; T.act = null; f?.(); }}>{T.label}</button>{/if}</div>{/if}
@@ -184,7 +232,13 @@
   .opts button:hover{background:var(--s3)}.opts b{font-weight:600;font-size:13.5px}.opts small{color:var(--dim);font-size:12px}
   .x{position:absolute;right:8px;top:9px;color:var(--faint);font-size:16px;padding:0 4px;border-radius:4px}
   .x:hover{color:var(--ink);background:var(--s3)}
-  .demo{font-size:12px;color:var(--warn);padding:0 8px 6px}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sig);margin-right:6px;vertical-align:1px}
+  .sysb{min-height:30px;padding:4px 10px;font-size:12.5px}
+  .run b{color:var(--ink);font-weight:600}
+  .lk{border:0;background:none;color:var(--crest);font-size:12.5px;padding:0;text-decoration:underline}
+  .stale{color:var(--warn)}
+  .job{color:var(--ink)}
+  .help .row{display:flex;gap:8px}
   .sp{flex:1}
   .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s1);border-bottom:1px solid var(--line);flex-wrap:wrap}
   .tp{display:flex;align-items:center;gap:4px;margin-left:auto}
@@ -194,6 +248,7 @@
   .clock{font-family:var(--mono);font-size:12.5px;color:var(--dim);padding:0 6px}
   .body{display:grid;grid-template-columns:210px minmax(0,1fr) 350px;min-height:0}
   .body.norail{grid-template-columns:minmax(0,1fr) 350px}
+  .body.bare{grid-template-columns:minmax(0,1fr)}
   .rail{border-right:1px solid var(--line);background:var(--s1);overflow:auto;padding:8px}
   .rail h4{font:600 12px var(--body);color:var(--faint);margin:12px 8px 4px}
   .rail button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;text-align:left;padding:7px 9px;border-radius:7px;color:var(--dim);min-height:34px}

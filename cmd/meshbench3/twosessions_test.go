@@ -49,7 +49,7 @@ func TestTwoSessionsRunSideBySide(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(3 * time.Second)
-	fb, bb := NewBridge(ctx, field, fsm), NewBridge(ctx, bench, bsm)
+	fb, bb := over(ctx, field, fsm), over(ctx, bench, bsm)
 	count := func(v View) (n int) {
 		for _, x := range v.Nodes {
 			if x.State == "running" {
@@ -74,16 +74,20 @@ func TestBreadboardSync(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	bb := NewBreadboard(ctx, func() (*state.Store, *session.Sim) {
+	boot := func() (*state.Store, *session.Sim) {
 		return session.Boot(session.Options{Headless: true, NoPrefs: true})
-	})
+	}
+	field := NewField(ctx, boot, "off")
+	defer field.Close()
+	bb := NewBreadboard(ctx, field, boot)
 	defer bb.Close()
 	parts := []BoardNode{{Name: "Phone side", Kind: "c"}, {Name: "Middle", Kind: "r"}, {Name: "Far end", Kind: "c"}}
 	wires := []BoardLink{{A: "Phone side", B: "Middle", Loss: 120}, {A: "Middle", B: "Far end", Loss: 125}}
 	if r := bb.Sync(parts, wires); !r.OK {
 		t.Fatal(r.Said)
 	}
-	if err := bb.sm.PlayWhenReady(ctx, bb.st, 0, 0); err != nil {
+	l := bb.cur()
+	if err := l.sm.PlayWhenReady(ctx, l.st, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	wires[1].Loss = 140
@@ -107,4 +111,48 @@ func TestBreadboardSync(t *testing.T) {
 	if running != 3 || heard != 2 {
 		t.Fatalf("running %d, links that close %d: %v", running, heard, v.Links)
 	}
+}
+
+// A bench closed and opened again is a new session: what the old one ran has
+// stopped, the network opens into the new one, and a change marks it unsaved
+// until it is opened afresh.
+func TestFieldClosesAndOpensAgain(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	b := NewField(ctx, func() (*state.Store, *session.Sim) {
+		return session.Boot(session.Options{Headless: true, NoPrefs: true})
+	}, "off")
+	defer b.Close()
+	if r := b.Open("fixture-fife-strict.json"); !r.OK {
+		t.Fatal(r.Said)
+	}
+	if r := b.Close(); !r.OK || !b.View().Closed {
+		t.Fatalf("close: %+v", r)
+	}
+	if r := b.Do("nodes.list", nil); r.OK {
+		t.Fatal("a closed bench answered a verb")
+	}
+	if r := b.Open("fixture-fife-strict.json"); !r.OK {
+		t.Fatal(r.Said)
+	}
+	if v := b.View(); v.Closed || len(v.Nodes) != 58 || v.Dirty {
+		t.Fatalf("reopened: closed %v, %d nodes, dirty %v", v.Closed, len(v.Nodes), v.Dirty)
+	}
+	if r := b.Do("nodes.move", map[string]string{"node": "Markinch", "lat": "56.21", "lon": "-3.14"}); !r.OK {
+		t.Fatal(r.Said)
+	}
+	if v := b.View(); !v.Dirty || !v.StaleLinks || v.Name != "" {
+		t.Fatalf("after a move: dirty %v, stale %v, name %q", v.Dirty, v.StaleLinks, v.Name)
+	}
+	if names := unsavedOf(b); len(names) != 1 || names[0] != "fife-strict" {
+		t.Fatalf("unsaved: %v", names)
+	}
+}
+
+// over is a bridge onto a session the test already runs and will close.
+func over(ctx context.Context, st *state.Store, sm *session.Sim) *Bridge {
+	b := &Bridge{ctx: ctx}
+	b.catalogue(st)
+	b.sess = &live{st: st, sm: sm, cancel: func() {}}
+	return b
 }

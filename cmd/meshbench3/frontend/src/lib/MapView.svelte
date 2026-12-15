@@ -23,7 +23,9 @@
     const p = map.project([lon, lat]);
     return [p.x, p.y];
   }
+  // An empty network has nothing to fit, so the map opens over Scotland.
   function bounds(): [[number, number], [number, number]] {
+    if (!D.nodes.length) return [[-7.6, 54.6], [-0.7, 58.7]];
     const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
     return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
   }
@@ -126,16 +128,16 @@
   {#if mounted}
   <svg width={w} height={h} class="ov" aria-hidden="true">
     {#if layers.Links}
-      {#each D.links as l, k}
+      {#each D.links as l, k}{#if D.nodes[l[0]] && D.nodes[l[1]]}
         {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
         {@const sel = S.sel.kind === 'link' && S.sel.i === k}
         <line x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
         <line class="hit" x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
           onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; }} oncontextmenu={e => linkMenu(e, k)} />
-      {/each}
+      {/if}{/each}
     {/if}
     {#if layers.Traffic}
-      {#each S.pulses as p}
+      {#each S.pulses.filter(p => D.nodes[p.a] && D.nodes[p.b]) as p}
         {@const a = P(D.nodes[p.a].lat, D.nodes[p.a].lon)}{@const c = P(D.nodes[p.b].lat, D.nodes[p.b].lon)}{@const f = Math.min(1, (now - p.t0) / 600)}
         <line x1={a[0]} y1={a[1]} x2={a[0] + (c[0] - a[0]) * f} y2={a[1] + (c[1] - a[1]) * f} stroke="#FF7A3D" stroke-width="2.4" opacity=".85" />
         <circle cx={a[0] + (c[0] - a[0]) * f} cy={a[1] + (c[1] - a[1]) * f} r="3.6" fill="#FF7A3D" />

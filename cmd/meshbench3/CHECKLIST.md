@@ -1,9 +1,9 @@
 # MeshBench 3 build checklist
 
 The full old-GUI audit, row by row, is the "MeshBench 3 old GUI checklist"
-page. 35 of the old GUI's 103 features have their own control here, 61 more
+page. 49 of the old GUI's 103 features have their own control here, 49 more
 run for real through their verb (Full mode or search, form filled from the
-session), 7 are not built.
+session), 5 are not built.
 
 ## Done
 
@@ -19,6 +19,16 @@ session), 7 are not built.
 - [x] Breadboard as its own session: parts, builds and every pair's pinned loss synced, real firmware, flood and messages end to end
 - [x] Transport and status line follow whichever bench is in front
 - [x] Brand fonts and verb manifest copied in at build, not duplicated in git
+- [x] Every bench closes with its ×: firmware stopped, session let go; reopening starts a fresh one; nothing open shows its own screen
+- [x] MeshBench mark is the File menu: new, open, save, save as, save this run's numbers, recent, close, settings, quit
+- [x] Unsaved dot and the word on the tab, read from the session journal, so a script's change counts too; save asks for a name only for a shipped network
+- [x] Open dialog: your networks, then shipped ones; a file from elsewhere through the native picker
+- [x] Quit and close ask only when something unsaved would be lost (window close hook)
+- [x] Click the clock to run to a time: presets run at once, a typed time on Enter, progress and Stop in the status line
+- [x] Firmware chip: real firmware count or channel only, the switch, and missing builds with download or use-what-is-here
+- [x] "Links out of date" with Recompute, only after a move, radio change or calibration
+- [x] System screen: Simulation, Map and ground, Interface, This machine (setup, downloads with licences, updates), Help, History with copy as a script
+- [x] -view (old view names mapped) and -play
 
 ## Next
 
@@ -27,3 +37,8 @@ session), 7 are not built.
 - [ ] Box select, measure, nodes list panel, connected apps, save the board as a fixture
 - [ ] Own controls for the 61 verb-only features, starting with import, fleet, sweep and validate
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
+- [ ] More than one Field at a time (Open replaces the Field, after asking to save)
+- [ ] Save a Breadboard: the network file keeps nodes, not the pinned links a board is made of
+- [ ] Saved runs listed in Compare: run.save writes files, and no verb lists them yet
+- [ ] Basemap choice in Map and ground: MapLibre draws its own style, not the old map.basemap ids
+- [ ] Manual pages bundled for offline help; the Help section links the online manual for now

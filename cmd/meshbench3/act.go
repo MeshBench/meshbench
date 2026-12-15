@@ -44,29 +44,45 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 	}
 	// A bare sim.play only moves the clock; the window and headless both
 	// bring the mesh up first, and so does this.
+	l := b.cur()
+	if l == nil {
+		return Result{Said: "nothing is open on this bench"}
+	}
 	if verb == "sim.play" && len(typed) == 0 {
 		go func() {
-			if err := b.sm.PlayWhenReady(b.ctx, b.st, 0, 0); err != nil && b.app != nil {
+			if err := l.sm.PlayWhenReady(b.ctx, l.st, 0, 0); err != nil && b.app != nil {
 				b.app.Event.Emit("said", "Could not start: "+err.Error())
 			}
 		}()
 		return Result{OK: true, Said: "Bringing the mesh up, then playing"}
 	}
-	return b.call(verb, typed)
+	r := b.call(verb, typed)
+	return r
 }
 
-func (b *Bridge) call(verb string, params map[string]any) Result {
-	var p any = params
-	if len(params) == 0 {
+func (b *Bridge) call(verb string, params any) Result {
+	l := b.cur()
+	if l == nil {
+		return Result{Said: "nothing is open on this bench"}
+	}
+	return b.on(l, verb, params)
+}
+
+// on runs a verb on a given session, which is the bench's own except where
+// a setting is read through another's.
+func (b *Bridge) on(l *live, verb string, params any) Result {
+	p := params
+	if m, ok := params.(map[string]any); ok && len(m) == 0 {
 		p = nil
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, 2*time.Minute)
 	defer cancel()
-	val, err := b.st.Do(ctx, verb, p)
+	val, err := l.st.Do(ctx, verb, p)
 	if err != nil {
 		return Result{Said: err.Error()}
 	}
-	return Result{OK: true, Said: said(verb, params, val), Value: val}
+	pm, _ := params.(map[string]any)
+	return Result{OK: true, Said: said(verb, pm, val), Value: val}
 }
 
 // said is the toast: what happened, in a line.
@@ -145,7 +161,7 @@ func typeParam(p Param, raw string) (any, error) {
 
 // Playing reports whether the run is advancing.
 func (b *Bridge) Playing() bool {
-	if s := b.st.Snapshot(); s != nil {
+	if s := b.snap(); s != nil {
 		return s.Playing
 	}
 	return false

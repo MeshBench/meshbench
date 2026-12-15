@@ -1,0 +1,109 @@
+package main
+
+// The view is the part of a session's snapshot the window draws, trimmed
+// and named for it, so the front end never reads the store's own types.
+
+// Node is one node as the map and the inspector draw it.
+type Node struct {
+	Name     string   `json:"name"`
+	Kind     string   `json:"kind"`
+	Lat      float64  `json:"lat"`
+	Lon      float64  `json:"lon"`
+	Board    string   `json:"board"`
+	Version  string   `json:"version"`
+	Height   float64  `json:"height"`
+	TxDBm    float64  `json:"tx"`
+	Regions  []string `json:"regions"`
+	Scope    string   `json:"scope"`
+	State    string   `json:"state"`
+	Backend  string   `json:"backend"`
+	Hardware string   `json:"hardware"`
+	Sent     int      `json:"sent"`
+	Heard    int      `json:"heard"`
+}
+
+// View is the part of the snapshot the interface draws, sent whenever the
+// snapshot moves on.
+type View struct {
+	Seq       uint64         `json:"seq"`
+	NowMs     uint32         `json:"now"`
+	Playing   bool           `json:"playing"`
+	Speed     float64        `json:"speed"`
+	Project   string         `json:"project"`
+	Status    string         `json:"status"`
+	Log       []string       `json:"log"`
+	Nodes     []Node         `json:"nodes"`
+	Links     [][6]float64   `json:"links"` // a, b, km, margin, a→b, b→a
+	Trails    [][3]int       `json:"trails"`
+	Jobs      []string       `json:"jobs"`
+	Events    []Event        `json:"events"`
+	Counts    map[string]int `json:"counts"`
+	Calib     string         `json:"calib"`
+	Comps     []Comp         `json:"comps"`
+	Console   []string       `json:"console"`
+	ConsoleOf string         `json:"consoleOf"`
+	Exp       Exp            `json:"exp"`
+	// Budgets are the two directions of the link last asked about, each a
+	// row of named decibels.
+	Budgets []map[string]any `json:"budgets"`
+	// CovKey changes whenever a new coverage raster lands, so the map knows
+	// to fetch it.
+	CovKey string `json:"covKey"`
+	// Packet is the transmission last opened, dissected, as the session
+	// describes it; nil when none is open.
+	Packet map[string]any `json:"packet"`
+	// Closed is a bench with no session: everything on it has stopped.
+	Closed bool `json:"closed"`
+	// Dirty is a change a save would keep; Name is what Save writes to, empty
+	// until it has one.
+	Dirty bool   `json:"dirty"`
+	Name  string `json:"name"`
+	// StaleLinks is a change made since the links were last measured that
+	// they do not reflect yet.
+	StaleLinks bool `json:"staleLinks"`
+	// RunUntil is the simulated second a run to a time stops at; zero is open.
+	RunUntil float64 `json:"runUntil"`
+}
+
+type Event struct {
+	At     uint32  `json:"at"`
+	Kind   string  `json:"kind"`
+	From   string  `json:"from"`
+	To     string  `json:"to"`
+	SNR    float64 `json:"snr"`
+	Class  string  `json:"class"`
+	Detail string  `json:"detail"`
+	Packet uint64  `json:"packet"`
+}
+
+// Exp is the A/B matrix as far as it has got: one summary per arm, and
+// what it concluded or why it cannot yet.
+type Exp struct {
+	Arms    []map[string]any `json:"arms"`
+	Cells   int              `json:"cells"`
+	Verdict string           `json:"verdict"`
+	Warning string           `json:"warning"`
+}
+
+// Comp is a companion session: the chat the phone app would show.
+type Comp struct {
+	Node      string `json:"node"`
+	Connected bool   `json:"connected"`
+	// Ready is the node having answered since it was connected, which is
+	// what companion.send waits for.
+	Ready    bool     `json:"ready"`
+	Channels []string `json:"channels"`
+	Scope    string   `json:"scope"`
+	Msgs     []Msg    `json:"msgs"`
+	Serving  string   `json:"serving"`
+}
+
+type Msg struct {
+	From string  `json:"from"`
+	Text string  `json:"text"`
+	Mine bool    `json:"mine"`
+	Ch   int     `json:"ch"`
+	Hops int     `json:"hops"`
+	SNR  float64 `json:"snr"`
+	At   string  `json:"at"`
+}

@@ -9,7 +9,6 @@ import (
 	"context"
 	"embed"
 	"flag"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -19,6 +18,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/app/version"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed all:frontend/dist
@@ -28,9 +28,12 @@ func init() {
 	application.RegisterEvent[string]("said")
 	application.RegisterEvent[View]("view")
 	application.RegisterEvent[View]("benchview")
+	application.RegisterEvent[[]string]("confirmquit")
 }
 
 func main() {
+	view := flag.String("view", "", "open on guided, full, a Full area (build, run, explain, compare, connect, system) or breadboard; the old workbench's view names are taken too")
+	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
 	socket := flag.String("control-socket", "", "also answer scripts here: a unix socket path, or \"tcp\"; \"off\" for none")
 	flag.Parse()
@@ -38,23 +41,13 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	//nolint:contextcheck // a warm's lifetime is the session's, not a request's
-	st, sm := session.Boot(session.Options{})
-	go st.Run(ctx)
-
-	if *socket != "off" {
-		if srv, err := session.ServeControlAt(ctx, st, *socket); err != nil {
-			// A window with no socket is still usable; say so and go on.
-			fmt.Fprintln(os.Stderr, "control socket:", err)
-		} else {
-			defer func() { _ = srv.Close() }()
-		}
-	}
-
-	b := NewBridge(ctx, st, sm)
-	bb := NewBreadboard(ctx, func() (*state.Store, *session.Sim) {
+	boot := func() (*state.Store, *session.Sim) {
+		//nolint:contextcheck // a warm's lifetime is the session's, not a request's
 		return session.Boot(session.Options{})
-	})
+	}
+	b := NewField(ctx, boot, *socket)
+	bb := NewBreadboard(ctx, b, boot)
+	b.spare = bb.cur
 	app := application.New(application.Options{
 		Name:        "MeshBench",
 		Description: "MeshBench 3",
@@ -64,7 +57,11 @@ func main() {
 	})
 	b.setApp(app)
 	bb.setApp(app)
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	b.start = Startup{View: *view, Play: *play}
+	// Closing the window quits, unless that would lose something: then the
+	// window asks first, and Quit(true) is the answer that closes it anyway.
+	b.unsaved = func() []string { return unsavedOf(b) }
+	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "MeshBench 3 · " + version.Detail(),
 		Width:            1480,
 		Height:           920,
@@ -73,25 +70,37 @@ func main() {
 		BackgroundColour: application.NewRGB(11, 10, 18),
 		URL:              "/",
 	})
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if b.quitting.Load() {
+			return
+		}
+		if names := b.unsaved(); len(names) > 0 {
+			e.Cancel()
+			app.Event.Emit("confirmquit", names)
+		}
+	})
 
 	go func() {
 		// Behind the window rather than before it: a national fixture takes a
 		// moment, and an application that has not appeared looks crashed.
 		if *fixture != "" {
-			if _, err := st.Do(ctx, "project.open", *fixture); err != nil {
-				app.Event.Emit("said", "Could not open "+*fixture+": "+err.Error())
-				_, _ = st.Do(ctx, "project.new", nil)
+			if r := b.Open(*fixture); !r.OK {
+				app.Event.Emit("said", "Could not open "+*fixture+": "+r.Said)
+				b.New()
 			}
 		} else {
-			_, _ = st.Do(ctx, "project.new", nil)
+			b.New()
+		}
+		if *play {
+			b.Do("sim.play", nil)
 		}
 	}()
 	go b.pump()
+	go bb.pumpAs("benchview")
 	err := app.Run()
 	// Every node is a process of ours; none may outlive the window.
 	bb.Close()
-	sm.Close()
-	st.Close()
+	b.Close()
 	if err != nil {
 		log.Fatal(err)
 	}
