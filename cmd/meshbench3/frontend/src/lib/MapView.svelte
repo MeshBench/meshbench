@@ -1,0 +1,185 @@
+<script lang="ts">
+  import maplibregl from 'maplibre-gl';
+  import 'maplibre-gl/dist/maplibre-gl.css';
+  import { onMount } from 'svelte';
+  import { D, S, KIND, KCOL, run } from './store.svelte';
+
+  let el: HTMLDivElement;
+  let map: maplibregl.Map;
+  let w = $state(900), h = $state(600);
+  let rev = $state(0);
+  let zoom = $state(9);
+  let now = $state(performance.now());
+  let ready = $state(false);
+  let mounted = $state(false);
+  const layers = $state({ Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false });
+  const simple = ['Links', 'Labels', 'Coverage', 'Terrain', 'Buildings'];
+
+  // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
+  function P(lat: number, lon: number): [number, number] {
+    rev;
+    if (!map) return [-99, -99];
+    const p = map.project([lon, lat]);
+    return [p.x, p.y];
+  }
+  function bounds(): [[number, number], [number, number]] {
+    const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
+    return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
+  }
+  function fit() { map.fitBounds(bounds(), { padding: 50, duration: 600 }); }
+
+  onMount(() => {
+    map = new maplibregl.Map({
+      container: el, style: 'https://tiles.openfreemap.org/styles/dark', attributionControl: { compact: true },
+      bounds: bounds(), fitBoundsOptions: { padding: 50 }, dragRotate: false, pitchWithRotate: false,
+    });
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.on('load', () => {
+      // Pre-rendered shading: no client-side DEM maths, so no tile seams or holes.
+      map.addSource('shade', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 15, attribution: 'Hillshade © Esri' });
+      const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
+      map.addLayer({ id: 'hills', type: 'raster', source: 'shade', paint: { 'raster-opacity': 0.55, 'raster-brightness-max': 0.75, 'raster-saturation': -0.3, 'raster-fade-duration': 0 } }, first);
+      ready = true;
+    });
+    const bump = () => { rev++; zoom = map.getZoom(); };
+    map.on('move', bump); map.on('resize', bump); map.on('load', bump);
+    map.on('click', e => {
+      if (S.flow === 'site' && S.step === 0) { S.ghost = [e.lngLat.lat, e.lngLat.lng]; return; }
+      if (!S.flow) { S.sel = { kind: 'none' }; S.multi = []; }
+    });
+    map.on('contextmenu', e => {
+      const ll: [number, number] = [e.lngLat.lat, e.lngLat.lng];
+      const r = el.getBoundingClientRect();
+      S.ctx = { x: r.left + e.point.x, y: r.top + e.point.y, items: [
+        { label: 'Try a new repeater here', act: () => { S.guided = true; S.home = false; S.flow = 'site'; S.step = 1; S.ghost = ll; } },
+        { label: 'Place a node here', verb: 'nodes.place' },
+        { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
+        { label: 'Fit the whole network', act: fit },
+        { label: 'Coverage of this view', verb: 'coverage.map' },
+      ] };
+    });
+    mounted = true;
+    let raf = 0;
+    const loop = () => { now = performance.now(); if (S.pulses.length) S.pulses = S.pulses.filter(p => now - p.t0 < 700); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); map.remove(); };
+  });
+
+  $effect(() => {
+    const t = layers.Terrain, b = layers.Buildings;
+    if (!ready) return;
+    map.setLayoutProperty('hills', 'visibility', t ? 'visible' : 'none');
+    for (const l of map.getStyle().layers) if (l.id.startsWith('building')) map.setLayoutProperty(l.id, 'visibility', b ? 'visible' : 'none');
+  });
+
+  function pickNode(i: number, add: boolean) {
+    if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
+    S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview';
+  }
+  function nodeMenu(e: MouseEvent, i: number) {
+    e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
+    S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: 'Send a message from here', act: () => { S.ntab = 'Overview'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
+      { label: 'Coverage from here', verb: 'coverage.compute' },
+      { label: 'Link to another node…', act: () => { S.flow = 'link'; S.step = 0; S.guided = true; } },
+      { label: 'Open its own window', verb: 'node.window' },
+      { label: 'Change its build', verb: 'node.set_firmware' },
+      { label: 'Centre the map here', act: () => map.easeTo({ center: [D.nodes[i].lon, D.nodes[i].lat] }) },
+      { label: 'Remove from the network', verb: 'nodes.delete' },
+      { label: `Everything you can do with ${n}…`, act: () => { S.finder = true; S.query = 'node'; } },
+    ] };
+  }
+  function linkMenu(e: MouseEvent, k: number) {
+    e.preventDefault(); e.stopPropagation(); S.sel = { kind: 'link', i: k };
+    S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: 'Why is this link like this?', act: () => { S.guided = true; S.flow = 'link'; S.step = 1; } },
+      { label: 'Pin a measured loss', verb: 'link.pin' },
+      { label: 'Full terrain profile', verb: 'link.profile' },
+      { label: 'Routes through here', verb: 'plan.routes' },
+    ] };
+  }
+  // Pixels for a distance in km at the current zoom, for coverage circles.
+  function kmPx(lat: number, lon: number, km: number) { const a = P(lat, lon), b = P(lat, lon + km / (111.32 * Math.cos((lat * Math.PI) / 180))); return Math.abs(b[0] - a[0]); }
+  let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
+</script>
+
+<div class="wrap" bind:clientWidth={w} bind:clientHeight={h}>
+  <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
+  {#if mounted}
+  <svg width={w} height={h} class="ov" aria-hidden="true">
+    {#if layers.Coverage && S.sel.kind === 'node'}
+      {@const n = D.nodes[S.sel.i]}{@const p = P(n.lat, n.lon)}
+      <circle cx={p[0]} cy={p[1]} r={kmPx(n.lat, n.lon, 18)} fill="#7C5CFF" opacity=".13" /><circle cx={p[0]} cy={p[1]} r={kmPx(n.lat, n.lon, 9)} fill="#7C5CFF" opacity=".15" />
+    {/if}
+    {#if layers.Links}
+      {#each D.links as l, k}
+        {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
+        {@const sel = S.sel.kind === 'link' && S.sel.i === k}
+        <line x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
+        <line class="hit" x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
+          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; }} oncontextmenu={e => linkMenu(e, k)} />
+      {/each}
+    {/if}
+    {#if layers.Traffic}
+      {#each S.pulses as p}
+        {@const a = P(D.nodes[p.a].lat, D.nodes[p.a].lon)}{@const c = P(D.nodes[p.b].lat, D.nodes[p.b].lon)}{@const f = Math.min(1, (now - p.t0) / 600)}
+        <line x1={a[0]} y1={a[1]} x2={a[0] + (c[0] - a[0]) * f} y2={a[1] + (c[1] - a[1]) * f} stroke="#FF7A3D" stroke-width="2.4" opacity=".85" />
+        <circle cx={a[0] + (c[0] - a[0]) * f} cy={a[1] + (c[1] - a[1]) * f} r="3.6" fill="#FF7A3D" />
+      {/each}
+    {/if}
+    {#each D.nodes as n, i}
+      {@const p = P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
+      <g class="hit" role="presentation" onclick={e => { e.stopPropagation(); pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+        {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
+        {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
+        {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />
+        {:else if k === 'o'}<circle cx={p[0]} cy={p[1]} r="4.5" fill="#0B0A12" stroke={KCOL[k]} stroke-width="2" />
+        {:else if k === 'e'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1] + 4}L{p[0] - 5} {p[1] + 4}Z" fill={KCOL[k]} />
+        {:else}<circle cx={p[0]} cy={p[1]} r={k === 'a' ? 5.5 : 4.5} fill={KCOL[k]} stroke="#0B0A12" stroke-width="1.5" />{/if}
+        <circle cx={p[0]} cy={p[1]} r="11" fill="transparent" />
+      </g>
+    {/each}
+    {#if layers.Labels}
+      {#each D.nodes as n, i}
+        {@const p = P(n.lat, n.lon)}
+        {#if zoom > 10 || i % 3 === 0 || selI === i}
+          <text x={p[0] + 9} y={p[1] + 4} font-size="11.5" fill={selI === i ? '#F2EFF9' : '#B8B2D0'} paint-order="stroke" stroke="#0B0A12" stroke-width="3">{n.name}</text>
+        {/if}
+      {/each}
+    {/if}
+    {#if S.ghost}
+      {@const g = P(S.ghost[0], S.ghost[1])}
+      {#if S.flow === 'site' && S.step >= 2}<circle cx={g[0]} cy={g[1]} r={kmPx(S.ghost[0], S.ghost[1], [6, 11, 16][S.kit])} fill="#7C5CFF" opacity=".2" />{/if}
+      <circle cx={g[0]} cy={g[1]} r="10" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-dasharray="3 2" />
+      <circle cx={g[0]} cy={g[1]} r="5" fill="#FF7A3D" />
+      <text x={g[0] + 13} y={g[1] + 4} font-size="12" fill="#F2EFF9" paint-order="stroke" stroke="#0B0A12" stroke-width="3">New site</text>
+    {/if}
+  </svg>
+  {/if}
+  <div class="layers">
+    {#each Object.keys(layers).filter(k => !S.guided || simple.includes(k)) as k}
+      <button type="button" aria-pressed={(layers as any)[k]} onclick={() => { (layers as any)[k] = !(layers as any)[k]; run('map.layer', { name: k }); }}>{k}</button>
+    {/each}
+    <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
+  </div>
+  <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, right-click anything for options'}</div>
+</div>
+
+<style>
+  .wrap{position:absolute;inset:0}
+  .map{position:absolute;inset:0;background:#0B0A12}
+  .map.aim :global(canvas){cursor:crosshair}
+  .ov{position:absolute;inset:0;pointer-events:none}
+  .ov :global(.hit){pointer-events:auto;cursor:pointer}
+  .layers{position:absolute;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;z-index:2}
+  .layers button{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px}
+  .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
+  .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none;z-index:2}
+  .wrap :global(.maplibregl-ctrl-bottom-right){margin-bottom:4px}
+  .wrap :global(.maplibregl-ctrl-scale){background:rgba(19,17,29,.85);color:var(--dim);border-color:var(--dim)}
+  .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
+  .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
+  .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}
+  .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
+</style>

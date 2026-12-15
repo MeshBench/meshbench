@@ -1,0 +1,342 @@
+<script lang="ts">
+  import { MB, PARTS, TEMPLATES, DEVICES, devOf, buildFor, loadTemplate, pairs, key, distLoss, flood } from './bench.svelte';
+  import Device from './Device.svelte';
+  import Widget from './Widget.svelte';
+  import { W, INSTRUMENTS, addWidget, nearestNode, maNow, relayFrom, powerStep, isFlat, fmtHour, sunNow, DAY, SOURCES, REPEATERS, SPEEDS, CHEMS, USBS, AREAS, SUNDAYS } from './bench.svelte';
+  let gpop = $state<null | { id: number; x: number; y: number }>(null);
+  let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
+  let sampleT = 0;
+  import { KCOL, run, toast } from './store.svelte';
+
+  let svg: SVGSVGElement;
+  let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
+  let wdrag: null | { id: number; dx: number; dy: number; moved: boolean; cx: number; cy: number } = null;
+  let ddrag: null | { i: number; sx: number; sy: number; ox: number; oy: number } = null;
+  let linking = $state<null | { from: number; x: number; y: number }>(null);
+  let partDrag = $state<null | { k: string; x: number; y: number }>(null);
+  let pop = $state<null | { x: number; y: number }>(null);
+  let tplOpen = $state(false);
+  let now = $state(performance.now());
+  let ps = $derived(pairs());
+
+  $effect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const loop = () => {
+      now = performance.now(); const dt = (now - last) / 1000; last = now;
+      MB.pulses = MB.pulses.filter(p => now - p.t0 < 600);
+      const playing = W.list.map(w => W.gen[w.id]).find(g => g?.on);
+      if (playing) W.speed = playing.speed;
+      W.hour = (W.hour + (dt * 24) / W.speed) % 24;
+      powerStep(dt, now);
+      if (now - sampleT > 250) {
+        sampleT = now;
+        for (const w of W.list) if (w.type === 'graph' && w.node >= 0) { const h = (W.ma[w.node] ??= []); h.push(maNow(w.node, now)); if (h.length > 160) h.shift(); }
+      }
+      for (const w of W.list) {
+        const g = W.gen[w.id];
+        if (w.type !== 'traffic' || !g?.on || w.node < 0) continue;
+        g.pos = W.hour;
+        const perSec = DAY[Math.floor(g.pos)] / 3600 * (86400 / g.speed);
+        g.acc += perSec * dt;
+        while (g.acc >= 1) { g.acc -= 1; g.sent++; }
+        // Draw at most a couple of relays a second; the counter keeps the true number.
+        g.vis += Math.min(perSec, 2.2) * dt;
+        if (g.vis >= 1) { g.vis -= 1; relayFrom(w.node); }
+        void 0;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  });
+  $effect(() => { if (!MB.nodes.length) loadTemplate('hidden'); });
+
+  function pt(e: { clientX: number; clientY: number }) {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    return p.matrixTransform(svg.getScreenCTM()!.inverse());
+  }
+  function down(e: PointerEvent) {
+    const t = e.target as Element; const p = pt(e);
+    const h = t.closest('[data-h]') as HTMLElement | null, g = t.closest('[data-b]') as HTMLElement | null, l = t.closest('[data-bl]') as HTMLElement | null;
+    const wc = t.closest('[data-wclose]') as HTMLElement | null, wg = t.closest('[data-w]') as HTMLElement | null;
+    if (wc) { W.list = W.list.filter(w => w.id !== +wc.dataset.wclose!); return; }
+    if (wg) { const w = W.list.find(w => w.id === +wg.dataset.w!)!; wdrag = { id: w.id, dx: p.x - w.x, dy: p.y - w.y, moved: false, cx: e.clientX, cy: e.clientY }; gpop = null; pop = null; svg.setPointerCapture(e.pointerId); return; }
+    const dc = t.closest('[data-devclose]') as HTMLElement | null, dv = t.closest('[data-dev]') as HTMLElement | null, dop = t.closest('[data-devopen]') as HTMLElement | null;
+    if (dc) { MB.nodes[+dc.dataset.devclose!].devOpen = false; return; }
+    if (dop) { MB.nodes[+dop.dataset.devopen!].devOpen = true; return; }
+    if (dv) { const i = +dv.dataset.dev!; const n = MB.nodes[i]; ddrag = { i, sx: p.x, sy: p.y, ox: n.ox ?? 0, oy: n.oy ?? -150 }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
+    if (h) { linking = { from: +h.dataset.h!, x: p.x, y: p.y }; svg.setPointerCapture(e.pointerId); return; }
+    if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, moved: false }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
+    if (l) { MB.link = l.dataset.bl!; MB.sel = -1; const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top }; return; }
+    MB.sel = -1; MB.link = ''; pop = null;
+  }
+  function move(e: PointerEvent) {
+    const p = pt(e);
+    if (wdrag) { if (Math.abs(e.clientX - wdrag.cx) + Math.abs(e.clientY - wdrag.cy) > 3) wdrag.moved = true; if (wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; w.x = p.x - wdrag.dx; w.y = p.y - wdrag.dy; } return; }
+    if (ddrag) { const n = MB.nodes[ddrag.i]; n.ox = ddrag.ox + p.x - ddrag.sx; n.oy = ddrag.oy + p.y - ddrag.sy; return; }
+    if (drag) { const n = MB.nodes[drag.i]; n.x = Math.max(40, Math.min(960, p.x - drag.dx)); n.y = Math.max(40, Math.min(540, p.y - drag.dy)); drag.moved = true; }
+    else if (linking) linking = { ...linking, x: p.x, y: p.y };
+  }
+  function up(e: PointerEvent) {
+    if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
+    if (wdrag) { const w = W.list.find(w => w.id === wdrag!.id)!; w.node = nearestNode(w.x, w.y); if (w.node >= 0 && W.batt[w.node] == null) W.batt[w.node] = 78; wdrag = null; return; }
+    if (ddrag) { ddrag = null; return; }
+    if (drag) { if (drag.moved) run('nodes.move', { node: MB.nodes[drag.i].name }); drag = null; }
+    if (linking) {
+      const p = pt(e); const from = linking.from; linking = null;
+      const to = MB.nodes.findIndex((n, i) => i !== from && Math.hypot(n.x - p.x, n.y - p.y) < 30);
+      if (to >= 0) {
+        const k = key(from, to); MB.pins[k] = { ab: 120, ba: 120 }; MB.link = k;
+        const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top };
+        run('link.pin', { a: MB.nodes[from].name, b: MB.nodes[to].name, loss_db: '120' });
+      }
+    }
+  }
+  function addPart(k: string, x = 500 + (Math.random() - 0.5) * 300, y = 280 + (Math.random() - 0.5) * 200, clickAdd = false) {
+    if (INSTRUMENTS.some(i => i.id === k)) {
+      const near = MB.sel >= 0 ? MB.nodes[MB.sel] : MB.nodes[0];
+      const at = clickAdd && near ? { x: near.x + 90, y: near.y + 110 } : { x, y };
+      addWidget(k, at.x, at.y); return;
+    }
+    const dv = DEVICES.find(d => d.id === k);
+    const kind = dv ? dv.k : k;
+    const base = dv ? dv.name.replace(/^LilyGO /, '') : PARTS.find(p => p.k === k)!.name;
+    const count = MB.nodes.filter(n => (dv ? n.dev === k : n.k === k && !n.dev)).length;
+    MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, hop: null, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
+    MB.sel = MB.nodes.length - 1; run('nodes.place', { name: MB.nodes[MB.sel].name });
+  }
+  function partDown(e: PointerEvent, k: string) { partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
+  function partMove(e: PointerEvent) { if (partDrag) partDrag = { ...partDrag, x: e.clientX, y: e.clientY }; }
+  function partUp(e: PointerEvent) {
+    if (!partDrag) return; const k = partDrag.k; partDrag = null;
+    const r = svg.getBoundingClientRect();
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e); addPart(k, p.x, p.y); }
+    else addPart(k, undefined, undefined, true);
+  }
+  function setBand(b: string) {
+    const L = { Strong: 120, OK: 131, Weak: 137 }[b];
+    MB.pins[MB.link] = b === 'None' ? { ab: 170, ba: 170, deaf: true } : { ab: L!, ba: L! };
+    run('link.pin', { loss_db: String(MB.pins[MB.link].ab) });
+  }
+  function send() {
+    const src = MB.sel >= 0 ? MB.sel : 0;
+    const r = flood(src);
+    run('sim.inject', { node: MB.nodes[src].name });
+    setTimeout(() => toast(`Reached ${r.reached} of ${r.of} nodes`), 1600);
+  }
+  let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; const d = distLoss(MB.nodes[i], MB.nodes[j]); return { i, j, p, ab: p?.ab ?? d, ba: p?.ba ?? d }; })() : null);
+  const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
+</script>
+
+<div class="bench">
+  <aside class="tray" aria-label="Parts">
+    <h4>Parts</h4>
+    <p class="note">Drag onto the bench, or click to add</p>
+    {#each PARTS as p}
+      <button type="button" class="part" onpointerdown={e => partDown(e, p.k)} onpointermove={partMove} onpointerup={partUp}>
+        <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="13" fill="#13111D" stroke="#3a3456" />
+          {#if p.k === 'c'}<rect x="-5" y="-5" width="10" height="10" rx="2" fill={KCOL.c} />{:else if p.k === 's'}<path d="M0 -6L6 0L0 6L-6 0Z" fill={KCOL.s} />{:else if p.k === 'o'}<circle r="5" fill="none" stroke={KCOL.o} stroke-width="2" />{:else}<circle r="5.5" fill={KCOL.r} />{/if}</svg>
+        <span><b>{p.name}</b><small>{p.what}</small></span>
+      </button>
+    {/each}
+    <h4 style="margin-top:14px">Devices</h4>
+    <p class="note">Real boards with their own screens</p>
+    {#each DEVICES as d}
+      <button type="button" class="part dpart" onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          {#if d.screen === 'tft'}<rect x="2" y="5" width="24" height="19" rx="3" fill="#1c1a24" stroke="#3a3456" /><rect x="5" y="7" width="18" height="9" fill="#14324d" /><rect x="5" y="18" width="18" height="4" rx="1" fill="#2b2835" />
+          {:else if d.screen === 'oled'}<rect x="2" y="8" width="24" height="13" rx="2" fill="#0f2a1e" stroke="#2c4a3a" /><rect x="5" y="10" width="14" height="8" fill="#000" /><line x1="7" y1="13" x2="16" y2="13" stroke="#BFE9FF" />
+          {:else if d.screen === 'eink'}<rect x="5" y="2" width="18" height="24" rx="5" fill="#2a2a2e" /><rect x="8" y="5" width="12" height="12" fill="#d8d6cf" />
+          {:else if d.screen === 'phone'}<rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" />
+          {:else}<rect x="3" y="7" width="22" height="15" rx="3" fill="#1d1f24" stroke="#3a3d45" /><circle cx="9" cy="17" r="2" fill="#FF7A3D" /><circle cx="15" cy="17" r="2" fill="#2EBD6B" />{/if}
+        </svg>
+        <span><b>{d.name}</b><small>{d.what}</small></span>
+      </button>
+    {/each}
+    <h4 style="margin-top:14px">Instruments</h4>
+    <p class="note">Drop near a node to wire it up</p>
+    <div class="insts">
+      {#each INSTRUMENTS as d}
+        <button type="button" class="inst" title={d.what} onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
+          <i style:background={d.wire}></i>{d.name}
+        </button>
+      {/each}
+    </div>
+    <h4 style="margin-top:14px">Links</h4>
+    <ul class="legend">
+      <li><i style="background:#8B6CFF;height:3px"></i>Strong</li>
+      <li><i style="background:#6b5bb0;height:2px"></i>OK</li>
+      <li><i style="border-top:2px dashed #4a4370"></i>Weak, loses some</li>
+      <li><i style="border-top:2px dotted #E23D4E"></i>Pinned deaf</li>
+    </ul>
+    <p class="note">Unpinned links follow distance. Drag from a node's small handle to another node to pin a link.</p>
+  </aside>
+
+  <div class="canvas">
+    <div class="top">
+      <div class="tpl">
+        <button type="button" class="btn" onclick={() => (tplOpen = !tplOpen)} aria-expanded={tplOpen}>Start from ▾</button>
+        {#if tplOpen}
+          <div class="menu">
+            {#each Object.entries(TEMPLATES) as [id, t]}
+              <button type="button" onclick={() => { loadTemplate(id); tplOpen = false; run('bench.template', { name: id }); }}><b>{t.label}</b><small>{t.what}</small></button>
+            {/each}
+            <button type="button" onclick={() => { MB.nodes = []; MB.pins = {}; tplOpen = false; }}><b>Empty bench</b><small>Start with nothing</small></button>
+          </div>
+        {/if}
+      </div>
+      <span class="clockc" title="One clock for the sun, the traffic and the batteries">Bench day <b>{fmtHour(W.hour)}</b>
+        <select aria-label="Bench speed" bind:value={W.speed} disabled={W.list.some(w => W.gen[w.id]?.on)}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></span>
+      <span class="sp"></span>
+      <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length}>Send a flood from {MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}</button>
+    </div>
+    <svg bind:this={svg} viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard"
+      onpointerdown={down} onpointermove={move} onpointerup={up}>
+      <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f1c2e" /></pattern></defs>
+      <rect width="1000" height="580" fill="url(#dots)" />
+      {#each ps as l}
+        {@const a = MB.nodes[l.i]}{@const b = MB.nodes[l.j]}
+        {#if l.band === 'None'}
+          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#E23D4E" stroke-width="1.5" stroke-dasharray="2 6" opacity=".7" />
+        {:else}
+          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={MB.link === l.key ? '#FF7A3D' : BC[l.band]} stroke-width={l.band === 'Strong' ? 3 : 2} stroke-dasharray={l.band === 'Weak' ? '5 4' : undefined} />
+          <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" pointer-events="none">
+            <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke={l.pin ? '#C3B0FF' : '#2C2840'} />
+            <text y="4" font-size="11" text-anchor="middle" fill={l.pin ? '#F2EFF9' : '#9A93B8'}>{l.pin ? '◆ ' : ''}{l.band}</text>
+          </g>
+        {/if}
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" stroke-width="16" data-bl={l.key} style="cursor:pointer" />
+      {/each}
+      {#each MB.pulses as p}
+        {@const a = MB.nodes[p.a]}{@const b = MB.nodes[p.b]}{@const f = Math.min(1, (now - p.t0) / 550)}
+        {#if a && b}<line x1={a.x} y1={a.y} x2={a.x + (b.x - a.x) * f} y2={a.y + (b.y - a.y) * f} stroke="#FF7A3D" stroke-width="3.5" /><circle cx={a.x + (b.x - a.x) * f} cy={a.y + (b.y - a.y) * f} r="6" fill="#FF7A3D" />{/if}
+      {/each}
+      {#each W.list as w (w.id)}<Widget {w} {now} />{/each}
+      {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} />{/if}{/each}
+      {#each MB.nodes as n, i}
+        <g data-b={i} style="cursor:grab" opacity={isFlat(i) ? 0.45 : 1}>
+          {#if MB.sel === i}<circle cx={n.x} cy={n.y} r="29" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
+          <circle cx={n.x} cy={n.y} r="23" fill="#13111D" stroke="#3a3456" stroke-width="1.5" />
+          {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
+          <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
+          {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">battery flat</text>{/if}
+          {#if n.dev && !n.devOpen}<g data-devopen={i} style="cursor:pointer"><rect x={n.x - 40} y={n.y + 48} width="80" height="18" rx="9" fill="#1A1826" stroke="#3a3456" /><text x={n.x} y={n.y + 60.5} text-anchor="middle" font-size="10.5" fill="#C3B0FF">show {devOf(n)?.name.replace('LilyGO ', '')}</text></g>{/if}
+          {#if n.hop != null}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="12" fill="#FF7A3D">{n.hop === 0 ? 'sent' : 'hop ' + n.hop}</text>{/if}
+          {#if n.bubble}{@const t = n.bubble.length > 26 ? n.bubble.slice(0, 25) + '…' : n.bubble}<g class="bub" pointer-events="none"><rect x={n.x - (t.length * 3.6 + 14)} y={n.y - 74} width={t.length * 7.2 + 28} height="26" rx="13" fill="#F2EFF9" /><path d="M{n.x - 6} {n.y - 49}L{n.x} {n.y - 40}L{n.x + 6} {n.y - 49}Z" fill="#F2EFF9" /><text x={n.x} y={n.y - 56} text-anchor="middle" font-size="12.5" fill="#0B0A12">{t}</text></g>{/if}
+        </g>
+        <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to pin a link</title></circle>
+      {/each}
+      {#if linking}{@const a = MB.nodes[linking.from]}<line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#C3B0FF" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}
+      {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">Drag a part from the left, or pick Start from</text>{/if}
+    </svg>
+    {#if pop && curLink}
+      <div class="pop" style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
+        <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
+        <div class="bands">{#each ['Strong', 'OK', 'Weak', 'None'] as bb}<button type="button" aria-pressed={curLink.p ? (curLink.p.deaf ? bb === 'None' : bb === pairs().find(x => x.key === MB.link)?.band) : false} onclick={() => setBand(bb)}>{bb}</button>{/each}</div>
+        {#each [[curLink.i, curLink.j, curLink.ab, 'ab'], [curLink.j, curLink.i, curLink.ba, 'ba']] as [from, to, loss, dir]}
+          {@const m = 140 - (loss as number)}
+          <div class="dir">
+            <label for="sl-{dir}">{MB.nodes[to as number].name} hears {MB.nodes[from as number].name}</label>
+            <div class="read"><b>{22 - (loss as number)} dBm</b><span class:neg={m <= 0}>{m > 0 ? `${m} dB to spare` : m === 0 ? 'right at the limit' : `${-m} dB too weak`}</span></div>
+            <input id="sl-{dir}" type="range" min="-25" max="40" value={m} aria-valuetext="{m} dB margin"
+              oninput={e => { const L = 140 - +(e.currentTarget as HTMLInputElement).value; MB.pins[MB.link] = dir === 'ab' ? { ab: L, ba: curLink!.ba } : { ab: curLink!.ab, ba: L }; }} />
+            <div class="ends"><span>weaker</span><span>stronger</span></div>
+          </div>
+        {/each}
+        <p class="why">Received signal in dBm: closer to zero is stronger. "To spare" is how far above what the radio can still decode.</p>
+        <div class="btns" style="margin-top:8px">
+          {#if curLink.p}<button type="button" class="btn" onclick={() => { delete MB.pins[MB.link]; run('link.unpin'); }}>Unpin, follow distance</button>{:else}<button type="button" class="btn pri" onclick={() => (MB.pins[MB.link] = { ab: curLink!.ab, ba: curLink!.ba })}>Pin it</button>{/if}
+          <button type="button" class="btn ghost" onclick={() => (pop = null)}>Done</button>
+        </div>
+      </div>
+    {/if}
+  </div>
+  {#if gpop && pw && pw.type !== 'traffic'}
+    <div class="pop gpop" style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
+      {#if pw.type === 'battery'}
+        <h5>Battery{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
+        <label class="gl">Kind<select bind:value={pw.cfg.chem}>{#each CHEMS as [c, v]}<option value={c}>{c}, {v} V</option>{/each}</select></label>
+        <label class="gl">Capacity, mAh<input type="number" min="100" max="100000" step="100" bind:value={pw.cfg.mah} /></label>
+        <div class="btns quick">{#each [1000, 2000, 3000, 6000, 10000] as m}<button type="button" class="chip" aria-pressed={pw.cfg.mah === m} onclick={() => (pw!.cfg.mah = m)}>{m >= 1000 ? m / 1000 + 'k' : m}</button>{/each}</div>
+        {#if pw.node >= 0}<label class="gl">Charge now, {(W.batt[pw.node] ?? 78).toFixed(0)}%<input type="range" min="0" max="100" bind:value={W.batt[pw.node]} /></label>{/if}
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the battery</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      {:else if pw.type === 'solar'}
+        <h5>Solar panel{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
+        <label class="gl">Panel, watts<input type="number" min="0.5" max="100" step="0.5" bind:value={pw.cfg.watts} /></label>
+        <label class="gl">Sun from<select bind:value={pw.cfg.area}>{#each AREAS as [a]}<option>{a}</option>{/each}</select></label>
+        <label class="gl">Which day<select bind:value={pw.cfg.day}>{#each SUNDAYS as d}<option>{d[0]}</option>{/each}</select></label>
+        <p class="why">The real build takes that day's hourly sunshine for that place from Open-Meteo. Sample curve shown. Right now: {(pw.cfg.watts * sunNow(pw.cfg, W.hour)).toFixed(2)} W at {fmtHour(W.hour)}.</p>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the panel</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      {:else}
+        <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
+        <label class="gl">From<select bind:value={pw.cfg.src}>{#each USBS as u}<option>{u}</option>{/each}</select></label>
+        <p class="why">While plugged in the node never runs flat, and charges its battery if it has one.</p>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Unplug</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      {/if}
+    </div>
+  {/if}
+  {#if gpop && W.gen[gpop.id]}
+    {@const g = W.gen[gpop.id]}
+    <div class="pop gpop" style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
+      <h5>Traffic generator</h5>
+      <label class="gl">Replay<select bind:value={g.src}>{#each SOURCES as x}<option>{x}</option>{/each}</select></label>
+      <label class="gl">Repeater on CoreScope<select bind:value={g.repeater}>{#each REPEATERS as x}<option>{x}</option>{/each}</select></label>
+      <label class="gl">Which day<select bind:value={g.day}><option>Yesterday</option><option>Last Saturday</option><option>Busiest day this month</option><option>Pick a date…</option></select></label>
+      <label class="gl">Speed<select bind:value={g.speed}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></label>
+      <p class="why">Packets come from CoreScope prod, as heard by the chosen repeater, and arrive at the node this is wired to. Sample shape shown until it is connected.</p>
+      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on; run(g.on ? 'traffic.start' : 'traffic.stop', { source: g.src, repeater: g.repeater }); }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+    </div>
+  {/if}
+  {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...DEVICES.map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}
+</div>
+
+<style>
+  .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:#07060c}
+  .tray{border-right:1px solid var(--line);background:var(--s1);padding:12px;overflow:auto}
+  .tray h4{font:600 12.5px var(--body);color:var(--faint);margin:0 0 4px}
+  .part{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px;margin-top:6px;touch-action:none;cursor:grab}
+  .part:hover{border-color:var(--crest)}
+  .dpart{padding:6px 8px}
+  .insts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .inst{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:4px 10px;font-size:12.5px;touch-action:none;cursor:grab}
+  .inst:hover{border-color:var(--crest)}
+  .inst i{width:10px;height:3px;border-radius:2px}
+  .part span{display:flex;flex-direction:column;line-height:1.25}.part b{font-weight:600;font-size:13.5px}.part small{color:var(--dim);font-size:11.5px}
+  .legend{list-style:none;margin:6px 0;padding:0;font-size:12.5px;color:var(--dim)}
+  .legend li{display:flex;align-items:center;gap:8px;margin:5px 0}
+  .legend i{display:inline-block;width:26px}
+  .canvas{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #15131f}
+  .sp{flex:1}
+  .tpl{position:relative}
+  .menu{position:absolute;top:40px;left:0;z-index:5;width:280px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}
+  .menu button:hover{background:var(--s3)}.menu b{font-weight:600}.menu small{color:var(--dim)}
+  .canvas>svg{width:100%;height:100%;display:block;touch-action:none}
+  .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
+  .pop h5{margin:0 0 8px;font:600 14px var(--body)}
+  .bands{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+  .bands button{border:1px solid var(--line);background:var(--s2);border-radius:7px;font-size:12px;padding:6px 0}
+  .bands button[aria-pressed=true]{border-color:var(--crest)}
+  .pop label{display:flex;justify-content:space-between;color:var(--dim);margin-top:4px}.pop label b{color:var(--ink);font-family:var(--mono);font-weight:400;font-size:12px}
+  .pop input{width:100%;accent-color:var(--crest)}
+  .dir{margin-top:8px}
+  .dir label{color:var(--dim);margin:0}
+  .read{display:flex;justify-content:space-between;align-items:baseline}
+  .read b{font:600 15px var(--mono)}
+  .read span{font-size:12px;color:var(--pass)}.read span.neg{color:var(--fail)}
+  .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-2px}
+  .why{margin:8px 0 0;font-size:11.5px;color:var(--faint);line-height:1.4}
+  .gpop{width:300px}
+  .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
+  .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
+  .gl input[type=range]{padding:0;accent-color:var(--crest)}
+  .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
+  .clockc{font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
+  .clockc select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:13px var(--body)}
+  .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
+  .bub{animation:pop .25s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}}
+  .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+</style>

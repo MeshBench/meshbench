@@ -1,0 +1,155 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// ---- act ----
+
+// Do runs a verb on the session. Fields arrive as the form's text and are
+// typed here from the verb's own documentation, so the store receives what a
+// script on the socket would have sent.
+func (b *Bridge) Do(verb string, params map[string]string) Result {
+	v := b.byName[verb]
+	if v == nil {
+		return Result{Said: "no verb called " + verb}
+	}
+	if v.Internal {
+		return Result{Said: verb + " is the session's own callback, not a verb to call"}
+	}
+	var miss []string
+	typed := map[string]any{}
+	for _, p := range v.Params {
+		raw := strings.TrimSpace(params[p.Name])
+		if raw == "" {
+			if p.Required {
+				miss = append(miss, p.Name)
+			}
+			continue
+		}
+		x, err := typeParam(p, raw)
+		if err != nil {
+			return Result{Said: p.Name + ": " + err.Error()}
+		}
+		typed[p.Name] = x
+	}
+	if len(miss) > 0 {
+		return Result{Said: "needs " + strings.Join(miss, ", "), Missing: miss}
+	}
+	// A bare sim.play only moves the clock; the window and headless both
+	// bring the mesh up first, and so does this.
+	if verb == "sim.play" && len(typed) == 0 {
+		go func() {
+			if err := b.sm.PlayWhenReady(b.ctx, b.st, 0, 0); err != nil && b.app != nil {
+				b.app.Event.Emit("said", "Could not start: "+err.Error())
+			}
+		}()
+		return Result{OK: true, Said: "Bringing the mesh up, then playing"}
+	}
+	return b.call(verb, typed)
+}
+
+func (b *Bridge) call(verb string, params map[string]any) Result {
+	var p any = params
+	if len(params) == 0 {
+		p = nil
+	}
+	ctx, cancel := context.WithTimeout(b.ctx, 2*time.Minute)
+	defer cancel()
+	val, err := b.st.Do(ctx, verb, p)
+	if err != nil {
+		return Result{Said: err.Error()}
+	}
+	return Result{OK: true, Said: said(verb, params, val), Value: val}
+}
+
+// said is the toast: what happened, in a line.
+func said(verb string, params map[string]any, val any) string {
+	if s, ok := val.(string); ok && s != "" {
+		return s
+	}
+	if m, ok := val.(map[string]any); ok {
+		for _, k := range []string{"said", "message", "status"} {
+			if s, ok := m[k].(string); ok && s != "" {
+				return s
+			}
+		}
+	}
+	var kv []string
+	for k, x := range params {
+		kv = append(kv, k+"="+fmtVal(x))
+	}
+	sort.Strings(kv)
+	out := "Done: " + title(verb)
+	if len(kv) > 0 {
+		out += " · " + strings.Join(kv, " ")
+	}
+	return out
+}
+
+func typeParam(p Param, raw string) (any, error) {
+	switch p.Type {
+	case "number":
+		f, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not a number", raw)
+		}
+		return f, nil
+	case "bool":
+		switch strings.ToLower(raw) {
+		case "true", "yes", "on", "1":
+			return true, nil
+		case "false", "no", "off", "0":
+			return false, nil
+		}
+		return nil, fmt.Errorf("%q is not yes or no", raw)
+	case "array":
+		if strings.HasPrefix(raw, "[") {
+			var a []any
+			if err := json.Unmarshal([]byte(raw), &a); err != nil {
+				return nil, err
+			}
+			return a, nil
+		}
+		var a []any
+		for _, x := range strings.Split(raw, ",") {
+			if x = strings.TrimSpace(x); x != "" {
+				if f, err := strconv.ParseFloat(x, 64); err == nil && !nodeParam(p.Name) {
+					a = append(a, f)
+				} else {
+					a = append(a, x)
+				}
+			}
+		}
+		return a, nil
+	case "object":
+		var m map[string]any
+		if err := json.Unmarshal([]byte(raw), &m); err != nil {
+			return nil, fmt.Errorf("needs a JSON object: %w", err)
+		}
+		return m, nil
+	}
+	return raw, nil
+}
+
+// Playing reports whether the run is advancing.
+func (b *Bridge) Playing() bool {
+	if s := b.st.Snapshot(); s != nil {
+		return s.Playing
+	}
+	return false
+}
+
+// exampleParams accepts an object of params; some verbs document a bare
+// string instead, which carries no per-param example, so it is dropped.
+func exampleParams(raw json.RawMessage) map[string]any {
+	m := map[string]any{}
+	_ = json.Unmarshal(raw, &m)
+	return m
+}

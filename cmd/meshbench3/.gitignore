@@ -1,0 +1,6 @@
+frontend/dist/*
+!frontend/dist/.keep
+frontend/node_modules
+frontend/bindings
+data/verbs.json
+bin

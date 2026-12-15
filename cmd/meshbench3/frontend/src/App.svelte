@@ -1,0 +1,238 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { D, S, T, load, run, act, startFlow, home, toast } from './lib/store.svelte';
+  import { MB, TEMPLATES, loadTemplate } from './lib/bench.svelte';
+  import MapView from './lib/MapView.svelte';
+  import BenchView from './lib/BenchView.svelte';
+  import Inspector from './lib/Inspector.svelte';
+  import Finder from './lib/Finder.svelte';
+  import VerbForm from './lib/VerbForm.svelte';
+
+  let benchOpen = $state(false);
+  let chooser = $state(false);
+  function openBoard(tpl: string) { if (tpl) loadTemplate(tpl); else { MB.nodes = []; MB.pins = {}; } S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
+  function openField(how: string) {
+    chooser = false; S.lens = 'map';
+    if (how === 'import') { S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
+    else if (how === 'fife') { S.home = false; }
+    else toast('demo: would open an empty Field over the place you search for');
+  }
+  let help = $state(false);
+  $effect(() => { if (S.lens === 'bench') benchOpen = true; });
+  onMount(() => {
+    load();
+    const k = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input,textarea,select');
+      if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (!typing && e.key === '/')) { e.preventDefault(); S.finder = true; (document.querySelector('.finder input') as HTMLInputElement | null)?.focus(); }
+      else if (!typing && e.key === ' ') { e.preventDefault(); toggle(); }
+      else if (!typing && e.key === '?') help = !help;
+      else if (e.key === 'Escape') { S.ctx = null; help = false; }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
+  async function toggle() { await run(S.playing ? 'sim.pause' : 'sim.play'); }
+  function fmt(t: number) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:${s}`; }
+  const lanes = [0, 1, 2, 3, 4, 5];
+  const rnd = (k: number) => ((k * 9301 + 49297) % 233280) / 233280;
+</script>
+
+{#if D.ready}
+<div class="app" class:guided={S.guided}>
+  <div class="docs">
+    <img src="/mark.svg" alt="" width="22" height="22" />
+    <button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>Fife strict</b><small>Field · 58 nodes</small></button>
+    {#if benchOpen}<button type="button" class="doc bench" aria-pressed={S.lens === 'bench'} onclick={() => (S.lens = 'bench')}><b>{MB.name}</b><small>Breadboard · no map</small><span role="button" tabindex="0" class="x" aria-label="Close bench" onclick={e => { e.stopPropagation(); benchOpen = false; S.lens = 'map'; }} onkeydown={() => {}}>×</span></button>{/if}
+    <button type="button" class="newdoc" aria-expanded={chooser} onclick={() => (chooser = !chooser)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New bench</button>
+    <span class="sp"></span>
+    
+  </div>
+  <div class="bar">
+    <div class="seg strong" role="group" aria-label="Interface"><button type="button" aria-pressed={S.guided} onclick={() => { S.guided = true; if (!S.flow && S.lens === 'map') S.home = true; }} title="Start from a goal, plain words">Guided</button><button type="button" aria-pressed={!S.guided} onclick={() => { S.guided = false; S.home = false; S.flow = ''; S.ghost = null; }} title="Every mode, tool and setting">Full</button></div>
+    {#if !S.guided}
+      <div class="seg" role="group" aria-label="Mode">{#each D.modes as m}<button type="button" aria-pressed={S.mode === m.id} title={m.plain} onclick={() => { S.mode = m.id; S.item = m.groups[0].items[0].id; }}>{m.name}</button>{/each}</div>
+    {:else}
+      <button type="button" class="btn" onclick={() => { S.lens = 'map'; home(); }}>Start screen</button>
+    {/if}
+    <Finder />
+    <div class="tp">
+      <button type="button" class="ib" title="Play or pause (Space)" onclick={toggle} aria-label={S.playing ? 'Pause' : 'Play'}>
+        {#if S.playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
+      </button>
+      <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => run('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
+      {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => run('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
+      <span class="clock">{fmt(S.t)}</span>
+      <button type="button" class="chip" title="How fast simulated time runs" onclick={async () => { S.speed = S.speed >= 8 ? 0.5 : S.speed * 2; await run('sim.speed', { factor: String(S.speed) }); }}>{S.speed}x</button>
+      {#if !S.guided}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
+      <button type="button" class="ib" title="Shortcuts and help (?)" aria-label="Help" onclick={() => (help = !help)}>?</button>
+    </div>
+  </div>
+
+  <div class="body" class:norail={S.guided || S.lens === 'bench'}>
+    {#if !S.guided && S.lens === 'map'}
+      <nav class="rail">
+        {#each D.modes.find(m => m.id === S.mode)?.groups ?? [] as g}
+          <h4>{g.name}</h4>
+          {#each g.items as it}
+            <button type="button" aria-current={S.item === it.id} class:flash={S.flash === it.id} onclick={() => { S.item = it.id; S.sel = { kind: 'none' }; }}>{it.name}{#if it.new}<span class="new">new</span>{/if}</button>
+          {/each}
+        {/each}
+      </nav>
+    {/if}
+    <main class="stage">
+      {#if S.lens === 'bench'}<BenchView />{:else}<MapView />{/if}
+      {#if S.lens === 'map' && S.home && S.guided}
+        <div class="home">
+          <div class="hbox">
+            <h2>What do you want to find out?</h2>
+            <p class="dim">Pick one and it walks you through. Or type anything in the search box above.</p>
+            <div class="goals">{#each D.goals as g}<button type="button" class="goal" onclick={() => startFlow(g.id)}><b>{g.title}</b><span>{g.ask}</span></button>{/each}</div>
+            <div class="recent"><span class="note">Or open</span><button type="button" class="btn" onclick={() => (S.home = false)}>Fife strict</button><button type="button" class="btn" onclick={() => { S.home = false; toast('demo: would open Scotland and Ireland'); }}>Scotland and Ireland</button><button type="button" class="btn" onclick={() => { S.guided = false; S.home = false; S.mode = 'build'; S.item = 'import'; }}>Bring in my real network</button></div>
+          </div>
+        </div>
+      {/if}
+    </main>
+    <Inspector />
+  </div>
+
+  {#if !S.guided && S.lens === 'map'}
+    <section class="dock">
+      <div class="dtabs">{#each ['Timeline', 'Events', 'Console'] as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}</div>
+      <div class="dbody">
+        {#if S.dock === 'Timeline'}
+          {#each lanes as i}
+            <div class="lane"><span>{D.nodes[i].name}</span><div>{#each [0, 1, 2, 3, 4] as j}<i style:left="{(rnd(i * 5 + j) * 92).toFixed(1)}%" style:width="{(1.2 + rnd(i + j) * 2).toFixed(1)}%"></i><i class="rx" style:left="{(rnd(i * 5 + j) * 92 + 3).toFixed(1)}%"></i>{/each}</div></div>
+          {/each}
+          <div class="flag" style:left="calc(160px + 30%)"><b>checkpoint before storm</b></div>
+        {:else if S.dock === 'Events'}
+          {#each [['04:11.20', 'Bishop Hill', 'advert sent, flood'], ['04:11.53', 'West Lomond', 'heard it, SNR 8.1'], ['04:11.94', 'West Lomond', 'relayed after 412 ms'], ['04:12.01', 'Kellie Law', 'two frames overlapped, neither decoded']] as e}<div class="ev"><code>{e[0]}</code><span>{e[1]}</span><span class="dim">{e[2]}</span></div>{/each}
+        {:else}
+          <div class="ev"><code>04:12.01</code><span>West Lomond</span><span class="dim">&gt; stats-radio: rx 412, tx 87, dup 210</span></div>
+        {/if}
+      </div>
+    </section>
+  {/if}
+
+  <footer class="status"><span>{S.said}</span><span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
+</div>
+
+{#if S.ctx}
+  <button type="button" class="ctxscrim" aria-label="Close menu" onclick={() => (S.ctx = null)} oncontextmenu={e => { e.preventDefault(); S.ctx = null; }}></button>
+  <div class="ctx" style:left="{Math.min(S.ctx.x, innerWidth - 270)}px" style:top="{Math.min(S.ctx.y, innerHeight - 320)}px" role="menu">
+    {#each S.ctx.items as it}<button type="button" role="menuitem" onclick={() => { const c = it; S.ctx = null; if (c.act) c.act(); else if (c.verb) act(c.verb); }}>{it.label}{#if it.verb}<code>{it.verb}</code>{/if}</button>{/each}
+  </div>
+{/if}
+{#if chooser}
+  <div class="scrim2" role="presentation" onclick={() => (chooser = false)}></div>
+  <div class="chooser" role="dialog" aria-label="New bench">
+    <h3>What kind of bench?</h3>
+    <div class="kinds">
+      <section class="kind">
+        <svg viewBox="0 0 240 110" aria-hidden="true"><rect width="240" height="110" rx="8" fill="#12101c" /><path d="M0 80 Q40 40 80 62 T160 44 T240 58 V110 H0Z" fill="#221d3a" /><path d="M0 95 Q60 70 120 86 T240 80 V110 H0Z" fill="#2c2550" /><path d="M20 30 L70 52 M70 52 L130 36 M130 36 L200 60 M70 52 L120 78" stroke="#8B6CFF" stroke-width="1.6" /><g fill="#F2EFF9"><circle cx="20" cy="30" r="4" /><circle cx="70" cy="52" r="4" /><circle cx="130" cy="36" r="4" /><circle cx="200" cy="60" r="4" /><circle cx="120" cy="78" r="4" /></g><text x="150" y="22" fill="#6A6480" font-size="10" font-style="italic">West Lomond</text></svg>
+        <h4>Field</h4>
+        <p>The real map, with hills and buildings. Put nodes where they really are and the ground decides which links work.</p>
+        <div class="opts">
+          <button type="button" onclick={() => openField('import')}><b>Bring in my real network</b><small>From CoreScope, with your traffic</small></button>
+          <button type="button" onclick={() => openField('empty')}><b>Start empty over a place</b><small>Search a town or hill</small></button>
+          <button type="button" onclick={() => openField('fife')}><b>Fife strict</b><small>58 nodes, already open</small></button>
+        </div>
+      </section>
+      <section class="kind">
+        <svg viewBox="0 0 240 110" aria-hidden="true"><rect width="240" height="110" rx="8" fill="#07060c" /><g fill="#1f1c2e">{#each Array(8) as _, i}{#each Array(4) as _, j}<circle cx={15 + i * 30} cy={15 + j * 27} r="1.4" />{/each}{/each}</g><path d="M45 55 L120 55 L195 55" stroke="#8B6CFF" stroke-width="2.4" /><path d="M120 55 L120 92" stroke="#4a4370" stroke-width="2" stroke-dasharray="5 4" /><g stroke="#3a3456" fill="#13111D"><circle cx="45" cy="55" r="12" /><circle cx="120" cy="55" r="12" /><circle cx="195" cy="55" r="12" /><circle cx="120" cy="92" r="10" /></g><rect x="40" y="50" width="10" height="10" rx="2" fill="#2A9DB0" /><circle cx="120" cy="55" r="5" fill="#F2EFF9" /><rect x="190" y="50" width="10" height="10" rx="2" fill="#2A9DB0" /><circle cx="120" cy="92" r="4" fill="none" stroke="#8B6CFF" stroke-width="2" /></svg>
+        <h4>Breadboard</h4>
+        <p>No map. Drop nodes anywhere and decide by hand who hears whom. Best for trying an idea in a minute.</p>
+        <div class="opts">
+          <button type="button" onclick={() => openBoard('')}><b>Empty breadboard</b><small>Start with nothing</small></button>
+          {#each Object.entries(TEMPLATES) as [id, t]}<button type="button" onclick={() => openBoard(id)}><b>{t.label}</b><small>{t.what}</small></button>{/each}
+        </div>
+      </section>
+    </div>
+  </div>
+{/if}
+<VerbForm />
+{#if help}
+  <div class="help" role="dialog" aria-label="Shortcuts">
+    <h3>Getting around</h3>
+    <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
+    <button type="button" class="btn" onclick={() => (help = false)}>Close</button>
+  </div>
+{/if}
+{#if T.msg}<div class="toast" role="status">{T.msg}{#if T.act}<button type="button" onclick={() => { const f = T.act; T.msg = ''; T.act = null; f?.(); }}>{T.label}</button>{/if}</div>{/if}
+{:else}
+<div class="loading">Loading MeshBench…</div>
+{/if}
+
+<style>
+  .app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  .docs{display:flex;align-items:center;gap:4px;padding:6px 10px 0;background:var(--sunk);border-bottom:1px solid var(--line)}
+  .docs img{margin:0 8px 4px 4px}
+  .doc{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;border:1px solid transparent;border-bottom:0;background:none;padding:6px 30px 6px 12px;border-radius:9px 9px 0 0;color:var(--dim);position:relative;min-width:150px}
+  .doc b{font-weight:600;font-size:13px}.doc small{font-size:11px;color:var(--faint)}
+  .doc[aria-pressed=true]{background:var(--s1);border-color:var(--line);color:var(--ink);margin-bottom:-1px}
+  .doc.bench[aria-pressed=true]{background:#07060c}
+  .newdoc{display:inline-flex;align-items:center;gap:6px;margin:0 2px 5px 6px;border:1px dashed var(--line2);background:none;color:var(--ink);border-radius:8px;padding:5px 12px;font-size:13px;font-weight:600}
+  .newdoc:hover{border-style:solid;border-color:var(--crest);background:var(--s2)}
+  .scrim2{position:fixed;inset:0;z-index:44;background:rgba(5,4,10,.55)}
+  .chooser{position:fixed;z-index:45;top:70px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));max-height:calc(100vh - 100px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .chooser h3{font-size:22px;margin-bottom:14px}
+  .kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .kind{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--s2);display:flex;flex-direction:column;gap:6px}
+  .kind svg{width:100%;height:auto;border-radius:8px}
+  .kind h4{font-size:18px;margin-top:4px}
+  .kind p{margin:0;color:var(--dim);font-size:13.5px}
+  .opts{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+  .opts button{display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;text-align:left;padding:7px 9px;border-radius:8px}
+  .opts button:hover{background:var(--s3)}.opts b{font-weight:600;font-size:13.5px}.opts small{color:var(--dim);font-size:12px}
+  .x{position:absolute;right:8px;top:9px;color:var(--faint);font-size:16px;padding:0 4px;border-radius:4px}
+  .x:hover{color:var(--ink);background:var(--s3)}
+  .demo{font-size:12px;color:var(--warn);padding:0 8px 6px}
+  .sp{flex:1}
+  .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s1);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tp{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .ib{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;background:none;border-radius:8px;font-weight:600}
+  .ib:hover{border-color:var(--line);background:var(--s2)}
+  .ib svg{width:18px;height:18px}
+  .clock{font-family:var(--mono);font-size:12.5px;color:var(--dim);padding:0 6px}
+  .body{display:grid;grid-template-columns:210px minmax(0,1fr) 350px;min-height:0}
+  .body.norail{grid-template-columns:minmax(0,1fr) 350px}
+  .rail{border-right:1px solid var(--line);background:var(--s1);overflow:auto;padding:8px}
+  .rail h4{font:600 12px var(--body);color:var(--faint);margin:12px 8px 4px}
+  .rail button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;text-align:left;padding:7px 9px;border-radius:7px;color:var(--dim);min-height:34px}
+  .rail button:hover{background:var(--s2);color:var(--ink)}
+  .rail button[aria-current=true]{background:var(--s3);color:var(--ink)}
+  .rail .flash{animation:flash 0.8s ease-in-out 3;outline:2px solid var(--sig)}
+  @keyframes flash{50%{background:#3a2016}}
+  .new{font-size:11px;color:var(--sig)}
+  .stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 40% 40%,#15122a 0,#0a0912 70%)}
+  .home{position:absolute;inset:0;z-index:8;background:rgba(8,7,14,.84);backdrop-filter:blur(3px);display:flex;padding:20px;overflow:auto}
+  .hbox{width:min(760px,100%);margin:auto}
+  .hbox h2{font-size:32px;margin-bottom:6px}
+  .goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+  .goal{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:88px}
+  .goal:hover,.goal:focus-visible{border-color:var(--crest);background:var(--s2)}
+  .goal b{font-size:16px;font-weight:600}.goal span{color:var(--dim);font-size:13.5px}
+  .recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+  .dock{height:170px;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .dtabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
+  .dtabs button{border:0;background:none;color:var(--dim);padding:7px 10px;border-bottom:2px solid transparent}
+  .dtabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
+  .dbody{overflow:auto;padding:6px 10px;position:relative}
+  .lane{display:grid;grid-template-columns:160px 1fr;align-items:center;height:20px;font-size:12px}
+  .lane span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lane div{position:relative;height:12px;border-bottom:1px dashed #221f30}
+  .lane i{position:absolute;top:1px;height:10px;border-radius:2px;background:var(--sig)}
+  .lane i.rx{background:var(--relay);top:3px;height:6px;width:2%}
+  .flag{position:absolute;top:4px;bottom:4px;border-left:1px dashed var(--crest)}
+  .flag b{position:absolute;left:4px;top:0;font:600 11px var(--body);color:var(--crest);background:var(--s1);padding:0 3px;white-space:nowrap}
+  .ev{display:grid;grid-template-columns:70px 130px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid #1e1b2a;font-size:13px}
+  .status{display:flex;gap:12px;padding:5px 12px;font-size:12.5px;color:var(--dim);background:var(--sunk);border-top:1px solid var(--line)}
+  .ctxscrim{position:fixed;inset:0;z-index:50;background:none;border:0}
+  .ctx{position:fixed;z-index:51;width:260px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  .ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px}
+  .ctx button:hover{background:var(--s3)}.ctx code{color:var(--faint);font-size:10.5px}
+  .help{position:fixed;z-index:45;right:16px;top:100px;width:360px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  .help dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:12px 0;font-size:13px}.help dd{margin:0;color:var(--dim)}
+  .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;font-size:13.5px;max-width:80vw;display:flex;align-items:center;gap:12px;min-height:40px}
+  .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:7px;padding:5px 12px;font-weight:600;font-size:13px}
+  .loading{display:grid;place-items:center;height:100%;color:var(--dim)}
+</style>
