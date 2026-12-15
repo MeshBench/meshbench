@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 269 verbs: 230 a script may call and
+The store registers 270 verbs: 231 a script may call and
 39 the workbench calls on itself, which the socket refuses. Of those,
-269 say what they are for and 0 do not yet; the ones that
+270 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -598,6 +598,7 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 | `cells` | number | optional | cells in series, which sets the pack voltage |
 | `cutoff_v` | number | optional | the pack voltage the board stops at; absent, a new chemistry or cell count takes the cells' own empty voltage |
 | `panel_w` | number | optional | the panel's label wattage; 0 means no panel |
+| `charge_efficiency` | number | optional | how much of the panel's output the charger puts into the pack, above 0 and up to 1: the board's own charger is its profile's figure, an added MPPT controller about 0.95; refused outside that range |
 | `tilt_deg` | number | optional | the panel's tilt from flat: 0 lies flat, 90 stands upright |
 | `facing_deg` | number | optional | the compass bearing the panel faces: 180 is south |
 | `usb` | string | optional | none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's |
@@ -1353,6 +1354,26 @@ Take a finished probe back onto the store's goroutine: clear the job, republish 
 **Answers** `board`, `passed`, `failed`. `passed` and `failed` are counted off the cached row the probe saved, so capabilities it never reached are in neither total.
 
 **Client** none: a probe worker reporting back
+
+### `board.profiles`
+
+The boards a node can run on under emulation, each with what it shows, what can be pressed, whether its power is measured, and the battery holders and solar input it is built with.
+
+**Takes** nothing.
+
+**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead.
+
+**Example** - list the boards to choose from
+
+```json
+{"id":1,"method":"board.profiles","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.boards.profiles()`
+
+Planned, not written: no client defines `wb.boards` yet - the board-probe verbs; node.device covers a board that is already placed. Call the verb itself in the meantime.
 
 ### `board.reset`
 

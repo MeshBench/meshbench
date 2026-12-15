@@ -285,6 +285,18 @@
       ],
       "answers": "`passed` and `failed` are counted off the cached row the probe saved, so capabilities it never reached are in neither total."
     },
+    "board.profiles": {
+      "what": "the boards a node can run on under emulation, each with what it shows, what can be pressed, whether its power is measured, and the battery holders and solar input it is built with",
+      "returns": [
+        "boards",
+        "mppt_efficiency"
+      ],
+      "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead.",
+      "example": {
+        "params": {},
+        "what": "list the boards to choose from"
+      }
+    },
     "board.reset": {
       "what": "restart one board, the way pressing its own reset button does: torn down and built again from the same flash",
       "params": [
@@ -3284,6 +3296,11 @@
           "name": "panel_w",
           "type": "number",
           "what": "the panel's label wattage; 0 means no panel"
+        },
+        {
+          "name": "charge_efficiency",
+          "type": "number",
+          "what": "how much of the panel's output the charger puts into the pack, above 0 and up to 1: the board's own charger is its profile's figure, an added MPPT controller about 0.95; refused outside that range"
         },
         {
           "name": "tilt_deg",

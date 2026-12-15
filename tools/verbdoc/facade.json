@@ -69,6 +69,7 @@
     "board.key": "node.device.type(text)",
     "board.touch": "node.device.touch(x, y, down) / .tap_at(x, y)",
     "board.matrix": "wb.boards.matrix(version)",
+    "board.profiles": "wb.boards.profiles()",
     "board.probe": "wb.boards.probe(board, version)",
     "board.probe_finished": "",
     "sim.start": "wb.sim.start()",

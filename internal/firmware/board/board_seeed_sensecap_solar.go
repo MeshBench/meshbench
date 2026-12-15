@@ -26,6 +26,10 @@ var seeedSenseCapSolarBoard = Board{
 	Battery: energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 3000, Cells: 1, CutoffV: 3.1},
 	Panel: energy.Panel{PeakW: 1.5, TiltDeg: 0, AzimuthDeg: 180,
 		SoilingFactor: 0.8, ChargeEfficiency: 0.75},
+	// Four 18650 slots and a 5 V 1 A solar input, per Seeed's getting-started
+	// wiki (wiki.seeedstudio.com/get_started_with_meshtastic_solar_node). In
+	// parallel: SenseCapSolarBoard.h reads one cell's voltage.
+	Supply:   &PowerInput{Slots: 4, Holder: "18650 button-top, 3.6 V", Parallel: true, Solar: true, SolarMaxV: 5},
 	Emulated: true,
 	Renode: &RenodeWiring{
 		Platform: "platforms/cpus/nrf52840.repl",

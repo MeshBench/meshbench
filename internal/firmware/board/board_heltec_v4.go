@@ -8,6 +8,9 @@ import "github.com/MeshBench/meshbench/internal/mesh/energy"
 
 var heltecV4Board = Board{
 	Name: "heltec_v4", MCU: "ESP32-S3", Radio: "SX1262", Vendor: "Heltec",
+	// One LiPo on SH1.25, and a solar connector taking 4.7 to 6 V
+	// (meshtastic.org, Heltec LoRa 32 page, V4).
+	Supply:   &PowerInput{Slots: 1, Holder: "3.7 V LiPo, SH1.25 2-pin", Parallel: true, Solar: true, SolarMaxV: 6},
 	MaxTxDBm: 22, FeedlineDB: 1.2, AntennaDBi: -1,
 	SensitivityDBm: -136, NoiseFigureDB: 6, SleepUA: 200,
 	Battery:  energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 2000, Cells: 1, CutoffV: 3.2},

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**230**<!--verbdoc:public--> public verbs a script can call and
-**39**<!--verbdoc:internal--> internal callbacks it cannot, **269**<!--verbdoc:total-->
+**231**<!--verbdoc:public--> public verbs a script can call and
+**39**<!--verbdoc:internal--> internal callbacks it cannot, **270**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **230**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
-  the workbench keeps to itself, **269**<!--verbdoc:total--> registered in
+- **231**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
+  the workbench keeps to itself, **270**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -135,7 +135,7 @@ Two verbs are **not** in this table:
 | `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
-| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw` | `node.power(**supply)` |
+| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw` | `node.power(**supply)` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |
 | `node.radio_adopt` | *a bare string*, `node` string | `node`, `tx_dbm` | `node.adopt_radio()` |
@@ -175,6 +175,7 @@ Two verbs are **not** in this table:
 | `board.press` | `node` string, `pin` number, `down` bool | `node`, `pin`, `down` | `node.device.press(pin, down)  /  .tap(pin)` |
 | `board.probe` | *a bare string*, `board` string, `version` string | `probing`, `board`, `version` | `wb.boards.probe(board, version)` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.probe_finished` | *a bare string*, `board` string, `version` string | `board`, `passed`, `failed` | *none* — a probe worker reporting back |
+| `board.profiles` | — | `boards`, `mppt_efficiency` | `wb.boards.profiles()` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.reset` | *a bare string*, `node` string | `reset` | `node.device.reset()` |
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |

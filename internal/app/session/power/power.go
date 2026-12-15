@@ -159,7 +159,25 @@ func apply(p any, sp *session.Supply, wr *wiring) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return applyPanel(p, sp) || b || pl || w, nil
+	c, err := applyCharger(p, sp)
+	if err != nil {
+		return false, err
+	}
+	return applyPanel(p, sp) || b || pl || w || c, nil
+}
+
+// applyCharger sets what the charger keeps of the panel's output: the board's
+// own, or an MPPT controller put between them, which loses less.
+func applyCharger(p any, sp *session.Supply) (bool, error) {
+	v, ok := session.NamedNum(p, "charge_efficiency")
+	if !ok {
+		return false, nil
+	}
+	if v <= 0 || v > 1 {
+		return false, fmt.Errorf("charge_efficiency %.2f: want above 0 and up to 1", v)
+	}
+	sp.Panel.ChargeEfficiency = v
+	return true, nil
 }
 
 func applyBattery(p any, b *energy.Battery) (bool, error) {

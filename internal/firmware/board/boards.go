@@ -45,6 +45,11 @@ type Board struct {
 	Battery energy.Battery
 	Panel   energy.Panel
 
+	// Supply is what the board will take: its battery holders and whether a
+	// panel wires to it directly. Nil where its documentation has not been
+	// read for this.
+	Supply *PowerInput
+
 	// SleepUA is the board's own deep-sleep current, which is where the
 	// datasheet and reality diverge most: an MCU at 3 µA on a board with a
 	// linear regulator and a power LED draws hundreds.

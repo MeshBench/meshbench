@@ -112,7 +112,8 @@ func panelW(sp session.Supply, n scenario.Node, at time.Time) float64 {
 func answer(name string, sp session.Supply, wr *wiring, l ledger) map[string]any {
 	panel := map[string]any{"w": 0.0}
 	if !sp.NoPanel {
-		panel = map[string]any{"w": sp.Panel.PeakW, "tilt_deg": sp.Panel.TiltDeg, "facing_deg": sp.Panel.AzimuthDeg}
+		panel = map[string]any{"w": sp.Panel.PeakW, "tilt_deg": sp.Panel.TiltDeg, "facing_deg": sp.Panel.AzimuthDeg,
+			"charge_efficiency": sp.Panel.ChargeEfficiency}
 	}
 	usb := wr.usb
 	if usb == "" {

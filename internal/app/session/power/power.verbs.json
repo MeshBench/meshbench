@@ -35,6 +35,11 @@
         "what": "the panel's label wattage; 0 means no panel"
       },
       {
+        "name": "charge_efficiency",
+        "type": "number",
+        "what": "how much of the panel's output the charger puts into the pack, above 0 and up to 1: the board's own charger is its profile's figure, an added MPPT controller about 0.95; refused outside that range"
+      },
+      {
         "name": "tilt_deg",
         "type": "number",
         "what": "the panel's tilt from flat: 0 lies flat, 90 stands upright"

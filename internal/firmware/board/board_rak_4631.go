@@ -22,6 +22,10 @@ var rak4631Board = Board{
 	MCU:    "nRF52840",
 	Radio:  "SX1262",
 	Vendor: "RAKwireless",
+	// On the RAK19007 base: one 3.7 V LiPo up to 4.3 V, and a 2-pin solar
+	// input up to 5.5 V into the charger chip (RAK19007 datasheet,
+	// docs.rakwireless.com).
+	Supply: &PowerInput{Slots: 1, Holder: "3.7 V LiPo, 2-pin JST", Parallel: true, Solar: true, SolarMaxV: 5.5},
 
 	MaxTxDBm:       22,
 	FeedlineDB:     0.8,

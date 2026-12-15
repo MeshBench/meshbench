@@ -1,0 +1,15 @@
+{
+  "board.profiles": {
+    "what": "the boards a node can run on under emulation, each with what it shows, what can be pressed, whether its power is measured, and the battery holders and solar input it is built with",
+    "params": [],
+    "returns": [
+      "boards",
+      "mppt_efficiency"
+    ],
+    "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead.",
+    "example": {
+      "params": {},
+      "what": "list the boards to choose from"
+    }
+  }
+}

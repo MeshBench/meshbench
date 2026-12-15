@@ -57,3 +57,21 @@ func TestANewPackTakesItsOwnCutoff(t *testing.T) {
 		t.Fatalf("a full one-cell Li-ion reads flat against a %.1f V cut-off", b.CutoffV)
 	}
 }
+
+// An MPPT controller in place of the board's own charger keeps more of the
+// same panel's output, and an efficiency outside (0, 1] is refused.
+func TestAnMPPTControllerChargesMoreFromTheSamePanel(t *testing.T) {
+	n := scenario.Node{Position: scenario.LatLon{Lat: 56.2, Lon: -3.2}}
+	sp := session.Supply{Panel: energy.Panel{PeakW: 5, TiltDeg: 40, AzimuthDeg: 180, SoilingFactor: 0.9, ChargeEfficiency: 0.75}}
+	noon := time.Date(2025, 6, 21, 12, 0, 0, 0, time.UTC)
+	own := panelW(sp, n, noon)
+	if _, err := applyCharger(map[string]any{"charge_efficiency": 0.95}, &sp); err != nil {
+		t.Fatal(err)
+	}
+	if mppt := panelW(sp, n, noon); mppt <= own {
+		t.Fatalf("MPPT gave %.2f W against the board charger's %.2f W", mppt, own)
+	}
+	if _, err := applyCharger(map[string]any{"charge_efficiency": 1.5}, &sp); err == nil {
+		t.Fatal("an efficiency of 1.5 was accepted")
+	}
+}
