@@ -109,6 +109,7 @@ namespace Antmicro.Renode.Peripherals.Radio
             engine = new VirtualSX1262Engine(lib, chip, chipLock, SettleIrq,
                                              () => femLevel,
                                              () => (ulong)machine.ElapsedVirtualTime.TimeElapsed.TotalMilliseconds,
+                                             CpuWork,
                                              m => this.Log(LogLevel.Warning, m));
             if(engine.Connect(engineHost, enginePort))
             {
@@ -125,6 +126,20 @@ namespace Antmicro.Renode.Peripherals.Radio
                         () => tick.OnVirtualMillisecond(), this, "meshbench-lockstep"));
                 }
             }
+        }
+
+        // The first CPU's executed instructions and the rate Renode runs it at,
+        // which together say how much of the machine's time it was running
+        // rather than halted. Zeros from a machine with no CPU to ask.
+        private ulong[] CpuWork()
+        {
+            foreach(var cpu in machine.SystemBus.GetCPUs())
+            {
+                // The rate is on the concrete CPU class, not on ICPU.
+                var mips = cpu.GetType().GetProperty("PerformanceInMips")?.GetValue(cpu);
+                return new ulong[] { cpu.ExecutedInstructions, mips == null ? 0 : Convert.ToUInt64(mips) };
+            }
+            return new ulong[2];
         }
 
         // Chip select. RadioLib drives NSS as an ordinary GPIO rather than
