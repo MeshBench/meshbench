@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { MB, PARTS, TEMPLATES, DEVICES, devOf, buildFor, loadTemplate, pairs, key, distLoss, flood } from './bench.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, devOf, buildFor, loadTemplate, pairs, key, distLoss } from './bench.svelte';
+  import { BV, listen, sync, stateOf } from './board.svelte';
+  import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
   import { W, INSTRUMENTS, addWidget, nearestNode, maNow, relayFrom, powerStep, isFlat, fmtHour, sunNow, DAY, SOURCES, REPEATERS, SPEEDS, CHEMS, USBS, AREAS, SUNDAYS } from './bench.svelte';
@@ -117,14 +119,25 @@
   function setBand(b: string) {
     const L = { Strong: 120, OK: 131, Weak: 137 }[b];
     MB.pins[MB.link] = b === 'None' ? { ab: 170, ba: 170, deaf: true } : { ab: L!, ba: L! };
-    run('link.pin', { loss_db: String(MB.pins[MB.link].ab) });
   }
-  function send() {
-    const src = MB.sel >= 0 ? MB.sel : 0;
-    const r = flood(src);
-    run('sim.inject', { node: MB.nodes[src].name });
-    setTimeout(() => toast(`Reached ${r.reached} of ${r.of} nodes`), 1600);
+  // send floods an advert from the chosen node through its real firmware; the
+  // relays it causes come back as trails and light the wires they crossed.
+  let sending = $state(false);
+  async function send() {
+    const n = MB.nodes[MB.sel >= 0 ? MB.sel : 0];
+    if (!n) return;
+    sending = true;
+    if (stateOf(n.name) !== 'running') {
+      if (!BV.view?.playing) await BB.Do('sim.play', {});
+      for (let t = 0; t < 90000 && stateOf(n.name) !== 'running'; t += 400) await new Promise(r => setTimeout(r, 400));
+    }
+    const r = n.k === 'r' ? await BB.Do('console.type', { node: n.name, command: 'advert' }) : await BB.Do('companion.advert', { node: n.name, flood: 'true' });
+    sending = false;
+    toast(r.ok ? `${n.name} sent a flood advert. Watch the wires light up.` : r.said);
   }
+  $effect(() => { listen(); });
+  // Every change to the board is sent to its session once the hand stops.
+  $effect(() => { sync(); });
   let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; const d = distLoss(MB.nodes[i], MB.nodes[j]); return { i, j, p, ab: p?.ab ?? d, ba: p?.ba ?? d }; })() : null);
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
@@ -189,7 +202,8 @@
       <span class="clockc" title="One clock for the sun, the traffic and the batteries">Bench day <b>{fmtHour(W.hour)}</b>
         <select aria-label="Bench speed" bind:value={W.speed} disabled={W.list.some(w => W.gen[w.id]?.on)}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></span>
       <span class="sp"></span>
-      <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length}>Send a flood from {MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}</button>
+      <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
+      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
     </div>
     <svg bind:this={svg} viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard"
       onpointerdown={down} onpointermove={move} onpointerup={up}>

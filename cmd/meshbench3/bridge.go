@@ -186,6 +186,9 @@ type Bridge struct {
 	view    View
 	lastSeq uint64
 	console string
+	// outward rewrites the view before anyone sees it. The Breadboard uses
+	// it to take back off the prefix its session's node names carry.
+	outward func(*View)
 }
 
 var internalRE = regexp.MustCompile(`\.(set|failed|fetched|finished|built|published|started|progress|result|done|checked|staged|reflashed|reflash_failed|build_failed|probe_finished|cache_moved|shade_set|shade_failed|pair_set|profile_set|replies|detach)$`)
@@ -365,6 +368,9 @@ func (b *Bridge) refresh(force bool) bool {
 	aj, _ := json.Marshal(s.Experiment)
 	_ = json.Unmarshal(aj, &v.Exp.Arms)
 	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
+	if b.outward != nil {
+		b.outward(&v)
+	}
 	b.view = v
 	return true
 }
@@ -372,7 +378,11 @@ func (b *Bridge) refresh(force bool) bool {
 // pump pushes the view to the window whenever the session changes, at most
 // eight times a second: a playing run publishes every tick, and the web view
 // has no use for more frames than it can draw.
-func (b *Bridge) pump() {
+func (b *Bridge) pump() { b.pumpAs("view") }
+
+// pumpAs is pump under a named event, so a second session's view does not
+// land on the first one's listeners.
+func (b *Bridge) pumpAs(topic string) {
 	t := time.NewTicker(125 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -384,7 +394,7 @@ func (b *Bridge) pump() {
 				b.mu.Lock()
 				v := b.view
 				b.mu.Unlock()
-				b.app.Event.Emit("view", v)
+				b.app.Event.Emit(topic, v)
 			}
 		}
 	}

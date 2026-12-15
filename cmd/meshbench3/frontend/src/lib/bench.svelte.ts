@@ -32,7 +32,7 @@ export const DEVICES = [
   { id: 'p1', name: 'SenseCAP Solar', k: 'r', screen: 'led', what: 'Solar repeater, LEDs only', emu: true },
 ] as const;
 export const devOf = (n: BNode) => DEVICES.find(d => d.id === n.dev);
-export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : 'companion-v1.17.1');
+export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : k === 'o' ? '' : 'companion-v1.17.1');
 
 export const TEMPLATES: Record<string, { label: string; what: string; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
   power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Phone A'], ['c', 780, 420, 'Phone B']] as any }) },

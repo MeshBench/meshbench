@@ -16,6 +16,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	_ "github.com/MeshBench/meshbench/internal/app/session/domains"
+	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/app/version"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -26,6 +27,7 @@ var assets embed.FS
 func init() {
 	application.RegisterEvent[string]("said")
 	application.RegisterEvent[View]("view")
+	application.RegisterEvent[View]("benchview")
 }
 
 func main() {
@@ -50,14 +52,18 @@ func main() {
 	}
 
 	b := NewBridge(ctx, st, sm)
+	bb := NewBreadboard(ctx, func() (*state.Store, *session.Sim) {
+		return session.Boot(session.Options{})
+	})
 	app := application.New(application.Options{
 		Name:        "MeshBench",
 		Description: "MeshBench 3",
-		Services:    []application.Service{application.NewService(b)},
+		Services:    []application.Service{application.NewService(b), application.NewService(bb)},
 		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	b.setApp(app)
+	bb.setApp(app)
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "MeshBench 3 · " + version.Detail(),
 		Width:            1480,
@@ -81,7 +87,12 @@ func main() {
 		}
 	}()
 	go b.pump()
-	if err := app.Run(); err != nil {
+	err := app.Run()
+	// Every node is a process of ours; none may outlive the window.
+	bb.Close()
+	sm.Close()
+	st.Close()
+	if err != nil {
 		log.Fatal(err)
 	}
 }

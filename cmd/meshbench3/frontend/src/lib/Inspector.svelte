@@ -1,12 +1,19 @@
 <script lang="ts">
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
-  import { MB, W, pairs, sendMsg, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour } from './bench.svelte';
+  import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour } from './bench.svelte';
   import NodeTabs from './NodeTabs.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
+  import { stateOf, send as boardSend } from './board.svelte';
 
   let goal = $derived(D.goals.find(g => g.id === S.flow));
   let item = $derived.by(() => { for (const m of D.modes) for (const g of m.groups) for (const it of g.items) if (it.id === S.item && m.id === S.mode) return it; return null; });
+  // The builds a board node can run: what the firmware library holds for its
+  // role, so the list never offers one the session would refuse.
+  let library = $state<string[]>([]);
+  B.Suggest('node.set_firmware', 'version', '', { selected: [], mode: '' }).then(x => (library = (x ?? []).map(s => s.value)));
+  const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
+  function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
 
@@ -16,13 +23,12 @@
   {:else if S.lens === 'bench' && MB.sel >= 0 && MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
-    <header><small>{devOf(n)?.name ?? PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i></i>Running</span><span class="chip">{n.build ?? buildFor(n.k)}</span>{#if devOf(n)}<span class="chip">{devOf(n)?.emu ? 'emulated board' : 'real phone over Bluetooth'}</span>{/if}</div></header>
-    <NodeTabs bench n={{ name: n.name, k: n.k, board: devOf(n)?.name ?? 'RAK4631', version: n.build ?? buildFor(n.k), height: 0, regions: ['#sco'], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, busy: 0.4 + ls.length * 0.3 }}
-      others={MB.nodes.filter((x, i) => i !== MB.sel && (x.k === 'c' || x.k === 's')).map(x => x.name)} msgs={MB.msgs}
-      onsend={(text, to) => { const r = sendMsg(MB.sel, text, to); run('companion.send', { node: n.name, text }); return r.got.length ? `Reached ${r.got.map(g => `${g.name} in ${g.hops} ${g.hops === 1 ? 'hop' : 'hops'}`).join(', ')}.${r.missed.length ? ' Missed: ' + r.missed.join(', ') + '.' : ''}` : `Nobody got it${r.missed.length ? ': ' + r.missed.join(', ') + ' could not be reached' : ''}.`; }}>
+    <header><small>{devOf(n)?.name ?? PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.build ?? buildFor(n.k)}</span>{#if devOf(n)}<span class="chip">{devOf(n)?.emu ? 'emulated board' : 'phone app over Bluetooth'}</span>{/if}</div></header>
+    <NodeTabs bench n={{ name: n.name, k: n.k, board: devOf(n)?.name ?? 'RAK4631', version: n.build ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name) }}
+      onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
         <label class="fld">Name<input bind:value={n.name} /></label>
-        <label class="fld">Build<select bind:value={n.build}><option value={buildFor(n.k)}>Official 1.17.1</option><option value={buildFor(n.k) + '-jh'}>Filter fork 1.17.1-jh</option><option value={buildFor(n.k) + '-sack'}>SACK OTA test</option></select></label>
+        <label class="fld">Build<select bind:value={n.build}>{#each buildsFor(n.k) as b}<option value={b}>{b}</option>{/each}</select></label>
         <label class="fld">Device<select bind:value={n.dev} onchange={() => (n.devOpen = !!n.dev)}><option value={undefined}>None, just the radio</option>{#each DEVICES.filter(d => d.k === n.k || (n.k !== 'r' && d.k === 'c')) as d}<option value={d.id}>{d.name}</option>{/each}</select></label>
         {#if n.dev}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its screen on the breadboard</label>{/if}
       </div>
@@ -68,13 +74,12 @@
     {@const si = (S.sel as any).i}
     {@const ls = D.links.filter(l => l[0] === si || l[1] === si)}
     <header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.state || 'Not started'}</span><span class="chip">{n.version || 'no build'}</span>{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>
-    <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, busy: 0, state: n.state }}
-      others={[]} msgs={[]}
-      onsend={async (text, to) => {
+    <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state }}
+      onsend={async (text, ch) => {
         const c = D.comps.find(x => x.node === n.name);
         if (!c?.connected) { const r = await B.Do('companion.connect', { node: n.name }); if (!r.ok) return r.said; }
-        const r = await B.Do('companion.send', { node: n.name, text, channel: to });
-        return r.ok ? 'Sent. Replies and relays show on the map and in Messages.' : r.said;
+        const r = await B.Do('companion.send', { node: n.name, text, channel: ch });
+        return r.ok ? 'Sent. Relays light up on the map; replies land in Messages.' : r.said;
       }} />
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}
     {@const l = D.links[S.sel.i]}

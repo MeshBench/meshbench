@@ -6,6 +6,8 @@
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
   import Finder from './lib/Finder.svelte';
+  import { BV } from './lib/board.svelte';
+  import { BB } from './lib/api';
   import VerbForm from './lib/VerbForm.svelte';
 
   let benchOpen = $state(false);
@@ -33,7 +35,16 @@
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   });
-  async function toggle() { await run(S.playing ? 'sim.pause' : 'sim.play'); }
+  // The transport drives whichever bench is in front: the Field's session, or
+  // the Breadboard's own.
+  const onBoard = $derived(S.lens === 'bench');
+  const playing = $derived(onBoard ? !!BV.view?.playing : S.playing);
+  const clock = $derived(onBoard ? (BV.view?.now ?? 0) / 1000 : S.t);
+  async function tp(verb: string, p: Record<string, string> = {}) {
+    if (!onBoard) return run(verb, p);
+    const r = await BB.Do(verb, p); toast(r.said); return r;
+  }
+  async function toggle() { await tp(playing ? 'sim.pause' : 'sim.play'); }
   function fmt(t: number) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:${s}`; }
   const lanes = [0, 1, 2, 3, 4, 5];
   const rnd = (k: number) => ((k * 9301 + 49297) % 233280) / 233280;
@@ -58,13 +69,13 @@
     {/if}
     <Finder />
     <div class="tp">
-      <button type="button" class="ib" title="Play or pause (Space)" onclick={toggle} aria-label={S.playing ? 'Pause' : 'Play'}>
-        {#if S.playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
+      <button type="button" class="ib" title="Play or pause (Space)" onclick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+        {#if playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
       </button>
-      <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => run('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
-      {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => run('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
-      <span class="clock">{fmt(S.t)}</span>
-      <button type="button" class="chip" title="How fast simulated time runs" onclick={async () => { S.speed = S.speed >= 8 ? 0.5 : S.speed * 2; await run('sim.speed', { factor: String(S.speed) }); }}>{S.speed}x</button>
+      <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => tp('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
+      {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => tp('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
+      <span class="clock" title={onBoard ? 'Breadboard time' : 'Simulated time'}>{fmt(clock)}</span>
+      <button type="button" class="chip" title="How fast simulated time runs" onclick={async () => { S.speed = S.speed >= 8 ? 0.5 : S.speed * 2; await tp('sim.speed', { factor: String(S.speed) }); }}>{S.speed}x</button>
       {#if !S.guided}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
       <button type="button" class="ib" title="Shortcuts and help (?)" aria-label="Help" onclick={() => (help = !help)}>?</button>
     </div>
@@ -115,7 +126,7 @@
     </section>
   {/if}
 
-  <footer class="status"><span>{S.said}</span><span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
+  <footer class="status"><span>{onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span><span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
 </div>
 
 {#if S.ctx}

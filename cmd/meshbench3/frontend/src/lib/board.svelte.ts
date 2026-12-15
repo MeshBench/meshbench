@@ -1,0 +1,80 @@
+// The Breadboard's link to its own session. The board decides what is on it
+// and how strongly each pair hears; the session runs the firmware and says
+// what happened, which is what the board then draws.
+import { Events } from '@wailsio/runtime';
+import { BB } from './api';
+import type { View, Comp } from './api';
+import { MB, pairs } from './bench.svelte';
+
+export const BV = $state({ view: null as null | View, comps: [] as Comp[], console: [] as string[], said: '', syncing: false });
+
+const kindOf: Record<string, string> = { r: 'r', c: 'c', s: 's', o: 'o' };
+let lastTrails = '';
+let listening = false;
+
+export function listen() {
+  if (listening) return;
+  listening = true;
+  Events.On('benchview', (e: any) => apply(e.data as View));
+}
+
+function apply(v: View) {
+  BV.view = v; BV.comps = v.comps ?? []; BV.console = v.console ?? [];
+  const key = JSON.stringify(v.trails ?? []);
+  if (key === lastTrails) return;
+  lastTrails = key;
+  const now = performance.now();
+  for (const [a, b] of v.trails ?? []) {
+    if (b < 0) continue;
+    const i = MB.nodes.findIndex(n => n.name === v.nodes[a]?.name), j = MB.nodes.findIndex(n => n.name === v.nodes[b]?.name);
+    if (i >= 0 && j >= 0) MB.pulses.push({ a: i, b: j, t0: now });
+  }
+  if (MB.pulses.length > 60) MB.pulses.splice(0, MB.pulses.length - 60);
+}
+
+// stateOf is a board node's firmware state as its session reports it.
+export function stateOf(name: string) { return BV.view?.nodes?.find(n => n.name === name)?.state ?? ''; }
+
+// shape is what the session needs to know about the board; when it changes,
+// the board is synced.
+export function shape() {
+  const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => ({ name: n.name, kind: n.k, build: n.k === 'o' ? '' : n.build ?? '' }));
+  const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
+  return { nodes, links };
+}
+
+let timer: any;
+let pending = '';
+// sync sends the board to its session, after the hand has stopped moving:
+// each changed pair rebuilds the engine, and a slider drag is dozens of them.
+export function sync() {
+  const s = shape(), k = JSON.stringify(s);
+  if (k === pending) return;
+  pending = k;
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    BV.syncing = true;
+    const r = await BB.Sync(s.nodes, s.links);
+    BV.syncing = false;
+    BV.said = r.said;
+  }, 700);
+}
+
+async function waitFor(ok: () => boolean, ms: number) {
+  for (let t = 0; t < ms && !ok(); t += 400) await new Promise(r => setTimeout(r, 400));
+  return ok();
+}
+
+// send puts a message on the air from a board companion, bringing the board
+// up first if it is not running: on a breadboard, sending is the whole point.
+export async function send(name: string, text: string, channel = '0') {
+  if (stateOf(name) !== 'running') {
+    if (!BV.view?.playing) await BB.Do('sim.play', {});
+    if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
+  }
+  const comp = () => BV.comps.find(c => c.node === name);
+  if (!comp()?.connected) { const r = await BB.Do('companion.connect', { node: name }); if (!r.ok) return r.said; }
+  if (!(await waitFor(() => !!comp()?.ready, 20000))) { await BB.Do('companion.refresh', { node: name }); if (!(await waitFor(() => !!comp()?.ready, 10000))) return `${name} has not answered since it was connected.`; }
+  const r = await BB.Do('companion.send', { node: name, text, channel });
+  return r.ok ? 'Sent. Relays light up on the board; replies land in Messages.' : r.said;
+}

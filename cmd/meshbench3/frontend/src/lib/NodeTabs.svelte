@@ -1,29 +1,39 @@
 <script lang="ts">
   // One node panel for every kind of bench: a node on a Field map and a node
-  // on a Breadboard are the same real firmware, so they get the same tabs.
-  import { S, D, run, act, toast } from './store.svelte';
-  import { B } from './api';
-  import type { Msg } from './bench.svelte';
+  // on a Breadboard are the same real firmware, so they get the same tabs,
+  // each answered by the session the node lives in.
+  import { S, D, act, toast } from './store.svelte';
+  import { B, BB } from './api';
+  import { BV } from './board.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; busy: number; state?: string };
-  let { n, others, msgs, onsend, bench = false, children, power }: {
-    n: Info; others: string[]; msgs: Msg[]; bench?: boolean;
-    onsend: (text: string, to: string) => string | Promise<string>; children?: any; power?: any;
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string };
+  let { n, onsend, bench = false, children, power }: {
+    n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
-  // A Field node is a session node: its chat, console, radio and energy are
-  // what the session answers, asked for when the tab opens.
-  const comp = $derived(bench ? undefined : D.comps.find(c => c.node === n.name));
+  const api = $derived(bench ? BB : B);
+  const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
+  const consoleLines = $derived(bench ? BV.console : D.console);
   const chans = $derived(comp?.channels?.length ? comp.channels : ['Public']);
+
+  // doit runs a verb in this node's session and says what came of it. Verbs
+  // that need more than the node open the form, which is the Field's: a
+  // Breadboard node has everything its verbs need on the board itself.
+  async function doit(verb: string, params: Record<string, string>) {
+    const r = await api.Do(verb, params);
+    toast(r.said);
+    return r;
+  }
+  function more(verb: string, params: Record<string, string>) { if (bench) doit(verb, params); else act(verb, params); }
+
   let answer = $state<Record<string, any>>({});
   async function ask(tab: string, verb: string, params: Record<string, string>) {
-    const r = await B.Do(verb, params);
+    const r = await api.Do(verb, params);
     answer = { ...answer, [tab + n.name]: r.ok ? r.value : r.said };
   }
   $effect(() => {
-    if (bench) return;
-    const t = S.ntab, name = n.name;
-    if (t === 'Console') B.WatchConsole(name); else B.WatchConsole('');
+    const t = S.ntab, name = n.name, a = api;
+    a.WatchConsole(t === 'Console' ? name : '');
     if (t === 'Radio' && !answer['Radio' + name]) ask('Radio', 'node.radio', { node: name });
   });
   function rows(x: any): [string, string][] {
@@ -33,121 +43,88 @@
   }
 
   let text = $state('');
-  let to = $state('Public');
+  let to = $state('0');
   let last = $state('');
-  let scope = $state('sco');
   const holds = $derived(n.k === 'c' || n.k === 's');
   const tabs = $derived(['Overview', ...(holds ? ['Messages'] : []), 'Radio', 'Console', 'Power', 'Connect', 'Device', 'More']);
   $effect(() => { if (!tabs.includes(S.ntab)) S.ntab = 'Overview'; });
 
-  function send(e: Event) {
+  async function send(e: Event) {
     e.preventDefault();
-    if (!text.trim()) return;
-    const t = text.trim(); text = '';
-    Promise.resolve(onsend(t, to)).then(r => (last = r));
+    const t = text.trim();
+    if (!t) return;
+    text = ''; last = 'Sending…';
+    last = await onsend(t, to);
   }
   const label = (v: string) => v.replace(/^[a-z]+\./, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
-  const mine = $derived(msgs.filter(m => m.from === n.name || m.got.some(g => g.name === n.name) || m.to === n.name));
-  const ago = (t: number) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
 </script>
 
 <nav class="tabs">{#each tabs as t}<button type="button" aria-pressed={S.ntab === t} onclick={() => (S.ntab = t)}>{t}</button>{/each}</nav>
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
-    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {#if bench}Busy {n.busy.toFixed(1)}% of the time transmitting.{:else}{n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}{/if}</p>
-    <form class="send" onsubmit={send}>
-      <div class="row">
-        <select bind:value={to} aria-label="Send to">
-          {#if bench}<option value="Public">Public channel</option><option value="#sco">#sco channel</option>
-          {#each others as o}<option value={o}>Direct to {o}</option>{/each}
-          {:else}{#each chans as c, i}<option value={String(i)}>{c || 'Channel ' + i}</option>{/each}{/if}
-        </select>
-      </div>
-      <div class="row">
-        <input bind:value={text} placeholder="Send a message from {n.name}…" aria-label="Message to send" />
-        <button type="submit" class="btn" disabled={!text.trim()}>Send</button>
-      </div>
-      {#if last}<p class="result">{last}</p>{/if}
-    </form>
-    <dl class="kv"><dt>Board</dt><dd>{n.board}</dd><dt>Build</dt><dd>{n.version}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
+    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
+    {#if holds}
+      <form class="send" onsubmit={send}>
+        <div class="row"><select bind:value={to} aria-label="Channel">{#each chans as c, i}<option value={String(i)}>{c || 'Channel ' + i}</option>{/each}</select></div>
+        <div class="row">
+          <input bind:value={text} placeholder="Send a message from {n.name}…" aria-label="Message to send" />
+          <button type="submit" class="btn" disabled={!text.trim()}>Send</button>
+        </div>
+        {#if last}<p class="result">{last}</p>{/if}
+      </form>
+    {/if}
+    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
     <div class="btns">
-      {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute')}>Coverage from here</button>{/if}
-      <button type="button" class="btn" onclick={() => act('companion.advert', { node: n.name })}>Send an advert</button>
-      <button type="button" class="btn" onclick={() => act('node.set_firmware')}>Change build</button>
+      {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
+      {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
+      {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
+      {#if !bench}<button type="button" class="btn" onclick={() => act('node.set_firmware', { node: n.name })}>Change build</button>{/if}
     </div>
-  {:else if S.ntab === 'Messages' && !bench}
+  {:else if S.ntab === 'Messages'}
     {#if !comp?.connected}
-      <p class="plain">The workbench is not holding this node's companion port yet.</p>
-      <button type="button" class="btn" onclick={() => run('companion.connect', { node: n.name })}>Open its chat</button>
+      <p class="plain">Nothing is holding this node's companion port yet.</p>
+      <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
     {:else}
-      <div class="chans">{#each chans as c, i}<button type="button" aria-pressed={to === String(i)} onclick={() => (to = String(i))}>{c || 'Channel ' + i}</button>{/each}<button type="button" onclick={() => act('companion.add_channel', { node: n.name })}>+ channel</button></div>
+      <div class="chans">{#each chans as c, i}<button type="button" aria-pressed={to === String(i)} onclick={() => (to = String(i))}>{c || 'Channel ' + i}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button></div>
       <div class="inbox">
-        {#each (comp.msgs ?? []).filter(m => m.ch === Number(to) || (m.ch < 0 && to === '-1')) as m}
-          <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{m.mine ? '' : ` · ${m.hops} hops · ${m.snr} dB SNR`}</small><span>{m.text}</span></div>
+        {#each (comp.msgs ?? []).filter(m => m.ch === Number(to)) as m}
+          <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{!m.mine && m.hops > 0 ? ` · ${m.hops} hops` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
         {:else}<p class="note">Nothing on this channel yet.</p>{/each}
       </div>
-      <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {chans[Number(to)] || 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div></form>
-      <div class="row2"><label>Scope<select value={comp.scope} onchange={e => run('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
-        <button type="button" class="btn ghost" onclick={() => run('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
+      <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {chans[Number(to)] || 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
+      <div class="row2"><label>Scope<select value={comp.scope} onchange={e => doit('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
+        <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
-  {:else if S.ntab === 'Messages'}
-    <div class="chans">{#each ['Public', '#sco', ...others.slice(0, 3)] as c}<button type="button" aria-pressed={to === c} onclick={() => (to = c)}>{c.startsWith('#') || c === 'Public' ? c : '@ ' + c}</button>{/each}<button type="button" onclick={() => act('companion.add_channel', { node: n.name })}>+ channel</button></div>
-    <div class="inbox">
-      {#each mine.filter(m => to === 'Public' || to.startsWith('#') ? m.to === to : m.to === to || m.from === to) as m}
-        <div class="m" class:out={m.from === n.name}><small>{m.from === n.name ? 'You' : m.from} · {ago(m.at)}{m.from === n.name ? ` · reached ${m.got.length}` : ` · ${m.got.find(g => g.name === n.name)?.hops ?? '?'} hops`}</small><span>{m.text}</span></div>
-      {:else}<p class="note">Nothing here yet. Send something from another node{bench ? ' on the breadboard' : ''}.</p>{/each}
-    </div>
-    <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div></form>
-    <div class="row2"><label>Scope<select bind:value={scope} onchange={() => run('companion.scope', { node: n.name, scope })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
-      <button type="button" class="btn ghost" onclick={() => act('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
-  {:else if S.ntab === 'Radio' && !bench}
+  {:else if S.ntab === 'Radio'}
     {@const r = rows(answer['Radio' + n.name])}
     {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{:else}<p class="note">Asking the node…</p>{/if}
-    <div class="btns"><button type="button" class="btn" onclick={() => ask('Radio', 'node.radio', { node: n.name })}>Ask again</button><button type="button" class="btn" onclick={() => act('radio.preset', { node: n.name })}>Change preset</button><button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button></div>
-  {:else if S.ntab === 'Radio'}
-    <dl class="kv"><dt>Frequency</dt><dd>869.618 MHz</dd><dt>Modem</dt><dd>SF8 BW62.5 CR8</dd><dt>Power</dt><dd>22 dBm</dd>{#if !bench}<dt>Antenna</dt><dd>collinear 6.15 dBi</dd>{/if}</dl>
-    <div class="btns"><button type="button" class="btn" onclick={() => act('radio.preset')}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim')}>Aim antenna</button>{/if}<button type="button" class="btn" onclick={() => act('node.truerf')}>Detailed physics here</button></div>
-    {#if bench}<p class="note">On a breadboard, links are set by hand, so antenna and height do not apply.</p>{/if}
-  {:else if S.ntab === 'Console' && !bench}
-    <pre class="con">{D.console.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
-    <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; run('console.type', { node: n.name, command: el.value }); el.value = ''; } }} />
-    <button type="button" class="lnk" onclick={() => run('node.output_window', { node: n.name })}>Full output log in its own window</button>
+    <div class="btns"><button type="button" class="btn" onclick={() => ask('Radio', 'node.radio', { node: n.name })}>Ask again</button><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
+    {#if bench}<p class="note">On a breadboard each link's loss is set by hand, so antenna and height do not apply.</p>{/if}
   {:else if S.ntab === 'Console'}
-    <pre class="con">&gt; ver
-{n.version}
-&gt; get radio
-869.618,62.5,8,8
-&gt; neighbors
-{others.slice(0, 3).map(o => o + ' -8.5').join('\n') || '(none)'}</pre>
-    <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { run('console.type', { node: n.name, command: (e.currentTarget as HTMLInputElement).value }); (e.currentTarget as HTMLInputElement).value = ''; } }} />
-    <button type="button" class="lnk" onclick={() => act('node.output_window', { node: n.name })}>Full output log in its own window</button>
-  {:else if S.ntab === 'Power' && !bench}
-    {@const r = rows(answer['Power' + n.name])}
-    <p class="plain">A year of sun and battery at this node, at the duty cycle this run measured for it.</p>
-    {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
-    <button type="button" class="btn" onclick={() => ask('Power', 'node.energy', { node: n.name })}>Run the year</button>
+    <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
+    <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; doit('console.type', { node: n.name, command: el.value }); el.value = ''; } }} />
+    <button type="button" class="lnk" onclick={() => doit('node.output_window', { node: n.name })}>Full output log in its own window</button>
   {:else if S.ntab === 'Power'}
     {@render power?.()}
-    <p class="plain">About 149 mAh a day. Receiving is most of it; transmitting is a tenth.</p>
-    {#each [['Transmitting', 14.9, '#F2651F'], ['Receiving', 127.5, '#2A9DB0'], ['Processor', 6.2, '#B49A2C'], ['Sleep', 0.4, '#5E5873']] as r}
-      <div class="bar"><span>{r[0]}</span><i style:width="{(r[1] as number) / 1.3}%" style:background={r[2]}></i><b>{r[1]}</b></div>
-    {/each}
-    <p class="note">Sample figures. mAh per day at the duty this run measured.</p>
-    <button type="button" class="btn" onclick={() => act('node.energy')}>A year on solar here</button>
+    {@const r = rows(answer['Power' + n.name])}
+    {#if !bench}
+      <p class="plain">A year of sun and battery at this node, at the duty cycle this run measured for it.</p>
+      {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
+      <button type="button" class="btn" onclick={() => ask('Power', 'node.energy', { node: n.name })}>Run the year</button>
+    {/if}
   {:else if S.ntab === 'Connect'}
     <p class="plain">Let a real MeshCore app talk to this node. A phone app is not a node of its own: it attaches to a companion like this one, over Bluetooth, Wi-Fi or USB.</p>
     <div class="kits">
-      <button type="button" class="kit" onclick={() => run('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>Appears as MSIM-{n.name} in the app's device list</span></button>
-      <button type="button" class="kit" onclick={() => run('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving || 'A TCP port on this machine'}</span></button>
-      <button type="button" class="kit" onclick={() => run('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over USB serial</b><span>A virtual serial port</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>Appears as MSIM-{n.name} in the app's device list</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving || 'A TCP port on this machine'}</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over USB serial</b><span>A virtual serial port</span></button>
     </div>
   {:else if S.ntab === 'Device'}
-    <div class="dev"><div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div><div class="btns"><button type="button" class="btn" onclick={() => act('board.press', { node: n.name })}>User button</button><button type="button" class="btn" onclick={() => run('board.reset', { node: n.name })}>Reset</button></div></div>
-    {#if !bench}<button type="button" class="btn" onclick={() => run('node.boardview', { node: n.name })}>Open the board view</button>{/if}
+    <div class="dev"><div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div><div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     <p class="note">Emulated boards show their real screen in the board view; native builds have no screen.</p>
   {:else}
-    <div class="vlist">{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'node.window', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => act(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
+    <div class="vlist">{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'node.window', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
 

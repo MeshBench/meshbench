@@ -18,6 +18,8 @@ func TestViewCarriesNodeState(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	st, sm := session.Boot(session.Options{Headless: true, NoPrefs: true})
+	defer st.Close()
+	defer sm.Close()
 	go st.Run(ctx)
 	if _, err := st.Do(ctx, "project.open", "fixture-fife-strict.json"); err != nil {
 		t.Fatal(err)
