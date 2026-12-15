@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
   import { D, S, T, load, run, act, startFlow, home, toast, openForm } from './lib/store.svelte';
-  import { MB, TEMPLATES, loadTemplate } from './lib/bench.svelte';
+  import { MB, TEMPLATES, loadTemplate, emptyBoard } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
   import MapView from './lib/MapView.svelte';
   import BenchView from './lib/BenchView.svelte';
@@ -25,7 +25,7 @@
   let chooser = $state(false);
   $effect(() => { if (chooser) listBoards(); });
   $effect(() => { if (F.open) chooser = false; });
-  function openBoard(tpl: string) { BS.saved = ''; MB.name = 'Breadboard 1'; if (tpl) loadTemplate(tpl); else { MB.nodes = []; MB.pins = {}; } S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
+  function openBoard(tpl: string) { BS.saved = ''; MB.name = 'Breadboard 1'; if (tpl) loadTemplate(tpl); else emptyBoard(); S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
   async function openField(how: string) {
     chooser = false; S.lens = 'map';
     if (how === 'import') { if (!fieldOpen()) await BF.New(); S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
@@ -71,6 +71,22 @@
   const onBoard = $derived(S.lens === 'bench');
   const playing = $derived(onBoard ? !!BV.view?.playing : S.playing);
   const clock = $derived(onBoard ? (BV.view?.now ?? 0) / 1000 : S.t);
+  // Speeds offered, the last meaning as fast as this machine can step.
+  const FASTEST = 6000;
+  const SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1024, FASTEST];
+  // reached is the speed the clock is actually keeping: simulated seconds
+  // over wall seconds, sampled every two seconds while it plays.
+  let reached = $state<number | null>(null);
+  let lastSample: [number, number] | null = null;
+  $effect(() => {
+    const id = setInterval(() => {
+      const now = performance.now() / 1000, c = clock;
+      if (!playing) { lastSample = null; reached = null; return; }
+      if (lastSample && now > lastSample[0]) reached = Math.max(0, (c - lastSample[1]) / (now - lastSample[0]));
+      lastSample = [now, c];
+    }, 2000);
+    return () => clearInterval(id);
+  });
   const front = $derived(onBoard ? BV.view : D.view);
   // A run sent to a time, while it is getting there.
   const runTo = $derived(front && front.playing && front.runUntil > clock ? front.runUntil : 0);
@@ -110,7 +126,12 @@
       <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => tp('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
       {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => tp('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
       <RunTo now={clock} {onBoard} />
-      <button type="button" class="chip" title="How fast simulated time runs" onclick={async () => { S.speed = S.speed >= 8 ? 0.5 : S.speed * 2; await tp('sim.speed', { factor: String(S.speed) }); }}>{S.speed}x</button>
+      <label class="chip spd" title="How fast simulated time runs. Emulated boards run on their own clock, at about real time, whatever this says.">
+        <select aria-label="Speed" value={String(S.speed)} onchange={async e => { S.speed = +(e.target as HTMLSelectElement).value; await tp('sim.speed', { factor: String(S.speed) }); }}>
+          {#each SPEEDS as v}<option value={String(v)}>{v >= FASTEST ? 'As fast as it can' : `${v}x`}</option>{/each}
+        </select>
+        {#if playing && reached != null && (S.speed >= FASTEST || reached < S.speed * 0.8)}<span class="got" title="What the run is managing on this machine">running at {reached < 10 ? reached.toFixed(1) : Math.round(reached)}x</span>{/if}
+      </label>
       {/if}
       {#if !S.guided && !onBoard}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
       {#if !onBoard && fieldOpen()}<FirmwareChip />{/if}
@@ -304,4 +325,5 @@
   .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;font-size:13.5px;max-width:80vw;display:flex;align-items:center;gap:12px;min-height:40px}
   .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:7px;padding:5px 12px;font-weight:600;font-size:13px}
   .loading{display:grid;place-items:center;height:100%;color:var(--dim)}
+  .spd{display:inline-flex;align-items:center;gap:6px}.spd select{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}.spd option{background:#14121e}.got{color:var(--dim);font-size:12px;white-space:nowrap}
 </style>

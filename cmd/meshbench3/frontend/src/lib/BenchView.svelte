@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, devOf, buildFor, loadTemplate, pairs, key } from './bench.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle } from './emu.svelte';
   import { BV, listen, sync, stateOf } from './board.svelte';
   import { BB } from './api';
@@ -8,8 +8,9 @@
   import { W, INSTRUMENTS, SPANS, FEEDER, fed, record, supply, addWidget, type Gen, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
-  import { Dialogs } from '@wailsio/runtime';
   import { watchStarts } from './startup.svelte';
+  import { record as recordCompare, steps, exportCsv } from './compare.svelte';
+  import { pickOpen } from './parts.svelte';
   import { floating } from './floating';
   import { open as openMenu, type View as MenuView } from './benchmenu.svelte';
   let readT = 0, lastRun = -1, reading = false;
@@ -43,7 +44,7 @@
       const runDt = lastRun < 0 || run < lastRun ? 0 : (run - lastRun) / 1000;
       lastRun = run;
       W.hour = runHour();
-      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
+      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(recordCompare).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
       if (now - sampleT > 250) {
         sampleT = now;
         for (const w of W.list) if (w.type === 'graph' && w.node >= 0) record(w, run, maNow(w.node, now));
@@ -66,7 +67,6 @@
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   });
-  $effect(() => { if (!MB.nodes.length) loadTemplate('hidden'); });
 
   function pt(e: { clientX: number; clientY: number }) {
     const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
@@ -83,9 +83,8 @@
     if (ws) { const [id, side] = ws.dataset.wsock!.split(':'); wiring = { id: +id, side, x: p.x, y: p.y }; gpop = null; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (wc) { W.list = W.list.filter(w => w.id !== +wc.dataset.wclose!); return; }
     if (wg) { const w = W.list.find(w => w.id === +wg.dataset.w!)!; wdrag = { id: w.id, dx: p.x - w.x, dy: p.y - w.y, moved: false, cx: e.clientX, cy: e.clientY }; gpop = null; pop = null; svg.setPointerCapture(e.pointerId); return; }
-    const dc = t.closest('[data-devclose]') as HTMLElement | null, dv = t.closest('[data-dev]') as HTMLElement | null, dop = t.closest('[data-devopen]') as HTMLElement | null;
+    const dc = t.closest('[data-devclose]') as HTMLElement | null, dv = t.closest('[data-dev]') as HTMLElement | null;
     if (dc) { const [k, ph] = dc.dataset.devclose!.split(':'), n = MB.nodes[+k]; if (ph) n.phone = undefined; else n.devOpen = false; return; }
-    if (dop) { MB.nodes[+dop.dataset.devopen!].devOpen = true; return; }
     if (dv) { const [k, ph] = dv.dataset.dev!.split(':'), i = +k, n = MB.nodes[i], o = ph ? n.phone! : { ox: n.ox ?? 0, oy: n.oy ?? -150 }; ddrag = { i, phone: !!ph, sx: p.x, sy: p.y, ox: o.ox, oy: o.oy }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (h) { linking = { from: +h.dataset.h!, x: p.x, y: p.y }; svg.setPointerCapture(e.pointerId); return; }
     if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, moved: false }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
@@ -101,7 +100,7 @@
     else if (wiring) wiring = { ...wiring, x: p.x, y: p.y };
   }
   function up(e: PointerEvent) {
-    if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb', 'graph'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
+    if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb', 'graph', 'compare'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
     if (wdrag) { wdrag = null; return; }
     if (wiring) { const p = pt(e), w = W.list.find(w => w.id === wiring!.id), wireSide = wiring.side; wiring = null; if (w) wireTo(w, nearestNode(p.x, p.y, 34), wireSide); return; }
     if (ddrag) { ddrag = null; return; }
@@ -159,6 +158,13 @@
   }
   // replayRead takes the real count of frames flown into each loaded generator.
   async function replayRead() {
+    // Play from the top bar flies the chosen day too, not only the
+    // generator's own button.
+    if (BV.view?.playing && BV.view.nodes?.some(n => n.name === FEEDER))
+      for (const g of Object.values(W.gen)) if (g.file && !g.loaded && !g.said) {
+        const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file });
+        if (r.ok) { g.loaded = true; g.on = true; g.total = (r.value as any)?.total ?? 0; } else g.said = r.said;
+      }
     const gs = Object.values(W.gen).filter(g => g.loaded);
     if (!gs.length) return;
     const r = await BB.Do('replay.status', {});
@@ -166,8 +172,8 @@
   }
   // chooseCapture picks the recorded day a generator flies.
   async function chooseCapture(g: Gen) {
-    const p = await Dialogs.OpenFile({ Title: 'A recorded day of frames', Filters: [{ DisplayName: 'Capture', Pattern: '*.csv' }] });
-    if (typeof p === 'string' && p) {
+    const p = await pickOpen('A recorded day of frames', '*.csv');
+    if (p) {
       g.file = p; g.loaded = false; g.said = '';
       const w = W.list.find(x => W.gen[x.id] === g);
       if (w) w.cfg = { ...w.cfg, file: p };
@@ -225,7 +231,7 @@
       </button>
     {/each}
     <h4 style="margin-top:14px">Devices</h4>
-    <p class="note">Real boards, emulated, one at a time</p>
+    <p class="note">Real boards, emulated, two at a time</p>
     {#each DEVICES as d}
       <button type="button" class="part dpart" onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
         <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
@@ -306,7 +312,6 @@
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
           {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">{supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
-          {#if n.dev && !n.devOpen}<g data-devopen={i} style="cursor:pointer"><rect x={n.x - 40} y={n.y + 48} width="80" height="18" rx="9" fill="#1A1826" stroke="#3a3456" /><text x={n.x} y={n.y + 60.5} text-anchor="middle" font-size="10.5" fill="#C3B0FF">show {devOf(n)?.name.replace('LilyGO ', '')}</text></g>{/if}
           {#if n.hop != null}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="12" fill="#FF7A3D">{n.hop === 0 ? 'sent' : 'hop ' + n.hop}</text>{/if}
           {#if n.bubble}{@const t = n.bubble.length > 26 ? n.bubble.slice(0, 25) + '…' : n.bubble}<g class="bub" pointer-events="none"><rect x={n.x - (t.length * 3.6 + 14)} y={n.y - 74} width={t.length * 7.2 + 28} height="26" rx="13" fill="#F2EFF9" /><path d="M{n.x - 6} {n.y - 49}L{n.x} {n.y - 40}L{n.x + 6} {n.y - 49}Z" fill="#F2EFF9" /><text x={n.x} y={n.y - 56} text-anchor="middle" font-size="12.5" fill="#0B0A12">{t}</text></g>{/if}
         </g>
@@ -365,6 +370,13 @@
         <label class="gl">Scale<select value={pw.cfg.fit ? 'fit' : 'fixed'} onchange={e => (pw!.cfg.fit = (e.target as HTMLSelectElement).value === 'fit')}><option value="fixed">0 to 130 mA</option><option value="fit">Fit to what it recorded</option></select></label>
         <p class="why">Time is the run's clock: at ten times speed the last minute fills in six seconds. {pts.length > 1 ? `${pts.length} points kept, from ${fmtRun(pts[0].t)} to ${fmtRun(pts[pts.length - 1].t)}.` : 'Nothing recorded yet: it records while the run\'s clock moves.'}</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" onclick={() => (pw!.cfg.paused = !pw!.cfg.paused)}>{pw.cfg.paused ? 'Record' : 'Pause recording'}</button><button type="button" class="btn" onclick={() => (W.trace[pw!.id] = [])}>Clear</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      {:else if pw.type === 'compare'}
+        {@const st = steps(pw)}
+        {@const got = (W.cmp[pw.id] ?? []).length}
+        <h5>Comparison of {fed(pw).map(i => MB.nodes[i].name).join(' and ') || 'nothing yet'}</h5>
+        <ol class="steps">{#each st as x}<li class:done={x.done}><span>{x.done ? '✓' : '·'}</span><div>{x.text}{#if !x.done && x.why}<small>{x.why}</small>{/if}</div></li>{/each}</ol>
+        <p class="why">Each repeater's average current comes from its emulated hardware: the radio's time in each state and the processor's work. mAh drawn is that average over the run so far, whatever the panel put back. {got ? `${got} readings kept.` : 'Readings start when the run plays.'}</p>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" disabled={!got} onclick={() => exportCsv(pw!)}>Save as CSV…</button><button type="button" class="btn" disabled={!got} onclick={() => (W.cmp[pw!.id] = [])}>Clear</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else}
         <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
         <label class="gl">From<select bind:value={pw.cfg.src}>{#each USBS as u}<option>{u}</option>{/each}</select></label>
@@ -426,6 +438,7 @@
   .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-2px}
   .why{margin:8px 0 0;font-size:11.5px;color:var(--faint);line-height:1.4}
   .gpop{width:300px}
+  .steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.steps li{display:flex;gap:8px;color:var(--ink)}.steps li.done{color:var(--dim)}.steps li span{width:12px;color:#F2B705}.steps li.done span{color:#2EBD6B}.steps small{display:block;color:var(--dim);font-size:11.5px}
   .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}

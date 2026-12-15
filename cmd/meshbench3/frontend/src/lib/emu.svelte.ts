@@ -60,15 +60,40 @@ export function boardsFor(k: string) {
 
 export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? board?.replace(/_/g, ' ') ?? '';
 
-// runOn puts a node on a board. Emulated boards run one at a time, so any
-// other node on one goes back to this computer, and says so.
+// runOn puts a node on a board. Past MAX_BOARDS the earliest other node on
+// one goes back to this computer, and says so.
+// MAX_BOARDS is how many emulated boards run at once: each is a whole
+// emulator at about real time, and two is what a side-by-side comparison
+// needs without taking an ordinary machine down.
+export const MAX_BOARDS = 2;
+
 export function runOn(n: BNode, board: string) {
-  for (const o of MB.nodes) if (o !== n && o.board) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: emulated boards run one at a time.`); }
+  const others = MB.nodes.filter(o => o !== n && o.board);
+  for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
   n.bbuild = onDisk(board, n.k)[0]?.version;
   const d = DEVICES.find(x => x.board === board);
   n.dev = d?.id;
   n.devOpen = !!d && d.screen !== 'led';
+}
+
+// pairBoards puts a comparison's two repeaters on the same board with
+// different firmware on disk, so the run is ready to play as it opens.
+export async function pairBoards() {
+  const [a, b] = MB.nodes;
+  if (!a || !b) return;
+  const board = a.board ?? 'SenseCap_Solar';
+  for (let t = 0; t < 40 && !onDisk(board, 'r').length; t++) await new Promise(r => setTimeout(r, 250));
+  const builds = onDisk(board, 'r').map(r => r.version);
+  // Official releases are v1.2.3; anything else is somebody's build.
+  const num = (v: string) => v.replace(/^v/, '').split(/[.-]/).map(x => +x || 0);
+  const newer = (x: string, y: string) => { const p = num(x), q = num(y); for (let k = 0; k < Math.max(p.length, q.length); k++) if ((p[k] ?? 0) !== (q[k] ?? 0)) return (q[k] ?? 0) - (p[k] ?? 0); return 0; };
+  const official = builds.filter(v => /^v\d/.test(v)).sort(newer), other = builds.filter(v => !/^v\d/.test(v)).sort(newer);
+  for (const n of [a, b]) { n.board = board; n.dev = DEVICES.find(d => d.board === board)?.id; n.devOpen = false; }
+  a.bbuild = official[0] ?? builds[0];
+  // A fork built on the same release is the fairest thing to set against it.
+  const base = (a.bbuild ?? '').replace(/^v/, '');
+  b.bbuild = other.find(v => base && v.includes(base)) ?? other[0] ?? official[1] ?? a.bbuild;
 }
 
 export function runHere(n: BNode) {

@@ -6,6 +6,7 @@
 import { BB } from './api';
 import { MB, type BNode } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
+import { P } from './power.svelte';
 import { toast } from './store.svelte';
 
 // A reply that says a line was not taken. MeshCore answers a good setting
@@ -49,8 +50,26 @@ export async function runScript(n: BNode): Promise<string> {
 // clock while it does; a refusal leaves the clock stopped.
 const seen: Record<string, string> = {};
 let busy = false;
+// down is when each node was first seen not running, so a firmware that a
+// rebuild cut short is started again rather than left off for good.
+const down: Record<string, number> = {};
+async function keepUp() {
+  const t = performance.now();
+  for (const n of MB.nodes) {
+    const s = stateOf(n.name);
+    if (s === 'running' || !(n.bbuild ?? n.build) || n.k === 'o' || P.stopped[n.name] || BV.syncing) { delete down[n.name]; continue; }
+    down[n.name] ??= t;
+    if (t - down[n.name] < 15000) continue;
+    down[n.name] = t;
+    const r = await BB.Do('node.start', { node: n.name });
+    // A start already under way is not a failure: the next look tries again.
+    if (!r.ok && !/while the firmware is starting/.test(r.said)) toast(`${n.name} would not start: ${r.said}`);
+  }
+}
+
 export async function watchStarts() {
   if (busy) return;
+  await keepUp();
   for (const n of MB.nodes) {
     const now = stateOf(n.name), was = seen[n.name] ?? '';
     seen[n.name] = now;

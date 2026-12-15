@@ -4,6 +4,7 @@
   // A breadboard instrument, wired by a jumper to one node.
   import { MB, W, INSTRUMENTS, SPANS, supply, maNow, modelMa, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
   import { P } from './power.svelte';
+  import CompareCard from './CompareCard.svelte';
 
   let { w, now }: { w: Widget; now: number } = $props();
   const spec = $derived(INSTRUMENTS.find(i => i.id === w.type)!);
@@ -23,7 +24,7 @@
   // hundredths of a percent an hour, and a whole-percent figure looked stuck.
   const used = $derived(w.type === 'battery' ? (1 - batt / 100) * w.cfg.mah : 0);
   const hrs = $derived(w.type === 'battery' && pv && pv.avg_ma > 0 ? Math.round(((batt / 100) * w.cfg.mah) / pv.avg_ma) : 0);
-  const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122] };
+  const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
   const pts = $derived(w.type === 'graph' ? (W.trace[w.id] ?? []) : []);
   // The graph's window: the last span of run time, or everything since the
   // first sample when it keeps the whole run.
@@ -54,7 +55,9 @@
 {#if n}<path d={wire} fill="none" stroke={spec.wire} stroke-width="2.6" stroke-linecap="round" opacity=".85" pointer-events="none" /><circle cx={n.x} cy={ny} r="3.5" fill={spec.wire} pointer-events="none" />{/if}
 <g data-w={w.id} style="cursor:grab" class="inst">
   <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="9" fill="#15131f" stroke={n ? '#3a3456' : '#5a2a30'} stroke-dasharray={n ? undefined : '4 3'} />
-  {#if w.type === 'battery'}
+  {#if w.type === 'compare'}
+    <CompareCard {w} {x0} {y0} wd={wh[0]} ht={wh[1]} />
+  {:else if w.type === 'battery'}
     <rect x={w.x - 16} y={y0 + 14} width="32" height="58" rx="5" fill="none" stroke="#9A93B8" stroke-width="2" /><rect x={w.x - 7} y={y0 + 9} width="14" height="5" rx="1.5" fill="#9A93B8" />
     <rect x={w.x - 12} y={y0 + 18 + 50 * (1 - batt / 100)} width="24" height={50 * batt / 100} rx="2" fill={bcol} />
     {#if sup.usb || (hasSolar && sun > 0.02)}<path d="M{w.x + 2} {y0 + 30}l-7 13h6l-3 11 9-15h-6l3-9z" fill="#F2EFF9" />{/if}

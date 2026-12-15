@@ -5,8 +5,8 @@
 import { Events } from '@wailsio/runtime';
 import { B } from './api';
 import { S, D, toast } from './store.svelte';
-import { MB, W, CHEMS, loadTemplate, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
-import { BS } from './boards.svelte';
+import { MB, W, CHEMS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
+import { BS, openSavedBoard } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
 type Ask = { verb: string; params: Record<string, any> | null };
@@ -26,11 +26,13 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     return `No view called ${v}: guided, full, start, map or breadboard.`;
   },
   'shell.bench': p => {
+    // A saved board by name, as Open would.
+    if (p.saved) { openSavedBoard(String(p.saved)); return ''; }
     const t = String(p.template ?? '');
     const id = Object.keys(TEMPLATES).find(k => k === t || TEMPLATES[k].label.toLowerCase() === t.toLowerCase());
     if (t && !id) return `No template called ${t}: ${Object.values(TEMPLATES).map(x => x.label).join(', ')}.`;
     BS.saved = ''; MB.name = 'Breadboard 1';
-    if (id) { loadTemplate(id); settle(); } else { MB.nodes = []; MB.pins = {}; }
+    if (id) { loadTemplate(id); settle(); } else emptyBoard();
     S.lens = 'bench'; S.flow = ''; S.home = false;
   },
   'shell.select': p => {

@@ -5429,7 +5429,7 @@
         {
           "name": "step_ms",
           "type": "number",
-          "what": "simulated milliseconds per tick, from 1 to 1000; a tick is ten milliseconds of wall time, so 10 is real time and 1000 is as fast as the machine can step"
+          "what": "simulated milliseconds per tick, from 1 to 60000; a tick is ten milliseconds of wall time, so 10 is real time and 1000 a hundred times it. Each tick may hold the clock for 50 ms of wall time and drops what it cannot cover, so a large value runs as fast as this machine can step, and sim.state says how fast that is"
         },
         {
           "name": "factor",

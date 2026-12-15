@@ -23,7 +23,7 @@ says why in a toast if it could not.
 | Verb | Params | Does |
 |---|---|---|
 | `shell.view` | `view`: guided, full, start, map, breadboard | switches what the window shows |
-| `shell.bench` | `template`: a template's id or label, or none for empty | opens a Breadboard |
+| `shell.bench` | `template`: a template's id or label, or none for empty; or `saved`: a saved board's name | opens a Breadboard |
 | `shell.select` | `node` | selects a node on the bench or map in view |
 | `shell.tab` | `tab`: Overview, Power, Radio, ... | opens that tab of the selected node |
 | `shell.runs_on` | `node`, `board`: a profile name, or `here` | runs a bench node on this computer or a board |

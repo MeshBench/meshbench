@@ -1727,7 +1727,7 @@ Set how much simulated time one tick covers, which is the honest form of a speed
 
 | parameter | type | | what |
 |---|---|---|---|
-| `step_ms` | number | optional | simulated milliseconds per tick, from 1 to 1000; a tick is ten milliseconds of wall time, so 10 is real time and 1000 is as fast as the machine can step |
+| `step_ms` | number | optional | simulated milliseconds per tick, from 1 to 60000; a tick is ten milliseconds of wall time, so 10 is real time and 1000 a hundred times it. Each tick may hold the clock for 50 ms of wall time and drops what it cannot cover, so a large value runs as fast as this machine can step, and sim.state says how fast that is |
 | `factor` | number | optional | a multiple of ten milliseconds per tick, read only when `step_ms` is absent, for scripts written against the old socket |
 
 **Answers** `step_ms`. `step_ms` is what it settled on. Neither parameter positive leaves the tick alone and reports it.

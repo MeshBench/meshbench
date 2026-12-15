@@ -9,6 +9,7 @@ import (
 	"context"
 	"embed"
 	"flag"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"log"
 	"os"
 	"os/signal"
@@ -38,6 +39,7 @@ func main() {
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
 	socket := flag.String("control-socket", "", "also answer scripts here: a unix socket path, or \"tcp\"; \"off\" for none")
 	flag.Parse()
+	lockstepByDefault()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
@@ -105,5 +107,18 @@ func main() {
 	b.Close()
 	if err != nil {
 		log.Fatal(err)
+	}
+}
+
+// lockstepByDefault holds emulated boards to the run's clock unless the
+// environment already says otherwise. Running free, a board's firmware keeps
+// the host's time while the frames reaching it keep the run's, so at any speed
+// but one its timers and the traffic drift apart - and a day of replayed
+// traffic measured for power is exactly what that spoils. Held, the run goes
+// as fast as the boards manage, which the speed readout then says, and a board
+// with nothing to do skips its idle time rather than waiting it out.
+func lockstepByDefault() {
+	if _, set := os.LookupEnv(emulated.EnvRenodeLockstep); !set {
+		_ = os.Setenv(emulated.EnvRenodeLockstep, "1")
 	}
 }

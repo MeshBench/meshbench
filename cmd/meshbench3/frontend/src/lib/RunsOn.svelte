@@ -29,7 +29,7 @@
   </button>
   <button type="button" role="radio" aria-checked={!!n.board} class="choice" onclick={() => { if (!n.board) { const b = boardsFor(n.k)[0]; if (b) runOn(n, b.board); } }} disabled={!EMU.profiles.length}>
     <span class="top"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="1.5" /><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" /></svg><b>A real board, emulated</b><small>slower</small></span>
-    <span class="say">The published image for a real board, one at a time. You get its LEDs, screen and buttons, and on nRF52 boards its power is measured.</span>
+    <span class="say">The published image for a real board, two at a time. You get its LEDs, screen and buttons, and on nRF52 boards its power is measured.</span>
   </button>
 
   {#if !n.board}
@@ -55,7 +55,7 @@
       <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${newest.version}…` : `Download ${newest.version} for this board`}</button>
     {/if}
     {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
-    <p class="note">Boots when you press Play, in about twenty seconds. Emulated boards run one at a time, so putting another node on a board moves this one back to this computer.</p>
+    <p class="note">Boots when you press Play, in about twenty seconds. Two emulated boards run at once at most, so putting a third node on a board moves the first back to this computer.</p>
     {#if pic}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its {pic.screen === 'led' ? 'LEDs' : 'screen'} on the breadboard</label>{/if}
     {#if prof?.buttons?.length}
       <div class="press">

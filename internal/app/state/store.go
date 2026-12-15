@@ -410,15 +410,23 @@ func (s *Store) SetLogWriter(w io.Writer) {
 //
 // Called on the store's goroutine, from a verb, so the pacing cannot change
 // halfway through a tick.
+//
+// The ceiling is a minute a tick, far past what any machine covers: a tick
+// owed more than its wall budget allows drops the rest, so the top of the
+// range is "as fast as this machine can go" rather than a promise. It used
+// to be a second, which held every run under a hundred times real time.
 func (s *Store) SetStepMs(ms uint32) {
 	if ms < 1 {
 		ms = 1
 	}
-	if ms > 1000 {
-		ms = 1000
+	if ms > MaxStepMs {
+		ms = MaxStepMs
 	}
 	s.stepMs = ms
 }
+
+// MaxStepMs is the most simulated time one tick may be asked to cover.
+const MaxStepMs = 60_000
 
 // StepMs is the current tick size.
 func (s *Store) StepMs() uint32 { return s.stepMs }

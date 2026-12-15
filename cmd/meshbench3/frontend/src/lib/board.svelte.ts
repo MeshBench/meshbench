@@ -45,8 +45,9 @@ export function shape() {
     return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? '', board: emu ? n.board : '' };
   });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
-  // A generator with a capture feeds its repeaters from one feeder node.
-  const gen = W.list.find(w => w.type === 'traffic' && W.gen[w.id]?.file && fed(w).length);
+  // A wired generator feeds its repeaters from one feeder node, there from
+  // the moment it is wired so choosing its capture does not rebuild the run.
+  const gen = W.list.find(w => w.type === 'traffic' && fed(w).length);
   if (gen) {
     nodes.push({ name: FEEDER, kind: 'o', build: '', board: '' });
     for (const i of fed(gen)) links.push({ a: FEEDER, b: MB.nodes[i].name, loss: 110 });

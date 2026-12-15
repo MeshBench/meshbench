@@ -257,6 +257,12 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	if n.Firmware != nil {
 		return fmt.Errorf("%s is already running", name)
 	}
+	// A start already under way holds the engine while it asks this store
+	// for things, and this runs on the store: waiting for the engine here
+	// waited forever, and every verb after it with it.
+	if s.starting.Load() {
+		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
+	}
 	// The whole-mesh attach, which skips every node that is already running.
 	// Reusing it means one start path rather than two, and the one that gets
 	// reused is the one with the resolution, concurrency and error handling

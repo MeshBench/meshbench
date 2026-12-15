@@ -43,26 +43,46 @@ export function attachPhone(i: number): string | void {
 }
 export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : k === 'o' ? '' : 'companion-v1.17.1');
 
-export const TEMPLATES: Record<string, { label: string; what: string; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
+export const TEMPLATES: Record<string, { label: string; what: string; isolated?: boolean; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
   power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Companion A'], ['c', 780, 420, 'Companion B']] as any }) },
   devices: { label: 'T-Deck to a phone', what: 'A T-Deck, one repeater, and a companion with the phone app on it over Bluetooth', make: () => ({ n: [['c', 230, 330, 'T-Deck', 'tdeck'], ['r', 500, 330, 'Repeater'], ['c', 770, 330, 'Companion']] as any }) },
   hidden: { label: 'Hidden terminal', what: 'Two companions that cannot hear each other, one relay between', make: () => ({ n: [['c', 250, 280, 'Companion A'], ['r', 500, 280, 'Relay'], ['c', 750, 280, 'Companion C']] }) },
   chain: { label: 'Chain of five', what: 'Each repeater hears only its neighbours', make: () => ({ n: [0, 1, 2, 3, 4].map(i => ['r', 160 + i * 170, 280, 'R' + (i + 1)] as [string, number, number, string]) }) },
   star: { label: 'Star', what: 'One busy repeater, six companions', make: () => ({ n: [['r', 500, 280, 'Hub'] as [string, number, number, string]].concat([0, 1, 2, 3, 4, 5].map(i => ['c', 500 + Math.cos(i * 1.047) * 190, 280 + Math.sin(i * 1.047) * 170, 'Companion ' + (i + 1)] as [string, number, number, string])) }) },
   ring: { label: 'Ring', what: 'Two ways round; watch duplicates', make: () => ({ n: [0, 1, 2, 3, 4, 5].map(i => ['r', 500 + Math.cos(i * 1.047) * 210, 280 + Math.sin(i * 1.047) * 185, 'R' + (i + 1)] as [string, number, number, string]) }) },
+  compare: { label: 'Compare two firmwares', what: 'One recorded day into two repeaters that cannot hear each other, batteries and a side-by-side readout', isolated: true, make: () => ({ n: [['r', 470, 170, 'Repeater A', 'p1'], ['r', 470, 450, 'Repeater B', 'p1']] as any }) },
   pole: { label: 'Pole to Lucklaw', what: 'The real OTA route, with the weak first hop pinned', make: () => ({ n: [['c', 140, 360, 'Pole companion'], ['r', 320, 270, 'Pole'], ['r', 560, 210, 'West Lomond'], ['r', 800, 290, 'Lucklaw'], ['c', 880, 420, 'Lucklaw companion']], pins: { '1-2': { ab: 141.5, ba: 141.5 } } }) },
 };
+
+// emptyBoard clears everything drawn: an empty breadboard is a real choice,
+// and stays empty until something is dropped on it.
+export function emptyBoard() {
+  MB.nodes = []; MB.pins = {}; MB.msgs = []; MB.sel = -1; MB.link = '';
+  W.list = []; W.batt = {}; W.rx = {}; W.gen = {}; W.trace = {}; W.cmp = {};
+}
 
 export function loadTemplate(id: string) {
   const t = TEMPLATES[id].make();
   MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, board: DEVICES.find(d => d.id === dev)?.board, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
   MB.msgs = [];
-  W.list = []; W.batt = {}; W.rx = {};
+  W.list = []; W.batt = {}; W.rx = {}; W.gen = {}; W.trace = {}; W.cmp = {};
   for (const k of Object.keys(avgMa)) delete avgMa[k];
   for (const k of Object.keys(flat)) delete flat[k];
   if (id === 'power') { addWidget('traffic', 270, 330, 0); addWidget('graph', 520, 150, 0); addWidget('battery', 450, 480, 0); addWidget('solar', 590, 480, 0); }
   if (id === 'devices') { MB.nodes[2].phone = { ox: 40, oy: -150 }; addWidget('battery', 430, 470, 1); addWidget('solar', 575, 470, 1); addWidget('meter', 500, 175, 1); addWidget('usb', 160, 470, 0); }
-  MB.pins = { ...byDistance(), ...(t.pins ?? {}) };
+  if (id === 'compare') {
+    // Mirrors: the same feed, the same pack and panel, and out of each
+    // other's reach, so the firmware is the only difference.
+    addWidget('traffic', 150, 310, 0); W.list[W.list.length - 1].also = [1];
+    for (const i of [0, 1]) {
+      const y = MB.nodes[i].y, out = i ? 1 : -1;
+      addWidget('battery', 350, y + out * 10, i); W.list[W.list.length - 1].cfg = { chem: CHEMS[0][0], cell: 3200, fitted: [true, true, true, true], mah: 12800 };
+      addWidget('solar', 590, y + out * 10, i); Object.assign(W.list[W.list.length - 1].cfg, { watts: 1.5, tilt: 0, charger: 'own' });
+    }
+    addWidget('compare', 830, 310, 0); W.list[W.list.length - 1].also = [1];
+    import('./emu.svelte').then(m => m.pairBoards());
+  }
+  MB.pins = TEMPLATES[id].isolated ? { ...(t.pins ?? {}) } : { ...byDistance(), ...(t.pins ?? {}) };
   MB.sel = 0; MB.link = '';
 }
 
@@ -159,10 +179,19 @@ export const INSTRUMENTS = [
   { id: 'airtime', name: 'Airtime', what: 'Share of time transmitting', wire: '#7C5CFF' },
   { id: 'scope', name: 'Signal scope', what: 'Strength of each packet heard', wire: '#2A9DB0' },
   { id: 'graph', name: 'Current graph', what: 'mA over time, average, mAh a day', wire: '#F2B705' },
-  { id: 'traffic', name: 'Traffic generator', what: 'Replays a real day from CoreScope', wire: '#FF7A3D' },
+  { id: 'traffic', name: 'Traffic generator', what: 'Flies a recorded day into every repeater wired to it', wire: '#FF7A3D' },
+  { id: 'compare', name: 'Comparison', what: 'Repeaters side by side, saved as CSV', wire: '#338ced' },
 ] as const;
+// Instruments that wire to several nodes at once.
+export const MULTI = new Set(['traffic', 'compare']);
+// A comparison's series colours, in fixed order, checked against the board's dark ground.
+export const SERIES = ['#338ced', '#e76624'];
 export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string };
-export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0 });
+export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0,
+  cmp: {} as Record<number, CmpSample[]> });
+// One reading of every node a comparison is wired to, at a moment of run time.
+export type CmpRow = { ma: number; mah: number; soc: number; volts: number; tx_s: number };
+export type CmpSample = { t: number; by: Record<string, CmpRow> };
 
 // Sample shape of a day at one Fife repeater, packets per hour. The real
 // generator pulls this from CoreScope for the chosen repeater and day.
@@ -236,14 +265,14 @@ export const FEEDER = 'Traffic feeder';
 export function wireTo(w: Widget, i: number, side?: Widget['side']) {
   // A generator feeds every repeater wired to it: another node is added,
   // one already wired comes off, and off into space unplugs them all.
-  if (w.type === 'traffic' && i >= 0) {
+  if (MULTI.has(w.type) && i >= 0) {
     const all = fed(w);
     const next = all.includes(i) ? all.filter(x => x !== i) : [...all, i];
     w.node = next[0] ?? -1; w.also = next.slice(1);
     if (side) w.side = side;
     return;
   }
-  if (w.type === 'traffic') w.also = [];
+  if (MULTI.has(w.type)) w.also = [];
   w.node = i;
   if (side) w.side = side;
   if (i >= 0 && W.batt[i] == null) W.batt[i] = 100;

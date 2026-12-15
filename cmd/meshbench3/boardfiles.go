@@ -83,3 +83,15 @@ func (bb *Breadboard) Save(string) Result {
 func (bb *Breadboard) Open(string) Result {
 	return Result{Said: "Networks open on the Field; a saved board opens with LoadBoard"}
 }
+
+// WriteText writes what the page made - a comparison's CSV - to the path the
+// person chose in the save dialog.
+func (bb *Breadboard) WriteText(path, body string) Result {
+	if !filepath.IsAbs(path) {
+		return Result{Said: "A file is saved to a full path, not " + path, Missing: []string{"path"}}
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		return Result{Said: "Could not write " + path + ": " + err.Error()}
+	}
+	return Result{OK: true, Said: "Saved " + filepath.Base(path), Value: path}
+}
