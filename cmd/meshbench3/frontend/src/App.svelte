@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { listenShell } from './lib/shell.svelte';
   import { D, S, T, load, run, act, startFlow, home, toast, openForm } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
@@ -47,6 +48,7 @@
     const z = Number(localStorage.getItem('mb3.scale') || 1); if (z !== 1) (document.documentElement.style as any).zoom = String(z);
   }
   onMount(() => {
+    listenShell();
     load().then(startup);
     Events.On('confirmquit', (e: any) => askQuit(e.data as string[]));
     const k = (e: KeyboardEvent) => {

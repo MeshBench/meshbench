@@ -29,6 +29,7 @@ func init() {
 	application.RegisterEvent[View]("view")
 	application.RegisterEvent[View]("benchview")
 	application.RegisterEvent[[]string]("confirmquit")
+	application.RegisterEvent[ShellAsk]("shell")
 }
 
 func main() {
@@ -47,6 +48,7 @@ func main() {
 	}
 	b := NewField(ctx, boot, *socket)
 	bb := NewBreadboard(ctx, b, boot)
+	b.shell.bench = bb
 	b.spare = bb.cur
 	app := application.New(application.Options{
 		Name:        "MeshBench",

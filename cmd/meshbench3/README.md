@@ -13,3 +13,21 @@ The Breadboard is a second session in the same process. Its node names carry a
 `Board-` prefix inside that session, because a native node's storage directory
 is named after the node and one Field node and one board node of the same name
 would otherwise fight over it; the prefix never reaches the screen.
+
+## Driving the window from a script
+
+The control socket answers the Field's session, plus verbs for the window
+itself. Each does what the same click does, and answers `asked`; the window
+says why in a toast if it could not.
+
+| Verb | Params | Does |
+|---|---|---|
+| `shell.view` | `view`: guided, full, start, map, breadboard | switches what the window shows |
+| `shell.bench` | `template`: a template's id or label, or none for empty | opens a Breadboard |
+| `shell.select` | `node` | selects a node on the bench or map in view |
+| `shell.tab` | `tab`: Overview, Power, Radio, ... | opens that tab of the selected node |
+| `shell.runs_on` | `node`, `board`: a profile name, or `here` | runs a bench node on this computer or a board |
+| `shell.battery` | `node`, `cells`, `cell_mah`, `chemistry` | fills that many of its board's slots |
+| `shell.panel` | `node`, `charger`: own or mppt, `watts` | wires a panel to it |
+| `shell.state` | | what the window shows: lens, node, tab, bench nodes |
+| `breadboard.do` | `verb`, `params` | runs any verb on the Breadboard's session, by the names the board shows |

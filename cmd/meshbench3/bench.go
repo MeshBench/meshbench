@@ -27,6 +27,7 @@ type live struct {
 // session is open at socket.
 func NewField(ctx context.Context, boot func() (*state.Store, *session.Sim), socket string) *Bridge {
 	b := &Bridge{ctx: ctx, boot: boot, socket: socket, serve: true}
+	b.shell = &shell{b: b}
 	st, sm := boot()
 	b.catalogue(st)
 	b.attach(st, sm)
@@ -52,6 +53,9 @@ func (b *Bridge) attach(st *state.Store, sm *session.Sim) {
 		fmt.Fprintln(os.Stderr, "session log:", err)
 	} else {
 		l.log = f
+	}
+	if b.shell != nil {
+		b.shell.register(st)
 	}
 	go st.Run(ctx)
 	if b.serve && b.socket != "off" {

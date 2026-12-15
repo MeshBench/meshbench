@@ -4,7 +4,7 @@
 // offers a board that cannot boot or a build that does not exist for it.
 import { BB } from './api';
 import { toast } from './store.svelte';
-import { MB, DEVICES, type BNode } from './bench.svelte';
+import { MB, W, DEVICES, addWidget, supply, type BNode } from './bench.svelte';
 
 export type Supply = { slots: number; holder: string; parallel: boolean; solar: boolean; solar_max_v: number };
 export type Profile = {
@@ -94,4 +94,23 @@ export async function fetchImage(n: BNode, row: Row) {
   }
   EMU.fetching[k] = false;
   toast(`${row.version} for ${boardLabel(row.board)} has not arrived yet; the job list says how far it got.`);
+}
+
+// fitCells makes node i's battery the cells fitted in its board's slots: a
+// pack of those cells, and no battery at all once the last is taken out.
+export function fitCells(i: number, fitted: boolean[], cell: number, chem: string) {
+  const n = MB.nodes[i], k = fitted.filter(Boolean).length, sp = supply(i);
+  if (!k) { W.list = W.list.filter(w => w !== sp.batt); return; }
+  if (!sp.batt) addWidget('battery', n.x - 80, n.y + 130, i);
+  const b = supply(i).batt!, parallel = profileOf(n.board)?.supply?.parallel ?? true;
+  b.cfg = { ...b.cfg, chem, cell, fitted, mah: parallel ? k * cell : cell };
+}
+
+// panelOn wires a panel to node i, through its own charger or an MPPT one.
+export function panelOn(i: number, charger: 'own' | 'mppt', watts?: number) {
+  const n = MB.nodes[i];
+  if (!supply(i).solar) addWidget('solar', n.x + 90, n.y + 130, i);
+  const c = supply(i).solar!.cfg;
+  c.charger = charger;
+  if (watts != null) c.watts = watts;
 }

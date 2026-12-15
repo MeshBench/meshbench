@@ -1,0 +1,88 @@
+// What a script can ask of the window. The shell's verbs arrive here as
+// events and are carried out the way the same click would be, through the
+// same functions; the window reports back what it shows, which is what
+// shell.state answers.
+import { Events } from '@wailsio/runtime';
+import { B } from './api';
+import { S, D, toast } from './store.svelte';
+import { MB, CHEMS, loadTemplate, TEMPLATES } from './bench.svelte';
+import { BS } from './boards.svelte';
+import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
+
+type Ask = { verb: string; params: Record<string, any> | null };
+
+const benchNode = (name?: string) => MB.nodes.findIndex(n => n.name === name);
+
+// handlers, by verb. Each returns nothing on success or the reason it could
+// not be done, which the window says as a toast: the verb itself has already
+// answered "asked".
+const handlers: Record<string, (p: Record<string, any>) => string | void> = {
+  'shell.view': p => {
+    const v = String(p.view ?? '');
+    if (v === 'guided' || v === 'full') { S.guided = v === 'guided'; S.home = false; return; }
+    if (v === 'start') { S.home = true; S.guided = true; return; }
+    if (v === 'map' || v === 'field') { S.lens = 'map'; S.home = false; S.flow = ''; return; }
+    if (v === 'breadboard' || v === 'bench') { S.lens = 'bench'; S.home = false; S.flow = ''; return; }
+    return `No view called ${v}: guided, full, start, map or breadboard.`;
+  },
+  'shell.bench': p => {
+    const t = String(p.template ?? '');
+    const id = Object.keys(TEMPLATES).find(k => k === t || TEMPLATES[k].label.toLowerCase() === t.toLowerCase());
+    if (t && !id) return `No template called ${t}: ${Object.values(TEMPLATES).map(x => x.label).join(', ')}.`;
+    BS.saved = ''; MB.name = 'Breadboard 1';
+    if (id) { loadTemplate(id); settle(); } else { MB.nodes = []; MB.pins = {}; }
+    S.lens = 'bench'; S.flow = ''; S.home = false;
+  },
+  'shell.select': p => {
+    if (S.lens === 'bench') {
+      const i = benchNode(p.node);
+      if (i < 0) return `No ${p.node} on the breadboard.`;
+      MB.sel = i; MB.link = '';
+      return;
+    }
+    const i = D.nodes.findIndex(n => n.name === p.node);
+    if (i < 0) return `No ${p.node} in this network.`;
+    S.sel = { kind: 'node', i } as any;
+  },
+  'shell.tab': p => { S.ntab = String(p.tab ?? 'Overview'); },
+  'shell.runs_on': p => {
+    const n = MB.nodes[benchNode(p.node)];
+    if (!n) return `No ${p.node} on the breadboard.`;
+    const board = String(p.board ?? '');
+    if (!board || board === 'here') { runHere(n); return; }
+    if (!profileOf(board)) return `${board} is not a board that can be emulated.`;
+    runOn(n, board);
+  },
+  'shell.battery': p => {
+    const i = benchNode(p.node), n = MB.nodes[i];
+    const sup = profileOf(n?.board)?.supply;
+    if (!n || !sup) return `${p.node} is not on a board with battery slots.`;
+    const cells = Math.max(0, Math.min(sup.slots, Number(p.cells ?? sup.slots)));
+    const chem = CHEMS.find(c => c[0] === p.chemistry)?.[0] ?? 'Li-ion 18650';
+    fitCells(i, Array.from({ length: sup.slots }, (_, j) => j < cells), Number(p.cell_mah ?? 3000), chem);
+  },
+  'shell.panel': p => {
+    const i = benchNode(p.node);
+    if (i < 0) return `No ${p.node} on the breadboard.`;
+    panelOn(i, p.charger === 'mppt' ? 'mppt' : 'own', p.watts != null ? Number(p.watts) : undefined);
+  },
+};
+
+let listening = false;
+export function listenShell() {
+  if (listening) return;
+  listening = true;
+  Events.On('shell', (e: any) => {
+    const a = e.data as Ask, h = handlers[a.verb];
+    const why = h ? h(a.params ?? {}) : `The window does not know ${a.verb}.`;
+    if (why) toast(why);
+  });
+  // Tell the shell what is on screen whenever that changes.
+  $effect.root(() => {
+    $effect(() => {
+      const bench = S.lens === 'bench';
+      const node = bench ? MB.nodes[MB.sel]?.name ?? '' : (S.sel.kind === 'node' ? D.nodes[(S.sel as any).i]?.name ?? '' : '');
+      B.Saw({ lens: S.home ? 'start' : S.lens, node, tab: S.ntab, nodes: bench ? MB.nodes.map(n => n.name) : [] });
+    });
+  });
+}

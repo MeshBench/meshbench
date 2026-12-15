@@ -120,6 +120,8 @@ type Bridge struct {
 	// outward rewrites the view before anyone sees it. The Breadboard uses
 	// it to take back off the prefix its session's node names carry.
 	outward func(*View)
+	// shell is what scripts can ask of the window itself, on the Field only.
+	shell *shell
 }
 
 var internalRE = regexp.MustCompile(`\.(set|failed|fetched|finished|built|published|started|progress|result|done|checked|staged|reflashed|reflash_failed|build_failed|probe_finished|cache_moved|shade_set|shade_failed|pair_set|profile_set|replies|detach)$`)

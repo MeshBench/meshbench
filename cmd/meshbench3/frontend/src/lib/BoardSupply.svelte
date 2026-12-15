@@ -4,9 +4,9 @@
   // controller put between them, or, on a board with no solar input, only
   // through one. The battery and panel are the same widgets the breadboard
   // draws, so a change here is a change there.
-  import { W, CHEMS, addWidget, supply, type BNode } from './bench.svelte';
+  import { CHEMS, supply, type BNode } from './bench.svelte';
   import { P } from './power.svelte';
-  import { EMU, type Profile } from './emu.svelte';
+  import { EMU, fitCells, panelOn, type Profile } from './emu.svelte';
 
   let { n, i, prof }: { n: BNode; i: number; prof: Profile } = $props();
   const sup = $derived(prof.supply!);
@@ -22,22 +22,13 @@
   const total = $derived(sup.parallel ? count * per : (count ? per : 0));
   const avg = $derived(P.by[n.name]?.avg_ma ?? 0);
 
-  // setSlots keeps the battery widget the same as the slots: a pack of the
-  // fitted cells, and no battery at all once the last is taken out.
   function setSlots(f: boolean[], cell = per, kind = chem) {
     cell0 = cell; chem0 = kind;
-    const k = f.filter(Boolean).length;
-    if (!k) { W.list = W.list.filter(w => w !== sp.batt); return; }
-    if (!sp.batt) addWidget('battery', n.x - 80, n.y + 130, i);
-    const b = supply(i).batt!;
-    b.cfg = { ...b.cfg, chem: kind, cell, fitted: f, mah: sup.parallel ? k * cell : cell };
+    fitCells(i, f, cell, kind);
   }
   const toggle = (s: number) => setSlots(fitted.map((v, j) => (j === s ? !v : v)));
 
-  function addPanel(charger: 'own' | 'mppt') {
-    if (!sp.solar) addWidget('solar', n.x + 90, n.y + 130, i);
-    supply(i).solar!.cfg.charger = charger;
-  }
+  const addPanel = (charger: 'own' | 'mppt') => panelOn(i, charger);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
 </script>
 
