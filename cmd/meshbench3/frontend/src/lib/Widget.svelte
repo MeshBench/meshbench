@@ -81,7 +81,7 @@
     {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#6A6480">sampling…</text>{/if}
     <text x={gx} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">avg {avg.toFixed(1)} mA</text>
     <text x={x0 + wh[0] - 8} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{(avg * 24).toFixed(0)} mAh/day</text>
-    <text x={gx} y={y0 + 99} font-size="7.5" fill="#6A6480">dashed: the run's average, from its airtime</text>
+    <text x={gx} y={y0 + 99} font-size="7.5" fill="#6A6480">dashed: the run's average, {n && P.by[n.name]?.measured_by === 'hardware' ? 'measured from its hardware' : 'estimated from its airtime'}</text>
   {:else if w.type === 'traffic'}
     {@const gx = x0 + 10}{@const gw = wh[0] - 20}{@const gy = y0 + 22}{@const gh = 40}
     <text x={gx} y={y0 + 14} font-size="8.5" fill="#9A93B8">{g?.repeater ?? ''} · {g?.day ?? ''}</text>
