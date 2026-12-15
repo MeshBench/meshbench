@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MB, PARTS, TEMPLATES, DEVICES, devOf, buildFor, loadTemplate, pairs, key, distLoss } from './bench.svelte';
+  import { loadEmu, runOn, settle } from './emu.svelte';
   import { BV, listen, sync, stateOf } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
@@ -113,6 +114,8 @@
     const count = MB.nodes.filter(n => (dv ? n.dev === k : n.k === k && !n.dev)).length;
     MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, hop: null, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
     MB.sel = MB.nodes.length - 1;
+    // A real board from the shelf is that board, emulated, not a picture of it.
+    if (dv?.board) runOn(MB.nodes[MB.sel], dv.board);
   }
   function partDown(e: PointerEvent, k: string) { partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
   function partMove(e: PointerEvent) { if (partDrag) partDrag = { ...partDrag, x: e.clientX, y: e.clientY }; }
@@ -141,7 +144,7 @@
     sending = false;
     toast(r.ok ? `${n.name} sent a flood advert. Watch the wires light up.` : r.said);
   }
-  $effect(() => { listen(); });
+  $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
   $effect(() => { sync(); });
   let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; const d = distLoss(MB.nodes[i], MB.nodes[j]); return { i, j, p, ab: p?.ab ?? d, ba: p?.ba ?? d }; })() : null);
@@ -160,13 +163,12 @@
       </button>
     {/each}
     <h4 style="margin-top:14px">Devices</h4>
-    <p class="note">Real boards with their own screens</p>
+    <p class="note">Real boards, emulated, one at a time</p>
     {#each DEVICES as d}
       <button type="button" class="part dpart" onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
         <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
           {#if d.screen === 'tft'}<rect x="2" y="5" width="24" height="19" rx="3" fill="#1c1a24" stroke="#3a3456" /><rect x="5" y="7" width="18" height="9" fill="#14324d" /><rect x="5" y="18" width="18" height="4" rx="1" fill="#2b2835" />
           {:else if d.screen === 'oled'}<rect x="2" y="8" width="24" height="13" rx="2" fill="#0f2a1e" stroke="#2c4a3a" /><rect x="5" y="10" width="14" height="8" fill="#000" /><line x1="7" y1="13" x2="16" y2="13" stroke="#BFE9FF" />
-          {:else if d.screen === 'eink'}<rect x="5" y="2" width="18" height="24" rx="5" fill="#2a2a2e" /><rect x="8" y="5" width="12" height="12" fill="#d8d6cf" />
           {:else if d.screen === 'phone'}<rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" />
           {:else}<rect x="3" y="7" width="22" height="15" rx="3" fill="#1d1f24" stroke="#3a3d45" /><circle cx="9" cy="17" r="2" fill="#FF7A3D" /><circle cx="15" cy="17" r="2" fill="#2EBD6B" />{/if}
         </svg>
@@ -199,7 +201,7 @@
         {#if tplOpen}
           <div class="menu">
             {#each Object.entries(TEMPLATES) as [id, t]}
-              <button type="button" onclick={() => { loadTemplate(id); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
+              <button type="button" onclick={() => { loadTemplate(id); settle(); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
             <button type="button" onclick={() => { MB.nodes = []; MB.pins = {}; tplOpen = false; }}><b>Empty bench</b><small>Start with nothing</small></button>
           </div>

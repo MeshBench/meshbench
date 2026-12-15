@@ -33,6 +33,9 @@ type BoardNode struct {
 	Name  string `json:"name"`
 	Kind  string `json:"kind"`  // r, c, s or o
 	Build string `json:"build"` // a library version; empty takes the official one
+	// Board is the hardware it runs on under emulation, as the board profile
+	// names it; empty runs MeshCore built for this machine.
+	Board string `json:"board,omitempty"`
 }
 
 // BoardLink is one pair's loss, in dB. Pairs the board does not send are out
@@ -103,6 +106,12 @@ func (bb *Breadboard) start() *live {
 }
 
 var kinds = map[string]string{"r": "simple-repeater", "c": "companion", "s": "room-server", "o": "sdr-observer"}
+
+// boardRole is the role a board image is published under, which an emulated
+// node needs to find its image: a host build is one program per role, an image
+// is not.
+var boardRole = map[string]string{"r": "simple_repeater", "c": "companion_radio", "s": "simple_room_server"}
+
 var officialBuild = map[string]string{"r": "repeater-v1.17.1", "c": "companion-v1.17.1", "s": "room-server-v1.17.1"}
 
 // Sync makes the session match the board: parts added or taken away, builds
@@ -143,11 +152,15 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 			}
 		}
 		// An observer listens and runs no MeshCore, so it has no build.
-		if n.Build != "" && (!ok || have.Build != n.Build) {
-			if r := bb.call("node.set_firmware", map[string]any{"node": inward(n.Name), "version": n.Build}); !r.OK {
+		if n.Build != "" && (!ok || have.Build != n.Build || have.Board != n.Board) {
+			p := map[string]any{"node": inward(n.Name), "version": n.Build}
+			if n.Board != "" {
+				p["board"], p["role"] = n.Board, boardRole[n.Kind]
+			}
+			if r := bb.call("node.set_firmware", p); !r.OK {
 				return r
 			}
-			said = append(said, n.Name+" on "+n.Build)
+			said = append(said, n.Name+" on "+describe(n))
 		}
 		bb.nodes[n.Name] = n
 	}
@@ -201,6 +214,14 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		out += "; " + fmt.Sprint(said)
 	}
 	return Result{OK: true, Said: out}
+}
+
+// describe is a node's build as the status line says it.
+func describe(n BoardNode) string {
+	if n.Board == "" {
+		return n.Build
+	}
+	return n.Build + " on an emulated " + n.Board
 }
 
 func gridSpot(i int) (float64, float64) {

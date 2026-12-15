@@ -3,9 +3,12 @@
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
-  import { MB, W, pairs, PARTS, DEVICES, devOf, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
+  import { MB, W, pairs, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
+  import RunsOn from './RunsOn.svelte';
+  import BoardSupply from './BoardSupply.svelte';
+  import { profileOf, boardLabel } from './emu.svelte';
   import PanelAim from './PanelAim.svelte';
   import NodeTabs from './NodeTabs.svelte';
   import Flows from './Flows.svelte';
@@ -29,20 +32,20 @@
   {:else if S.lens === 'bench' && MB.sel >= 0 && MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
-    <header><small>{devOf(n)?.name ?? PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.build ?? buildFor(n.k)}</span>{#if devOf(n)}<span class="chip">{devOf(n)?.emu ? 'emulated board' : 'phone app over Bluetooth'}</span>{/if}</div></header>
-    <NodeTabs bench n={{ name: n.name, k: n.k, board: devOf(n)?.name ?? 'RAK4631', version: n.build ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name) }}
+    <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span><span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.dev === 'phone'}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
+    <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name) }}
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
         <label class="fld">Name<input bind:value={n.name} /></label>
-        <label class="fld">Build<select bind:value={n.build}>{#each buildsFor(n.k) as b}<option value={b}>{b}</option>{/each}</select></label>
-        <label class="fld">Device<select bind:value={n.dev} onchange={() => (n.devOpen = !!n.dev)}><option value={undefined}>None, just the radio</option>{#each DEVICES.filter(d => d.k === n.k || (n.k !== 'r' && d.k === 'c')) as d}<option value={d.id}>{d.name}</option>{/each}</select></label>
-        {#if n.dev}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its screen on the breadboard</label>{/if}
+        {#if n.k !== 'o'}<RunsOn {n} builds={buildsFor(n.k)} />{/if}
       </div>
       {#snippet power()}
         {@const sp = supply(MB.sel)}
+        {@const prof = profileOf(n.board)}
         <div class="psup">
           <h4>Powered by</h4>
           <div class="srcs">
+            {#if prof?.supply}<BoardSupply {n} i={MB.sel} {prof} />{:else}
             <div class="src" class:on={!!sp.batt}>
               <b>Battery</b>
               {#if sp.batt}
@@ -52,6 +55,7 @@
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
               {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130)}>Add a battery</button>{/if}
             </div>
+            {/if}
             <div class="src" class:on={!!sp.usb}>
               <b>USB</b>
               {#if sp.usb}
@@ -59,6 +63,7 @@
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.usb))}>Unplug</button>
               {:else}<span class="dim">Not plugged in</span><button type="button" class="btn" onclick={() => addWidget('usb', n.x, n.y + 140)}>Plug in USB</button>{/if}
             </div>
+            {#if !prof?.supply}
             <div class="src" class:on={!!sp.solar}>
               <b>Solar</b>
               {#if sp.solar}
@@ -66,6 +71,7 @@
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.solar))}>Remove</button>
               {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('solar', n.x + 90, n.y + 130)}>Add a panel</button>{/if}
             </div>
+            {/if}
             {#if sp.solar}<div class="aimwrap"><PanelAim bind:facing={sp.solar.cfg.facing} bind:tilt={sp.solar.cfg.tilt} lat={(PLACES.find(x => x[0] === sp.solar!.cfg.area) ?? PLACES[0])[1]} /></div>{/if}
           </div>
           <PowerDraw p={P.by[n.name]} />
@@ -138,7 +144,7 @@
   .nav{margin-top:4px}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
-  .fld input,.fld select,.cmd{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
+  .fld input,.cmd{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
   .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto}
   .tabs button{flex:none;border:0;background:none;color:var(--dim);padding:7px 9px;font-size:13px;border-bottom:2px solid transparent}
   .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
@@ -166,7 +172,6 @@
   .mah{display:flex;align-items:center;gap:4px;color:var(--dim);font-size:12.5px}.mah input{width:80px}
   .src .btn{margin-left:auto;min-height:30px;padding:4px 10px;font-size:12.5px}
   .setup{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tog{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
   .send{display:flex;gap:6px}
   .send input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus{border-color:var(--crest);outline:none}

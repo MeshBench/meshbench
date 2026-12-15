@@ -1,7 +1,7 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number };
+export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number };
 export type Msg = { from: string; to: string; text: string; at: number; got: { name: string; hops: number }[] };
 export type BLink = { ab: number; ba: number; deaf?: boolean };
 
@@ -22,21 +22,21 @@ export const PARTS = [
   { k: 'o', name: 'Observer', what: 'Listens and reports' },
 ];
 
-// Devices are real boards (emulated, so their screens are the firmware's own
-// output) or a real phone app talking to a companion over Bluetooth.
-export const DEVICES = [
-  { id: 'tdeck', name: 'LilyGO T-Deck', k: 'c', screen: 'tft', what: 'Colour screen and keyboard', emu: true },
-  { id: 'heltec', name: 'Heltec V3', k: 'c', screen: 'oled', what: 'Tiny OLED, one button', emu: true },
-  { id: 'techo', name: 'LilyGO T-Echo', k: 'c', screen: 'eink', what: 'E-ink, lasts for weeks', emu: true },
-  { id: 'phone', name: 'Phone app', k: 'c', screen: 'phone', what: 'The MeshCore app on a phone', emu: false },
-  { id: 'p1', name: 'SenseCAP Solar', k: 'r', screen: 'led', what: 'Solar repeater, LEDs only', emu: true },
-] as const;
+// Devices are real boards, run emulated so their screens are the firmware's
+// own output, or a real phone app talking to a companion over Bluetooth.
+// board is the profile a device boots as; the phone has none.
+export const DEVICES: { id: string; name: string; k: string; screen: string; what: string; board?: string }[] = [
+  { id: 'tdeck', name: 'LilyGO T-Deck', k: 'c', screen: 'tft', what: 'Colour screen and keyboard', board: 'LilyGo_TDeck' },
+  { id: 'heltec', name: 'Heltec V3', k: 'c', screen: 'oled', what: 'Tiny OLED, one button', board: 'Heltec_v3' },
+  { id: 'phone', name: 'Phone app', k: 'c', screen: 'phone', what: 'The MeshCore app on a phone' },
+  { id: 'p1', name: 'SenseCAP Solar', k: 'r', screen: 'led', what: 'Solar repeater, LEDs only', board: 'SenseCap_Solar' },
+];
 export const devOf = (n: BNode) => DEVICES.find(d => d.id === n.dev);
 export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : k === 'o' ? '' : 'companion-v1.17.1');
 
 export const TEMPLATES: Record<string, { label: string; what: string; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
   power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Phone A'], ['c', 780, 420, 'Phone B']] as any }) },
-  devices: { label: 'T-Deck to a phone', what: 'A T-Deck and a phone app, one repeater between, screens showing', make: () => ({ n: [['c', 230, 330, 'T-Deck', 'tdeck'], ['r', 500, 330, 'Repeater', 'p1'], ['c', 770, 330, 'Phone', 'phone']] as any }) },
+  devices: { label: 'T-Deck to a phone', what: 'A T-Deck and a phone app, one repeater between, screens showing', make: () => ({ n: [['c', 230, 330, 'T-Deck', 'tdeck'], ['r', 500, 330, 'Repeater'], ['c', 770, 330, 'Phone', 'phone']] as any }) },
   hidden: { label: 'Hidden terminal', what: 'Two phones that cannot hear each other, one relay between', make: () => ({ n: [['c', 250, 280, 'Phone A'], ['r', 500, 280, 'Relay'], ['c', 750, 280, 'Phone C']] }) },
   chain: { label: 'Chain of five', what: 'Each repeater hears only its neighbours', make: () => ({ n: [0, 1, 2, 3, 4].map(i => ['r', 160 + i * 170, 280, 'R' + (i + 1)] as [string, number, number, string]) }) },
   star: { label: 'Star', what: 'One busy repeater, six phones', make: () => ({ n: [['r', 500, 280, 'Hub'] as [string, number, number, string]].concat([0, 1, 2, 3, 4, 5].map(i => ['c', 500 + Math.cos(i * 1.047) * 190, 280 + Math.sin(i * 1.047) * 170, 'Phone ' + (i + 1)] as [string, number, number, string])) }) },
@@ -46,7 +46,7 @@ export const TEMPLATES: Record<string, { label: string; what: string; make: () =
 
 export function loadTemplate(id: string) {
   const t = TEMPLATES[id].make();
-  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
+  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, board: DEVICES.find(d => d.id === dev)?.board, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
   MB.msgs = [];
   W.list = []; W.batt = {}; W.rx = {};
   for (const k of Object.keys(avgMa)) delete avgMa[k];

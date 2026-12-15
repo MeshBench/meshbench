@@ -11,11 +11,9 @@
   const cx = $derived(n.x + (n.ox ?? 0)), cy = $derived(n.y + (n.oy ?? -150));
   const inbox = $derived(MB.msgs.filter(m => m.from === n.name || m.got.some(g => g.name === n.name)).slice(0, 5));
   const line = (m: (typeof MB.msgs)[number], max: number) => { const s = (m.from === n.name ? 'me' : m.from) + ': ' + m.text; return s.length > max ? s.slice(0, max - 1) + '…' : s; };
-  const size: Record<string, [number, number]> = { tft: [200, 176], oled: [132, 78], eink: [124, 150], phone: [118, 214], led: [96, 70] };
+  const size: Record<string, [number, number]> = { tft: [200, 176], oled: [132, 78], phone: [118, 214], led: [96, 70] };
   const wh = $derived(size[d.screen]);
   const x0 = $derived(cx - wh[0] / 2), y0 = $derived(cy - wh[1] / 2);
-  let flash = $state(false);
-  $effect(() => { inbox.length; if (d.screen === 'eink') { flash = true; setTimeout(() => (flash = false), 180); } });
 </script>
 
 <line x1={n.x} y1={n.y} x2={cx} y2={y0 + wh[1]} stroke="#3a3456" stroke-width="1.5" stroke-dasharray="2 4" pointer-events="none" />
@@ -39,13 +37,6 @@
     <text x={x0 + 14} y={y0 + 53} font-size="7.5" fill="#7fb3cc" font-family="JetBrains Mono">msgs {inbox.length}  bat 4.0V</text>
     <circle cx={x0 + 118} cy={y0 + 22} r="5" fill="#1c3d2e" stroke="#2c4a3a" /><text x={x0 + 118} y={y0 + 40} font-size="6" text-anchor="middle" fill="#6a8a7a">PRG</text>
     <rect x={x0 + 110} y={y0 + 54} width="16" height="16" rx="2" fill="#c9a227" opacity=".8" />
-  {:else if d.screen === 'eink'}
-    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="14" fill="#2a2a2e" stroke="#3a3a42" />
-    <rect x={x0 + 12} y={y0 + 14} width="100" height="100" rx="2" fill={flash ? '#111' : '#d8d6cf'} />
-    <text x={x0 + 17} y={y0 + 27} font-size="8.5" font-weight="700" fill="#111" font-family="Inter">{n.name.slice(0, 16)}</text>
-    {#each inbox.slice(0, 5) as m, k}<text x={x0 + 17} y={y0 + 42 + k * 13} font-size="8" fill="#222" font-family="Inter">{line(m, 21)}</text>{/each}
-    {#if !inbox.length}<text x={x0 + 17} y={y0 + 44} font-size="8" fill="#555" font-family="Inter">No messages</text>{/if}
-    <circle cx={cx} cy={y0 + 132} r="7" fill="#3a3a42" />
   {:else if d.screen === 'phone'}
     <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="18" fill="#101015" stroke="#3a3456" stroke-width="1.5" />
     <rect x={x0 + 7} y={y0 + 10} width={wh[0] - 14} height={wh[1] - 20} rx="12" fill="#f5f4f8" />
@@ -66,7 +57,7 @@
     <circle cx={x0 + 24} cy={y0 + 48} r="4" fill={n.hop != null ? '#FF7A3D' : '#3a2a20'} /><text x={x0 + 34} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">TX</text>
     <circle cx={x0 + 58} cy={y0 + 48} r="4" fill="#2EBD6B" /><text x={x0 + 68} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">PWR</text>
   {/if}
-  <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={d.emu ? '#C3B0FF' : '#2A9DB0'}>{'\u00a0· '}{d.emu ? 'emulated' : 'your real phone'}</tspan></text>
+  <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={n.board ? '#C3B0FF' : '#2A9DB0'}>{'\u00a0· '}{n.board ? 'emulated' : 'your real phone'}</tspan></text>
   <g data-devclose={i} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>Hide the device</title></g>
 </g>
 

@@ -39,7 +39,11 @@ export function stateOf(name: string) { return BV.view?.nodes?.find(n => n.name 
 // shape is what the session needs to know about the board; when it changes,
 // the board is synced.
 export function shape() {
-  const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => ({ name: n.name, kind: n.k, build: n.k === 'o' ? '' : n.build ?? '' }));
+  // A node on a board whose image is not on disk yet runs here until it is.
+  const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => {
+    const emu = !!(n.board && n.bbuild);
+    return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? '', board: emu ? n.board : '' };
+  });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
   return { nodes, links };
 }

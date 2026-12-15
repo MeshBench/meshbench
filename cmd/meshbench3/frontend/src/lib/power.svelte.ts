@@ -8,6 +8,7 @@
 import { BB } from './api';
 import { BV } from './board.svelte';
 import { MB, W, PLACES, supply, avgMa, flat } from './bench.svelte';
+import { EMU, profileOf } from './emu.svelte';
 
 export type Power = {
   soc: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
@@ -40,6 +41,12 @@ export function params(node: number): Record<string, string> {
   if (s.solar) {
     const c = s.solar.cfg, pl = PLACES.find(x => x[0] === c.area) ?? PLACES[0];
     Object.assign(p, { panel_w: String(c.watts), tilt_deg: String(c.tilt), facing_deg: String(c.facing), lat: String(pl[1]), lon: String(pl[2]), day: c.day });
+    // The charger is the board's own unless an MPPT controller was put in,
+    // or the board has no solar input and one is the only way a panel reaches it.
+    const prof = profileOf(n.board), own = prof?.charge_efficiency;
+    const mppt = c.charger === 'mppt' || (prof?.supply && !prof.supply.solar);
+    if (mppt) p.charge_efficiency = String(EMU.mppt);
+    else if (own) p.charge_efficiency = String(own);
   } else p.panel_w = '0';
   const usb = s.usb ? USBKIND[s.usb.cfg.src] ?? 'adapter' : 'none';
   p.usb = usb;

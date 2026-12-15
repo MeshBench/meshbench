@@ -1,0 +1,87 @@
+<script lang="ts">
+  // Where a breadboard node's firmware runs, chosen in plain words: this
+  // computer, or a real board's published image under emulation. Each choice
+  // says what it costs before it is made.
+  import { BB } from './api';
+  import { DEVICES, type BNode } from './bench.svelte';
+  import { stateOf } from './board.svelte';
+  import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
+
+  let { n, builds }: { n: BNode; builds: string[] } = $props();
+  const prof = $derived(profileOf(n.board));
+  const here = $derived(onDisk(n.board ?? '', n.k));
+  const newest = $derived(images(n.board ?? '', n.k).find(r => !r.on_disk && !here.some(h => h.version === r.version)));
+  const pic = $derived(DEVICES.find(d => d.board === n.board));
+  let pressed = $state('');
+
+  async function press(pin: number, name: string) {
+    pressed = name;
+    await BB.Do('board.press', { node: n.name, pin: String(pin), down: 'true' });
+    setTimeout(async () => { await BB.Do('board.press', { node: n.name, pin: String(pin), down: 'false' }); pressed = ''; }, 250);
+  }
+</script>
+
+<div class="runs" role="radiogroup" aria-label="Where this node's firmware runs">
+  <span class="lbl">Runs on</span>
+  <button type="button" role="radio" aria-checked={!n.board} class="choice" onclick={() => runHere(n)}>
+    <span class="top"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg><b>This computer</b><small>fast</small></span>
+    <span class="say">MeshCore built for your PC. Run as many as you like. Power is estimated from time on air.</span>
+  </button>
+  <button type="button" role="radio" aria-checked={!!n.board} class="choice" onclick={() => { if (!n.board) { const b = boardsFor(n.k)[0]; if (b) runOn(n, b.board); } }} disabled={!EMU.profiles.length}>
+    <span class="top"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="1.5" /><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" /></svg><b>A real board, emulated</b><small>slower</small></span>
+    <span class="say">The published image for a real board, one at a time. You get its LEDs, screen and buttons, and on nRF52 boards its power is measured.</span>
+  </button>
+
+  {#if !n.board}
+    <label class="fld">Build<select bind:value={n.build}>{#each builds as b}<option value={b}>{b}</option>{/each}</select></label>
+  {:else}
+    <span class="lbl">Board</span>
+    <div class="boards">
+      {#each boardsFor(n.k) as p}
+        <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => runOn(n, p.board)}>
+          <span class="nm"><b>{boardLabel(p.board)}</b><small>{p.what}</small></span>
+          <span class="pw" class:ok={p.power_measured}>{p.power_measured ? 'power measured' : 'power estimated'}</span>
+        </button>
+      {/each}
+    </div>
+    <label class="fld">Build for this board
+      <select bind:value={n.bbuild} disabled={!here.length}>
+        {#if !here.length}<option value={undefined}>None downloaded yet</option>{/if}
+        {#each here as r}<option value={r.version}>{r.version}</option>{/each}
+      </select>
+    </label>
+    {#if newest}
+      {@const busy = EMU.fetching[newest.board + newest.version]}
+      <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${newest.version}…` : `Download ${newest.version} for this board`}</button>
+    {/if}
+    {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
+    <p class="note">Boots when you press Play, in about twenty seconds. Emulated boards run one at a time, so putting another node on a board moves this one back to this computer.</p>
+    {#if pic}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its {pic.screen === 'led' ? 'LEDs' : 'screen'} on the breadboard</label>{/if}
+    {#if prof?.buttons?.length}
+      <div class="press">
+        {#each prof.buttons as b, k}<button type="button" class="btn" disabled={stateOf(n.name) !== 'running'} onclick={() => press(prof.button_pins![k], b)}>{pressed === b ? 'Pressed' : `Press its ${b} button`}</button>{/each}
+        {#if stateOf(n.name) !== 'running'}<span class="note">Its buttons work once it is running.</span>{/if}
+      </div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .runs{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+  .lbl{font-size:13px;color:var(--dim);font-weight:500}
+  .choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:44px}
+  .choice[aria-checked=true]{border-color:var(--crest);background:var(--s3)}
+  .choice:disabled{opacity:.6}
+  .top{display:flex;align-items:center;gap:8px}.top b{font-weight:600;font-size:14px}.top small{margin-left:auto;color:var(--dim);font-size:12px}
+  .say{font-size:12.5px;color:var(--dim);line-height:1.45}
+  .boards{display:flex;flex-direction:column;gap:5px;max-height:232px;overflow:auto}
+  .bd{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--ink);text-align:left;min-height:44px}
+  .bd[aria-pressed=true]{border-color:var(--crest);background:var(--s3)}
+  .nm{display:flex;flex-direction:column;min-width:0}.nm b{font-weight:600;font-size:13px}.nm small{color:var(--dim);font-size:12px}
+  .pw{margin-left:auto;font-size:11.5px;color:var(--dim);white-space:nowrap}.pw.ok{color:var(--pass)}
+  .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
+  .fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
+  .note{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
+  .tog{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
+  .press{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+</style>
