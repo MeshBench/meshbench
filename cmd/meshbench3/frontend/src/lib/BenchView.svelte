@@ -8,7 +8,7 @@
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
   let sampleT = 0;
-  import { KCOL, run, toast } from './store.svelte';
+  import { KCOL, toast } from './store.svelte';
 
   let svg: SVGSVGElement;
   let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
@@ -84,14 +84,13 @@
     if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
     if (wdrag) { const w = W.list.find(w => w.id === wdrag!.id)!; w.node = nearestNode(w.x, w.y); if (w.node >= 0 && W.batt[w.node] == null) W.batt[w.node] = 78; wdrag = null; return; }
     if (ddrag) { ddrag = null; return; }
-    if (drag) { if (drag.moved) run('nodes.move', { node: MB.nodes[drag.i].name }); drag = null; }
+    if (drag) drag = null;
     if (linking) {
       const p = pt(e); const from = linking.from; linking = null;
       const to = MB.nodes.findIndex((n, i) => i !== from && Math.hypot(n.x - p.x, n.y - p.y) < 30);
       if (to >= 0) {
         const k = key(from, to); MB.pins[k] = { ab: 120, ba: 120 }; MB.link = k;
         const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top };
-        run('link.pin', { a: MB.nodes[from].name, b: MB.nodes[to].name, loss_db: '120' });
       }
     }
   }
@@ -106,7 +105,7 @@
     const base = dv ? dv.name.replace(/^LilyGO /, '') : PARTS.find(p => p.k === k)!.name;
     const count = MB.nodes.filter(n => (dv ? n.dev === k : n.k === k && !n.dev)).length;
     MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, hop: null, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
-    MB.sel = MB.nodes.length - 1; run('nodes.place', { name: MB.nodes[MB.sel].name });
+    MB.sel = MB.nodes.length - 1;
   }
   function partDown(e: PointerEvent, k: string) { partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
   function partMove(e: PointerEvent) { if (partDrag) partDrag = { ...partDrag, x: e.clientX, y: e.clientY }; }
@@ -193,7 +192,7 @@
         {#if tplOpen}
           <div class="menu">
             {#each Object.entries(TEMPLATES) as [id, t]}
-              <button type="button" onclick={() => { loadTemplate(id); tplOpen = false; run('bench.template', { name: id }); }}><b>{t.label}</b><small>{t.what}</small></button>
+              <button type="button" onclick={() => { loadTemplate(id); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
             <button type="button" onclick={() => { MB.nodes = []; MB.pins = {}; tplOpen = false; }}><b>Empty bench</b><small>Start with nothing</small></button>
           </div>
@@ -260,7 +259,7 @@
         {/each}
         <p class="why">Received signal in dBm: closer to zero is stronger. "To spare" is how far above what the radio can still decode.</p>
         <div class="btns" style="margin-top:8px">
-          {#if curLink.p}<button type="button" class="btn" onclick={() => { delete MB.pins[MB.link]; run('link.unpin'); }}>Unpin, follow distance</button>{:else}<button type="button" class="btn pri" onclick={() => (MB.pins[MB.link] = { ab: curLink!.ab, ba: curLink!.ba })}>Pin it</button>{/if}
+          {#if curLink.p}<button type="button" class="btn" onclick={() => { delete MB.pins[MB.link]; }}>Unpin, follow distance</button>{:else}<button type="button" class="btn pri" onclick={() => (MB.pins[MB.link] = { ab: curLink!.ab, ba: curLink!.ba })}>Pin it</button>{/if}
           <button type="button" class="btn ghost" onclick={() => (pop = null)}>Done</button>
         </div>
       </div>
@@ -299,7 +298,7 @@
       <label class="gl">Which day<select bind:value={g.day}><option>Yesterday</option><option>Last Saturday</option><option>Busiest day this month</option><option>Pick a date…</option></select></label>
       <label class="gl">Speed<select bind:value={g.speed}>{#each SPEEDS as [v, t]}<option value={v}>{t}</option>{/each}</select></label>
       <p class="why">Packets come from CoreScope prod, as heard by the chosen repeater, and arrive at the node this is wired to. Sample shape shown until it is connected.</p>
-      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on; run(g.on ? 'traffic.start' : 'traffic.stop', { source: g.src, repeater: g.repeater }); }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => { g.on = !g.on;  }}>{g.on ? 'Pause' : 'Play the day'}</button><button type="button" class="btn" onclick={() => { W.hour = 0; g.sent = 0; }}>Back to midnight</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...DEVICES.map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}

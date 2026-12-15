@@ -73,7 +73,14 @@ export async function send(name: string, text: string, channel = '0') {
     if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
   }
   const comp = () => BV.comps.find(c => c.node === name);
-  if (!comp()?.connected) { const r = await BB.Do('companion.connect', { node: name }); if (!r.ok) return r.said; }
+  // Every companion on the board is listening before anything is sent, so a
+  // message lands in each chat it reaches rather than only in the sender's.
+  for (const n of MB.nodes) {
+    if ((n.k === 'c' || n.k === 's') && stateOf(n.name) === 'running' && !BV.comps.find(c => c.node === n.name)?.connected) {
+      const r = await BB.Do('companion.connect', { node: n.name });
+      if (!r.ok && n.name === name) return r.said;
+    }
+  }
   if (!(await waitFor(() => !!comp()?.ready, 20000))) { await BB.Do('companion.refresh', { node: name }); if (!(await waitFor(() => !!comp()?.ready, 10000))) return `${name} has not answered since it was connected.`; }
   const r = await BB.Do('companion.send', { node: name, text, channel });
   return r.ok ? 'Sent. Relays light up on the board; replies land in Messages.' : r.said;

@@ -90,6 +90,7 @@
       <dl class="kv"><dt>{Bn.name} hears {A.name}</dt><dd>{l[4] > 0 ? '+' : ''}{l[4]} dB to spare</dd><dt>{A.name} hears {Bn.name}</dt><dd>{l[5] > 0 ? '+' : ''}{l[5]} dB to spare</dd></dl>
       <p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: bare earth, no multipath ({D.view?.calib}).</p>
       <div class="btns"><button type="button" class="btn" onclick={() => run('link.pair', { a: A.name, b: Bn.name })}>Why: the full budget</button><button type="button" class="btn" onclick={() => act('link.pin', { a: A.name, b: Bn.name })}>Pin a measured loss</button><button type="button" class="btn" onclick={() => act('plan.routes')}>Routes through here</button></div>
+      {#each (D.view?.budgets ?? []).filter(bd => [A.name, Bn.name].includes(bd.From)) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
     </div>
   {:else if !S.guided && item}
     <header><small>{D.modes.find(m => m.id === S.mode)?.name}</small><h3>{item.name}</h3><p class="dim" style="margin:4px 0 0">{item.blurb}</p></header>

@@ -14,7 +14,9 @@
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
   const consoleLines = $derived(bench ? BV.console : D.console);
-  const chans = $derived(comp?.channels?.length ? comp.channels : ['Public']);
+  // Slots a node holds but never named are empty, and listing eight of them
+  // hides the one that matters; only named ones are offered, by slot.
+  const chans = $derived((comp?.channels ?? []).map((c, i) => ({ i, c })).filter(x => (x.c && !/^channel \d+$/i.test(x.c)) || x.i === 0).map(x => ({ i: x.i, c: x.c || 'Public' })));
 
   // doit runs a verb in this node's session and says what came of it. Verbs
   // that need more than the node open the form, which is the Field's: a
@@ -45,6 +47,8 @@
   let text = $state('');
   let to = $state('0');
   let last = $state('');
+  // A result belongs to the node it was sent from.
+  $effect(() => { n.name; last = ''; });
   const holds = $derived(n.k === 'c' || n.k === 's');
   const tabs = $derived(['Overview', ...(holds ? ['Messages'] : []), 'Radio', 'Console', 'Power', 'Connect', 'Device', 'More']);
   $effect(() => { if (!tabs.includes(S.ntab)) S.ntab = 'Overview'; });
@@ -66,7 +70,7 @@
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
     {#if holds}
       <form class="send" onsubmit={send}>
-        <div class="row"><select bind:value={to} aria-label="Channel">{#each chans as c, i}<option value={String(i)}>{c || 'Channel ' + i}</option>{/each}</select></div>
+        <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
         <div class="row">
           <input bind:value={text} placeholder="Send a message from {n.name}…" aria-label="Message to send" />
           <button type="submit" class="btn" disabled={!text.trim()}>Send</button>
@@ -86,13 +90,13 @@
       <p class="plain">Nothing is holding this node's companion port yet.</p>
       <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
     {:else}
-      <div class="chans">{#each chans as c, i}<button type="button" aria-pressed={to === String(i)} onclick={() => (to = String(i))}>{c || 'Channel ' + i}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button></div>
+      <div class="chans">{#each chans as x}<button type="button" aria-pressed={to === String(x.i)} onclick={() => (to = String(x.i))}>{x.c}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button></div>
       <div class="inbox">
         {#each (comp.msgs ?? []).filter(m => m.ch === Number(to)) as m}
-          <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{!m.mine && m.hops > 0 ? ` · ${m.hops} hops` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
+          <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{!m.mine && m.hops > 0 ? ` · ${m.hops} ${m.hops === 1 ? 'hop' : 'hops'}` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
         {:else}<p class="note">Nothing on this channel yet.</p>{/each}
       </div>
-      <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {chans[Number(to)] || 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
+      <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {chans.find(x => String(x.i) === to)?.c ?? 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
       <div class="row2"><label>Scope<select value={comp.scope} onchange={e => doit('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
         <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
