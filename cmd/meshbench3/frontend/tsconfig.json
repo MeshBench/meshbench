@@ -24,4 +24,6 @@
     "isolatedModules": true
   },
   "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings"],
+  // The tests run under Node's own runner (npm test), not in the page.
+  "exclude": ["src/**/*.test.ts"],
 }

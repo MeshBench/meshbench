@@ -29,7 +29,7 @@ function apply(v: View) {
     if (i >= 0 && j >= 0) MB.pulses.push({ a: i, b: j, t0: now });
     if (i >= 0) W.tx[i] = now;
   }
-  if (MB.pulses.length > 60) MB.pulses.splice(0, MB.pulses.length - 60);
+  if (MB.pulses.length > 600) MB.pulses.splice(0, MB.pulses.length - 600);
 }
 
 // stateOf is a board node's firmware state as its session reports it.

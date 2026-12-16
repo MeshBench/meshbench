@@ -1,6 +1,8 @@
 import { B } from './api';
 import type { Node, Verb, Mode, Goal, View, Comp } from './api';
 import { Events } from '@wailsio/runtime';
+import { fresh } from './trails';
+export { fresh };
 
 export type Sel =
   | { kind: 'none' }
@@ -49,7 +51,9 @@ function apply(v: View) {
   // restarted every animation on the map at once.
   const now = performance.now();
   for (const t of fresh(drawn, v.trails ?? [])) if (t[1] >= 0) S.pulses.push({ a: t[0], b: t[1], t0: now });
-  if (S.pulses.length > 60) S.pulses.splice(0, S.pulses.length - 60);
+  // A bound for a flood heard everywhere at once, dropping the oldest, which
+  // are the nearest done; low enough caps cut lines off half-way.
+  if (S.pulses.length > 600) S.pulses.splice(0, S.pulses.length - 600);
 }
 
 export function selectedNames(): string[] {
@@ -164,16 +168,3 @@ export function offer(api: Api, rows: Need[], check: () => Promise<Need[]>, go =
   return new Promise(res => { Object.assign(NEEDS, { rows, open: true, busy: false, api, done: res, check, go, after }); });
 }
 
-// fresh is the transmissions in trails not yet in seen, which it then holds;
-// a transmission is its ends and the moment it was sent. Kept to the last few
-// hundred, which is far more than a view ever carries.
-export function fresh(seen: Set<string>, trails: number[][]): number[][] {
-  const out: number[][] = [];
-  for (const t of trails) {
-    const k = `${t[0]}-${t[1]}-${t[3]}`;
-    if (seen.has(k)) continue;
-    seen.add(k); out.push(t);
-  }
-  if (seen.size > 400) { const keep = [...seen].slice(-200); seen.clear(); for (const k of keep) seen.add(k); }
-  return out;
-}
