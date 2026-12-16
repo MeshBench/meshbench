@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LinkPanel from './LinkPanel.svelte';
   // The guided goals. Every verdict here is read back from the session after
   // the verbs ran; nothing is written in advance.
   import { D, S, openForm, home, band, toast, ensureReady } from './store.svelte';
@@ -136,9 +137,11 @@
         <button type="button" class="btn" onclick={send}>Send it again</button>
       {/if}
     {:else if S.flow === 'link'}
-      {#if !link}<div class="ask">Click a line on the map.</div>
+      {#if !link}<div class="ask">Click a line on the map. Two nodes that cannot hear each other have no line: pick them here instead.</div>
+        <LinkPanel />
       {:else if S.step === 0}
         <div class="ask">The link between <b>{D.nodes[link[0]].name}</b> and <b>{D.nodes[link[1]].name}</b>, the weakest one that still works. Click another line to change.</div>
+        <details class="other"><summary>Two nodes with no line between them</summary><LinkPanel /></details>
       {:else}
         <div class="verdict" class:bad={link[3] < 3}><b>{link[3] > 10 ? 'They hear each other well both ways.' : link[3] > 0 ? 'They only just hear each other.' : 'At least one direction does not close.'}</b>
           {D.nodes[link[1]].name} hears {D.nodes[link[0]].name} with {link[4]} dB to spare; the other way it is {link[5]} dB. {band(link[3])}.</div>

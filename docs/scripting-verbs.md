@@ -298,7 +298,7 @@ Two verbs are **not** in this table:
 | `link.pin` | *a bare string*, `a` string, `b` string, `loss_db` number, `note` string | `pinned` | `wb.links.pin(a, b, loss_db, note)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile` | — | `from`, `to` | `wb.links.profile(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile_set` | — | `from`, `to`, `km`, `edges` | *none* — the profile worker publishing its answer |
-| `link.result` | — | `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note` | `wb.links.result()` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.result` | — | `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`, `cut` | `wb.links.result()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.unpin` | `a` string, `b` string | `pinned` | `wb.links.unpin(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.recompute` | — | `warming` | `wb.links.recompute()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.set` | — | `links` | *none* — the warm publishing its matrix |

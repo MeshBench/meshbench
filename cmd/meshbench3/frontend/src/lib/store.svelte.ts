@@ -18,7 +18,7 @@ export const D = $state({
 
 export const S = $state({
   guided: true, home: true, mode: 'build', item: 'canvas', lens: 'map' as 'map' | 'bench' | 'board',
-  sel: { kind: 'none' } as Sel, multi: [] as number[],
+  sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
   lastNode: '',

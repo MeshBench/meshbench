@@ -144,7 +144,7 @@
     S.ctx = { x: e.clientX, y: e.clientY, items: [
       { label: 'Why is this link like this?', act: () => { S.guided = true; S.flow = 'link'; S.step = 1; } },
       { label: 'Pin a measured loss', verb: 'link.pin' },
-      { label: 'Full terrain profile', verb: 'link.profile' },
+      { label: 'Full terrain profile', act: () => { S.sel = { kind: 'link', i: k }; S.multi = []; S.why = true; } },
       { label: 'Routes through here', verb: 'plan.routes' },
     ] };
   }
@@ -198,7 +198,7 @@
         {@const sel = S.sel.kind === 'link' && S.sel.i === k}
         <line opacity={dim[l[0]] || dim[l[1]] ? 0.2 : 1} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
         <line class="hit" class:off={!!MT.tool} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
-          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; }} oncontextmenu={e => linkMenu(e, k)} />
+          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
       {/if}{/each}
     {/if}
     {#if layers.Traffic}

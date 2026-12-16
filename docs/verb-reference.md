@@ -3194,7 +3194,7 @@ Read back the link the last link.pair or link.profile analysed: the cut-through'
 
 **Takes** nothing.
 
-**Answers** `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`. why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right
+**Answers** `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`, `cut`. why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right. cut is the cut-through to draw: samples along the path in metres (ground, ground with the earth's curve in it, line of sight, first Fresnel radius), the obstructions with each one's own loss, the height range, and the worst point with its clearance and how much of the Fresnel zone is clear; edges and samples beside it are their counts.
 
 **Example** - read back the cut-through and both margins of the link just analysed
 

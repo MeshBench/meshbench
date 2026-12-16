@@ -256,6 +256,7 @@ func registerLinkResult(st *state.Store, _ *session.Sim) {
 			"verdict": p.Verdict, "assumed": p.Assumed,
 			"edges": len(p.Edges), "samples": len(p.Samples),
 			"worst_at_km": p.Worst.DistM / 1000,
+			"cut":         cutOf(p),
 		}
 		if dirs := budgetsFor(p, w.Budgets); dirs != nil {
 			out["directions"] = dirs
@@ -290,4 +291,23 @@ func budgetsFor(p *state.Profile, budgets []state.Budget) []map[string]any {
 		})
 	}
 	return dirs
+}
+
+// cutOf is the cut-through as a chart draws it: the ground with the earth's
+// curve in it, the line of sight, the first Fresnel zone's radius, the worst
+// point and each obstruction's own loss. The window draws it from here rather
+// than from the snapshot, so a script can draw the same picture.
+func cutOf(p *state.Profile) map[string]any {
+	samples := make([]map[string]any, 0, len(p.Samples))
+	for _, x := range p.Samples {
+		samples = append(samples, map[string]any{"dist_m": x.DistM, "ground_m": x.GroundM,
+			"bulged_m": x.BulgedM, "los_m": x.LOSm, "fresnel_m": x.FresnelM})
+	}
+	edges := make([]map[string]any, 0, len(p.Edges))
+	for _, e := range p.Edges {
+		edges = append(edges, map[string]any{"dist_m": e.DistM, "loss_db": e.LossDB})
+	}
+	return map[string]any{"samples": samples, "edges": edges, "low_m": p.LowM, "high_m": p.HighM,
+		"worst": map[string]any{"dist_m": p.Worst.DistM, "clearance_m": p.Worst.ClearanceM,
+			"fresnel_pct": p.Worst.FresnelPct, "blocked": p.Worst.Blocked}}
 }

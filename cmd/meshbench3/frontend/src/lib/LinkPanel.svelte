@@ -2,6 +2,7 @@
   // One link's budget, both ways, for two nodes picked from lists. The full
   // breakdown and the terrain cut are the link's own panel on the map.
   import { D, S, band } from './store.svelte';
+  import LinkWhy from './LinkWhy.svelte';
 
   const names = $derived(D.nodes.map(n => n.name));
   let a = $state(''), b = $state('');
@@ -19,6 +20,7 @@
   const ab = $derived(l ? (D.nodes[l[0]]?.name === a ? l[4] : l[5]) : 0);
   const ba = $derived(l ? (D.nodes[l[0]]?.name === a ? l[5] : l[4]) : 0);
   const db = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(1)} dB`;
+
 </script>
 
 {#if names.length < 2}
@@ -31,7 +33,8 @@
     <p class="note">Spare signal above what the far end needs to decode; below 0 it can't. A best case: bare earth unless the ground is downloaded, no multipath.</p>
     <button type="button" class="btn" onclick={() => (S.sel = { kind: 'link', i: li })}>The full budget and terrain cut</button>
   {:else}
-    <p class="dim">These two don't hear each other at all, so there is no link to price. Routes can say how a message would get between them.</p>
+    <p class="dim">These two don't hear each other at all. The budget says why: how far short each direction falls, what costs it, and the ground between them.</p>
+    <LinkWhy {a} {b} />
   {/if}
 {/if}
 
