@@ -5044,6 +5044,18 @@
         "runnable": true
       }
     },
+    "run.needs": {
+      "what": "say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - with the verb that fetches each, so a window can offer the download instead of a start failing part way",
+      "returns": [
+        "needs",
+        "ready"
+      ],
+      "answers": "One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. Nothing is downloaded by asking.",
+      "example": {
+        "params": {},
+        "what": "check a run can start before pressing Play"
+      }
+    },
     "run.save": {
       "what": "file the counters as they stand as a named run, so two configurations measured an hour apart can still be put side by side",
       "params": [

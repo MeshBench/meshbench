@@ -38,8 +38,8 @@ type View struct {
 	Status    string         `json:"status"`
 	Log       []string       `json:"log"`
 	Nodes     []Node         `json:"nodes"`
-	Links     [][6]float64   `json:"links"` // a, b, km, margin, a→b, b→a
-	Trails    [][3]int       `json:"trails"`
+	Links     [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a
+	Trails    [][4]int       `json:"trails"` // from, to, delivered, sent at (ms): the last names it, so each is drawn once
 	Jobs      []string       `json:"jobs"`
 	Events    []Event        `json:"events"`
 	Counts    map[string]int `json:"counts"`
@@ -51,6 +51,8 @@ type View struct {
 	// Budgets are the two directions of the link last asked about, each a
 	// row of named decibels.
 	Budgets []map[string]any `json:"budgets"`
+	// Pinned are the links running on a measured loss instead of the model's.
+	Pinned []Pin `json:"pinned"`
 	// CovKey changes whenever a new coverage raster lands, so the map knows
 	// to fetch it.
 	CovKey string `json:"covKey"`
@@ -125,4 +127,12 @@ type Msg struct {
 	Hops int     `json:"hops"`
 	SNR  float64 `json:"snr"`
 	At   string  `json:"at"`
+}
+
+// Pin is a link running on a measured path loss, and where the figure came from.
+type Pin struct {
+	A      string  `json:"a"`
+	B      string  `json:"b"`
+	LossDB float64 `json:"loss_db"`
+	Note   string  `json:"note"`
 }

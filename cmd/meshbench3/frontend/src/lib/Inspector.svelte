@@ -76,7 +76,7 @@
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
     <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span><span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
-    <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name) }}
+    <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), emulated: !!(n.board && n.bbuild) }}
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
         <label class="fld">Name<input bind:value={n.name} /></label>
@@ -131,12 +131,14 @@
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}
     {@const l = D.links[S.sel.i]}
     {@const A = D.nodes[l[0]]}{@const Bn = D.nodes[l[1]]}
+    {@const pin = (D.view?.pinned ?? []).find(p => (p.a === A.name && p.b === Bn.name) || (p.a === Bn.name && p.b === A.name))}
     <header><small>Link, {l[2].toFixed(1)} km</small><h3>{A.name} and {Bn.name}</h3><div class="btns"><span class="chip">{band(l[3])}</span></div></header>
     <div class="pad">
       <p class="plain">{l[3] > 10 ? 'A solid link both ways.' : l[3] > 0 ? 'Works, with little to spare: a busy channel or wet leaves will cost it packets.' : 'Does not close in at least one direction.'}</p>
       <dl class="kv"><dt>{Bn.name} hears {A.name}</dt><dd>{l[4] > 0 ? '+' : ''}{l[4]} dB to spare</dd><dt>{A.name} hears {Bn.name}</dt><dd>{l[5] > 0 ? '+' : ''}{l[5]} dB to spare</dd></dl>
-      <p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: bare earth, no multipath ({D.view?.calib}).</p>
-      <div class="btns"><button type="button" class="btn" onclick={() => run('link.pair', { a: A.name, b: Bn.name })}>Why: the full budget</button><button type="button" class="btn" onclick={() => act('link.pin', { a: A.name, b: Bn.name })}>Pin a measured loss</button><button type="button" class="btn" onclick={() => act('plan.routes')}>Routes through here</button></div>
+      {#if pin}<div class="pinned"><span>Runs on a measured {pin.loss_db.toFixed(1)} dB of path loss{pin.note ? `: ${pin.note}` : ''}, not the model's.</span><button type="button" class="btn" onclick={() => act('link.unpin', { a: A.name, b: Bn.name })}>Back to the model</button></div>
+      {:else}<p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: bare earth, no multipath ({D.view?.calib}).</p>{/if}
+      <div class="btns"><button type="button" class="btn" onclick={() => run('link.pair', { a: A.name, b: Bn.name })}>Why: the full budget</button><button type="button" class="btn" onclick={() => act('link.pin', { a: A.name, b: Bn.name })}>{pin ? 'Change the measured loss' : 'Pin a measured loss'}</button><button type="button" class="btn" onclick={() => act('plan.routes')}>Routes through here</button></div>
       {#each (D.view?.budgets ?? []).filter(bd => [A.name, Bn.name].includes(bd.From)) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
     </div>
   {:else if !S.guided && item}
@@ -213,6 +215,7 @@
   .send input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus{border-color:var(--crest);outline:none}
   details summary{cursor:pointer;color:var(--crest)}
+  .pinned{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:13px}.pinned .btn{justify-self:start}
   .also{margin:8px 0 0}.also summary{cursor:pointer;font:600 12.5px var(--body);color:var(--faint)}.also .vlist{margin-top:6px}
   .aimwrap{grid-column:1/-1;margin-top:6px}
 </style>

@@ -3,8 +3,21 @@
   // card in its slot, what it is told when it boots, and the debugger. Each
   // is asked of the node when the tab opens, not assumed.
   import { toast, openForm } from './store.svelte';
+  import { B } from './api';
+  import { pickSave } from './parts.svelte';
 
-  let { node, api, full = false }: { node: string; api: any; full?: boolean } = $props();
+  let { node, api, full = false, emulated = false }: { node: string; api: any; full?: boolean; emulated?: boolean } = $props();
+  // The emulated board's own display, as its firmware drew it just now.
+  let shot = $state(''), shotAt = $state('');
+  async function look() {
+    const v = await ask('board.screenshot');
+    if (!v?.path) return;
+    shot = await B.ImageData(v.path); shotAt = new Date().toLocaleTimeString();
+  }
+  async function keep() {
+    const p = await pickSave(`Save ${node}'s screen`, `${node.replace(/[^\w .-]+/g, '-')}-screen.png`, '*.png');
+    if (p) { const v = await ask('board.screenshot', { to: p }); if (v?.path) toast(`Saved to ${v.path}`); }
+  }
   let card = $state<any>(null);
   let boot = $state<string[]>([]);
   let dbg = $state<any>(null);
@@ -18,7 +31,7 @@
     node;
     ask('node.card').then(v => (card = v));
     ask('node.provisioning').then(v => (boot = v?.commands ?? []));
-    dbg = null;
+    dbg = null; shot = '';
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
   async function debug(on: boolean) { dbg = await ask('node.debug', on ? { wait: 'true' } : { off: 'true' }); }
@@ -31,6 +44,13 @@
     <label class="sw"><input type="checkbox" checked={card.fitted} onchange={e => setCard({ fitted: String((e.currentTarget as HTMLInputElement).checked) })} /> Card fitted</label>
     {#if card.fitted}<p class="row"><code>{card.file.split('/').pop()}</code>{card.bytes ? ` · ${kb(card.bytes)}` : ''}<button type="button" class="btn ghost" onclick={() => setCard({ wipe: 'true' })}>Wipe</button></p>{/if}
     {#if card.required_by_firmware && !card.fitted}<p class="warn">This build needs a card to start.</p>{/if}
+  </section>
+{/if}
+{#if emulated}
+  <section>
+    <h4>Its screen</h4>
+    {#if shot}<img class="shot" src={shot} alt="{node}'s display at {shotAt}" /><p class="note">As its firmware drew it at {shotAt}.</p>{/if}
+    <p class="row"><button type="button" class="btn" onclick={look}>{shot ? 'Look again' : 'What its screen shows now'}</button><button type="button" class="btn ghost" onclick={keep}>Save a copy…</button></p>
   </section>
 {/if}
 <section>
@@ -57,4 +77,5 @@
   code{font-size:12px;overflow-wrap:anywhere}
   .warn{margin:0;color:var(--warn);font-size:12.5px}.note{margin:0}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font:inherit}
+  .shot{display:block;max-width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
 </style>

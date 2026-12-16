@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
-  import { D, S, T, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST } from './lib/store.svelte';
+  import { D, S, T, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate, emptyBoard } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
   import MapView from './lib/MapView.svelte';
@@ -14,6 +14,7 @@
   import VerbForm from './lib/VerbForm.svelte';
   import FileMenu from './lib/FileMenu.svelte';
   import Dialogs from './lib/Dialogs.svelte';
+  import NeedsDialog from './lib/NeedsDialog.svelte';
   import RunTo from './lib/RunTo.svelte';
   import FirmwareChip from './lib/FirmwareChip.svelte';
   import System from './lib/System.svelte';
@@ -105,7 +106,10 @@
     if (!onBoard) return run(verb, p);
     const r = await BB.Do(verb, p); toast(r.said); return r;
   }
-  async function toggle() { await tp(playing || starting ? 'sim.pause' : 'sim.play'); }
+  async function toggle() {
+    if (!(playing || starting) && !(await ensureReady(onBoard ? BB : BF))) return;
+    await tp(playing || starting ? 'sim.pause' : 'sim.play');
+  }
   function hms(t: number) { const s = Math.round(t); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':'); }
 </script>
 
@@ -123,7 +127,7 @@
   <div class="bar">
     <div class="seg strong" role="group" aria-label="Interface"><button type="button" aria-pressed={S.guided} onclick={() => { S.guided = true; if (!S.flow && S.lens === 'map') S.home = true; }} title="Start from a goal, plain words">Guided</button><button type="button" aria-pressed={!S.guided} onclick={() => { S.guided = false; S.home = false; S.flow = ''; S.ghost = null; }} title="Every mode, tool and setting">Full</button></div>
     {#if !S.guided}
-      <div class="seg" role="group" aria-label="Mode">{#each D.modes as m}<button type="button" aria-pressed={S.mode === m.id} title={m.plain} onclick={() => { S.mode = m.id; S.item = m.groups[0].items[0].id; }}>{m.name}</button>{/each}</div>
+      <div class="seg" role="group" aria-label="Mode">{#each D.modes as m}<button type="button" aria-pressed={S.mode === m.id} title={m.plain} onclick={() => { S.mode = m.id; S.item = m.groups[0].items[0].id; S.sel = { kind: 'none' }; }}>{m.name}</button>{/each}</div>
     {:else}
       <button type="button" class="btn" disabled={!fieldOpen()} onclick={() => { S.lens = 'map'; home(); }}>Start screen</button>
     {/if}
@@ -237,6 +241,7 @@
 {/if}
 <VerbForm />
 <Dialogs />
+<NeedsDialog />
 <System />
 {#if help}
   <div class="help" role="dialog" aria-label="Shortcuts">

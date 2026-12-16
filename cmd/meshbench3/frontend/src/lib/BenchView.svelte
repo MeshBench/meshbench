@@ -18,7 +18,7 @@
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
   let sampleT = 0;
-  import { KCOL, toast } from './store.svelte';
+  import { KCOL, toast, ensureReady } from './store.svelte';
 
   let svg: SVGSVGElement;
   let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
@@ -226,7 +226,7 @@
       if (!r.ok) { g.said = r.said; return; }
       g.loaded = true; g.total = (r.value as any)?.total ?? 0;
     }
-    if (!BV.view?.playing) await BB.Do('sim.play', {});
+    if (!BV.view?.playing) { if (!(await ensureReady(BB))) return; await BB.Do('sim.play', {}); }
     g.on = true;
   }
   const fmtRun = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
@@ -243,7 +243,7 @@
     if (!n) return;
     sending = true;
     if (stateOf(n.name) !== 'running') {
-      if (!BV.view?.playing) await BB.Do('sim.play', {});
+      if (!BV.view?.playing) { if (!(await ensureReady(BB))) { sending = false; return; } await BB.Do('sim.play', {}); }
       for (let t = 0; t < 90000 && stateOf(n.name) !== 'running'; t += 400) await new Promise(r => setTimeout(r, 400));
     }
     const r = n.k === 'r' ? await BB.Do('console.type', { node: n.name, command: 'advert' }) : await BB.Do('companion.advert', { node: n.name, flood: 'true' });

@@ -275,3 +275,22 @@ func (e *EmulatedNode) keptStorage() string {
 	}
 	return filepath.Join(e.Dir, fmt.Sprintf("storage-%x.bin", sum[:6]))
 }
+
+// SoftDeviceMissing is the s140 version an nRF52 image is linked above when
+// that SoftDevice has not been fetched, or "" when the image needs none or it
+// is already here. The same test the boot makes, asked before booting, so a
+// run can say what to download instead of failing part way through starting.
+func SoftDeviceMissing(image string) string {
+	if !strings.EqualFold(filepath.Ext(image), ".uf2") {
+		return ""
+	}
+	regions, err := SplitUF2(image)
+	if err != nil || len(regions) == 0 || regions[0].Addr == 0 {
+		return ""
+	}
+	want, known := softDeviceBase[regions[0].Addr]
+	if !known || SoftDeviceHex(SoftDeviceDir(), "s140", want) != "" {
+		return ""
+	}
+	return want
+}

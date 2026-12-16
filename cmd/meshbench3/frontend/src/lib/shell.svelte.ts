@@ -25,7 +25,7 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (p.item) {
       const m = D.modes.find(x => x.groups.some(g => g.items.some(it => it.id === p.item)));
       if (!m) return `No item called ${p.item}: ${D.modes.flatMap(x => x.groups.flatMap(g => g.items.map(it => it.id))).join(', ')}.`;
-      S.guided = false; S.home = false; S.mode = m.id; S.item = String(p.item);
+      S.guided = false; S.home = false; S.lens = 'map'; S.mode = m.id; S.item = String(p.item); S.sel = { kind: 'none' };
       return;
     }
     const v = String(p.view ?? '');

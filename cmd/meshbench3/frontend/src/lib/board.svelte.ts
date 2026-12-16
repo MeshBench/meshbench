@@ -3,13 +3,15 @@
 // what happened, which is what the board then draws.
 import { Events } from '@wailsio/runtime';
 import { BB } from './api';
+import { ensureReady, fresh } from './store.svelte';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
 export const BV = $state({ view: null as null | View, comps: [] as Comp[], console: [] as string[], said: '', syncing: false });
 
 const kindOf: Record<string, string> = { r: 'r', c: 'c', s: 's', o: 'o' };
-let lastTrails = '';
+// The transmissions already given a pulse on the board.
+const drawn = new Set<string>();
 let listening = false;
 
 export function listen() {
@@ -20,11 +22,8 @@ export function listen() {
 
 function apply(v: View) {
   BV.view = v; BV.comps = v.comps ?? []; BV.console = v.console ?? [];
-  const key = JSON.stringify(v.trails ?? []);
-  if (key === lastTrails) return;
-  lastTrails = key;
   const now = performance.now();
-  for (const [a, b] of v.trails ?? []) {
+  for (const [a, b] of fresh(drawn, v.trails ?? [])) {
     if (b < 0) continue;
     const i = MB.nodes.findIndex(n => n.name === v.nodes[a]?.name), j = MB.nodes.findIndex(n => n.name === v.nodes[b]?.name);
     if (i >= 0 && j >= 0) MB.pulses.push({ a: i, b: j, t0: now });
@@ -81,7 +80,10 @@ async function waitFor(ok: () => boolean, ms: number) {
 // up first if it is not running: on a breadboard, sending is the whole point.
 export async function send(name: string, text: string, channel = '0') {
   if (stateOf(name) !== 'running') {
-    if (!BV.view?.playing) await BB.Do('sim.play', {});
+    if (!BV.view?.playing) {
+      if (!(await ensureReady(BB))) return 'Not started: it needs a download first.';
+      await BB.Do('sim.play', {});
+    }
     if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
   }
   const comp = () => BV.comps.find(c => c.node === name);

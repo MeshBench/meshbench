@@ -11,7 +11,7 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
   let { n, onsend, bench = false, children, power }: {
     n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
@@ -30,6 +30,23 @@
     const r = await api.Do(verb, params);
     toast(r.said);
     return r;
+  }
+  // Another node's companion, connected and answering, can type on this one
+  // over the air: what an operator's phone does to a repeater on a mast.
+  const admins = $derived(bench ? [] : D.comps.filter(c => c.connected && c.ready && c.node !== n.name).map(c => c.node));
+  let via = $state('');
+  $effect(() => { if (via && !admins.includes(via)) via = ''; });
+  function command(text: string) {
+    if (!text.trim()) return;
+    if (via) doit('companion.cli', { node: via, to: n.name, command: text });
+    else doit('console.type', { node: n.name, command: text });
+  }
+  // The budget verb reads the selection, so this node is selected first.
+  async function strongest() {
+    const r = await api.Do('nodes.select', { node: n.name });
+    if (!r.ok) return toast(r.said);
+    const b = await api.Do('budget.for_selection', {});
+    if (!b.ok) toast(b.said);
   }
   function more(verb: string, params: Record<string, string>) { if (bench) doit(verb, params); else act(verb, params); }
 
@@ -93,6 +110,12 @@
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
       {#if !bench}<button type="button" class="btn" onclick={() => act('node.set_firmware', { node: n.name })}>Change build</button>{/if}
     </div>
+    {#if !S.guided}
+      <details class="adv"><summary>Advanced</summary>
+        <p class="note">A test packet goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour.</p>
+        <button type="button" class="btn" onclick={() => doit('sim.inject', { node: n.name })}>Put a test packet on the air</button>
+      </details>
+    {/if}
   {:else if S.ntab === 'Messages'}
     {#if !comp?.connected}
       <p class="plain">Nothing is holding this node's companion port yet.</p>
@@ -114,14 +137,22 @@
     {@const r = rows(answer['Radio' + n.name])}
     {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{:else}<p class="note">Asking the node…</p>{/if}
     <div class="btns"><button type="button" class="btn" onclick={() => ask('Radio', 'node.radio', { node: n.name })}>Ask again</button><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
-    {#if !bench}<NodeAir node={n.name} />{/if}
+    {#if !bench}
+      <button type="button" class="link" onclick={strongest}>Its strongest link, in decibels</button>
+      {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
+      <NodeAir node={n.name} />
+    {/if}
     {#if bench}<p class="note">On a breadboard each link's loss is set by hand, so antenna and height do not apply.</p>{/if}
   {:else if S.ntab === 'Console'}
     <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
     {#if out}<NodeOutput node={n.name} {api} />
     {:else}
       <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
-      <input class="cmd" placeholder="Type a MeshCore command, then Enter" onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; doit('console.type', { node: n.name, command: el.value }); el.value = ''; } }} />
+      {#if admins.length}
+        <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
+      {/if}
+      <input class="cmd" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
+      {#if via}<p class="note">Goes as a remote-admin message, as a phone administers a repeater it cannot plug into; the answer comes back in {via}'s chat. {via} needs {n.name} among its contacts, from an advert it heard, and an admin login on it first.</p>{/if}
     {/if}
   {:else if S.ntab === 'Power'}
     {@render power?.()}
@@ -142,7 +173,7 @@
   {:else if S.ntab === 'Device'}
     <div class="dev"><div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div><div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     <p class="note">Emulated boards show their real screen in the board view; native builds have no screen.</p>
-    <NodeDevice node={n.name} {api} full={!S.guided} />
+    <NodeDevice node={n.name} {api} full={!S.guided} emulated={!!n.emulated} />
   {:else}
     <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
   {/if}
@@ -157,6 +188,9 @@
   .plain{margin:0;font-size:14px}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:0}
   .kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:12px}
+  .via{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:6px 0}.via select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink)}
+  .link{border:0;background:none;color:var(--dim);text-decoration:underline;padding:0;margin:8px 0 4px;font-size:12.5px}
+  .adv{margin-top:12px;font-size:13px}.adv summary{color:var(--dim);cursor:pointer}.adv .note{margin:6px 0;color:var(--faint)}
   .send{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px}
   .row{display:flex;gap:6px}
   .send input,.send select,.cmd,.row2 select{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;min-height:36px;color:var(--ink)}

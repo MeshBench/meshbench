@@ -1,9 +1,12 @@
 package main
 
 import (
+	"encoding/base64"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -72,4 +75,21 @@ func (b *Bridge) ShowFolder(path string) Result {
 		return Result{Said: "could not open the folder: " + err.Error()}
 	}
 	return Result{OK: true, Said: "Opened " + filepath.Dir(path)}
+}
+
+// ImageData is a PNG on disk as a data URL, for a board's screenshot to be
+// shown where the page cannot read the file itself. Only PNGs, and only small
+// ones: it is for a board's display, not a way to read any file.
+func (b *Bridge) ImageData(path string) string {
+	if !strings.EqualFold(filepath.Ext(path), ".png") {
+		return ""
+	}
+	if st, err := os.Stat(path); err != nil || st.Size() > 4<<20 {
+		return ""
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(raw)
 }

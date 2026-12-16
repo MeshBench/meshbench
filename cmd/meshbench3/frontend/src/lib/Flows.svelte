@@ -1,7 +1,7 @@
 <script lang="ts">
   // The guided goals. Every verdict here is read back from the session after
   // the verbs ran; nothing is written in advance.
-  import { D, S, openForm, home, band, toast } from './store.svelte';
+  import { D, S, openForm, home, band, toast, ensureReady } from './store.svelte';
   import { B } from './api';
 
   const KITS = [
@@ -44,7 +44,7 @@
   async function up(names: string[]) {
     const running = () => names.every(x => D.nodes.find(n => n.name === x)?.state === 'running');
     if (running()) return true;
-    if (!S.playing) await call('sim.play');
+    if (!S.playing) { if (!(await ensureReady(B))) return false; await call('sim.play'); }
     for (let i = 0; i < 180 && !running(); i++) await new Promise(r => setTimeout(r, 500));
     if (!running()) err = 'The firmware did not come up within 90 seconds.';
     return running();

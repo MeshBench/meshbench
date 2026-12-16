@@ -276,7 +276,7 @@ func (b *Bridge) refresh(force bool) bool {
 		if t.Delivered {
 			ok = 1
 		}
-		v.Trails = append(v.Trails, [3]int{t.From, t.To, ok})
+		v.Trails = append(v.Trails, [4]int{t.From, t.To, ok, int(t.AtMs)})
 	}
 	for _, j := range s.Jobs {
 		if j.Finished {
@@ -331,6 +331,9 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	bj, _ := json.Marshal(s.Budgets)
 	_ = json.Unmarshal(bj, &v.Budgets)
+	for _, p := range s.PinnedLinks {
+		v.Pinned = append(v.Pinned, Pin{A: p.A, B: p.B, LossDB: p.LossDB, Note: p.Note})
+	}
 	aj, _ := json.Marshal(s.Experiment)
 	_ = json.Unmarshal(aj, &v.Exp.Arms)
 	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning

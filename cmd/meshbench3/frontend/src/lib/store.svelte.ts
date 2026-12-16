@@ -32,7 +32,7 @@ export async function load() {
   Events.On('view', (e: any) => apply(e.data as View));
 }
 
-let lastTrails = '';
+const drawn = new Set<string>();
 // apply takes the session's latest picture. Nodes and links are replaced only
 // when their shape changes, so a selection held by index survives a tick.
 function apply(v: View) {
@@ -44,12 +44,12 @@ function apply(v: View) {
   if (JSON.stringify(links) !== JSON.stringify(D.links)) D.links = links;
   D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.console = v.console ?? []; D.events = v.events ?? [];
   S.t = v.now / 1000; S.playing = v.playing; if (v.status) S.said = v.status;
-  const key = JSON.stringify(v.trails ?? []);
-  if (key !== lastTrails) {
-    lastTrails = key; const now = performance.now();
-    for (const [a, b] of v.trails ?? []) if (b >= 0) S.pulses.push({ a, b, t0: now });
-    if (S.pulses.length > 60) S.pulses.splice(0, S.pulses.length - 60);
-  }
+  // Only transmissions not drawn before start a pulse: the view carries the
+  // last several each time, and starting them all again on every new one
+  // restarted every animation on the map at once.
+  const now = performance.now();
+  for (const t of fresh(drawn, v.trails ?? [])) if (t[1] >= 0) S.pulses.push({ a: t[0], b: t[1], t0: now });
+  if (S.pulses.length > 60) S.pulses.splice(0, S.pulses.length - 60);
 }
 
 export function selectedNames(): string[] {
@@ -137,4 +137,35 @@ export function setScale(x: number) {
 // resetLayout puts the dock and the panel back as they start.
 export function resetLayout() {
   S.dock = 'Timeline'; S.ntab = 'Overview'; S.lens = 'map'; S.item = ''; S.sel = { kind: 'none' }; S.multi = [];
+}
+
+// What a run is missing before it can start, and the notice that offers to
+// fetch it. ensureReady answers true straight away when nothing is missing;
+// otherwise it shows the notice and answers once the downloads have landed,
+// or false when somebody chose not to.
+export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any> };
+type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any> };
+export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void) });
+export async function runNeeds(api: Api): Promise<Need[]> {
+  const r = await api.Ask('run.needs', {});
+  return r?.ok ? ((r.value as any)?.needs ?? []) : [];
+}
+export async function ensureReady(api: Api): Promise<boolean> {
+  const rows = await runNeeds(api);
+  if (!rows.length) return true;
+  return new Promise(res => { Object.assign(NEEDS, { rows, open: true, busy: false, api, done: res }); });
+}
+
+// fresh is the transmissions in trails not yet in seen, which it then holds;
+// a transmission is its ends and the moment it was sent. Kept to the last few
+// hundred, which is far more than a view ever carries.
+export function fresh(seen: Set<string>, trails: number[][]): number[][] {
+  const out: number[][] = [];
+  for (const t of trails) {
+    const k = `${t[0]}-${t[1]}-${t[3]}`;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(t);
+  }
+  if (seen.size > 400) { const keep = [...seen].slice(-200); seen.clear(); for (const k of keep) seen.add(k); }
+  return out;
 }

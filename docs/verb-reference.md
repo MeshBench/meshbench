@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 275 verbs: 235 a script may call and
+The store registers 276 verbs: 236 a script may call and
 40 the workbench calls on itself, which the socket refuses. Of those,
-275 say what they are for and 0 do not yet; the ones that
+276 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4556,6 +4556,26 @@ Change what a future run tells its nodes, a switch at a time, leaving every sett
 **Client** `wb.provisioning.set(...)`
 
 Planned, not written: no client defines `wb.provisioning` yet - the settings a node is provisioned with, at the network level. Call the verb itself in the meantime.
+
+### `run.needs`
+
+Say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - with the verb that fetches each, so a window can offer the download instead of a start failing part way.
+
+**Takes** nothing.
+
+**Answers** `needs`, `ready`. One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. Nothing is downloaded by asking.
+
+**Example** - check a run can start before pressing Play
+
+```json
+{"id":1,"method":"run.needs","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.setup.needs()`
+
+Planned, not written: no client defines `wb.setup` yet - the first-run readiness check. Call the verb itself in the meantime.
 
 ### `run.save`
 

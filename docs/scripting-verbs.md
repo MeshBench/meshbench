@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**235**<!--verbdoc:public--> public verbs a script can call and
-**40**<!--verbdoc:internal--> internal callbacks it cannot, **275**<!--verbdoc:total-->
+**236**<!--verbdoc:public--> public verbs a script can call and
+**40**<!--verbdoc:internal--> internal callbacks it cannot, **276**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **235**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
-  the workbench keeps to itself, **275**<!--verbdoc:total--> registered in
+- **236**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
+  the workbench keeps to itself, **276**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -398,6 +398,7 @@ Two verbs are **not** in this table:
 | `provisioning.apply` | — | `nodes` | `wb.provisioning.apply()` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.get` | — | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.settings` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.set` | `set_name` bool, `set_position` bool, `set_clock` bool, `region_from_area` bool, `default_scope` bool, `advert_hops` number, `advert_minutes` number, `stagger_ms` number, `flood_max_advert` number, `path_hash_mode` number, `comp_path_hash_mode` number, `loop_detect` string, `cad` string, `extra` string | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.set(...)` - *planned*, no client defines `wb.provisioning` yet; call the verb |
+| `run.needs` | — | `needs`, `ready` | `wb.setup.needs()` - *planned*, no client defines `wb.setup` yet; call the verb |
 | `run.save` | *a bare string*, `name` string | `path` | `wb.save_run(path)` |
 | `schedule.add` | *a bare string*, `node` string, `at_ms` number, `every_ms` number, `command` string | `sends` | `wb.schedule.add(node, command, at=, every=)` |
 | `schedule.clear` | — | `cleared` | `wb.schedule.clear()` |

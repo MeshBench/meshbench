@@ -84,6 +84,13 @@ export function runOn(n: BNode, board: string) {
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
   n.bbuild = onDisk(board, n.k)[0]?.version;
+  // Nothing on disk for this board: fetch the newest official release, so
+  // the node runs on the board it shows rather than quietly staying here.
+  if (!n.bbuild) {
+    const all = images(board, n.k), row = all.find(r => /^v\d/.test(r.version)) ?? all[0];
+    if (row) { toast(`Downloading ${row.version} for ${boardLabel(board)}; ${n.name} starts on it once it lands.`); fetchImage(n, row); }
+    else toast(`No published ${roleWord[n.k] ?? ''} build for ${boardLabel(board)} yet: ${n.name} stays on this computer.`);
+  }
   const d = DEVICES.find(x => x.board === board);
   n.dev = d?.id;
   n.devOpen = !!d && d.screen !== 'led';

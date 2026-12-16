@@ -223,6 +223,7 @@
     "resource.licence": "wb.resources.licence(kind, name, version)",
     "resource.licence.hide": "",
     "setup.check": "wb.setup.check()",
+    "run.needs": "wb.setup.needs()",
     "terrain.cache": "wb.terrain.cache_gb = n",
     "terrain.cache_dir": "wb.terrain.cache_dir = path",
     "terrain.cache_moved": "",
