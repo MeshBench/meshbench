@@ -15,6 +15,9 @@
   const newest = $derived(images(n.board ?? '', n.k).find(r => !r.on_disk && !here.some(h => h.version === r.version)));
   const pic = $derived(DEVICES.find(d => d.board === n.board));
   let pressed = $state('');
+  // Choosing to emulate opens the boards; nothing changes until one is picked.
+  let picking = $state(false);
+  const onBoard = $derived(!!n.board || picking);
 
   async function press(pin: number, name: string) {
     pressed = name;
@@ -25,27 +28,29 @@
 
 <div class="runs" role="radiogroup" aria-label="Where this node's firmware runs">
   <span class="lbl">Runs on</span>
-  <button type="button" role="radio" aria-checked={!n.board} class="choice" onclick={() => runHere(n)}>
+  <button type="button" role="radio" aria-checked={!onBoard} class="choice" onclick={() => { picking = false; runHere(n); }}>
     <span class="top"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg><b>This computer</b><small>fast</small></span>
     <span class="say">MeshCore built for your PC. Run as many as you like. Power is estimated from time on air.</span>
   </button>
-  <button type="button" role="radio" aria-checked={!!n.board} class="choice" onclick={() => { if (!n.board) { const b = boardsFor(n.k)[0]; if (b) runOn(n, b.board); } }} disabled={!EMU.profiles.length}>
+  <button type="button" role="radio" aria-checked={onBoard} class="choice" onclick={() => (picking = true)} disabled={!EMU.profiles.length}>
     <span class="top"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="1.5" /><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" /></svg><b>A real board, emulated</b><small>slower</small></span>
     <span class="say">The published image for a real board, two at a time. You get its LEDs, screen and buttons, and on nRF52 boards its power is measured.</span>
   </button>
 
-  {#if !n.board}
+  {#if !onBoard}
     <label class="fld">Build<select bind:value={n.build}>{#each builds as b}<option value={b}>{b}</option>{/each}</select></label>
   {:else}
     <span class="lbl">Board</span>
+    {#if !n.board}<p class="note">Pick the board to emulate. Nothing changes until you do.</p>{/if}
     <div class="boards">
       {#each boardsFor(n.k) as p}
-        <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => runOn(n, p.board)}>
+        <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => { picking = false; runOn(n, p.board); }}>
           <span class="nm"><b>{boardLabel(p.board)}</b><small>{p.what}</small></span>
           <span class="pw" class:ok={p.power_measured}>{p.power_measured ? 'power measured' : 'power estimated'}</span>
         </button>
       {/each}
     </div>
+    {#if n.board}
     <label class="fld">Build for this board
       <select bind:value={n.bbuild} disabled={!here.length}>
         {#if !here.length}<option value={undefined}>None downloaded yet</option>{/if}
@@ -66,6 +71,7 @@
         {#each prof.buttons as b, k}<button type="button" class="btn" disabled={stateOf(n.name) !== 'running'} onclick={() => press(prof.button_pins![k], b)}>{pressed === b ? 'Pressed' : `Press its ${b} button`}</button>{/each}
         {#if stateOf(n.name) !== 'running'}<span class="note">Its buttons work once it is running.</span>{/if}
       </div>
+    {/if}
     {/if}
   {/if}
 </div>
