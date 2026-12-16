@@ -31,6 +31,13 @@ export class Firmware {
     return ((await this._wb.call("firmware.library")) || {}).builds || [];
   }
 
+  /** The builds one node could change to: its role's builds for this
+   *  computer, newest release first, each saying whether it is on disk and
+   *  whether it is what the node runs now. */
+  async choices(node) {
+    return ((await this._wb.call("firmware.choices", { node })) || {}).builds || [];
+  }
+
   /** Only the ones this machine holds, which is the only thing that decides
    *  what a node can run. A build that failed to download and one in daily use
    *  look identical from anywhere else. */

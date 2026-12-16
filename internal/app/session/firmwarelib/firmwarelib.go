@@ -22,6 +22,7 @@ import (
 func registerFirmwareLibrary(st *state.Store, s *session.Sim) {
 	registerFirmwareCache(st, s)
 	registerFirmwareNodes(st, s)
+	registerFirmwareChoices(st, s)
 
 	st.Handle("firmware.installed", func(w *state.World, _ any) (any, error) {
 		cache := firmware.DefaultCacheDir()

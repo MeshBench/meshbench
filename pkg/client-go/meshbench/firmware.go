@@ -22,6 +22,26 @@ func (f Firmware) Library(ctx context.Context) ([]Build, error) {
 	return out.Builds, f.w.CallInto(ctx, "firmware.library", nil, &out)
 }
 
+// Choice is one build a node could change to.
+type Choice struct {
+	Version string `json:"version"`
+	Role    string `json:"role"`
+	OnDisk  bool   `json:"on_disk"`
+	Bytes   int64  `json:"bytes"`
+	Current bool   `json:"current"`
+	Release bool   `json:"release"`
+	Newest  bool   `json:"newest"`
+}
+
+// Choices is the builds one node could change to: its role's builds for this
+// computer, newest release first.
+func (f Firmware) Choices(ctx context.Context, node string) ([]Choice, error) {
+	var out struct {
+		Builds []Choice `json:"builds"`
+	}
+	return out.Builds, f.w.CallInto(ctx, "firmware.choices", map[string]string{"node": node}, &out)
+}
+
 // OnDisk is only the ones this machine actually holds, which is the only thing
 // that decides what a node can run. A build that failed to download and one in
 // daily use look identical from anywhere else.

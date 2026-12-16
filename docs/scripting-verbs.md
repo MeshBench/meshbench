@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**240**<!--verbdoc:public--> public verbs a script can call and
-**40**<!--verbdoc:internal--> internal callbacks it cannot, **280**<!--verbdoc:total-->
+**241**<!--verbdoc:public--> public verbs a script can call and
+**40**<!--verbdoc:internal--> internal callbacks it cannot, **281**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **240**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
-  the workbench keeps to itself, **280**<!--verbdoc:total--> registered in
+- **241**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
+  the workbench keeps to itself, **281**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -215,6 +215,7 @@ Two verbs are **not** in this table:
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
+| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |

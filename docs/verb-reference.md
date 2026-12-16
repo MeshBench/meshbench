@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 280 verbs: 240 a script may call and
+The store registers 281 verbs: 241 a script may call and
 40 the workbench calls on itself, which the socket refuses. Of those,
-280 say what they are for and 0 do not yet; the ones that
+281 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1941,6 +1941,26 @@ Say what a finished build produced, so a build nothing has named is not a build 
 **Answers** `built`. The builder hands it a role-to-result map, not named parameters, and anything else is refused. `built` is those roles and versions as one sorted list of strings.
 
 **Client** none: the build worker telling the store it finished
+
+### `firmware.choices`
+
+List the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node, by name; refused when absent, when no node has that name, or when the node runs no firmware |
+
+**Answers** `node`, `role`, `current`, `builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing.
+
+**Example** - see what West Lomond could run instead
+
+```json
+{"id":1,"method":"firmware.choices","params":{"node":"West Lomond"}}
+```
+
+**Client** `wb.firmware.choices(node)`
 
 ### `firmware.delete`
 

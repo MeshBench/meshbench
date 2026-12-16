@@ -1929,6 +1929,32 @@
       ],
       "answers": "The builder hands it a role-to-result map, not named parameters, and anything else is refused. `built` is those roles and versions as one sorted list of strings."
     },
+    "firmware.choices": {
+      "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node, by name; refused when absent, when no node has that name, or when the node runs no firmware"
+        }
+      ],
+      "returns": [
+        "node",
+        "role",
+        "current",
+        "builds"
+      ],
+      "answers": "`builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing.",
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        },
+        "what": "see what West Lomond could run instead",
+        "runnable": true
+      }
+    },
     "firmware.delete": {
       "what": "remove one build from the cache, to reclaim the disk or to prove a download works by taking away what it produced",
       "params": [

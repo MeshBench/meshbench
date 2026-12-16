@@ -10,6 +10,7 @@
   import NodeDevice from './NodeDevice.svelte';
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
+  import ChangeBuild from './ChangeBuild.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
   let { n, onsend, bench = false, children, power }: {
@@ -68,6 +69,8 @@
 
   let gear = $state(false);
   let out = $state(false);
+  // The node Change build was opened from, while its window is up.
+  let changing = $state('');
   const txOf = $derived((bench ? BV.view?.nodes : D.nodes)?.find(x => x.name === n.name)?.tx ?? 0);
   let text = $state('');
   let to = $state('0');
@@ -108,7 +111,7 @@
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
       {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
-      {#if !bench}<button type="button" class="btn" onclick={() => act('node.set_firmware', { node: n.name })}>Change build</button>{/if}
+      {#if !bench}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>
     {#if !S.guided}
       <details class="adv"><summary>Advanced</summary>
@@ -178,6 +181,8 @@
     <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
+
+{#if changing}<ChangeBuild node={changing} onclose={() => (changing = '')} />{/if}
 
 <style>
   /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */

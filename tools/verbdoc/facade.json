@@ -94,6 +94,7 @@
     "firmware.library": "wb.firmware.library",
     "firmware.installed": "wb.firmware.installed",
     "firmware.published": "",
+    "firmware.choices": "wb.firmware.choices(node)",
     "firmware.rescan": "wb.firmware.scan()",
     "firmware.needed": "wb.firmware.needed()",
     "firmware.pick": "wb.firmware.pick(board, role)",
