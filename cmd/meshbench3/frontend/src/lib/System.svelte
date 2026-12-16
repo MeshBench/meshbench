@@ -7,15 +7,16 @@
   import { F } from './files.svelte';
   import Machine from './Machine.svelte';
   import History from './History.svelte';
+  import Licences from './Licences.svelte';
   import Firmware from './Firmware.svelte';
-  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['history', 'History']] as const;
+  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
     const [mode, loss, seed, cache, cov, gpu, lock] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep'].map(get));
     v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on };
   }
-  $effect(() => { if (F.system && !['machine', 'history', 'firmware'].includes(F.system)) read(); });
+  $effect(() => { if (F.system && !['machine', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
   function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
   async function gather() { toast((await B.Gather()).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
@@ -77,7 +78,9 @@
       <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>Ctrl O</kbd> <kbd>Ctrl S</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>Ctrl W</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
       <h4>What this run assumes</h4>
       <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
-      <p><a href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">The full manual, online</a></p>
+      <p><a href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">The full manual, online</a> · <button type="button" class="lnk" onclick={() => (F.system = 'licences')}>Licences and credits</button></p>
+    {:else if F.system === 'licences'}
+      <Licences />
     {:else if F.system === 'history'}
       <History />
     {/if}
@@ -103,4 +106,5 @@
   dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px}dd{margin:0;color:var(--dim)}
   p{color:var(--dim);font-size:13.5px}a{color:var(--crest)}
   kbd{font:11px var(--mono);color:var(--faint)}
+  .lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;cursor:pointer}
 </style>

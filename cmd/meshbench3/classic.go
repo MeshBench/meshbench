@@ -37,7 +37,7 @@ var classicPanels = map[string]string{
 	"configuration": "radio", "console": "consoles", "energy": "energy",
 	"events": "dock:Events", "experiment log": "exp", "firmware": "library",
 	"firmware images": "library", "fleet": "fleet", "import": "import",
-	"inspector": "", "licences": "system:help", "link": "linkb", "live feed": "feed",
+	"inspector": "", "licences": "system:licences", "link": "linkb", "live feed": "feed",
 	"logs": "workspace", "map": "", "matrix": "board", "nodes": "dock:Nodes",
 	"nodes running": "consoles", "packet": "packet", "packet timeline": "dock:Timeline",
 	"planning": "coverage", "provisioning": "fleet", "resources": "resources",
@@ -217,9 +217,6 @@ func (c *classicUI) OpenPanel(name, whereTo string) error {
 	case strings.HasPrefix(to, "dock:"):
 		return c.ask("shell.dock", map[string]any{"tab": strings.TrimPrefix(to, "dock:")})
 	case strings.HasPrefix(to, "system:"):
-		if strings.EqualFold(name, "licences") {
-			c.b.app.Event.Emit("said", "MeshBench 3 has no licence list of its own yet; Help is open instead, and docs/licence.md has them")
-		}
 		return c.ask("shell.system", map[string]any{"section": strings.TrimPrefix(to, "system:")})
 	}
 	return c.ask("shell.view", map[string]any{"item": to})

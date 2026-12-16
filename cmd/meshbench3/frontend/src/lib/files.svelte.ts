@@ -12,7 +12,7 @@ export type Ask =
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
-  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'help' | 'history',
+  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'help' | 'licences' | 'history',
 });
 
 export const fieldOpen = () => !!D.view && !D.view.closed;

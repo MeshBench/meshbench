@@ -2,6 +2,7 @@
   // The parts of a node that are about the device rather than the mesh: the
   // card in its slot, what it is told when it boots, and the debugger. Each
   // is asked of the node when the tab opens, not assumed.
+  import { untrack } from 'svelte';
   import { toast, openForm } from './store.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
@@ -27,11 +28,17 @@
     if (!r.ok) toast(r.said);
     return r.ok ? r.value : null;
   }
+  // Asked again only when the name changes. The parent hands over a fresh
+  // node on every view update; read directly, that re-ran this each time,
+  // asking twice more and wiping the screen just looked at.
+  const named = $derived(node);
   $effect(() => {
-    node;
-    ask('node.card').then(v => (card = v));
-    ask('node.provisioning').then(v => (boot = v?.commands ?? []));
-    dbg = null; shot = '';
+    named;
+    untrack(() => {
+      ask('node.card').then(v => (card = v));
+      ask('node.provisioning').then(v => (boot = v?.commands ?? []));
+      dbg = null; shot = '';
+    });
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
   async function debug(on: boolean) { dbg = await ask('node.debug', on ? { wait: 'true' } : { off: 'true' }); }

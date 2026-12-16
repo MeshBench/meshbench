@@ -172,7 +172,7 @@
     </div>
   {:else if S.ntab === 'Device'}
     <div class="dev"><div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div><div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
-    <p class="note">Emulated boards show their real screen in the board view; native builds have no screen.</p>
+    <p class="note">{n.emulated ? 'The box above is a stand-in; its real screen is under Its screen, below.' : 'Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.'}</p>
     <NodeDevice node={n.name} {api} full={!S.guided} emulated={!!n.emulated} />
   {:else}
     <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>

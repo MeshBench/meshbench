@@ -19,7 +19,7 @@ func TestClassicPanelsLandSomewhere(t *testing.T) {
 	dock := map[string]bool{"Timeline": true, "Events": true, "Packet": true, "Log": true, "Nodes": true, "Scoreboard": true}
 	for name, to := range classicPanels {
 		switch {
-		case to == "", to == "system:help":
+		case to == "", to == "system:help", to == "system:licences":
 		case strings.HasPrefix(to, "dock:"):
 			if !dock[strings.TrimPrefix(to, "dock:")] {
 				t.Errorf("%s goes to a Dock tab there is not: %s", name, to)
