@@ -15,6 +15,7 @@ export type Power = {
   tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
   measured_by?: 'hardware' | 'airtime'; draw?: Draw;
+  battery?: { chemistry: string; cells: number; capacity_mah: number };
 };
 // Where the current went, from the emulated hardware's own time in each state.
 export type Draw = {
@@ -55,6 +56,14 @@ export function params(node: number): Record<string, string> {
 }
 
 let sent: Record<string, string> = {};
+
+// stale is whether the session's battery for node i is not the wired one.
+function stale(i: number, v: Power): boolean {
+  const b = supply(i).batt;
+  if (!b || !v.battery) return false;
+  const [chem, cells] = PACKS[b.cfg.chem] ?? ['li-ion', 1];
+  return v.battery.chemistry !== chem || v.battery.cells !== cells || v.battery.capacity_mah !== b.cfg.mah;
+}
 // wired is whether anything powers node i. With nothing wired it is on the
 // bench supply and never runs flat; with only a panel it runs on the sun.
 const wired = (i: number) => { const s = supply(i); return !!(s.batt || s.solar || s.usb); };
@@ -86,6 +95,10 @@ export async function read() {
     const r = await BB.Do('node.power', { node: name });
     if (!r.ok) { P.said[name] = r.said; continue; }
     const v = r.value as Power;
+    // What the session holds can drift from the widget - a board reopened, an
+    // engine rebuilt - and the cache above would never notice. So a battery
+    // that is not the one wired is sent again on the next push.
+    if (stale(i, v)) delete sent[name];
     P.by[name] = v;
     if (supply(i).batt) W.batt[i] = v.soc * 100;
     avgMa[name] = v.avg_ma;
