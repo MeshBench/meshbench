@@ -7,7 +7,13 @@
 // study area and console.read each made, and it is fixed the same way.
 package resources
 
-import "github.com/MeshBench/meshbench/internal/app/state"
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/MeshBench/meshbench/internal/app/resource"
+	"github.com/MeshBench/meshbench/internal/app/state"
+)
 
 func resourceRows(rows []state.ResourceRow) []map[string]any {
 	out := make([]map[string]any, 0, len(rows))
@@ -26,7 +32,24 @@ func resourceRows(rows []state.ResourceRow) []map[string]any {
 			// What a caller may do about it, so a script does not have to try
 			// a fetch to find out that there is nothing to ask for.
 			"fetchable": r.Fetchable, "licensed": r.Licensed, "auto": r.Auto,
+			"removable": removable(r.State, r.Path, resourceCacheDir()),
 		})
 	}
 	return out
+}
+
+// removable is whether resource.remove can take a row away: only what
+// MeshBench downloaded into its own cache. An emulator found beside the binary
+// or named by a setting is somebody else's file - removing the cache's copy
+// left the row on disk and the button looking broken, and deleting theirs is
+// not this page's business.
+func removable(st, path, cache string) bool {
+	if st != string(resource.OnDisk) && st != string(resource.InUse) {
+		return false
+	}
+	if path == "" || cache == "" {
+		return false
+	}
+	rel, err := filepath.Rel(cache, path)
+	return err == nil && rel != "." && !strings.HasPrefix(rel, "..")
 }

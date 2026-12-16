@@ -6,7 +6,7 @@
   let { k, retry }: { k: string; retry?: () => void } = $props();
   const d: Dl | undefined = $derived(DL[k]);
   // A job opens as 0 of 1 until the file's size is known: that is the time
-  // spent finding it in the release, not a 1 kB download.
+  // spent finding and starting it, not a 1 kB download.
   const sized = $derived(!!d && d.total > 1);
   const pct = $derived(d && sized ? Math.min(100, Math.round((100 * d.done) / d.total)) : 0);
 </script>
@@ -14,7 +14,7 @@
 {#if d && !d.finished}
   <div class="dl" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={sized ? pct : undefined} aria-label="Download">
     <div class="track"><div class="fill" class:wait={!sized} style:width={sized ? `${pct}%` : '30%'}></div></div>
-    <small>{sized ? `${kB(d.done)} of ${kB(d.total)}` : 'Finding it in the release…'}</small>
+    <small>{sized ? `${kB(d.done)} of ${kB(d.total)}` : 'Starting…'}</small>
   </div>
 {:else if d?.failed}
   <div class="dl bad" role="alert">

@@ -4930,9 +4930,10 @@
       ],
       "returns": [
         "fetching",
-        "version"
+        "version",
+        "job"
       ],
-      "answers": "It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:\u003cname\u003e`, which `job.list` shows and `job.cancel` stops, and how it ended is said aloud rather than returned here. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.",
+      "answers": "It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:\u003cname\u003e`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.",
       "example": {
         "params": {
           "name": "s140"
@@ -5012,7 +5013,7 @@
         "rows",
         "resources"
       ],
-      "answers": "`rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, or fills itself as the map is used. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.",
+      "answers": "`rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.",
       "example": {
         "params": {},
         "what": "see what this machine already holds",
@@ -5043,7 +5044,7 @@
       "returns": [
         "removed"
       ],
-      "answers": "Nothing is confirmed here: this deletes, and the asking belongs to whatever called it. Removing 7 GB of terrain and removing a SoftDevice are the same call with a different kind.",
+      "answers": "Nothing is confirmed here: this deletes, and the asking belongs to whatever called it. Removing 7 GB of terrain and removing a SoftDevice are the same call with a different kind. `version` picks between rows that share a name, s140 6.1.1 and 7.x among them; a row that is not `removable` is refused with where it is used from.",
       "example": {
         "params": {
           "kind": "terrain",

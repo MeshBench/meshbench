@@ -4902,7 +4902,7 @@ Say what this machine already holds of everything downloaded at runtime, what it
 
 **Takes** nothing.
 
-**Answers** `rows`, `resources`. `rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, or fills itself as the map is used. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.
+**Answers** `rows`, `resources`. `rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.
 
 **Example** - see what this machine already holds
 
@@ -4924,7 +4924,7 @@ Delete one cached resource from the disk, through whichever provider owns it, an
 | `kind` | string | optional | which provider owns it, named rather than bare; absent means softdevice, so removing terrain or a toolchain needs it |
 | `version` | string | optional | the release to remove, named rather than bare; used only where the row carries no version of its own |
 
-**Answers** `removed`. Nothing is confirmed here: this deletes, and the asking belongs to whatever called it. Removing 7 GB of terrain and removing a SoftDevice are the same call with a different kind.
+**Answers** `removed`. Nothing is confirmed here: this deletes, and the asking belongs to whatever called it. Removing 7 GB of terrain and removing a SoftDevice are the same call with a different kind. `version` picks between rows that share a name, s140 6.1.1 and 7.x among them; a row that is not `removable` is refused with where it is used from.
 
 **Example** - give the terrain cache's disk back
 

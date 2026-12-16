@@ -34,11 +34,15 @@ export async function fetchFor(c: Client, verb: string, params: Record<string, s
   if (!id) return stop(true, r.said);
   // Ten minutes in all, so a session that loses the job does not hold the
   // bar for ever.
+  let seen = false;
   for (let t = 0; t < 600; t++) {
     await new Promise(res => setTimeout(res, 1000));
     const jobs = ((await c.Part('jobs').catch((): null => null)) ?? []) as Job[];
     const j = jobs.find(x => x.id === id);
-    if (!j) continue;
+    // A job some verbs end by dropping rather than finishing: gone after it
+    // was seen is over. Whether it worked is the caller's next read to say.
+    if (!j) { if (seen) return stop(true, r.said); continue; }
+    seen = true;
     DL[k] = { done: j.done, total: j.total, failed: j.failed, finished: j.finished, what: j.what };
     if (j.finished) return { ok: !j.failed, said: j.what };
   }
