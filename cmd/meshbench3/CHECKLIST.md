@@ -57,10 +57,16 @@ session), 5 are not built.
 - [x] Small gaps from the design: link.unpin, sim.settle Apply now, sim.inject under Advanced, companion.cli switch in Console, strongest link for the selection, and the emulated board's own screen, live, in the Device tab (clicked: Heltec V3 OLED on a Breadboard)
 - [x] A licence list: System > Licences, the licgen inventory grouped and searchable with each text behind a click; panel.open Licences opens it
 - [x] Clicked: Faults' pick-a-packet path delivers, Routes' Find draws a route (it now waits for the search, and defaults To to the farthest reachable node)
-- [ ] Manual pages and screenshots (MeshBench/docs PR)
+- [ ] Manual pages and screenshots (MeshBench/docs PR): written and committed locally on the docs branch meshbench-3 (one guide page, five fresh captures); goes up beside the V3 pull request, with your OK, because the site publishes only what is released
 - [x] More than one Field at a time: Open and New go beside the one open, up to four, each in its own tab and still running behind; Quit asks about every unsaved one (shell.open, shell.field)
 - [x] The manual offline: Help keeps a copy of the published site (about 11 MB) and opens it from disk
 - [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (written up in docs/shortcomings.md section 7); measure the Alex Test Node with an ammeter before changing the model
+  Procedure (needs the board and a meter):
+  1. Cover or unplug the solar panel, so the charger feeds nothing, and put the meter in series with the battery lead. Use a logging or averaging range that reads 1-20 mA, at least once a second.
+  2. Run the same build MeshBench emulates for this board (SenseCAP Solar, simple_repeater v1.19.0), flashed from a -seed package.
+  3. Log 10 minutes with power saving off, then 10 minutes with it on, noting adverts and packets heard in each window; a quiet hour of the mesh is best.
+  4. In MeshBench, on a Breadboard, run a lone Repeater on SenseCAP Solar, emulated, with no traffic, and read the Power tab's average over the same 10 minutes, both settings.
+  5. Compare. If the model is still about 1.5-2 mA high with power saving off and close with it on, price a never-sleeping processor at the measured loop current rather than the datasheet's running current, and update docs/shortcomings.md section 7 with the board's figures.
 - [x] Play asks first when a run needs a download (a build, a board image, the emulator, the SoftDevice), says what and for which nodes, and fetches it and carries on (run.needs; clicked on the Field and a Breadboard)
 - [x] Traffic pulses start once per transmission; every new packet used to restart them all
 - [x] A saved board's second emulated node once came up as a host build: a board saved while its image was downloading kept the board and no build, and opening it never chose one; it now takes the newest image on disk for its board
