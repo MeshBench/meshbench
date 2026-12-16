@@ -186,7 +186,7 @@
 
 <style>
   /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */
-  .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0;position:sticky;top:0;z-index:2;background:var(--s1)}
+  .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:0;flex-shrink:0;position:sticky;top:0;z-index:2;background:var(--s1)}
   .tabs button{flex:none;border:0;background:none;color:var(--dim);padding:7px 9px;font-size:13px;border-bottom:2px solid transparent}
   .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
