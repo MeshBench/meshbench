@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -95,13 +94,15 @@ func (b *Bridge) on(l *live, verb string, params any) Result {
 	if err != nil {
 		return Result{Said: err.Error()}
 	}
-	pm, _ := params.(map[string]any)
-	return Result{OK: true, Said: said(verb, pm, val), Value: val}
+	return Result{OK: true, Said: said(val), Value: val}
 }
 
-// said is the toast: what happened, in a line.
-func said(verb string, params map[string]any, val any) string {
-	if s, ok := val.(string); ok && s != "" {
+// said is the toast: what happened, in a line, in the session's own words,
+// or nothing. It used to make one up from the verb and its parameters -
+// "Done: Layer (map) · name=Buildings on=true" - which says nothing a person
+// can use, and reads as an acknowledgement where nothing visible happened.
+func said(val any) string {
+	if s, ok := val.(string); ok {
 		return s
 	}
 	if m, ok := val.(map[string]any); ok {
@@ -111,16 +112,7 @@ func said(verb string, params map[string]any, val any) string {
 			}
 		}
 	}
-	var kv []string
-	for k, x := range params {
-		kv = append(kv, k+"="+fmtVal(x))
-	}
-	sort.Strings(kv)
-	out := "Done: " + title(verb)
-	if len(kv) > 0 {
-		out += " · " + strings.Join(kv, " ")
-	}
-	return out
+	return ""
 }
 
 func typeParam(p Param, raw string) (any, error) {

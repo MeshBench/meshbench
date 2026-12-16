@@ -68,6 +68,9 @@ export function selectedNames(): string[] {
 let toastT: any;
 export const T = $state({ msg: '', label: '', act: null as null | (() => void) });
 export function toast(m: string, label = '', act: null | (() => void) = null) {
+  // Nothing to say is not a message: a blank toast over one still showing
+  // would hide it.
+  if (!m) return;
   T.msg = m; T.label = label; T.act = act; clearTimeout(toastT);
   toastT = setTimeout(() => { T.msg = ''; T.act = null; }, act ? 5000 : 2800);
 }

@@ -3,7 +3,7 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
@@ -28,6 +28,17 @@
   }
   let style = $state(STYLES[localStorage.getItem('mb3.basemap') ?? ''] ? localStorage.getItem('mb3.basemap')! : 'dark');
   let styleOpen = $state(false);
+  const LAYER_TIPS: Record<string, string> = {
+    Buildings: 'Building outlines from the base map, once zoomed in to streets. Drawing only: what the radio model knows of buildings is under Build › Terrain and buildings.',
+  };
+  function flip(k: string) {
+    (layers as any)[k] = !(layers as any)[k];
+    run('map.layer', { name: k, on: String((layers as any)[k]) });
+    // Where the toggle cannot be seen to do anything, say why rather than nothing.
+    if (k !== 'Buildings' || !(layers as any)[k]) return;
+    if (style !== 'dark') toast(`The ${STYLES[style][0].toLowerCase()} map has its buildings in the picture, so they cannot be hidden or shown. Dark, under Map ▾, can.`);
+    else if (map && map.getZoom() < 13) toast('Buildings are drawn once zoomed in to streets.');
+  }
   function pickStyle(k: string) { styleOpen = false; if (k === style) return; style = k; localStorage.setItem('mb3.basemap', k); ready = false; map.setStyle(STYLES[k][1]); }
   let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
 
@@ -98,7 +109,12 @@
     const t = layers.Terrain, b = layers.Buildings;
     if (!ready) return;
     map.setLayoutProperty('hills', 'visibility', t ? 'visible' : 'none');
-    for (const l of map.getStyle().layers) if (l.id.startsWith('building')) map.setLayoutProperty(l.id, 'visibility', b ? 'visible' : 'none');
+    for (const l of map.getStyle().layers) if (l.id.startsWith('building')) {
+      map.setLayoutProperty(l.id, 'visibility', b ? 'visible' : 'none');
+      // The dark style draws buildings a shade off its ground - 10 on 12 -
+      // so on it they were there and could not be seen.
+      if (l.type === 'fill') { map.setPaintProperty(l.id, 'fill-color', '#262236'); map.setPaintProperty(l.id, 'fill-outline-color', '#4a4370'); }
+    }
   });
 
   function pickNode(i: number, add: boolean) {
@@ -222,7 +238,7 @@
   {/if}
   <div class="layers">
     {#each Object.keys(layers).filter(k => !S.guided || simple.includes(k)) as k}
-      <button type="button" aria-pressed={(layers as any)[k]} onclick={() => { (layers as any)[k] = !(layers as any)[k]; run('map.layer', { name: k, on: String((layers as any)[k]) }); }}>{k}</button>
+      <button type="button" aria-pressed={(layers as any)[k]} title={LAYER_TIPS[k] ?? ''} onclick={() => flip(k)}>{k}</button>
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
     <span class="popw" use:dismiss={() => (styleOpen = false)}>
