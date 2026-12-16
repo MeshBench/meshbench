@@ -144,11 +144,28 @@ func (b *Bridge) RunTo(seconds float64) Result {
 		if s := l.st.Snapshot(); s != nil {
 			at = float64(s.NowMs) / 1000
 		}
-		if r := b.call("sim.run", map[string]any{"for_ms": (seconds - at) * 1000}); !r.OK {
+		forMs, passed := runFor(seconds, at)
+		if passed {
+			b.call("sim.pause", nil)
+			b.say("The clock passed " + clockText(seconds) + " while the mesh came up; stopped at " + clockText(at))
+			return
+		}
+		if r := b.call("sim.run", map[string]any{"for_ms": forMs}); !r.OK {
 			b.say(r.Said)
 		}
 	}()
 	return Result{OK: true, Said: "Bringing the mesh up, then running to " + clockText(seconds)}
+}
+
+// runFor is how long to run from at to reach target, or passed when a clock
+// already moving got there while the mesh came up. Checked only before the
+// mesh came up, the remainder could go negative, and sim.run takes anything
+// not positive as its ten-second default: past the time asked for, not to it.
+func runFor(target, at float64) (forMs float64, passed bool) {
+	if at >= target {
+		return 0, true
+	}
+	return (target - at) * 1000, false
 }
 
 // History is every command this bench's session has been driven with.
