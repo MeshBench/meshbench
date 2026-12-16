@@ -21,7 +21,7 @@ package resource
 // downloads have to be the same build, or a bug reproduces on one machine and
 // not the other.
 const (
-	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-16/"
+	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-17/"
 	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20260904-e7196ef/"
 	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.7.0-rc.1/"
 )
@@ -82,28 +82,28 @@ var toolReleases = []toolRelease{{
 	},
 }, {
 	Name:    "qemu-system-xtensa",
-	Version: "v9.2.2-meshbench-sx1262-16",
+	Version: "v9.2.2-meshbench-sx1262-17",
 	MCU:     "ESP32",
 	Why: "the emulator for the ESP32 family, carrying our SX1262 device, its " +
 		"DIO1 line and the GPIO implementation upstream has not got",
 	Terms: qemuTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-x86_64-linux-gnu.tar.xz",
-			SHA256: "40b9277e23961c25cc31938dcb7b8ca1d06f762be1e617d60322e9fef9bb7401",
-			Bytes:  17096732, Kind: tarXZ, Magic: elfAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_17-x86_64-linux-gnu.tar.xz",
+			SHA256: "9fd46323305b5a76dad8406eedadbd9aa983a6e39ed0cdcc0909ba1f205d3caa",
+			Bytes:  17126372, Kind: tarXZ, Magic: elfAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 		"windows/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-x86_64-w64-mingw32.tar.xz",
-			SHA256: "c4ce86714e362de7755a9f796cc01de73240aebfb592d58cae3ea0c0d2aedc1a",
-			Bytes:  17624756, Kind: tarXZ, Magic: peAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_17-x86_64-w64-mingw32.tar.xz",
+			SHA256: "e3c3b8a1b81579abb21d6d7ee420467cdb140e885a8e5d09dcb987fdc6a931ea",
+			Bytes:  17648828, Kind: tarXZ, Magic: peAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa.exe",
 		},
 		"darwin/arm64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-aarch64-apple-darwin.tar.xz",
-			SHA256: "8750392e0adfb4efa52d4db9af775b06173f18bbac81727e4384ed281a88de38",
-			Bytes:  5172684, Kind: tarXZ, Magic: machARM64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_17-aarch64-apple-darwin.tar.xz",
+			SHA256: "8cdf74da48abb366d0c2e82030302118350d9655884485fde531ad0a9b944ec0",
+			Bytes:  5089792, Kind: tarXZ, Magic: machARM64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 	},
