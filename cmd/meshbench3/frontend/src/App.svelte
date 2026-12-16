@@ -111,6 +111,7 @@
     await tp(playing || starting ? 'sim.pause' : 'sim.play');
   }
   function hms(t: number) { const s = Math.round(t); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':'); }
+  $effect(() => { if (S.sel.kind === 'node') S.lastNode = D.nodes[S.sel.i]?.name ?? S.lastNode; });
 </script>
 
 {#if D.ready}

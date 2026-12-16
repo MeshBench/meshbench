@@ -16,7 +16,8 @@
     let best = -1, hops = 0; for (const [k, h] of seen) if (h > hops) { best = k; hops = h; }
     return best >= 0 ? D.nodes[best].name : names.find(n => n !== from) ?? '';
   }
-  $effect(() => { if (!names.includes(from)) from = names[0] ?? ''; });
+  // From starts at the node last picked, the one being asked about.
+  $effect(() => { if (!names.includes(from)) from = (names.includes(S.lastNode) ? S.lastNode : '') || names[0] || ''; });
   let picked = false;
   $effect(() => { if (!picked || !names.includes(to) || to === from) to = farthest(names.indexOf(from)); });
   const via = (t: string) => t.split(' -> ').slice(1, -1).join(', ');
