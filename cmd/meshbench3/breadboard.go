@@ -133,12 +133,14 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		want[n.Name] = n
 	}
 	var said []string
+	deleted := 0
 	for name := range bb.nodes {
 		if _, ok := want[name]; !ok {
 			if r := bb.call("nodes.delete", map[string]any{"node": inward(name)}); !r.OK {
 				return r
 			}
 			delete(bb.nodes, name)
+			deleted++
 			for k := range bb.losses {
 				if a, b := splitKey(k); a == name || b == name {
 					delete(bb.losses, k)
@@ -154,9 +156,15 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 			if r := bb.call("nodes.place", map[string]any{"name": inward(n.Name), "lat": lat, "lon": lon, "kind": kinds[n.Kind]}); !r.OK {
 				return r
 			}
+			// Recorded as soon as it is placed, with no build yet: recorded
+			// only once its build was pinned, a pin that failed left it
+			// unrecorded, and every later sync placed it again and was refused
+			// with "there is already a node called" until the board closed.
+			have, ok = BoardNode{Name: n.Name, Kind: n.Kind}, true
+			bb.nodes[n.Name] = have
 		}
 		// An observer listens and runs no MeshCore, so it has no build.
-		if n.Build != "" && (!ok || have.Build != n.Build || have.Board != n.Board) {
+		if n.Build != "" && (have.Build != n.Build || have.Board != n.Board) {
 			p := map[string]any{"node": inward(n.Name), "version": n.Build}
 			if n.Board != "" {
 				p["board"], p["role"] = n.Board, boardRole[n.Kind]
@@ -202,10 +210,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		bb.losses[k] = v
 		pinned++
 	}
-	// A pin rebuilds the engine, which takes the firmware down with it. A
-	// board that was running is brought back up, so moving a slider reads
-	// as changing a link rather than as switching the bench off.
-	if playing && (pinned > 0 || len(said) > 0) {
+	// A pin or a part taken away rebuilds the engine, which takes the
+	// firmware down with it. A board that was running is brought back up, so
+	// moving a slider or removing a part reads as that rather than as
+	// switching the bench off.
+	if playing && (pinned > 0 || len(said) > 0 || deleted > 0) {
 		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
 			return Result{Said: err.Error()}
 		}
