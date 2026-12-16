@@ -2,7 +2,7 @@
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
 **235**<!--verbdoc:public--> public verbs a script can call and
-**39**<!--verbdoc:internal--> internal callbacks it cannot, **274**<!--verbdoc:total-->
+**40**<!--verbdoc:internal--> internal callbacks it cannot, **275**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **235**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
-  the workbench keeps to itself, **274**<!--verbdoc:total--> registered in
+- **235**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
+  the workbench keeps to itself, **275**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -331,6 +331,7 @@ Two verbs are **not** in this table:
 | `boundary.remove` | *a bare string*, `name` string | `removed`, `areas` | `wb.boundary.remove(name)` |
 | `boundary.set` | *a bare string*, `query` string | `found`, `names` | `wb.boundary.search(query)` |
 | `feed.failed` | — | — | *none* — the feed reporting a failure |
+| `feed.next` | — | — | *none* — the feed noting when it pulls again |
 | `feed.pull` | *a bare string*, `url` string | `url` | `wb.feed.pull(url)` - *planned*, no client defines `wb.feed` yet; call the verb |
 | `feed.set` | — | `receptions` | *none* — the feed publishing receptions |
 | `feed.stop` | — | `stopped` | `wb.feed.stop()` - *planned*, no client defines `wb.feed` yet; call the verb |

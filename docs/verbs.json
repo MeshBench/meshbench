@@ -1834,8 +1834,12 @@
       "what": "say the live feed came back with nothing and why, kept separate from the import's own failure because a deployment can publish nodes and not receptions",
       "answers": "Nothing: it says so and returns nil."
     },
+    "feed.next": {
+      "what": "note when a followed feed pulls again, so the window can say it rather than leave somebody wondering whether it still is",
+      "answers": "Nothing: it records the time and returns nil, and ignores it once the feed has been stopped."
+    },
     "feed.pull": {
-      "what": "fetch the last hour of a deployment's real receptions and put them beside this scenario's links, which is what turns a simulation into something with a measured answer to compare against",
+      "what": "fetch the last hour of a deployment's real receptions and put them beside this scenario's links, then again every hour until feed.stop, which is what turns a simulation into something with a measured answer to compare against",
       "params": [
         {
           "name": "url",
@@ -1848,7 +1852,7 @@
       "returns": [
         "url"
       ],
-      "answers": "It returns as soon as the pull is accepted, not when the receptions land: they arrive later, and the residuals against this scenario's links are computed with them rather than behind a second call. A pull that comes back after feed.stop is thrown away. The fetch has ninety seconds.",
+      "answers": "It returns as soon as the pull is accepted, not when the receptions land: they arrive later, and the residuals against this scenario's links are computed with them rather than behind a second call. A pull that comes back after feed.stop is thrown away. The fetch has ninety seconds. While the feed is followed it pulls again an hour after each pull ends, landed or failed, and each one's matched count and median residual are kept, the last day of them.",
       "example": {
         "params": {
           "url": "https://map.example.net"

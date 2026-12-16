@@ -4,7 +4,7 @@
   // that much if it is worth it. The comparison runs by itself when the
   // fetch lands, so there are three things to press, not four.
   import { B } from './api';
-  import { toast } from './store.svelte';
+  import { S, toast } from './store.svelte';
   import { poll } from './parts.svelte';
 
   type Res = { Matched: number; Unmatched: number; OffScenario: number; NoLink: number; Censored: number; MedianDB: number; IQRdB: number };
@@ -16,10 +16,14 @@
   let calibrated = $state(false);
   let observed = $state(0);
   let job = $state<Job | undefined>();
+  type Feed = { URL: string; Following: boolean; Last: string; Next: string; History: { At: string; Matched: number; MedianDB: number }[] | null };
+  let feed = $state<Feed | null>(null);
   $effect(() => poll('study', 1500, v => {
     res = v?.residuals ?? null; excess = v?.excessDb ?? 0; calibrated = !!v?.calibrated; observed = v?.observed ?? 0;
     job = (v?.jobs ?? []).find((j: Job) => j.id === 'validate');
     if (!url && v?.import?.URL) url = v.import.URL;
+    feed = v?.feed ?? null;
+    queueMicrotask(toFeed);
   }));
   const busy = $derived(!!job && !job.finished);
   // The median says which way the model is wrong; the spread says how much
@@ -35,6 +39,25 @@
     if (!r.ok) toast(r.said);
   }
   async function correct() { toast((await B.Do('validate.calibrate', {})).said); }
+  // Following pulls the last hour now and every hour after, comparing each.
+  async function follow(on: boolean) {
+    const r = on ? await B.Do('feed.pull', { url: url.trim() }) : await B.Do('feed.stop', {});
+    if (!r.ok) toast(r.said);
+  }
+  const zero = (t?: string) => !t || t.startsWith('0001');
+  const hm = (t: string) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const hist = $derived((feed?.History ?? []).slice(-8));
+  const span = $derived(Math.max(1, ...hist.map(h => Math.abs(h.MedianDB))));
+  let here = $state<HTMLElement>();
+  // Only the inspector scrolls to it, scrollIntoView moving every ancestor,
+  // and only once the first answer has laid out what stands above it.
+  let scrolled = false;
+  function toFeed() {
+    if (scrolled || S.item !== 'feed' || !here) return;
+    scrolled = true;
+    const box = here.closest('aside');
+    if (box) requestAnimationFrame(() => { box.scrollTop += here!.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; });
+  }
   async function undo() { toast((await B.Do('validate.uncalibrate', {})).said); }
 </script>
 
@@ -70,7 +93,38 @@
   </li>
 </ol>
 
+<section class="feed" bind:this={here}>
+  <div class="head"><b>Keep it up to date</b>
+    <div class="seg" role="group" aria-label="Keep it up to date"><button type="button" aria-pressed={!feed?.Following} onclick={() => follow(false)}>Off</button><button type="button" aria-pressed={!!feed?.Following} disabled={!url.trim()} onclick={() => follow(true)}>Every hour</button></div></div>
+  <p class="note">{feed?.Following ? `Pulls the last hour from ${feed.URL.replace(/^https?:\/\//, '')} and compares again.` : url.trim() ? 'Pulls the last hour now and every hour after it, and compares each time, while MeshBench is open.' : 'Needs the deployment\'s address above.'}</p>
+  {#if feed && (!zero(feed.Last) || !zero(feed.Next))}<p class="n">{!zero(feed.Last) ? `Last pulled ${hm(feed.Last)}` : 'Pulling now'}{hist.length ? ` · ${hist[hist.length - 1].Matched} matched` : ''}{feed.Following && !zero(feed.Next) ? ` · next at ${hm(feed.Next)}` : ''}</p>{/if}
+  {#if hist.length}
+    <div class="hist" role="table" aria-label="How far off the model was, each pull">
+      {#each hist as h}
+        <div class="hr" role="row" title="{h.Matched} matched">
+          <span class="n" role="cell">{hm(h.At)}</span>
+          <span class="axis" role="cell"><i class:kind={h.MedianDB > 0} style:width="{(50 * Math.abs(h.MedianDB)) / span}%"></i></span>
+          <span class="v" role="cell">{Math.abs(h.MedianDB).toFixed(1)} dB {h.MedianDB > 0 ? 'too kind' : 'too harsh'}</span>
+        </div>
+      {/each}
+    </div>
+    <p class="n">Left of the line the model was too harsh, right of it too kind. Steady bars are worth a correction; ones that jump about are not yet.</p>
+  {/if}
+</section>
+
 <style>
+  .feed{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px;font-size:13px;scroll-margin-top:8px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.head b{font-weight:600}
+  .seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;color:var(--dim);font-size:12.5px}
+  .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}.seg button:disabled{opacity:.45}
+  .n{color:var(--faint);font-size:12.5px;margin:0}
+  .hist{display:grid;gap:3px}
+  .hr{display:grid;grid-template-columns:3.2em minmax(0,1fr) 8.5em;gap:8px;align-items:center}
+  .axis{position:relative;height:10px;background:linear-gradient(var(--line2),var(--line2)) 50% 0/1px 100% no-repeat}
+  .axis i{position:absolute;top:1px;height:8px;right:50%;background:var(--relay);border-radius:3px 0 0 3px}
+  .axis i.kind{right:auto;left:50%;background:var(--sig);border-radius:0 3px 3px 0}
+  .v{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px;text-align:right}
   .steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:13px;list-style:decimal}
   .steps>li::marker{color:var(--dim);font-weight:600}
   .steps>li{display:flex;flex-direction:column;gap:6px}

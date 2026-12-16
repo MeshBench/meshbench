@@ -115,6 +115,9 @@ type Snapshot struct {
 	// measured against it.
 	Observed  []Observed
 	Residuals *Residuals
+	// Feed is the live feed: where it pulls from, whether it is following,
+	// and what each pull found.
+	Feed Feed
 	// BoardMatrix is the hardware capability matrix, one row per board, and
 	// BoardMatrixVersion the board-image version it was measured against.
 	BoardMatrix        []BoardRow

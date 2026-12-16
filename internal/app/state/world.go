@@ -108,6 +108,9 @@ type World struct {
 	// measured against it.
 	Observed  []Observed
 	Residuals *Residuals
+	// Feed is the live feed: where it pulls from, whether it is following,
+	// and what each pull found.
+	Feed Feed
 	// Stats is per-node cost and traffic, for the node view.
 	Stats []NodeStat
 	// Library is every build, published or on disk, with what runs it.

@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 274 verbs: 235 a script may call and
-39 the workbench calls on itself, which the socket refuses. Of those,
-274 say what they are for and 0 do not yet; the ones that
+The store registers 275 verbs: 235 a script may call and
+40 the workbench calls on itself, which the socket refuses. Of those,
+275 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3619,9 +3619,21 @@ Say the live feed came back with nothing and why, kept separate from the import'
 
 **Client** none: the feed reporting a failure
 
+### `feed.next`
+
+**The workbench's own callback. The socket refuses it.**
+
+Note when a followed feed pulls again, so the window can say it rather than leave somebody wondering whether it still is.
+
+**Takes** nothing.
+
+**Answers** Nothing: it records the time and returns nil, and ignores it once the feed has been stopped.
+
+**Client** none: the feed noting when it pulls again
+
 ### `feed.pull`
 
-Fetch the last hour of a deployment's real receptions and put them beside this scenario's links, which is what turns a simulation into something with a measured answer to compare against.
+Fetch the last hour of a deployment's real receptions and put them beside this scenario's links, then again every hour until feed.stop, which is what turns a simulation into something with a measured answer to compare against.
 
 **Takes**
 
@@ -3629,7 +3641,7 @@ Fetch the last hour of a deployment's real receptions and put them beside this s
 |---|---|---|---|
 | `url` | string | required, primary | the deployment to pull from, under this key or as a bare string; an empty one is refused, and an object whose one key is something else is read as the url it holds, the way the old socket's callers write it |
 
-**Answers** `url`. It returns as soon as the pull is accepted, not when the receptions land: they arrive later, and the residuals against this scenario's links are computed with them rather than behind a second call. A pull that comes back after feed.stop is thrown away. The fetch has ninety seconds.
+**Answers** `url`. It returns as soon as the pull is accepted, not when the receptions land: they arrive later, and the residuals against this scenario's links are computed with them rather than behind a second call. A pull that comes back after feed.stop is thrown away. The fetch has ninety seconds. While the feed is followed it pulls again an hour after each pull ends, landed or failed, and each one's matched count and median residual are kept, the last day of them.
 
 **Example** - follow what a real deployment is hearing
 

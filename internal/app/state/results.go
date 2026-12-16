@@ -280,3 +280,30 @@ type BoardRow struct {
 	Stale      bool
 	MeasuredAt string
 }
+
+// Feed is the live feed from a deployment: pulled once an hour while it is
+// followed, each pull compared with the model as it lands.
+type Feed struct {
+	URL       string
+	Following bool
+	// Last is when the last pull landed and Next when the next one starts,
+	// zero when none is due.
+	Last, Next time.Time
+	// History is what each pull found, oldest first, the last day of them.
+	History []FeedPoint
+}
+
+// FeedPoint is one pull: how many receptions matched a link, and by how
+// much the model was off, as the residuals' median.
+type FeedPoint struct {
+	At       time.Time
+	Matched  int
+	MedianDB float64
+}
+
+// copy is the feed with its own history, so a snapshot does not share the
+// slice the store goes on appending to.
+func (f Feed) copy() Feed {
+	f.History = append([]FeedPoint(nil), f.History...)
+	return f
+}

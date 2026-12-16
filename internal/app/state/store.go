@@ -329,6 +329,7 @@ func (s *Store) publish() {
 		Calibrated:         s.world.Calibrated,
 		Observed:           s.world.Observed,
 		Residuals:          s.world.Residuals,
+		Feed:               s.world.Feed.copy(),
 		BoardMatrix:        append([]BoardRow(nil), s.world.BoardMatrix...),
 		BoardMatrixVersion: s.world.BoardMatrixVersion,
 		Stats:              s.world.Stats,

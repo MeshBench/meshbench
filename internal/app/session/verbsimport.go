@@ -78,6 +78,8 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 	// traffic somebody had just asked it not to fetch.
 	st.Handle("feed.stop", func(w *state.World, _ any) (any, error) {
 		was := s.feeding.Swap(false)
+		s.feedGen.Add(1)
+		w.Feed.Following, w.Feed.Next = false, time.Time{}
 		if !was {
 			w.Say("no live feed was running")
 			return map[string]any{"stopped": false}, nil
@@ -94,11 +96,18 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 		// Set only once the request is accepted, so a refused pull does not
 		// leave the feed reading as running.
 		s.feeding.Store(true)
+		gen := s.feedGen.Add(1)
+		w.Feed.URL, w.Feed.Following, w.Feed.Next = url, true, time.Time{}
 		w.Say("pulling recent receptions from " + url)
+		nodes := s.Nodes()
 		go func() {
+			// Whatever this pull comes to, the next one is an hour away while
+			// the feed is followed: a deployment down for one hour is not a
+			// reason to stop following it.
+			defer scheduleFeed(st, s, gen, url)
 			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
-			obs, err := PullObserved(ctx, url, time.Hour)
+			obs, err := PullObserved(ctx, url, time.Hour, nodes)
 			if err != nil {
 				// Its own message, not the import one: a deployment can
 				// publish nodes and not receptions, and telling somebody the
@@ -121,6 +130,17 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 		return map[string]any{"url": url}, nil
 	})
 
+	st.HandleInternal("feed.next", func(w *state.World, p any) (any, error) {
+		at, ok := p.(time.Time)
+		if !ok {
+			return nil, wrongCallback("feed.next")
+		}
+		if w.Feed.Following {
+			w.Feed.Next = at
+		}
+		return nil, nil
+	})
+
 	st.HandleInternal("feed.failed", func(w *state.World, p any) (any, error) {
 		msg := soleString(p)
 		w.Say("no live feed: " + msg)
@@ -133,11 +153,42 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 			return nil, wrongCallback("feed.set")
 		}
 		w.Observed = obs
+		defer func() {
+			w.Feed.Last = time.Now()
+			if w.Residuals != nil {
+				w.Feed.History = append(w.Feed.History, state.FeedPoint{At: w.Feed.Last,
+					Matched: w.Residuals.Matched, MedianDB: w.Residuals.MedianDB})
+				if n := len(w.Feed.History); n > feedHistory {
+					w.Feed.History = w.Feed.History[n-feedHistory:]
+				}
+			}
+		}()
 		// Residuals fall out of the same data, so they are computed here
 		// rather than behind a second button somebody has to know to press.
 		w.Residuals = s.residualsOf(obs, w.Links, w.Nodes)
 		w.Say(fmt.Sprintf("%d receptions; %d matched a link in this scenario",
 			len(obs), w.Residuals.Matched))
 		return map[string]any{"receptions": len(obs)}, nil
+	})
+}
+
+// feedHistory is how many pulls the feed remembers: a day of hourly ones.
+const feedHistory = 24
+
+// feedEvery is how often a followed feed pulls again.
+const feedEvery = time.Hour
+
+// scheduleFeed starts the next pull an hour from now, unless the feed has
+// been stopped or pulled again by then.
+func scheduleFeed(st *state.Store, s *Sim, gen uint64, url string) {
+	if !s.feeding.Load() || s.feedGen.Load() != gen {
+		return
+	}
+	next := time.Now().Add(feedEvery)
+	_, _ = st.Do(context.Background(), "feed.next", next)
+	time.AfterFunc(feedEvery, func() {
+		if s.feeding.Load() && s.feedGen.Load() == gen {
+			_, _ = st.Do(context.Background(), "feed.pull", map[string]any{"url": url})
+		}
 	})
 }

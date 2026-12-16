@@ -53,7 +53,7 @@ func (b *Bridge) Part(name string) any {
 		return waterfall(s)
 	case "study":
 		return map[string]any{"import": s.Import, "excessDb": s.ExcessLossDB, "calibrated": s.Calibrated,
-			"observed": len(s.Observed), "residuals": s.Residuals, "jobs": jobs(s.Jobs)}
+			"observed": len(s.Observed), "residuals": s.Residuals, "jobs": jobs(s.Jobs), "feed": s.Feed}
 	case "fleet":
 		return map[string]any{"command": s.FleetCommand, "replies": s.FleetReplies}
 	case "jobs":

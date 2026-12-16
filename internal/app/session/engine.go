@@ -185,6 +185,9 @@ type Sim struct {
 	comps map[string]*compSession
 	// feeding reports whether the live feed should keep pulling.
 	feeding atomic.Bool
+	// feedGen counts pulls asked for, so the hourly one scheduled by a pull
+	// that has since been stopped or replaced does nothing when it fires.
+	feedGen atomic.Uint64
 	// warmCancel stops the measurement in flight when the network changes
 	// under it, guarded by warmMu.
 	// prov is what every node is told at boot.

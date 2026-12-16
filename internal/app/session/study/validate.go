@@ -48,100 +48,10 @@ func registerValidate(st *state.Store, s *session.Sim) {
 		w.Jobs = append(w.Jobs, state.Job{
 			ID: id, What: "fetching observations", Total: 1})
 		go func() {
-			cs := &provider.CoreScope{BaseURL: url}
 			since := time.Now().Add(-time.Duration(hours) * time.Hour)
-			// The receptions endpoint first, because where it exists it is
-			// exactly this question. Where it does not - a live CoreScope
-			// answers /api/receptions with its own HTML - the packets
-			// endpoint carries the same evidence: an observer, a hop count
-			// and the SNR it heard.
-			recs, err := cs.Receptions(context.Background(), since)
-			if err == nil && len(recs) > 0 {
-				_, _ = st.Do(context.Background(), "validate.compare", recs)
-				return
-			}
-			pkts, perr := cs.Packets(context.Background(), 4000, nil)
-			if perr != nil {
-				if err == nil {
-					err = perr
-				}
-				_, _ = st.Do(context.Background(), "validate.failed",
-					"neither endpoint answered: "+err.Error())
-				return
-			}
-			// Names, not keys.
-			//
-			// CoreScope resolves paths to public keys, and an advert's sender
-			// is a key in its own payload. The scenario's nodes keep the real
-			// key they were imported with, so the map exists; it just was not
-			// being made - which is why 3,989 observations once matched
-			// nothing at all.
-			byKey := map[string]string{}
-			names := map[string]bool{}
-			for _, n := range s.Nodes() {
-				if k := strings.ToLower(n.PublicKey); k != "" {
-					byKey[k] = n.Name
-				}
-				names[n.Name] = true
-			}
-			named := func(key string) string {
-				k := strings.ToLower(key)
-				if name, ok := byKey[k]; ok {
-					return name
-				}
-				// A prefix is enough: MeshCore paths carry the first bytes of
-				// a key, and a source that resolves them may hand back either.
-				for full, name := range byKey {
-					if len(k) >= 8 && strings.HasPrefix(full, k) {
-						return name
-					}
-				}
-				// Some deployments resolve paths all the way to names.
-				if names[key] {
-					return key
-				}
-				return ""
-			}
-
-			var out []provider.Reception
-			unresolved := 0
-			for _, p := range pkts {
-				if !p.HasSNR || p.At.Before(since) || p.Receiver == "" {
-					continue
-				}
-				// The SNR belongs to whoever transmitted the copy that was
-				// heard - the last relay on the path, or the origin itself
-				// when the path is empty. Not the packet's origin: a message
-				// three relays deep says nothing about the link between its
-				// origin and this observer, and pairing those two was one
-				// half of how a calibration run matched nothing.
-				tx := named(p.Sender)
-				if tx == "" {
-					unresolved++
-					continue
-				}
-				r := provider.Reception{
-					At: p.At, Receiver: p.Receiver, Transmitter: tx,
-					PacketID: p.PacketID,
-					HopCount: len(p.PathHashes),
-					HasSNR:   true, SNRdB: p.SNRdB,
-				}
-				if r.HopCount == 0 {
-					r.Origin = tx
-				}
-				out = append(out, r)
-			}
-			if len(out) == 0 && unresolved > 0 {
-				_, _ = st.Do(context.Background(), "validate.failed", fmt.Sprintf(
-					"%d observations carried SNR but none named a node in this "+
-						"scenario: the keys they carry belong to a different network",
-					unresolved))
-				return
-			}
-			if len(out) == 0 {
-				_, _ = st.Do(context.Background(), "validate.failed",
-					fmt.Sprintf("%d packets carried no SNR from a named observer in that window",
-						len(pkts)))
+			out, err := session.FetchReceptions(context.Background(), url, since, s.Nodes())
+			if err != nil {
+				_, _ = st.Do(context.Background(), "validate.failed", err.Error())
 				return
 			}
 			// Reported, not discarded: an error returned to a goroutine
