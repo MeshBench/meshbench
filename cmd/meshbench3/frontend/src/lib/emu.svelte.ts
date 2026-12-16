@@ -35,14 +35,16 @@ export async function loadLibrary(tries = 8) {
   if (tries > 1 && !EMU.lib.some(x => !x.on_disk)) setTimeout(() => loadLibrary(tries - 1), 4000);
 }
 
-// hostDefaults picks, for each kind, the newest official release built for
-// this computer: v1.18.0 over v1.17.1, and one on disk over a newer one that
-// would have to be downloaded before the node could start.
+// hostDefaults picks, for each kind, the newest official meshcore-native
+// release: v1.18.0 over v1.17.1, whether or not it is on disk yet. Starting a
+// node whose build is still to download asks to fetch it first, so the
+// default follows the release rather than whatever this machine happened to
+// download last.
 const official: Record<string, RegExp> = { r: /^repeater-v(\d+)\.(\d+)\.(\d+)$/, s: /^room-server-v(\d+)\.(\d+)\.(\d+)$/, c: /^companion-v(\d+)\.(\d+)\.(\d+)$/ };
 function hostDefaults(rows: Row[]) {
   for (const [k, re] of Object.entries(official)) {
     const mine = rows.filter(r => re.test(r.version))
-      .sort((a, b) => +b.on_disk - +a.on_disk || b.version.localeCompare(a.version, undefined, { numeric: true }));
+      .sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }));
     if (mine.length) HOST.newest[k] = mine[0].version;
   }
 }

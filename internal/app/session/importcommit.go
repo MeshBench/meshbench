@@ -410,9 +410,10 @@ var (
 // never consulted, counted all of them as running, and produced no traffic at
 // all: 562 nodes, two simulated minutes, zero events.
 //
-// The newest rather than a fixed tag, because what is on this disk is what can
-// actually start, and the alternative - pinning a version that has to be
-// downloaded - turns a commit into a network fetch nobody asked for. A node
+// The newest meshcore-native release rather than a fixed tag, whether or not
+// it is on this disk yet: the start gate offers the download, as it does for
+// any node whose build is missing. Offline, or before the release list has
+// ever been read, it falls back to the newest build that is on disk. A node
 // that already names a version keeps it, so an "add" onto a scenario somebody
 // has pinned by hand is untouched.
 //
@@ -420,7 +421,27 @@ var (
 // firmware for N of M nodes", it names them, and it is a better sentence than
 // anything this could say from here.
 func pinLatestBuilds(nodes []scenario.Node) int {
-	return pinFrom(nodes, latestNativeByRole())
+	latest := latestNativeByRole()
+	for role, v := range newestPublishedNative() {
+		latest[role] = v
+	}
+	return pinFrom(nodes, latest)
+}
+
+// nativeReleases is one catalogue for the session's lifetime, so its list is
+// read once every few minutes rather than once an import.
+var nativeReleases = &firmware.NativeCatalogue{CacheDir: firmware.DefaultCacheDir()}
+
+// newestPublishedNative is the newest meshcore-native release of each role,
+// or nothing when the list cannot be read within two seconds.
+func newestPublishedNative() map[string]string {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	imgs, err := nativeReleases.List(ctx)
+	if err != nil {
+		return nil
+	}
+	return firmware.NewestOfficial(imgs)
 }
 
 // pinFrom is the decision on its own, so it can be tested without a cache.

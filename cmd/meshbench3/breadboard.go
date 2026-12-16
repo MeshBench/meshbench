@@ -113,7 +113,10 @@ var kinds = map[string]string{"r": "simple-repeater", "c": "companion", "s": "ro
 // is not.
 var boardRole = map[string]string{"r": "simple_repeater", "c": "companion_radio", "s": "simple_room_server"}
 
-var officialBuild = map[string]string{"r": "repeater-v1.17.1", "c": "companion-v1.17.1", "s": "room-server-v1.17.1"}
+// officialBuild is what a part runs when the page sent no build: the newest
+// meshcore-native release when this was written. The page normally sends one,
+// the newest the firmware library lists.
+var officialBuild = map[string]string{"r": "repeater-v1.18.0", "c": "companion-v1.18.0", "s": "room-server-v1.18.0"}
 
 // Sync makes the session match the board: parts added or taken away, builds
 // changed, and every pair's loss. Only what changed is sent, because each
