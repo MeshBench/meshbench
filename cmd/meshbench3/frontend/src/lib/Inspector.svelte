@@ -96,7 +96,7 @@
                 <label class="mah"><input type="number" min="100" step="100" bind:value={sp.batt.cfg.mah} aria-label="Capacity in mAh" /> mAh</label>
                 <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(P.by[n.name].soc > 0.99 && P.by[n.name].soc < 1 ? 2 : 1)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
-              {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130)}>Add a battery</button>{/if}
+              {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130, MB.sel)}>Add a battery</button>{/if}
             </div>
             {/if}
             <div class="src" class:on={!!sp.usb}>
@@ -104,7 +104,7 @@
               {#if sp.usb}
                 <select bind:value={sp.usb.cfg.src} aria-label="USB source">{#each USBS as u}<option>{u}</option>{/each}</select>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.usb))}>Unplug</button>
-              {:else}<span class="dim">Not plugged in</span><button type="button" class="btn" onclick={() => addWidget('usb', n.x, n.y + 140)}>Plug in USB</button>{/if}
+              {:else}<span class="dim">Not plugged in</span><button type="button" class="btn" onclick={() => addWidget('usb', n.x, n.y + 140, MB.sel)}>Plug in USB</button>{/if}
             </div>
             {#if !prof?.supply}
             <div class="src" class:on={!!sp.solar}>
@@ -112,7 +112,7 @@
               {#if sp.solar}
                 <span class="dim">{sp.solar.cfg.watts} W at {sp.solar.cfg.area.split(',')[0]}, from {sp.solar.cfg.day}</span>
                 <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.solar))}>Remove</button>
-              {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('solar', n.x + 90, n.y + 130)}>Add a panel</button>{/if}
+              {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('solar', n.x + 90, n.y + 130, MB.sel)}>Add a panel</button>{/if}
             </div>
             {/if}
             {#if sp.solar}<div class="aimwrap"><PanelAim bind:facing={sp.solar.cfg.facing} bind:tilt={sp.solar.cfg.tilt} lat={(PLACES.find(x => x[0] === sp.solar!.cfg.area) ?? PLACES[0])[1]} /></div>{/if}
