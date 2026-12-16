@@ -3,10 +3,12 @@ package firmwarelib
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 )
 
 // registerFirmwareChoices answers "what could this node run instead", which
@@ -30,9 +32,15 @@ func registerFirmwareChoices(st *state.Store, s *session.Sim) {
 				fillLibrary(s, w)
 			}
 			role := session.NodeRole(n)
+			ok, _ := hw.EmulatableBoards()
+			names := make([]string, 0, len(ok))
+			for _, b := range ok {
+				names = append(names, b.Name)
+			}
 			return map[string]any{"node": name, "role": role,
-				"current": n.Firmware.Version,
-				"builds":  hostChoices(w.Library, role, n.Firmware.Version)}, nil
+				"current": n.Firmware.Version, "board": n.Board,
+				"builds":       hostChoices(w.Library, role, n.Firmware.Version),
+				"board_builds": boardChoices(w.Library, role, n.Board, names)}, nil
 		}
 		return nil, fmt.Errorf("no node called %s", name)
 	})
@@ -80,4 +88,56 @@ func releaseNumber(v string) string {
 		return n
 	}
 	return v
+}
+
+// boardChoices is the newest build of role for each board that is known to
+// boot under emulation, the node's own board first. A board that has never
+// been watched booting is left out rather than offered to fail.
+func boardChoices(lib []state.FirmwareRow, role, own string, emulatable []string) []map[string]any {
+	ok := map[string]string{}
+	for _, b := range emulatable {
+		ok[boardKey(b)] = b
+	}
+	best := map[string]state.FirmwareRow{}
+	for _, r := range lib {
+		if r.Board == "" || r.Unavailable || baseRole(r.Role) != role || ok[boardKey(r.Board)] == "" {
+			continue
+		}
+		cur, seen := best[r.Board]
+		if !seen || newerVersion(releaseNumber(r.Version), releaseNumber(cur.Version)) || r.Version == cur.Version && r.OnDisk && !cur.OnDisk {
+			best[r.Board] = r
+		}
+	}
+	rows := make([]state.FirmwareRow, 0, len(best))
+	for _, r := range best {
+		rows = append(rows, r)
+	}
+	mine := boardKey(own)
+	sort.Slice(rows, func(i, j int) bool {
+		oi, oj := boardKey(rows[i].Board) == mine, boardKey(rows[j].Board) == mine
+		if oi != oj {
+			return oi
+		}
+		return rows[i].Board < rows[j].Board
+	})
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, map[string]any{
+			"board": r.Board, "version": r.Version, "role": r.Role,
+			"on_disk": r.OnDisk, "bytes": r.Bytes, "own": boardKey(r.Board) == mine,
+		})
+	}
+	return out
+}
+
+// boardKey compares board names as people write them: a node imported as
+// RAK4631 is the profile RAK_4631.
+func boardKey(name string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(name) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }

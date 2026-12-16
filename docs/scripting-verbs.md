@@ -215,7 +215,7 @@ Two verbs are **not** in this table:
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
-| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `builds` | `wb.firmware.choices(node)` |
+| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |

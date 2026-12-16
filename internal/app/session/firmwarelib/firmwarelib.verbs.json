@@ -37,7 +37,7 @@
     }
   },
   "firmware.choices": {
-    "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own",
+    "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation",
     "params": [
       {
         "name": "node",
@@ -51,9 +51,11 @@
       "node",
       "role",
       "current",
-      "builds"
+      "board",
+      "builds",
+      "board_builds"
     ],
-    "answers": "`builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing.",
+    "answers": "`builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.",
     "example": {
       "params": {
         "node": "West Lomond"

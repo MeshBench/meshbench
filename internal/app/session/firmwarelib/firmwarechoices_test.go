@@ -31,3 +31,19 @@ func TestChoicesAreThisRolesHostBuildsNewestFirst(t *testing.T) {
 		t.Errorf("flags wrong: %v", got)
 	}
 }
+
+// A field node can run on an emulated board too: the newest build per board
+// that boots, its own board first however it was spelled on import.
+func TestBoardChoicesPutTheNodesOwnBoardFirst(t *testing.T) {
+	lib := []state.FirmwareRow{
+		{Role: "simple_repeater", Version: "v1.18.0", Board: "Heltec_v3", OnDisk: true},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v3"},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "RAK_4631"},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "Station_G2"},
+		{Role: "companion_radio_usb", Version: "v1.19.0", Board: "Heltec_v3"},
+	}
+	got := boardChoices(lib, "simple_repeater", "RAK4631", []string{"Heltec_v3", "RAK_4631"})
+	if len(got) != 2 || got[0]["board"] != "RAK_4631" || got[0]["own"] != true || got[1]["version"] != "v1.19.0" {
+		t.Errorf("got %v", got)
+	}
+}

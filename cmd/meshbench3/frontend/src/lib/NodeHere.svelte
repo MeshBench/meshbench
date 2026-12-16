@@ -6,8 +6,10 @@
   import { whyNoFirmware } from './parts.svelte';
 
   let { tab, only = 'any', many = false }: { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean } = $props();
+  // A node is on an emulated board once its build is pinned to one (board),
+  // before it starts as well as while it runs (backend).
   const fits = (n: (typeof D.nodes)[number]) =>
-    only === 'running' ? n.state === 'running' : only === 'companion' ? n.kind === 'companion' : only === 'emulated' ? n.backend === 'emulated' : true;
+    only === 'running' ? n.state === 'running' : only === 'companion' ? n.kind === 'companion' : only === 'emulated' ? (n.backend ? n.backend === 'emulated' : !!n.board) : true;
   const rows = $derived(D.nodes.map((n, i) => ({ n, i })).filter(x => fits(x.n)));
   let pick = $state(-1);
   // The node already selected, or the first that fits.
@@ -18,7 +20,7 @@
   const why: Record<string, string> = {
     running: 'No node is running firmware. Turn on Real firmware in the top bar, press Play, then pick one here.',
     companion: 'This network has no companion. Place one from Build › Nodes.',
-    emulated: 'No node runs on an emulated board. Choose a board for one in its Overview tab, under Runs on.',
+    emulated: 'No node runs on an emulated board yet. Pick a node, press Change build in its Overview, and choose a board under “Or on an emulated board”. A board on its own is easier on the Breadboard: File › New bench.',
     any: 'This network has no nodes yet.',
   };
 </script>

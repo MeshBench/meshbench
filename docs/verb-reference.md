@@ -1944,7 +1944,7 @@ Say what a finished build produced, so a build nothing has named is not a build 
 
 ### `firmware.choices`
 
-List the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own.
+List the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation.
 
 **Takes**
 
@@ -1952,7 +1952,7 @@ List the builds one node could change to: its role's builds for this computer, n
 |---|---|---|---|
 | `node` | string | required, primary | the node, by name; refused when absent, when no node has that name, or when the node runs no firmware |
 
-**Answers** `node`, `role`, `current`, `builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing.
+**Answers** `node`, `role`, `current`, `board`, `builds`, `board_builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.
 
 **Example** - see what West Lomond could run instead
 
