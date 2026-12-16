@@ -51,8 +51,26 @@ func (b *Bridge) Part(name string) any {
 		return map[string]any{"runs": s.ExperimentRuns, "verdict": s.ExperimentVerdict}
 	case "waterfall":
 		return waterfall(s)
+	case "study":
+		return map[string]any{"import": s.Import, "excessDb": s.ExcessLossDB, "calibrated": s.Calibrated,
+			"observed": len(s.Observed), "residuals": s.Residuals, "jobs": jobs(s.Jobs)}
+	case "fleet":
+		return map[string]any{"command": s.FleetCommand, "replies": s.FleetReplies}
+	case "jobs":
+		return jobs(s.Jobs)
 	}
 	return nil
+}
+
+// jobs is the long operations in flight, without the cancel each carries,
+// which is a function and cannot cross to the window.
+func jobs(js []state.Job) []map[string]any {
+	out := make([]map[string]any, 0, len(js))
+	for _, j := range js {
+		out = append(out, map[string]any{"id": j.ID, "what": j.What, "done": j.Done, "total": j.Total,
+			"finished": j.Finished, "failed": j.Failed})
+	}
+	return out
 }
 
 // outside counts the nodes a prune would remove, by the same test the

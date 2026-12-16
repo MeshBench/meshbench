@@ -45,10 +45,13 @@ session), 5 are not built.
 - [x] TestBreadboardSync waits for the firmware, up to 30 s, rather than a fixed 2 s
 - [x] A new node runs the newest official release the library holds, on disk first; the build list was already the library's
 - [x] Pass conditions: packets heard, time on the air, receptions lost and battery charge beside delivered and sent, all from the whole run's scoreboard rather than the event table's last 2,000
+- [x] Own panels for import (look, how much, what it brings, bring in, regions), fleet (answers grouped so the odd one stands out), sweep (bars per rate, spread across runs) and validate (fetch, compare, a correction only when it would change something)
+- [x] Disabled buttons look disabled
+- [x] shell.view takes a Full-mode item, so a script can open any panel
 
 ## Next
 
-- [ ] Own controls for the remaining verb-only features, starting with import, fleet, sweep and validate
+- [ ] Own controls for the rest of the verb-only features (import, fleet, sweep and validate have theirs)
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now

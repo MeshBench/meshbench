@@ -18,6 +18,14 @@ const benchNode = (name?: string) => MB.nodes.findIndex(n => n.name === name);
 // answered "asked".
 const handlers: Record<string, (p: Record<string, any>) => string | void> = {
   'shell.view': p => {
+    // An item of Full mode by its id, such as fleet or import, opens with its
+    // mode around it.
+    if (p.item) {
+      const m = D.modes.find(x => x.groups.some(g => g.items.some(it => it.id === p.item)));
+      if (!m) return `No item called ${p.item}: ${D.modes.flatMap(x => x.groups.flatMap(g => g.items.map(it => it.id))).join(', ')}.`;
+      S.guided = false; S.home = false; S.mode = m.id; S.item = String(p.item);
+      return;
+    }
     const v = String(p.view ?? '');
     if (v === 'guided' || v === 'full') { S.guided = v === 'guided'; S.home = false; return; }
     if (v === 'start') { S.home = true; S.guided = true; return; }

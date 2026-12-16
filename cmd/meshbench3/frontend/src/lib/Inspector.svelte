@@ -2,6 +2,10 @@
   import RunPlan from './RunPlan.svelte';
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
+  import ImportPanel from './ImportPanel.svelte';
+  import FleetPanel from './FleetPanel.svelte';
+  import SweepPanel from './SweepPanel.svelte';
+  import ValidatePanel from './ValidatePanel.svelte';
   import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
   import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
@@ -24,6 +28,8 @@
   B.Suggest('node.set_firmware', 'version', '', { selected: [], mode: '' }).then(x => (library = (x ?? []).map(s => s.value)));
   const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
   function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
+  // The items with a panel of their own; the rest are their verbs' forms.
+  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate'];
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
 
@@ -113,8 +119,12 @@
       {#if item.id === 'sched'}<RunPlan />
       {:else if item.id === 'area'}<StudyArea />
       {:else if item.id === 'exp'}<Results />
+      {:else if item.id === 'import'}<ImportPanel />
+      {:else if item.id === 'fleet'}<FleetPanel />
+      {:else if item.id === 'sweep'}<SweepPanel />
+      {:else if item.id === 'validate'}<ValidatePanel />
       {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
-      {#if ['sched', 'area', 'exp'].includes(item.id)}<h4 class="also">Every action here</h4>{/if}
+      {#if OWN.includes(item.id)}<h4 class="also">Every action here</h4>{/if}
       <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
       {#if item.new}<p class="note">New in V3.</p>{/if}
     </div>
