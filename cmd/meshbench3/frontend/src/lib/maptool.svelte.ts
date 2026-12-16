@@ -15,10 +15,30 @@ export const MT = $state({
   drag: null as null | { i: number; lat: number; lon: number },
   routeFrom: -1, // "Routes to…": the next node clicked is the other end
   centre: 0, // bumped to ease the map onto the selected node
+  // What the map draws, by the names its buttons show.
+  layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,
 });
 
 let map: maplibregl.Map | null = null;
 export function setMap(m: maplibregl.Map | null) { map = m; }
+
+// bounds is every node, or Scotland when there are none to fit.
+export function bounds(): [[number, number], [number, number]] {
+  if (!D.nodes.length) return [[-7.6, 54.6], [-0.7, 58.7]];
+  const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
+  return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
+}
+export function fitAll() { map?.fitBounds(bounds(), { padding: 50, duration: 600 }); }
+
+// camera is a script's request for the map: a place, a zoom by a factor, or
+// every node. False when no map is drawn to move.
+export function camera(p: { lat?: number; lon?: number; zoom?: number; factor?: number; fit?: boolean }): boolean {
+  if (!map) return false;
+  if (p.fit) fitAll();
+  else if (p.factor) map.easeTo({ zoom: map.getZoom() + Math.log2(p.factor) });
+  else if (p.lat != null && p.lon != null) map.easeTo({ center: [p.lon, p.lat], ...(p.zoom ? { zoom: p.zoom } : {}) });
+  return true;
+}
 
 export const GROUPS: [string, string, (k: string) => boolean][] = [
   ['r', 'Repeaters', k => k.endsWith('repeater')],

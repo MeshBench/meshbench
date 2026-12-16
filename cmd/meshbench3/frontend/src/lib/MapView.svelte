@@ -5,7 +5,7 @@
   import { D, S, KIND, KCOL, run } from './store.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
-  import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart } from './maptool.svelte';
+  import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
 
   let el: HTMLDivElement;
   let map: maplibregl.Map;
@@ -15,7 +15,6 @@
   let now = $state(performance.now());
   let ready = $state(false);
   let mounted = $state(false);
-  const layers = $state({ Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false });
   const simple = ['Links', 'Labels', 'Coverage', 'Terrain', 'Buildings'];
   // Map styles. The style is this machine's, remembered across networks.
   const STYLES: Record<string, [string, string | maplibregl.StyleSpecification]> = {
@@ -38,13 +37,8 @@
     const p = map.project([lon, lat]);
     return [p.x, p.y];
   }
-  // An empty network has nothing to fit, so the map opens over Scotland.
-  function bounds(): [[number, number], [number, number]] {
-    if (!D.nodes.length) return [[-7.6, 54.6], [-0.7, 58.7]];
-    const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
-    return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
-  }
-  function fit() { map.fitBounds(bounds(), { padding: 50, duration: 600 }); }
+  const fit = fitAll;
+  const layers = MT.layers;
   // A different network in front, opened or brought forward from its tab, is
   // fitted once its nodes have arrived; the camera stays put within one.
   let shown = '';
@@ -227,7 +221,7 @@
   {/if}
   <div class="layers">
     {#each Object.keys(layers).filter(k => !S.guided || simple.includes(k)) as k}
-      <button type="button" aria-pressed={(layers as any)[k]} onclick={() => { (layers as any)[k] = !(layers as any)[k]; run('map.layer', { name: k }); }}>{k}</button>
+      <button type="button" aria-pressed={(layers as any)[k]} onclick={() => { (layers as any)[k] = !(layers as any)[k]; run('map.layer', { name: k, on: String((layers as any)[k]) }); }}>{k}</button>
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
     <button type="button" aria-expanded={styleOpen} onclick={() => (styleOpen = !styleOpen)}>Map ▾</button>

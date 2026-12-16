@@ -3,7 +3,7 @@
   // the bench: settings, what is installed, help and history. Every control
   // changes at once and says what it does underneath. Esc goes back.
   import { B } from './api';
-  import { S, toast } from './store.svelte';
+  import { S, toast, UI, setScale, resetLayout } from './store.svelte';
   import { F } from './files.svelte';
   import Machine from './Machine.svelte';
   import History from './History.svelte';
@@ -16,11 +16,9 @@
     v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on };
   }
   $effect(() => { if (F.system && !['machine', 'history', 'firmware'].includes(F.system)) read(); });
-  function resetLayout() { S.dock = 'Timeline'; S.ntab = 'Overview'; S.lens = 'map'; S.sel = { kind: 'none' }; S.multi = []; toast('The dock and the panel are back as they start'); }
+  function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
   async function gather() { toast((await B.Gather()).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
-  let scale = $state(Number(localStorage.getItem('mb3.scale') || 1));
-  function setScale(x: number) { scale = x; localStorage.setItem('mb3.scale', String(x)); (document.documentElement.style as any).zoom = String(x); }
   let startGuided = $state(localStorage.getItem('mb3.start') !== 'full');
   function setStart(g: boolean) { startGuided = g; localStorage.setItem('mb3.start', g ? 'guided' : 'full'); }
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && F.system) F.system = ''; }
@@ -63,11 +61,11 @@
     {:else if F.system === 'ui'}
       <h3>Interface</h3>
       <div class="set"><div><b>Size</b><small>How large everything is drawn. A dense screen wants more.</small></div>
-        <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
+        <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={UI.scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
       <div class="set"><div><b>Start in</b><small>Guided starts from a goal in plain words; Full shows every area and tool.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={startGuided} onclick={() => setStart(true)}>Guided</button><button type="button" aria-pressed={!startGuided} onclick={() => setStart(false)}>Full</button></div></div>
       <div class="set"><div><b>Layout</b><small>Put the dock and the node panel back as they start.</small></div>
-        <button type="button" class="btn" onclick={resetLayout}>Reset layout</button></div>
+        <button type="button" class="btn" onclick={resetBoth}>Reset layout</button></div>
       <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward: nodes and logs opened in their own, on any screen.</small></div>
         <button type="button" class="btn" onclick={gather}>Gather windows</button></div>
     {:else if F.system === 'firmware'}

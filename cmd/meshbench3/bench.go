@@ -74,6 +74,8 @@ func (b *Bridge) attach(st *state.Store, sm *session.Sim) {
 	}
 	if b.shell != nil {
 		b.shell.register(st)
+		// The classic app's window verbs, translated to this window's.
+		sm.SetUI(&classicUI{b: b})
 	}
 	go st.Run(ctx)
 	if b.serve && b.socket != "off" {

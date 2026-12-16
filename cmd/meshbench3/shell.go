@@ -38,6 +38,14 @@ type ShellState struct {
 	Node  string   `json:"node"`
 	Tab   string   `json:"tab"`
 	Nodes []string `json:"nodes"`
+	// The arrangement, which a saved view keeps: Full mode's mode and open
+	// item, the Dock's tab, Guided or Full, the text size and the map layers.
+	Mode   string          `json:"mode"`
+	Item   string          `json:"item"`
+	Dock   string          `json:"dock"`
+	Guided bool            `json:"guided"`
+	Scale  float64         `json:"scale"`
+	Layers map[string]bool `json:"layers"`
 }
 
 // asked are the window verbs: each is passed to the window as it came.

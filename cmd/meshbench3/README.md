@@ -36,3 +36,22 @@ says why in a toast if it could not.
 | `shell.phone` | `node`, `on` | connects the phone app to a companion over Bluetooth, or `on: false` to disconnect |
 | `shell.state` | | what the window shows: lens, node, tab, bench nodes |
 | `breadboard.do` | `verb`, `params` | runs any verb on the Breadboard's session, by the names the board shows |
+
+### Scripts written for the classic app
+
+The classic window's verbs work here unchanged, translated to what this
+window has, so a script does not need to know which one it is driving:
+
+| Classic verb | Here |
+|---|---|
+| `workspace.set` | Plan, Run, Debug, Validate and App open the Build, Run, Explain, Compare and Connect modes; Bench opens the Breadboard |
+| `panel.open`, `panel.dock` | the item the panel became (Waterfall is `wf`, Budget is `linkb`, Planning is `coverage`), or a Dock tab for Events, Nodes and the timelines; an item's own id works too |
+| `panel.pop_out`, `window.open` | open the panel in place and say so; only a node has a window of its own |
+| `panel.close`, `window.close` | close the open item, or a node's window by its name |
+| `node.window`, `node.boardview`, `node.output_window` | a node's own window, on the tab asked for (Hardware is Device, Antenna is Radio, Output is Console) |
+| `layout.reset` | the Dock and the panel back as they start |
+| `view.save`, `view.load`, `view.list`, `view.delete` | arrangements: mode, item, Dock tab, Guided or Full, text size |
+| `ui.scale`, `ui.state` | the text size, and what the window shows |
+| `map.centre`, `map.fit`, `map.zoom`, `map.filter`, `map.layer`, `tool.set` | the map's camera, name filter, layers and tool |
+
+`panels.list` names everything `panel.open` takes.

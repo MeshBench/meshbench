@@ -4,8 +4,9 @@
 // shell.state answers.
 import { Events } from '@wailsio/runtime';
 import { B } from './api';
-import { S, D, toast } from './store.svelte';
-import { openNet, switchField, title } from './files.svelte';
+import { S, D, toast, UI, setScale, resetLayout } from './store.svelte';
+import { MT, camera } from './maptool.svelte';
+import { openNet, switchField, title, F } from './files.svelte';
 import { MB, W, CHEMS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
 import { BS, openSavedBoard } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
@@ -33,6 +34,30 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (v === 'map' || v === 'field') { S.lens = 'map'; S.home = false; S.flow = ''; return; }
     if (v === 'breadboard' || v === 'bench') { S.lens = 'bench'; S.home = false; S.flow = ''; return; }
     return `No view called ${v}: guided, full, start, map or breadboard.`;
+  },
+  // The classic app's window verbs arrive as these, translated in classic.go.
+  'shell.mode': p => {
+    if (!D.modes.some(m => m.id === p.mode)) return `No mode called ${p.mode}.`;
+    S.guided = false; S.home = false; S.flow = ''; S.lens = 'map'; S.mode = String(p.mode); S.item = '';
+  },
+  'shell.dock': p => { S.guided = false; S.home = false; S.lens = 'map'; S.dock = String(p.tab ?? 'Timeline'); },
+  'shell.close': () => { S.item = ''; },
+  'shell.system': p => { F.system = String(p.section ?? 'help') as any; },
+  'shell.reset': () => resetLayout(),
+  'shell.scale': p => { const x = Number(p.scale); if (!(x >= 0.5 && x <= 3)) return `A text size between 0.5 and 3, not ${p.scale}.`; setScale(x); },
+  'shell.camera': p => { if (!camera(p)) return 'The map is not on screen: show the Field first.'; },
+  'shell.filter': p => { MT.name = String(p.query ?? ''); },
+  'shell.tool': p => { MT.tool = (p.tool ?? '') as any; },
+  'shell.layer': p => { if (p.name in MT.layers) MT.layers[p.name] = !!p.on; },
+  'shell.arrange': p => {
+    // A saved view put back: Guided or Full, the mode and item, the Dock's
+    // tab, the Field or the Breadboard, and the text size.
+    S.home = false; S.flow = ''; S.guided = !!p.guided;
+    if (p.mode) S.mode = String(p.mode);
+    S.item = String(p.item ?? '');
+    if (p.dock) S.dock = String(p.dock);
+    if (p.lens === 'bench' || p.lens === 'map') S.lens = p.lens;
+    if (p.scale) setScale(Number(p.scale));
   },
   'shell.open': p => {
     // A network by name, as File > Open does: beside any already open.
@@ -123,7 +148,8 @@ export function listenShell() {
     $effect(() => {
       const bench = S.lens === 'bench';
       const node = bench ? MB.nodes[MB.sel]?.name ?? '' : (S.sel.kind === 'node' ? D.nodes[(S.sel as any).i]?.name ?? '' : '');
-      B.Saw({ lens: S.home ? 'start' : S.lens, node, tab: S.ntab, nodes: bench ? MB.nodes.map(n => n.name) : [] });
+      B.Saw({ lens: S.home ? 'start' : S.lens, node, tab: S.ntab, nodes: bench ? MB.nodes.map(n => n.name) : [],
+        mode: S.mode, item: S.item, dock: S.dock, guided: S.guided, scale: UI.scale, layers: { ...MT.layers } });
     });
   });
 }

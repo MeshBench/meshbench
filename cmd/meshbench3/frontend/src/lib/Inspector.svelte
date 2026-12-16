@@ -32,6 +32,7 @@
   import ProjectPanel from './ProjectPanel.svelte';
   import CanvasPanel from './CanvasPanel.svelte';
   import SystemHere from './SystemHere.svelte';
+  import WorkspacePanel from './WorkspacePanel.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
   import { stateOf, send as boardSend } from './board.svelte';
@@ -51,6 +52,7 @@
     validate: ValidatePanel, feed: ValidatePanel, ground: GroundPanel, jobs: JobsPanel, ckpt: CheckpointsPanel,
     faults: FaultsPanel, routes: RoutesPanel, linkb: LinkPanel, coverage: CoveragePanel, capture: CapturePanel,
     packet: PacketHere, stats: Scoreboard, transport: TransportPanel, project: ProjectPanel, canvas: CanvasPanel,
+    workspace: WorkspacePanel,
   };
   // Items whose settings are a section of System.
   const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' }> = {

@@ -127,3 +127,14 @@ export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 
 // the fastest means as fast as this machine can.
 export const FASTEST = 6000;
 export const SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1024, FASTEST];
+
+// The text size, kept between runs; System and Windows and layout both set it.
+export const UI = $state({ scale: Number(localStorage.getItem('mb3.scale') || 1) });
+export function setScale(x: number) {
+  UI.scale = x; localStorage.setItem('mb3.scale', String(x));
+  (document.documentElement.style as any).zoom = String(x);
+}
+// resetLayout puts the dock and the panel back as they start.
+export function resetLayout() {
+  S.dock = 'Timeline'; S.ntab = 'Overview'; S.lens = 'map'; S.item = ''; S.sel = { kind: 'none' }; S.multi = [];
+}

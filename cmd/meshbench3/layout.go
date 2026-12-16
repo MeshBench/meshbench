@@ -182,7 +182,7 @@ var modes = []Mode{
 			{"updates", "Updates", "Channel, check, download, release notes.",
 				[]string{"update.allow", "update.channel", "update.check", "update.download", "update.notes", "update.reveal", "update.status"},
 				[]string{"update", "new version", "beta", "nightly"}, nil, false},
-			{"workspace", "Windows and layout", "Saved arrangements, pop-outs, scale, logs.",
+			{"workspace", "Windows and layout", "Text size, a node in its own window, saved arrangements, logs.",
 				[]string{"workspace.set", "layout.reset", "view.save", "view.load", "view.list", "view.delete", "panel.open", "panel.close", "panel.dock", "panel.pop_out", "panels.list", "window.open", "window.close", "ui.keep_above", "ui.scale", "ui.state", "node.window", "log.path", "logs.export", "app.quit"},
 				[]string{"window", "second monitor", "pop out", "layout", "bigger text", "scale", "zoom ui", "theme"}, nil, false},
 		}},
