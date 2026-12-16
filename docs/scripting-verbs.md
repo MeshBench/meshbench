@@ -133,7 +133,7 @@ Two verbs are **not** in this table:
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `note` | `node.debug(wait=, port=, off=)` |
-| `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
+| `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc` | `node.energy()` |
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |

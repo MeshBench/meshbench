@@ -65,7 +65,7 @@ func registerBudgetVerbs(st *state.Store, s *Sim) {
 		w.Energy = e
 		w.Say(fmt.Sprintf("%s: worst state of charge %.0f%% on day %d, %d dead days",
 			e.Node, e.WorstSoC*100, e.WorstDay, e.DeadDays))
-		return map[string]any{"node": e.Node}, nil
+		return energyAnswer(e), nil
 	})
 
 	st.Handle("energy.for_selection", func(w *state.World, _ any) (any, error) {
@@ -96,6 +96,15 @@ func registerBudgetVerbs(st *state.Store, s *Sim) {
 		w.Energy = e
 		w.Say(fmt.Sprintf("%s: worst state of charge %.0f%% on day %d, %d dead days",
 			e.Node, e.WorstSoC*100, e.WorstDay, e.DeadDays))
-		return map[string]any{"node": e.Node}, nil
+		return energyAnswer(e), nil
 	})
+}
+
+// energyAnswer is the year as a caller reads it. Kept only in the snapshot,
+// a window had nothing to show for the button that ran it, and a script had
+// to go to the status line for the figures.
+func energyAnswer(e *state.Energy) map[string]any {
+	return map[string]any{"node": e.Node, "duty_pct": e.DutyPct, "worst_soc": e.WorstSoC,
+		"worst_day": e.WorstDay, "dead_days": e.DeadDays, "autonomy_days": e.AutonomyDays,
+		"daily_min_soc": e.SoC}
 }

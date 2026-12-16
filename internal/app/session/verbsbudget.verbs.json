@@ -34,9 +34,15 @@
       }
     ],
     "returns": [
-      "node"
+      "node",
+      "duty_pct",
+      "worst_soc",
+      "worst_day",
+      "dead_days",
+      "autonomy_days",
+      "daily_min_soc"
     ],
-    "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. The year itself - worst state of charge, the day it falls on, the dead days - goes into the snapshot and onto the status line rather than into this answer. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
+    "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. Answers the year: the duty cycle it was run at, the worst state of charge as a fraction and the day of the year it falls on, the dead days, the days of autonomy a full pack gives, and each day's lowest charge from 1 January. The same year goes into the snapshot and the status line. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
     "example": {
       "params": "West Lomond",
       "what": "ask whether one repeater's pack survives December"

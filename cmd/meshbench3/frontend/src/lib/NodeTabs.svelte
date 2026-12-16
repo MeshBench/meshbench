@@ -11,6 +11,7 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
+  import PowerYear from './PowerYear.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
   let { n, onsend, bench = false, children, power }: {
@@ -159,12 +160,7 @@
     {/if}
   {:else if S.ntab === 'Power'}
     {@render power?.()}
-    {@const r = rows(answer['Power' + n.name])}
-    {#if !bench}
-      <p class="plain">A year of sun and battery at this node, at the duty cycle this run measured for it.</p>
-      {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
-      <button type="button" class="btn" onclick={() => ask('Power', 'node.energy', { node: n.name })}>Run the year</button>
-    {/if}
+    {#if !bench}<PowerYear node={n.name} />{/if}
   {:else if S.ntab === 'Connect'}
     {#if !bench}<NodeApps node={n.name} />{/if}
     <p class="plain">Let a real MeshCore app talk to this node. A phone app is not a node of its own: it attaches to a companion like this one, over Bluetooth, Wi-Fi or USB.</p>
