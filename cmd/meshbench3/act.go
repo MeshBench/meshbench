@@ -49,12 +49,26 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 		return Result{Said: "nothing is open on this bench"}
 	}
 	if verb == "sim.play" && len(typed) == 0 {
+		if b.starting.Load() {
+			return Result{OK: true, Said: "Already bringing the mesh up, then playing"}
+		}
+		ctx, cancel := context.WithCancel(b.ctx)
+		b.stopStarting.Store(&cancel)
+		b.starting.Store(true)
 		go func() {
-			if err := l.sm.PlayWhenReady(b.ctx, l.st, 0, 0); err != nil && b.app != nil {
+			defer func() { b.starting.Store(false); cancel() }()
+			err := l.sm.PlayWhenReady(ctx, l.st, 0, 0)
+			if err != nil && ctx.Err() == nil && b.app != nil {
 				b.app.Event.Emit("said", "Could not start: "+err.Error())
 			}
 		}()
 		return Result{OK: true, Said: "Bringing the mesh up, then playing"}
+	}
+	// Pause while it is still coming up calls the play off as well.
+	if verb == "sim.pause" && b.starting.Load() {
+		if c := b.stopStarting.Load(); c != nil {
+			(*c)()
+		}
 	}
 	r := b.call(verb, typed)
 	return r

@@ -1,0 +1,22 @@
+{
+  "emu.lockstep": {
+    "what": "choose whether emulated boards are held to the run's clock or run free of it: held, every board runs a millisecond of firmware for each millisecond of run, so its timers and the traffic it hears agree and the run goes as fast as the slowest board; free, the run never waits for a board, which is faster but leaves a board's timing and measured power untrustworthy",
+    "params": [
+      {
+        "name": "on",
+        "type": "bool",
+        "primary": true,
+        "what": "true to hold emulated boards to the run's clock, false to let them run free; absent changes nothing and only reports. A value given here is remembered across launches, and is read by each board as it starts, so a board already running keeps its clock until it next starts"
+      }
+    ],
+    "returns": [
+      "on"
+    ],
+    "answers": "`on` is the setting boards will start with, which a board already running may not have: one started before the change keeps the clock it started with until it is stopped and started again.",
+    "example": {
+      "params": true,
+      "what": "hold emulated boards to the run's clock",
+      "runnable": true
+    }
+  }
+}

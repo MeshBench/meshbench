@@ -70,6 +70,8 @@
   // the Breadboard's own.
   const onBoard = $derived(S.lens === 'bench');
   const playing = $derived(onBoard ? !!BV.view?.playing : S.playing);
+  // Play pressed and the boards still coming up: neither playing nor idle.
+  const starting = $derived(onBoard && !playing && !!BV.view?.starting);
   const clock = $derived(onBoard ? (BV.view?.now ?? 0) / 1000 : S.t);
   // Speeds offered, the last meaning as fast as this machine can step.
   const FASTEST = 6000;
@@ -91,12 +93,17 @@
   // A run sent to a time, while it is getting there.
   const runTo = $derived(front && front.playing && front.runUntil > clock ? front.runUntil : 0);
   const runPct = $derived(runTo ? Math.round(100 * (clock - (R.to === runTo ? R.from : 0)) / Math.max(1, runTo - (R.to === runTo ? R.from : 0))) : 0);
+  // Whether emulated boards are held to the run's clock, read where they run.
+  // It is the machine's setting, so either session answers it.
+  let lockstep = $state<boolean | null>(null);
+  $effect(() => { if (onBoard) BF.Ask('emu.lockstep', {}).then(r => (lockstep = (r.value as any)?.on ?? null)); });
+  async function setLockstep(on: boolean) { const r = await BF.Ask('emu.lockstep', { on }); lockstep = (r.value as any)?.on ?? on; toast(r.said); }
   async function recompute() { const r = await BF.Ask('links.recompute', {}); toast(r.said); }
   async function tp(verb: string, p: Record<string, string> = {}) {
     if (!onBoard) return run(verb, p);
     const r = await BB.Do(verb, p); toast(r.said); return r;
   }
-  async function toggle() { await tp(playing ? 'sim.pause' : 'sim.play'); }
+  async function toggle() { await tp(playing || starting ? 'sim.pause' : 'sim.play'); }
   function hms(t: number) { const s = Math.round(t); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':'); }
 </script>
 
@@ -120,19 +127,21 @@
     <Finder />
     <div class="tp">
       {#if !nothingOpen}
-      <button type="button" class="ib" title="Play or pause (Space)" onclick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
-        {#if playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
+      <button type="button" class="ib" class:starting title={starting ? 'Bringing the boards up, then playing. Click to call it off.' : playing ? 'Pause (Space)' : 'Play (Space)'} onclick={toggle} aria-label={starting ? 'Starting' : playing ? 'Pause' : 'Play'}>
+        {#if starting}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="spin"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
+        {:else if playing}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>{:else}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>{/if}
       </button>
       <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => tp('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
       {#if !S.guided}<button type="button" class="ib" title="Back to the start" aria-label="Reset" onclick={() => tp('sim.reset')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg></button>{/if}
       <RunTo now={clock} {onBoard} />
-      <label class="chip spd" title="How fast simulated time runs. Emulated boards run on their own clock, at about real time, whatever this says.">
+      <label class="chip spd" title={lockstep === false ? 'How fast simulated time runs. Emulated boards are free running, so they keep this computer\'s time whatever this says.' : 'How fast simulated time runs. Emulated boards are held in step, so the run goes no faster than they can.'}>
         <select aria-label="Speed" value={String(S.speed)} onchange={async e => { S.speed = +(e.target as HTMLSelectElement).value; await tp('sim.speed', { factor: String(S.speed) }); }}>
           {#each SPEEDS as v}<option value={String(v)}>{v >= FASTEST ? 'As fast as it can' : `${v}x`}</option>{/each}
         </select>
         {#if playing && reached != null && (S.speed >= FASTEST || reached < S.speed * 0.8)}<span class="got" title="What the run is managing on this machine">running at {reached < 10 ? reached.toFixed(1) : Math.round(reached)}x</span>{/if}
       </label>
       {/if}
+      {#if onBoard && lockstep != null}<button type="button" class="chip" aria-pressed={lockstep} title={lockstep ? 'Emulated boards are held to the run\'s clock: their timing and power are right, and the run goes as fast as they can. Click to let them run free.' : 'Emulated boards run free: quicker, but their timing and power can\'t be trusted. Click to hold them in step. Boards change when they next start.'} onclick={() => setLockstep(!lockstep)}><i></i>{lockstep ? 'Boards in step' : 'Boards free running'}</button>{/if}
       {#if !S.guided && !onBoard}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
       {#if !onBoard && fieldOpen()}<FirmwareChip />{/if}
       <button type="button" class="btn sysb" title="Settings, this machine, help and history" onclick={() => (F.system = 'sim')}>System</button>
@@ -326,4 +335,5 @@
   .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:7px;padding:5px 12px;font-weight:600;font-size:13px}
   .loading{display:grid;place-items:center;height:100%;color:var(--dim)}
   .spd{display:inline-flex;align-items:center;gap:6px}.spd select{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}.spd option{background:#14121e}.got{color:var(--dim);font-size:12px;white-space:nowrap}
+  .ib.starting{color:#F2B705}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>

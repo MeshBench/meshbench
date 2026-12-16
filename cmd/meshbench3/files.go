@@ -182,7 +182,7 @@ var asks = map[string]bool{
 	"setup.check": true, "resource.list": true, "resource.fetch": true, "resource.remove": true,
 	"resource.licence": true, "update.status": true, "update.check": true, "update.download": true,
 	"update.allow": true, "update.channel": true, "update.reveal": true, "update.notes": true,
-	"gpu.state": true, "gpu.set": true, "sim.seed": true, "rf.excess_loss": true, "rf.realism": true,
+	"gpu.state": true, "gpu.set": true, "emu.lockstep": true, "sim.seed": true, "rf.excess_loss": true, "rf.realism": true,
 	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true,
 	"sim.kind": true, "firmware.needed": true, "firmware.download": true, "firmware.set": true,
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,

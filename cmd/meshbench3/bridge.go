@@ -86,10 +86,14 @@ type Result struct {
 }
 
 type Bridge struct {
-	ctx    context.Context
-	app    *application.App
-	verbs  []Verb
-	byName map[string]*Verb
+	// starting is a Play still bringing the mesh up, and stopStarting
+	// cancels it: the button says so rather than offering Play again.
+	starting     atomic.Bool
+	stopStarting atomic.Pointer[context.CancelFunc]
+	ctx          context.Context
+	app          *application.App
+	verbs        []Verb
+	byName       map[string]*Verb
 
 	// sess is the running session, nil once the bench is closed; boot makes
 	// a new one when it is opened again, and socket is where it answers
@@ -227,7 +231,7 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	b.sentClosed = false
 	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name &&
-		b.view.Capture == b.capturing()
+		b.view.Capture == b.capturing() && b.view.Starting == (b.starting.Load() && !s.Playing)
 	if !force && s.Seq == b.lastSeq && same {
 		return false
 	}
@@ -238,7 +242,8 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
-		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: b.capturing()}
+		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: b.capturing(),
+		Starting: b.starting.Load() && !s.Playing}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only

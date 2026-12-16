@@ -51,6 +51,9 @@ type Prefs struct {
 	// "never said" are different answers and only one of them lets the
 	// hardware default decide.
 	GPU *bool `json:"gpu,omitempty"`
+	// Lockstep is whether emulated boards are held to the run's clock. Nil
+	// leaves it to the launch, which holds them unless told otherwise.
+	Lockstep *bool `json:"lockstep,omitempty"`
 	// KeepAbove is whether panels in their own windows stay above the main
 	// one. A pointer for the same reason as GPU: the default is on, and a
 	// machine that turned it off has to be distinguishable from one that was
@@ -139,6 +142,9 @@ func (s *Sim) LoadPrefs() error {
 		// another go at it.
 		s.gpuAsked = true
 		s.gpuWarm = *p.GPU
+	}
+	if p.Lockstep != nil {
+		setLockstep(*p.Lockstep)
 	}
 	if p.RFMode == "waveform" {
 		s.rfMode = "waveform"

@@ -28,9 +28,11 @@ type Node struct {
 // View is the part of the snapshot the interface draws, sent whenever the
 // snapshot moves on.
 type View struct {
-	Seq       uint64         `json:"seq"`
-	NowMs     uint32         `json:"now"`
-	Playing   bool           `json:"playing"`
+	Seq     uint64 `json:"seq"`
+	NowMs   uint32 `json:"now"`
+	Playing bool   `json:"playing"`
+	// Starting is Play pressed and the mesh still coming up.
+	Starting  bool           `json:"starting"`
 	Speed     float64        `json:"speed"`
 	Project   string         `json:"project"`
 	Status    string         `json:"status"`

@@ -34,6 +34,7 @@ func Register(st *state.Store, s *Sim) {
 	registerNodeWindow(st, s)
 	registerNodesBulk(st, s)
 	registerGPU(st, s)
+	registerLockstep(st, s)
 	registerTileCache(st, s)
 	registerTerrainPrefetch(st, s)
 	registerTerrainConsent(st, s)
