@@ -121,9 +121,29 @@ func (b *Bridge) OpenBeside(name string) Result {
 	b.park()
 	r := b.Open(name)
 	if !r.OK {
-		b.closeFront()
+		b.unpark()
 	}
 	return r
+}
+
+// unpark undoes the park just made: whatever a failed open left in front is
+// closed, and the network that was in front comes back. Bringing forward the
+// first one parked instead, as closing the front does, left somebody in a
+// network they had not been working in.
+func (b *Bridge) unpark() {
+	b.Close()
+	b.mu.Lock()
+	var last *parked
+	if n := len(b.parked); n > 0 {
+		p := b.parked[n-1]
+		b.parked = b.parked[:n-1]
+		last = &p
+	}
+	b.mu.Unlock()
+	if last != nil {
+		b.front(*last)
+		b.refresh(true)
+	}
 }
 
 // NewBeside starts an empty network as a Field of its own, beside the rest.
@@ -135,7 +155,11 @@ func (b *Bridge) NewBeside() Result {
 		return Result{Said: why}
 	}
 	b.park()
-	return b.New()
+	r := b.New()
+	if !r.OK {
+		b.unpark()
+	}
+	return r
 }
 
 // SwitchField brings the parked Field at index i to the front, and parks the
