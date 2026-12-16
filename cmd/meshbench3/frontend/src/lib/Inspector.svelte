@@ -21,6 +21,7 @@
   import GroundPanel from './GroundPanel.svelte';
   import JobsPanel from './JobsPanel.svelte';
   import CheckpointsPanel from './CheckpointsPanel.svelte';
+  import FaultsPanel from './FaultsPanel.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
   import { stateOf, send as boardSend } from './board.svelte';
@@ -34,7 +35,7 @@
   const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
   function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
   // The items with a panel of their own; the rest are their verbs' forms.
-  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate', 'feed', 'ground', 'jobs', 'ckpt'];
+  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate', 'feed', 'ground', 'jobs', 'ckpt', 'faults'];
   // Items whose control is one of a node's tabs, and which nodes it suits.
   const ON_NODE: Record<string, { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean }> = {
     wf: { tab: 'Radio' }, sdr: { tab: 'Radio' }, endpoint: { tab: 'Connect' },
@@ -128,6 +129,7 @@
       {:else if item.id === 'ground'}<GroundPanel />
       {:else if item.id === 'jobs'}<JobsPanel />
       {:else if item.id === 'ckpt'}<CheckpointsPanel />
+      {:else if item.id === 'faults'}<FaultsPanel />
       {:else if ON_NODE[item.id]}<NodeHere {...ON_NODE[item.id]} />
       {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
       {#if owned(item.id)}

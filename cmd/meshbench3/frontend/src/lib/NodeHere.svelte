@@ -3,6 +3,7 @@
   // its tab is here, the same one the map opens, rather than a list of verbs.
   import { D, S, KIND } from './store.svelte';
   import FieldNode from './FieldNode.svelte';
+  import { whyNoFirmware } from './parts.svelte';
 
   let { tab, only = 'any', many = false }: { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean } = $props();
   const fits = (n: (typeof D.nodes)[number]) =>
@@ -12,6 +13,8 @@
   // The node already selected, or the first that fits.
   $effect(() => { if (!rows.some(r => r.i === pick)) pick = rows[0]?.i ?? -1; });
   $effect(() => { S.ntab = tab; });
+  let firm = $state('');
+  $effect(() => { if (only === 'running' && !rows.length) whyNoFirmware(!!D.view?.playing).then(w => (firm = w)); });
   const why: Record<string, string> = {
     running: 'No node is running firmware. Turn on Real firmware in the top bar, press Play, then pick one here.',
     companion: 'This network has no companion. Place one from Build › Nodes.',
@@ -27,7 +30,7 @@
     <p class="note">Also on the map: click {D.nodes[pick]?.name}, then {tab}. <button type="button" class="lnk" onclick={() => (S.sel = { kind: 'node', i: pick })}>Go there</button>{#if many} To change many nodes at once, use <button type="button" class="lnk" onclick={() => (S.item = 'fleet')}>Change many nodes</button>.{/if}</p>
   {/if}
 {:else}
-  <p class="dim">{why[only]}</p>
+  <p class="dim">{only === 'running' ? firm || why.running : why[only]}</p>
 {/if}
 
 <style>
