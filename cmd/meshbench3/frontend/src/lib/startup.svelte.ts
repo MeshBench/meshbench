@@ -70,19 +70,26 @@ async function keepUp() {
 export async function watchStarts() {
   if (busy) return;
   await keepUp();
-  for (const n of MB.nodes) {
+  // Every node that has just come up and has a script, taken together: one
+  // pause, every script, one resume. Taken one at a time, the second read
+  // the clock its own neighbour had just paused and never started it again.
+  const due = MB.nodes.filter(n => {
     const now = stateOf(n.name), was = seen[n.name] ?? '';
     seen[n.name] = now;
-    if (now !== 'running' || was === 'running' || !lines(n).length) continue;
-    busy = true;
-    const playing = !!BV.view?.playing;
-    if (playing) await BB.Do('sim.pause', {});
-    // An emulated board's console drops what is typed for its first 10 to
-    // 20 seconds of wall time after a boot, at any speed.
-    if (n.board) { n.scriptSaid = 'Waiting 20 s for its console to listen…'; await new Promise(r => setTimeout(r, 20000)); }
+    return now === 'running' && was !== 'running' && lines(n).length > 0;
+  });
+  if (!due.length) return;
+  busy = true;
+  const playing = !!BV.view?.playing;
+  if (playing) await BB.Do('sim.pause', {});
+  // An emulated board's console drops what is typed for its first 10 to
+  // 20 seconds of wall time after a boot, at any speed.
+  if (due.some(n => n.board)) { for (const n of due) n.scriptSaid = 'Waiting 20 s for its console to listen…'; await new Promise(r => setTimeout(r, 20000)); }
+  let stopped = false;
+  for (const n of due) {
     const why = await runScript(n);
-    if (why) toast(`${n.name}'s start-up script stopped the run. ${why}`);
-    else if (playing) await BB.Do('sim.play', {});
-    busy = false;
+    if (why) { stopped = true; toast(`${n.name}'s start-up script stopped the run. ${why}`); }
   }
+  if (playing && !stopped) await BB.Do('sim.play', {});
+  busy = false;
 }
