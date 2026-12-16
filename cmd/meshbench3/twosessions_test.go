@@ -95,22 +95,28 @@ func TestBreadboardSync(t *testing.T) {
 	if !r.OK || r.Said != "Breadboard: 3 parts, 1 links set" {
 		t.Fatalf("second sync: %+v", r)
 	}
-	time.Sleep(2 * time.Second)
-	v := bb.View()
-	running, heard := 0, 0
-	for _, n := range v.Nodes {
-		if n.State == "running" {
-			running++
+	// Firmware comes up when it comes up: a loaded machine takes longer, so
+	// the test waits for it rather than for a fixed time.
+	var running, heard int
+	var v View
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
+		v = bb.View()
+		running, heard = 0, 0
+		for _, n := range v.Nodes {
+			if n.State == "running" {
+				running++
+			}
+		}
+		for _, l := range v.Links {
+			if l[3] > 0 {
+				heard++
+			}
+		}
+		if running == 3 && heard == 2 {
+			return
 		}
 	}
-	for _, l := range v.Links {
-		if l[3] > 0 {
-			heard++
-		}
-	}
-	if running != 3 || heard != 2 {
-		t.Fatalf("running %d, links that close %d: %v", running, heard, v.Links)
-	}
+	t.Fatalf("running %d, links that close %d: %v", running, heard, v.Links)
 }
 
 // A bench closed and opened again is a new session: what the old one ran has

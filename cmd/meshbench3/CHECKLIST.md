@@ -42,16 +42,15 @@ session), 5 are not built.
 - [x] Breadboard power instruments read the session's energy figures, priced from what each emulated board's radio and processor did
 - [x] Traffic generator replays a real CoreScope day into the board's session, from a time of day to another; solar from a real day of sun, starting when the run does
 - [x] Comparison: the legend tells two nodes with one prefix apart, shows builds only where they differ, and counts a different board or start-up script as a difference
+- [x] TestBreadboardSync waits for the firmware, up to 30 s, rather than a fixed 2 s
 
 ## Next
 
 - [ ] Pass conditions beyond "delivered" and "sent" (the session measures only those)
 - [ ] Board version list comes from the library rather than three fixed versions
-- [ ] TestBreadboardSync waits a fixed 2 s for firmware; it flaked once under a loaded run
 - [ ] Own controls for the remaining verb-only features, starting with import, fleet, sweep and validate
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now
-
 - [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (MeshCore PR #1562), so powersaving's gain reads high; say so in docs/shortcomings.md
 - [ ] A saved board's second emulated node once came up as a host build after a restart; not seen again, cause unknown
