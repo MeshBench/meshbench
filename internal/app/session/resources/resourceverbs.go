@@ -84,20 +84,25 @@ func registerResources(st *state.Store, s *session.Sim) {
 			// cancel, so these outlive ctx - but not indefinitely.
 			done, release := session.Finishing(ctx)
 			defer release()
+			if err != nil && ctx.Err() == nil {
+				// Marked failed on the job itself, with the reason, so the
+				// notice that asked for it can say why rather than wait.
+				_, _ = st.Do(done, "job.progress", state.Job{
+					ID: id, What: "download failed: " + err.Error(),
+					Done: 1, Total: 1, Finished: true, Failed: true})
+				_, _ = st.Do(done, "ui.said", err.Error())
+				return
+			}
 			_, _ = st.Do(done, "job.done", id)
 			if err != nil {
-				if ctx.Err() != nil {
-					_, _ = st.Do(done, "ui.said",
-						"the "+name+" download was stopped")
-					return
-				}
-				_, _ = st.Do(done, "ui.said", err.Error())
+				_, _ = st.Do(done, "ui.said",
+					"the "+name+" download was stopped")
 				return
 			}
 			_, _ = st.Do(done, "resource.fetched",
 				map[string]any{"name": name, "version": version})
 		}()
-		return map[string]any{"fetching": name, "version": version}, nil
+		return map[string]any{"fetching": name, "version": version, "job": id}, nil
 	})
 
 	st.HandleInternal("resource.fetched", func(w *state.World, p any) (any, error) {

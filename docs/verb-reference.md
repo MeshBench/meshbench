@@ -4823,7 +4823,7 @@ Download one runtime resource as a job that can be stopped, which is how a headl
 | `kind` | string | optional | which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
 | `version` | string | optional | the release to fetch, named rather than bare; the row's own version overrides it wherever the row carries one |
 
-**Answers** `fetching`, `version`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name>`, which `job.list` shows and `job.cancel` stops, and how it ended is said aloud rather than returned here. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
+**Answers** `fetching`, `version`, `job`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name>`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
 
 **Example** - fetch the SoftDevice an emulated nRF52 boots
 

@@ -4,6 +4,7 @@
 // offers a board that cannot boot or a build that does not exist for it.
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
+import { download } from './downloads.svelte';
 import { MB, W, DEVICES, HOST, addWidget, supply, type BNode } from './bench.svelte';
 
 export type Supply = { slots: number; holder: string; parallel: boolean; solar: boolean; solar_max_v: number };
@@ -15,7 +16,7 @@ export type Profile = {
 };
 export type Row = { role: string; version: string; board: string; on_disk: boolean };
 
-export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[], fetching: {} as Record<string, boolean> });
+export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[] });
 
 const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
 
@@ -130,23 +131,12 @@ export function runHere(n: BNode) {
 }
 
 // fetchImage downloads one board image and takes it as the node's build when
-// it lands.
+// it lands. Its bar follows the download's job; a failure says why there.
 export async function fetchImage(n: BNode, row: Row) {
-  const k = row.board + row.version;
-  EMU.fetching[k] = true;
-  const r = await BB.Do('firmware.download', { role: row.role, version: row.version, board: row.board });
-  if (!r.ok) { EMU.fetching[k] = false; toast(r.said); return; }
-  for (let t = 0; t < 150; t++) {
-    await new Promise(res => setTimeout(res, 2000));
-    await loadLibrary(1);
-    if (EMU.lib.some(x => x.board === row.board && x.version === row.version && x.role === row.role && x.on_disk)) {
-      EMU.fetching[k] = false;
-      if (n.board === row.board && !n.bbuild) n.bbuild = row.version;
-      return;
-    }
-  }
-  EMU.fetching[k] = false;
-  toast(`${row.version} for ${boardLabel(row.board)} has not arrived yet; the job list says how far it got.`);
+  const r = await download('board', row.role, row.version, row.board);
+  if (!r.ok) return;
+  await loadLibrary(1);
+  if (n.board === row.board && !n.bbuild) n.bbuild = row.version;
 }
 
 // fitCells makes node i's battery the cells fitted in its board's slots: a

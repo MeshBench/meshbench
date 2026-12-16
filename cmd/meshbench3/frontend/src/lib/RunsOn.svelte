@@ -5,6 +5,8 @@
   import { BB } from './api';
   import { DEVICES, type BNode } from './bench.svelte';
   import { stateOf } from './board.svelte';
+  import { DL, dlKey } from './downloads.svelte';
+  import DownloadBar from './DownloadBar.svelte';
   import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
 
   let { n, builds }: { n: BNode; builds: string[] } = $props();
@@ -51,8 +53,10 @@
       </select>
     </label>
     {#if newest}
-      {@const busy = EMU.fetching[newest.board + newest.version]}
+      {@const k = dlKey(newest.role, newest.version, newest.board)}
+      {@const busy = DL[k] && !DL[k].finished}
       <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${newest.version}…` : `Download ${newest.version} for this board`}</button>
+      <DownloadBar {k} retry={() => fetchImage(n, newest)} />
     {/if}
     {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
     <p class="note">Boots when you press Play, in about twenty seconds. Two emulated boards run at once at most, so putting a third node on a board moves the first back to this computer.</p>

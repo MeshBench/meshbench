@@ -416,7 +416,7 @@ Two verbs are **not** in this table:
 | `job.done` | — | — | *none* — a worker retiring its own progress row |
 | `job.list` | *a bare string*, `all` bool | `jobs`, `running` | `wb.jobs()` |
 | `job.progress` | — | — | *none* — a worker reporting progress; read wb.jobs instead |
-| `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
+| `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version`, `job` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.fetched` | *a bare string*, `name` string, `version` string | `name` | *none* — the downloader reporting it finished |
 | `resource.licence` | *a bare string*, `name` string, `kind` string, `version` string | `name`, `version`, `text` | `wb.resources.licence(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence.hide` | — | `hidden` | *none* — closing a box only a window has |

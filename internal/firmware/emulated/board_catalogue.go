@@ -388,31 +388,46 @@ func (c *BoardCatalogue) get(ctx context.Context, url, accept string) (io.ReadCl
 	}
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
-		if limited := rateLimited(resp); limited != "" {
-			return nil, fmt.Errorf("%s returned %s: %s", url, resp.Status, limited)
+		if limited := rateLimited(resp); limited != nil {
+			return nil, fmt.Errorf("%s returned %s: %w", url, resp.Status, limited)
 		}
 		return nil, fmt.Errorf("%s returned %s", url, resp.Status)
 	}
 	return resp.Body, nil
 }
 
-// rateLimited says so when GitHub refused because this address has used its
+// RateLimitedError is GitHub refusing because this address has used its
 // allowance, which reads otherwise as the catalogue being unreachable. Sixty
-// unauthenticated requests an hour is a handful of board probes.
-func rateLimited(resp *http.Response) string {
-	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests {
-		return ""
-	}
-	if resp.Header.Get("X-RateLimit-Remaining") != "0" {
-		return ""
-	}
+// unauthenticated requests an hour is a handful of board probes. Typed, so
+// whoever reports a failed download can say this one plainly.
+type RateLimitedError struct {
+	// Until is when the allowance comes back; zero when GitHub did not say.
+	Until time.Time
+}
+
+func (e *RateLimitedError) Error() string {
 	when := ""
-	if reset, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
-		when = " until " + time.Unix(reset, 0).Format("15:04")
+	if !e.Until.IsZero() {
+		when = " until " + e.Until.Format("15:04")
 	}
 	return "GitHub's API allowance for this address is used up" + when +
 		"; set GITHUB_TOKEN (export GITHUB_TOKEN=$(gh auth token)) to raise it. " +
 		"Already-downloaded images keep working without it"
+}
+
+// rateLimited is the refusal when that is what resp is, and nil otherwise.
+func rateLimited(resp *http.Response) *RateLimitedError {
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests {
+		return nil
+	}
+	if resp.Header.Get("X-RateLimit-Remaining") != "0" {
+		return nil
+	}
+	e := &RateLimitedError{}
+	if reset, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
+		e.Until = time.Unix(reset, 0)
+	}
+	return e
 }
 
 // countingReader reports as it goes, throttled to whole percent so a slow

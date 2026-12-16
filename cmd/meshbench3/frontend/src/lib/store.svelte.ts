@@ -144,7 +144,7 @@ export function resetLayout() {
 // otherwise it shows the notice and answers once the downloads have landed,
 // or false when somebody chose not to.
 export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any> };
-type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any> };
+type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any>; Part: (name: string) => Promise<any> };
 export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void),
   check: null as null | (() => Promise<Need[]>), go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
 export async function runNeeds(api: Api): Promise<Need[]> {

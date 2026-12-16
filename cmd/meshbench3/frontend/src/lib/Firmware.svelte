@@ -7,6 +7,8 @@
   import { pickOpen } from './parts.svelte';
   import FirmwareBuild from './FirmwareBuild.svelte';
   import Boards from './Boards.svelte';
+  import DownloadBar from './DownloadBar.svelte';
+  import { DL, dlKey, download } from './downloads.svelte';
 
   type Row = { role: string; version: string; board: string; bytes: number; on_disk: boolean; in_use: number; path: string; unavailable: boolean; checking: boolean };
   type Need = { role: string; nodes: number; choices: string[] | null };
@@ -15,7 +17,6 @@
   let needs = $state<Need[]>([]);
   let q = $state('');
   let open = $state('');
-  let busy = $state('');
 
   async function read() {
     const [l, n] = await Promise.all([B.Ask('firmware.library', {}), B.Ask('firmware.needed', {})]);
@@ -24,11 +25,12 @@
   }
   $effect(() => { read(); });
   async function say(p: Promise<any>) { const r = await p; toast(r.said); await read(); return r; }
-  async function download(role: string, version: string, board = '') {
-    busy = version;
-    await say(B.Ask('firmware.download', { role, version, ...(board ? { board } : {}) }));
-    busy = '';
+  async function get(role: string, version: string, board = '') {
+    const r = await download('field', role, version, board);
+    if (r.ok) toast(r.said);
+    await read();
   }
+  const going = (role: string, version: string, board = '') => { const d = DL[dlKey(role, version, board)]; return !!d && !d.finished; };
   async function importBuild() {
     const p = await pickOpen('Import my build', '*');
     if (p) await say(B.Ask('firmware.import', { path: p }));
@@ -48,8 +50,9 @@
 {#if tab === 'builds'}
   {#each needs as n}
     <div class="need"><i></i><span>This network needs <code>{wanted(n) || n.role}</code> for {n.nodes} {n.nodes === 1 ? 'node' : 'nodes'}</span>
-      {#if wanted(n)}<button type="button" class="btn pri" disabled={busy === wanted(n)} onclick={() => download(n.role, wanted(n))}>{busy === wanted(n) ? 'Downloading…' : 'Download'}</button>{/if}
+      {#if wanted(n)}<button type="button" class="btn pri" disabled={going(n.role, wanted(n))} onclick={() => get(n.role, wanted(n))}>{going(n.role, wanted(n)) ? 'Downloading…' : 'Download'}</button>{/if}
       {#each n.choices ?? [] as v}<button type="button" class="btn" onclick={() => use(n, v)}>Use {v} instead</button>{/each}</div>
+    {#if wanted(n)}<DownloadBar k={dlKey(n.role, wanted(n))} retry={() => get(n.role, wanted(n))} />{/if}
   {:else}<p class="ok">Every node in the open network has its build on this machine.</p>{/each}
   <div class="bar">
     <input bind:value={q} placeholder="Search builds" aria-label="Search builds" />
@@ -64,7 +67,7 @@
       </button>
       {#if open === key(r)}
         {#if r.on_disk}<FirmwareBuild row={r} ondone={read} />
-        {:else if !r.unavailable}<div class="get"><button type="button" class="btn" disabled={busy === r.version} onclick={() => download(r.role, r.version, r.board)}>{busy === r.version ? 'Downloading…' : 'Download'}</button></div>{/if}
+        {:else if !r.unavailable}<div class="get"><button type="button" class="btn" disabled={going(r.role, r.version, r.board)} onclick={() => get(r.role, r.version, r.board)}>{going(r.role, r.version, r.board) ? 'Downloading…' : 'Download'}</button><DownloadBar k={dlKey(r.role, r.version, r.board)} retry={() => get(r.role, r.version, r.board)} /></div>{/if}
       {/if}
     {:else}<p class="note">No build matches.</p>{/each}
   </div>

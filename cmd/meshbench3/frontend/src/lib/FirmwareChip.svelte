@@ -5,8 +5,10 @@
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { F } from './files.svelte';
+  import DownloadBar from './DownloadBar.svelte';
+  import { DL, dlKey, download } from './downloads.svelte';
   type Need = { role: string; nodes: number; choices: string[] | null };
-  let open = $state(false), real = $state(true), needs = $state<Need[]>([]), busy = $state('');
+  let open = $state(false), real = $state(true), needs = $state<Need[]>([]);
   const running = $derived(D.nodes.filter(n => n.state === 'running').length);
   const nothing = $derived(D.nodes.filter(n => n.kind === 'sdr-observer' || n.kind === 'emitter').length);
   const missing = $derived(needs.reduce((a, n) => a + n.nodes, 0));
@@ -19,11 +21,12 @@
   async function setReal(v: boolean) { const r = await B.Ask('sim.kind', { real: v }); toast(r.said); await refresh(); }
   // wanted is the build a role's nodes are pinned to, read off the nodes.
   function wanted(role: string) { return D.nodes.find(n => n.version?.startsWith(role) && n.state !== 'running')?.version ?? ''; }
-  async function download(n: Need) {
-    busy = n.role;
-    const r = await B.Ask('firmware.download', { role: n.role, version: wanted(n.role) });
-    busy = ''; toast(r.said); await refresh();
+  async function get(n: Need) {
+    const r = await download('field', n.role, wanted(n.role));
+    if (r.ok) toast(r.said);
+    await refresh();
   }
+  const going = (n: Need) => { const d = DL[dlKey(n.role, wanted(n.role))]; return !!d && !d.finished; };
   async function use(n: Need, v: string) { const r = await B.Ask('firmware.set', { role: n.role, version: v }); toast(r.said); await refresh(); }
   const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
 </script>
@@ -46,9 +49,10 @@
       <div class="need">
         <span>{plural(n.nodes, n.role.replace(/-/g, ' '))} want{n.nodes === 1 ? 's' : ''} {wanted(n.role) || 'a build'}</span>
         <div class="row">
-          <button type="button" class="btn" disabled={busy === n.role || !wanted(n.role)} onclick={() => download(n)}>{busy === n.role ? 'Downloading…' : 'Download'}</button>
+          <button type="button" class="btn" disabled={going(n) || !wanted(n.role)} onclick={() => get(n)}>{going(n) ? 'Downloading…' : 'Download'}</button>
           {#each n.choices ?? [] as v}<button type="button" class="btn" onclick={() => use(n, v)}>Use {v} instead</button>{/each}
         </div>
+        {#if wanted(n.role)}<DownloadBar k={dlKey(n.role, wanted(n.role))} retry={() => get(n)} />{/if}
       </div>
     {/each}
     <button type="button" class="lnk" onclick={() => { open = false; F.system = 'firmware'; }}>Every build on this machine…</button>
