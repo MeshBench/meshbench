@@ -49,6 +49,9 @@ type Snapshot struct {
 	Status  string
 	Log     []string
 	FullLog []string
+	// Said counts every line said since the start, so a caller can tell which
+	// lines of a capped Log came from the command it just ran.
+	Said uint64
 	// Areas are the study boundaries, and MarginKm the band outside them
 	// within which external nodes still matter.
 	Areas    []Area

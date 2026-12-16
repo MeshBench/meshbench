@@ -41,6 +41,9 @@ type World struct {
 	// than twenty - for a panel built to be scrolled and searched, not just
 	// glanced at.
 	FullLog []string
+	// Said counts every line said since the start, so a caller can tell which
+	// lines of a capped Log came from the command it just ran.
+	Said uint64
 	// logWriter, when set, gets every status line too - timestamped and
 	// unbounded, unlike either Log or FullLog. Set once before Run starts;
 	// nothing else touches World before then.
@@ -234,6 +237,7 @@ type World struct {
 
 func (w *World) Say(msg string) {
 	w.Status = msg
+	w.Said++
 	w.Log = append(w.Log, msg)
 	if len(w.Log) > 20 {
 		w.Log = w.Log[len(w.Log)-20:]

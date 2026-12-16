@@ -309,6 +309,7 @@ func (s *Store) publish() {
 		Status:   s.world.Status,
 		Log:      log,
 		FullLog:  fullLog,
+		Said:     s.world.Said,
 		Areas:    areas,
 		MarginKm: s.world.MarginKm,
 		Links:    links,

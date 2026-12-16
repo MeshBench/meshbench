@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/app/state"
 	"time"
 )
 
@@ -90,11 +92,38 @@ func (b *Bridge) on(l *live, verb string, params any) Result {
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, 2*time.Minute)
 	defer cancel()
+	var before uint64
+	if snap := l.st.Snapshot(); snap != nil {
+		before = snap.Said
+	}
 	val, err := l.st.Do(ctx, verb, p)
 	if err != nil {
 		return Result{Said: err.Error()}
 	}
-	return Result{OK: true, Said: said(val), Value: val}
+	out := said(val)
+	if out == "" {
+		out = saidSince(l.st.Snapshot(), before)
+	}
+	return Result{OK: true, Said: out, Value: val}
+}
+
+// saidSince is what the session said into its log after before, newest last:
+// the session's own words for a command whose answer has none, such as a save
+// that answers only its path and says "saved" and the path in the log. At most
+// the last two lines, and nothing when more were said than the log keeps.
+func saidSince(snap *state.Snapshot, before uint64) string {
+	if snap == nil || snap.Said <= before {
+		return ""
+	}
+	n := int(snap.Said - before)
+	if n > len(snap.Log) {
+		return ""
+	}
+	lines := snap.Log[len(snap.Log)-n:]
+	if len(lines) > 2 {
+		lines = lines[len(lines)-2:]
+	}
+	return strings.Join(lines, "; ")
 }
 
 // said is the toast: what happened, in a line, in the session's own words,
