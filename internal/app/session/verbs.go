@@ -203,6 +203,7 @@ func Register(st *state.Store, s *Sim) {
 		}
 		w.Tick = func(tickMs uint32) {
 			w.FirmwareRunning, w.FirmwareStarting = s.firmwareCount(), s.starting.Load()
+			w.CapturePath = s.capturingTo()
 			// A sweep cell paces its own engine against wall time and counts on
 			// that pacing. Stepping it again here would not make the run
 			// faster - it would make its airtime accounting wrong - so while a

@@ -110,7 +110,11 @@ type Snapshot struct {
 	// Calibrated says it was fitted against real receptions rather than left
 	// at the default. A margin's provenance is part of the margin.
 	ExcessLossDB float64
-	Calibrated   bool
+	// CapturePath is the file the live engine is recording packets to, empty
+	// when it is not, read on the store's goroutine so a window need not reach
+	// into the engine while a rebuild replaces it.
+	CapturePath string
+	Calibrated  bool
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed

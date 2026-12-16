@@ -30,6 +30,7 @@ func registerCapture(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		s.SetCapturePath(path)
+		s.RefreshCapture(w)
 		w.Say("capturing to " + path)
 		return map[string]any{"path": path}, nil
 	})
@@ -95,6 +96,7 @@ func registerCapture(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		s.SetCapturePath("")
+		s.RefreshCapture(w)
 		s.SetCaptureLive("")
 		w.Say(fmt.Sprintf("captured %d frames", frames))
 		return map[string]any{"path": path, "frames": frames}, nil

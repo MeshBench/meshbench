@@ -246,10 +246,24 @@ func NameList(names []string) string { return nameList(names) }
 
 // CapturePath and CaptureLive are where frames are being written and streamed,
 // if anywhere; the capture verbs set and clear them.
-func (s *Sim) CapturePath() string     { return s.capturePath }
-func (s *Sim) SetCapturePath(p string) { s.capturePath = p }
-func (s *Sim) CaptureLive() string     { return s.captureLive }
-func (s *Sim) SetCaptureLive(a string) { s.captureLive = a }
+func (s *Sim) CapturePath() string { return s.capturePath }
+
+// capturingTo is the file the live engine records to, as the engine says:
+// a rebuilt engine records nothing, whatever was last asked of the old one.
+// Only on the store's goroutine, which is the one that replaces engines.
+func (s *Sim) capturingTo() string {
+	if e := s.liveEngine(); e != nil {
+		return e.CapturePath()
+	}
+	return ""
+}
+
+// RefreshCapture puts what the engine is recording to on the world, for the
+// capture verbs to call as they start and stop it.
+func (s *Sim) RefreshCapture(w *state.World) { w.CapturePath = s.capturingTo() }
+func (s *Sim) SetCapturePath(p string)       { s.capturePath = p }
+func (s *Sim) CaptureLive() string           { return s.captureLive }
+func (s *Sim) SetCaptureLive(a string)       { s.captureLive = a }
 
 // Executable reports whether a path is an executable file, per platform - the
 // reader the capture package's dumpcap search needs.

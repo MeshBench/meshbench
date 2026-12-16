@@ -338,6 +338,7 @@ func (s *Store) publish() {
 		Routes:             s.world.Routes,
 		Import:             s.world.Import,
 		ExcessLossDB:       s.world.ExcessLossDB,
+		CapturePath:        s.world.CapturePath,
 		Calibrated:         s.world.Calibrated,
 		Observed:           s.world.Observed,
 		Residuals:          s.world.Residuals,

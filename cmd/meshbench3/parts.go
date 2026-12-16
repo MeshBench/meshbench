@@ -157,13 +157,3 @@ func waterfall(s *state.Snapshot) map[string]any {
 	return map[string]any{"node": w.Node, "note": s.WaterfallNote,
 		"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())}
 }
-
-// capturing is the file the engine is recording packets to, read under the
-// engine's own lock, so it is safe from the pump.
-func (b *Bridge) capturing() string {
-	l := b.cur()
-	if l == nil || l.sm == nil || l.sm.Engine() == nil {
-		return ""
-	}
-	return l.sm.Engine().CapturePath()
-}

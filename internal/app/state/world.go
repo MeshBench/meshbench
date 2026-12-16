@@ -103,7 +103,11 @@ type World struct {
 	// ExcessLossDB is the calibration term the model is running with, and
 	// Calibrated says it was fitted rather than left at the default.
 	ExcessLossDB float64
-	Calibrated   bool
+	// CapturePath is the file the live engine is recording packets to, empty
+	// when it is not, read on the store's goroutine so a window need not reach
+	// into the engine while a rebuild replaces it.
+	CapturePath string
+	Calibrated  bool
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed
