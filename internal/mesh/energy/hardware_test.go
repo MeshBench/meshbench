@@ -32,8 +32,9 @@ func TestTheLDOCostsMoreToListenOn(t *testing.T) {
 // events pays the run current only for the instructions it ran.
 func TestTheCPUIsPricedFromWhatItExecuted(t *testing.T) {
 	mcu := MCUs["nRF52840"]
-	idle := Measured{SpanMs: 1000, CPUInstructions: 64e6 * 0.05, CPUKnown: true}.Price(mcu, true, 0)
-	busy := Measured{SpanMs: 1000, CPUInstructions: 64e6, CPUKnown: true}.Price(mcu, true, 0)
+	perSecond := mcu.MIPS * 1e6
+	idle := Measured{SpanMs: 1000, CPUInstructions: perSecond * 0.05, CPUKnown: true}.Price(mcu, true, 0)
+	busy := Measured{SpanMs: 1000, CPUInstructions: perSecond, CPUKnown: true}.Price(mcu, true, 0)
 	if math.Abs(idle.CPUShare-0.05) > 1e-9 || math.Abs(busy.CPUShare-1) > 1e-9 {
 		t.Fatalf("shares %.3f and %.3f, want 0.05 and 1", idle.CPUShare, busy.CPUShare)
 	}

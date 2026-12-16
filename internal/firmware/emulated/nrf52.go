@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/mesh/energy"
 )
 
 // An nRF52 board boots MBR, then SoftDevice, then the application, and the
@@ -99,6 +101,14 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	// leaves SP uninitialised and the firmware faults within 45 instructions
 	// pushing an exception frame onto a bogus stack.
 	b.WriteString("cpu VectorTableOffset 0x0\n")
+	// The instructions a second the chip gets through, from the energy
+	// model's nRF52840 so that the time the emulator gives an instruction and
+	// the time the power figures charge for it are the same number. Renode's
+	// default is 100, half again more than a 64 MHz chip could manage, and
+	// since MeshCore's idle loop never sleeps - it yields through PendSV on
+	// every pass, polling the USB serial - every extra instruction a
+	// millisecond is spent spinning, and slows the run besides.
+	fmt.Fprintf(&b, "cpu PerformanceInMips %g\n", energy.MCUs["nRF52840"].MIPS)
 	b.WriteString("cpu SP `sysbus ReadDoubleWord 0x0`\n")
 	b.WriteString("cpu PC `sysbus ReadDoubleWord 0x4`\n")
 	b.WriteString(e.ficrWrites())

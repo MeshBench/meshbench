@@ -133,6 +133,10 @@ machine LoadPlatformDescription @%[1]s/usbd.repl
 // on the host clock.
 const EnvRenodeLockstep = "MESHBENCH_RENODE_LOCKSTEP"
 
+// EnvRenodeQuantum overrides how much virtual time a board in lockstep runs
+// between synchronisations, as Renode spells a time ("0.001" is a millisecond).
+const EnvRenodeQuantum = "MESHBENCH_RENODE_QUANTUM"
+
 // startRenode boots this node's script, and holds its console open.
 func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	renodeBin, err := lookupTool("renode")

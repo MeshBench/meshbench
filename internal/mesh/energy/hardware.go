@@ -29,9 +29,9 @@ type MCU struct {
 	// RunMA is the CPU executing from flash at full clock; SleepUA is halted
 	// in WFI with the RTC kept running, which is where firmware idles.
 	RunMA, SleepUA float64
-	// MIPS turns instructions into running time. One instruction per clock is
-	// assumed, which makes the running time a lower bound: wait states and
-	// multi-cycle instructions only lengthen it.
+	// MIPS turns instructions into running time: instructions a second, not
+	// the clock. An emulated board is run at this rate too, so both sides
+	// agree on how long an instruction took.
 	MIPS float64
 }
 
@@ -40,9 +40,13 @@ type MCU struct {
 //
 // nRF52840: Nordic's product specification, current consumption, CPU running
 // from flash with cache at 64 MHz on the DC-DC regulator, and System ON idle
-// with the RTC running and RAM retained.
+// with the RTC running and RAM retained. 50 MIPS at a 64 MHz clock is about
+// 1.3 cycles an instruction: a Cortex-M4 retires most instructions in one,
+// and loses the rest to taken branches, loads and flash wait states the
+// cache misses. One a clock would be a floor on running time, not an
+// estimate of it.
 var MCUs = map[string]MCU{
-	"nRF52840": {Name: "nRF52840", RunMA: 3.3, SleepUA: 3, MIPS: 64},
+	"nRF52840": {Name: "nRF52840", RunMA: 3.3, SleepUA: 3, MIPS: 50},
 }
 
 // SX1262 currents, from Semtech's SX1261/2 datasheet: sleep cold and warm,
