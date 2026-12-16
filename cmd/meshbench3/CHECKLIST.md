@@ -51,7 +51,7 @@ session), 5 are not built.
 
 ## Next
 
-- [ ] Own controls for the rest of the verb-only features (import, fleet, sweep and validate have theirs)
+- [ ] Own controls for the rest of the verb-only features (import, fleet, sweep and validate have theirs). Design with before/after for each, awaiting three decisions: https://claude.ai/artifact/RmKMvQUvph8zmJn2ZBWwos
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [x] More than one Field at a time: Open and New go beside the one open, up to four, each in its own tab and still running behind; Quit asks about every unsaved one (shell.open, shell.field)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now
