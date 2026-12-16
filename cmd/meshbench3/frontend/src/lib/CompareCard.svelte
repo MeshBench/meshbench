@@ -10,6 +10,23 @@
   const s = $derived(W.cmp[w.id] ?? []);
   const last = $derived(s.length ? s[s.length - 1] : undefined);
   const todo = $derived(steps(w).find(x => !x.done));
+  // A legend line has room for about this many characters beside its figures.
+  const room = $derived(Math.max(8, Math.floor((wd - 24 - 150) / 6.4)));
+  // Names that share their first words, like "Power saving off" and "Power
+  // saving on", are told apart by the rest when the whole will not fit.
+  const shared = $derived.by(() => {
+    if (names.length < 2) return '';
+    const ws = names.map(n => n.split(' '));
+    let k = 0;
+    while (ws.every(x => x.length > k + 1 && x[k] === ws[0][k])) k++;
+    return k ? ws[0].slice(0, k).join(' ') + ' ' : '';
+  });
+  const label = (n: string) => {
+    const t = n.length > room && shared ? '…' + n.slice(shared.length) : n;
+    return t.length > room ? t.slice(0, room - 1) + '…' : t;
+  };
+  const builds = $derived(names.map(n => { const nd = MB.nodes.find(m => m.name === n); return nd?.bbuild ?? nd?.build ?? ''; }));
+  const sameBuild = $derived(new Set(builds).size < 2);
   // The chart: mAh drawn against run time, from zero, one line a repeater.
   const cx = $derived(x0 + 12), cy = $derived(y0 + 30), cw = $derived(wd - 24), ch = 78;
   const tMax = $derived(Math.max(60_000, last?.t ?? 0));
@@ -41,8 +58,7 @@
   {@const v = last?.by[n]}
   {@const ry = cy + ch + 20 + k * 17}
   {#if k < SERIES.length}<rect x={x0 + 12} y={ry - 8} width="9" height="9" rx="2" fill={SERIES[k]} />{/if}
-  {@const nd = MB.nodes.find(m => m.name === n)}
-  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9">{n.length > 12 ? n.slice(0, 11) + '…' : n}<tspan fill="#9A93B8" font-size="10"> {nd?.bbuild ?? nd?.build ?? ''}</tspan></text>
+  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9"><title>{n} · {builds[k]}</title>{label(n)}{#if !sameBuild}<tspan fill="#9A93B8" font-size="10"> {builds[k]}</tspan>{/if}</text>
   <text x={x0 + wd - 12} y={ry} font-size="10.5" fill="#F2EFF9" font-family="JetBrains Mono" text-anchor="end">{v ? `${v.ma.toFixed(2)} mA  ${mah(v.mah)} mAh` : '—'}</text>
 {/each}
 <text x={x0 + 12} y={y0 + ht - 10} font-size="10" fill={todo ? '#F2B705' : '#C3B0FF'}>{todo ? `Next: ${todo.text.toLowerCase()}` : delta || 'Recording · click for the CSV'}</text>

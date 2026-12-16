@@ -46,7 +46,7 @@ export function steps(w: Widget): Step[] {
     { done: !!g?.file, text: 'Choose the recorded day on the traffic generator', why: 'click the generator, then Choose a CSV' },
     { done: ns.length > 0 && ns.every((_, k) => feeds.includes(fed(w)[k])), text: 'Feed every compared repeater from that generator', why: 'drag the generator\'s socket onto any that are missing' },
     { done: ns.every(n => supply(MB.nodes.indexOf(n)).batt), text: 'Give each the same battery', why: 'right-click a repeater, Add a battery' },
-    { done: new Set(builds).size === builds.length, text: 'Put different firmware on each', why: 'select a repeater, Runs on, pick its build' },
+    { done: new Set(ns.map((n, k) => [builds[k], n.board, lines(n).join('\n')].join('|'))).size === ns.length, text: 'Make each one different: firmware, board or start-up script', why: 'select a repeater, then Runs on for its build, or When its firmware starts for its settings' },
     { done: ns.every(n => stateOf(n.name) === 'running'), text: 'Wait for every firmware to come up', why: ns.filter(n => stateOf(n.name) !== 'running').map(n => n.name).join(', ') + ' still starting' },
     { done: ns.every(n => !lines(n).length || /answered OK/.test(n.scriptSaid ?? '')), text: 'Start-up scripts answered OK, where given', why: 'select a repeater to see which line it stopped at' },
   ];
