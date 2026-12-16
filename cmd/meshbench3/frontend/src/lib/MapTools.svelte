@@ -71,7 +71,7 @@
 <svg width={w} height={h} class="ov" aria-hidden="true">
   {#if MT.box}<rect x={Math.min(MT.box.x0, MT.box.x1)} y={Math.min(MT.box.y0, MT.box.y1)} width={Math.abs(MT.box.x1 - MT.box.x0)} height={Math.abs(MT.box.y1 - MT.box.y0)} fill="rgba(195,176,255,.08)" stroke="#C3B0FF" stroke-dasharray="4 3" />{/if}
   {#each MT.pts as p}{@const q = P(p[0], p[1])}<circle cx={q[0]} cy={q[1]} r="4" fill="#F2EFF9" stroke="#0B0A12" stroke-width="2" />{/each}
-  {#if m}{@const a = P(MT.pts[0][0], MT.pts[0][1])}{@const b = P(MT.pts[1][0], MT.pts[1][1])}
+  {#if m && MT.pts.length === 2}{@const a = P(MT.pts[0][0], MT.pts[0][1])}{@const b = P(MT.pts[1][0], MT.pts[1][1])}
     <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#F2EFF9" stroke-width="1.6" stroke-dasharray="6 4" />
   {/if}
   {#if hover >= 0 && routes[hover]}{@const ps = pathOf(routes[hover].Through).map(n => P(n.lat, n.lon))}
