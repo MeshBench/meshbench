@@ -171,7 +171,7 @@
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over USB serial</b><span>A virtual serial port</span></button>
     </div>
   {:else if S.ntab === 'Device'}
-    <div class="dev">{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
+    <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
     <NodeDevice node={n.name} {api} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
   {:else}
@@ -214,6 +214,7 @@
   .vlist button{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);background:var(--s2);border-radius:8px;padding:8px 10px;text-align:left}
   .vlist button:hover{border-color:var(--crest)}.vlist code{color:var(--faint);font-size:11px}
   .dev{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--s2);border:1px solid var(--line2);border-radius:22px;padding:16px}
+  .dev.bare{border:0;background:none;padding:0;align-items:flex-start}
   .scr{width:100%;background:#050409;border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;font:12px/1.6 var(--mono);color:var(--dim)}
   .scr b{color:var(--crest);font-weight:400}
   .gear{margin-left:auto}

@@ -107,5 +107,12 @@ func (s *Sim) boardNeeds(n scenario.Node, add func(need, string)) {
 	}
 }
 
-// spaced is a board's name as a person writes it: Heltec v3, not Heltec_v3.
-func spaced(name string) string { return strings.ReplaceAll(name, "_", " ") }
+// spaced is a board's name as a person writes it: Heltec v3, not Heltec_v3,
+// and Heltec v4 for a profile named heltec_v4.
+func spaced(name string) string {
+	s := strings.ReplaceAll(name, "_", " ")
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}

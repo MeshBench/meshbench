@@ -3,7 +3,7 @@
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
 import { BB } from './api';
-import { toast } from './store.svelte';
+import { toast, offer, type Need } from './store.svelte';
 import { MB, W, DEVICES, HOST, addWidget, supply, type BNode } from './bench.svelte';
 
 export type Supply = { slots: number; holder: string; parallel: boolean; solar: boolean; solar_max_v: number };
@@ -70,7 +70,7 @@ export function boardsFor(k: string) {
   return [...list].sort((a, b) => +!!onDisk(b.board, k).length - +!!onDisk(a.board, k).length || a.board.localeCompare(b.board));
 }
 
-export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? board?.replace(/_/g, ' ') ?? '';
+export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? (board ? board[0].toUpperCase() + board.slice(1).replace(/_/g, ' ') : '');
 
 // runOn puts a node on a board. Past MAX_BOARDS the earliest other node on
 // one goes back to this computer, and says so.
@@ -84,12 +84,17 @@ export function runOn(n: BNode, board: string) {
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
   n.bbuild = onDisk(board, n.k)[0]?.version;
-  // Nothing on disk for this board: fetch the newest official release, so
-  // the node runs on the board it shows rather than quietly staying here.
+  // Nothing on disk for this board: offer the newest official release, so
+  // the node runs on the board it shows; declined, it stays on this computer
+  // rather than showing a board it is not running on.
   if (!n.bbuild) {
     const all = images(board, n.k), row = all.find(r => /^v\d/.test(r.version)) ?? all[0];
-    if (row) { toast(`Downloading ${row.version} for ${boardLabel(board)}; ${n.name} starts on it once it lands.`); fetchImage(n, row); }
-    else toast(`No published ${roleWord[n.k] ?? ''} build for ${boardLabel(board)} yet: ${n.name} stays on this computer.`);
+    if (!row) { n.board = undefined; toast(`No published ${roleWord[n.k] ?? ''} build for ${boardLabel(board)} yet: ${n.name} stays on this computer.`); return; }
+    const need: Need = { kind: 'firmware', name: row.role, version: row.version, board, why: `the published image for ${boardLabel(board)}`, nodes: [n.name], verb: 'firmware.download', params: { role: row.role, version: row.version, board } };
+    offer(BB, [need], async () => { await loadLibrary(1); return onDisk(board, n.k).length ? [] : [need]; }).then(ok => {
+      if (ok && n.board === board) n.bbuild = onDisk(board, n.k)[0]?.version;
+      else if (!ok && n.board === board && !n.bbuild) { n.board = undefined; n.dev = undefined; toast(`${n.name} stays on this computer.`); }
+    });
   }
   const d = DEVICES.find(x => x.board === board);
   n.dev = d?.id;

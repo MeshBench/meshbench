@@ -5,6 +5,7 @@
   // SoftDevice under an nRF52 image - joins the list and is fetched too,
   // since it is part of what was asked for.
   import { NEEDS, runNeeds, toast, type Need } from './store.svelte';
+  import { boardLabel } from './emu.svelte';
   import { B } from './api';
 
   let sizes = $state<Record<string, number>>({});
@@ -20,13 +21,13 @@
   });
   const label = (n: Need) => n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
     : n.kind === 'emulator' ? `The ${n.name} emulator`
-    : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${n.board.replace(/_/g, ' ')}` : ' for this computer'}`;
+    : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
   const size = (n: Need) => { const b = sizes[`${n.name}|${n.version ?? ''}`] ?? Object.entries(sizes).find(([k]) => k.startsWith(n.name + '|') && !n.version)?.[1]; return b ? (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`) : ''; };
   // A Breadboard's session knows its nodes as Board-<name>; people know the name.
   const plain = (n: Need) => n.nodes.map(x => x.replace(/^Board-/, ''));
   const who = (n: Need) => { const ns = plain(n); return ns.length > 2 ? `${ns.slice(0, 2).join(', ')} and ${ns.length - 2} more` : ns.join(' and '); };
 
-  function finish(ok: boolean) { const d = NEEDS.done; Object.assign(NEEDS, { open: false, busy: false, rows: [], done: null }); asked = new Set(); d?.(ok); }
+  function finish(ok: boolean) { const d = NEEDS.done; Object.assign(NEEDS, { open: false, busy: false, rows: [], done: null, check: null }); asked = new Set(); d?.(ok); }
 
   async function fetchAll() {
     NEEDS.busy = true;
@@ -41,8 +42,8 @@
       }
       await new Promise(f => setTimeout(f, 2000));
       if (!NEEDS.open) return;
-      NEEDS.rows = await runNeeds(NEEDS.api!);
-      if (!NEEDS.rows.length) { toast('Everything it needs is here; starting'); finish(true); return; }
+      NEEDS.rows = await (NEEDS.check ?? (() => runNeeds(NEEDS.api!)))();
+      if (!NEEDS.rows.length) { finish(true); return; }
     }
     NEEDS.busy = false;
   }
@@ -53,7 +54,7 @@
 {#if NEEDS.open}
   <div class="scrim" role="presentation">
     <div class="box" role="dialog" aria-modal="true" aria-labelledby="needs-h">
-      <h3 id="needs-h">{NEEDS.rows.length === 1 ? 'This run needs something not yet downloaded' : `This run needs ${NEEDS.rows.length} things not yet downloaded`}</h3>
+      <h3 id="needs-h">{NEEDS.rows.length === 1 ? 'This needs something not yet downloaded' : `This needs ${NEEDS.rows.length} things not yet downloaded`}</h3>
       <ul>
         {#each NEEDS.rows as n (key(n))}
           <li><b>{label(n)}</b>{#if size(n)}<span class="sz">{size(n)}</span>{/if}
@@ -61,10 +62,10 @@
             {#if NEEDS.busy && asked.has(key(n))}<span class="n busy">Downloading…</span>{/if}</li>
         {/each}
       </ul>
-      <p class="q">{NEEDS.busy ? 'The run starts as soon as everything has landed.' : 'Do you want to download it to proceed?'}</p>
+      <p class="q">{NEEDS.busy ? NEEDS.after : NEEDS.rows.length === 1 ? 'Do you want to download it to proceed?' : 'Do you want to download them to proceed?'}</p>
       <div class="btns">
         {#if NEEDS.busy}<button type="button" class="btn" onclick={() => finish(false)}>Stop waiting</button>
-        {:else}<button type="button" class="btn pri" onclick={fetchAll}>Download and play</button><button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
+        {:else}<button type="button" class="btn pri" onclick={fetchAll}>{NEEDS.go}</button><button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
       </div>
       {#if NEEDS.busy}<p class="n">Stopping waiting leaves the downloads running; they are in Events and jobs.</p>{/if}
     </div>

@@ -145,7 +145,8 @@ export function resetLayout() {
 // or false when somebody chose not to.
 export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any> };
 type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any> };
-export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void) });
+export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void),
+  check: null as null | (() => Promise<Need[]>), go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
 export async function runNeeds(api: Api): Promise<Need[]> {
   const r = await api.Ask('run.needs', {});
   return r?.ok ? ((r.value as any)?.needs ?? []) : [];
@@ -153,7 +154,14 @@ export async function runNeeds(api: Api): Promise<Need[]> {
 export async function ensureReady(api: Api): Promise<boolean> {
   const rows = await runNeeds(api);
   if (!rows.length) return true;
-  return new Promise(res => { Object.assign(NEEDS, { rows, open: true, busy: false, api, done: res }); });
+  return offer(api, rows, () => runNeeds(api), 'Download and play', 'The run starts as soon as everything has landed.');
+}
+
+// offer shows the notice for rows the caller already knows are missing, and
+// answers true once check finds nothing left: the same question a Play asks,
+// for a choice that needs a download before it can take effect.
+export function offer(api: Api, rows: Need[], check: () => Promise<Need[]>, go = 'Download', after = 'It carries on as soon as everything has landed.'): Promise<boolean> {
+  return new Promise(res => { Object.assign(NEEDS, { rows, open: true, busy: false, api, done: res, check, go, after }); });
 }
 
 // fresh is the transmissions in trails not yet in seen, which it then holds;
