@@ -7,14 +7,26 @@
   import { B } from './api';
   import { pickSave } from './parts.svelte';
 
-  let { node, api, full = false, emulated = false }: { node: string; api: any; full?: boolean; emulated?: boolean } = $props();
-  // The emulated board's own display, as its firmware drew it just now.
-  let shot = $state(''), shotAt = $state('');
+  let { node, api, full = false, emulated = false, running = false }: { node: string; api: any; full?: boolean; emulated?: boolean; running?: boolean } = $props();
+  // The emulated board's own display, read from its framebuffer a few times
+  // a second while this tab is open and the board runs; a read still in
+  // flight is not doubled up, and a hidden window reads nothing.
+  let shot = $state(''), paused = $state(false), busy = false;
   async function look() {
-    const v = await ask('board.screenshot');
-    if (!v?.path) return;
-    shot = await B.ImageData(v.path); shotAt = new Date().toLocaleTimeString();
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const r = await api.Do('board.screenshot', { node });
+      const path = r.ok ? (r.value as any)?.path : '';
+      if (path) shot = await B.ImageData(path);
+    } finally { busy = false; }
   }
+  $effect(() => {
+    if (!emulated || !running || paused) return;
+    look();
+    const t = setInterval(look, 400);
+    return () => clearInterval(t);
+  });
   async function keep() {
     const p = await pickSave(`Save ${node}'s screen`, `${node.replace(/[^\w .-]+/g, '-')}-screen.png`, '*.png');
     if (p) { const v = await ask('board.screenshot', { to: p }); if (v?.path) toast(`Saved to ${v.path}`); }
@@ -37,7 +49,7 @@
     untrack(() => {
       ask('node.card').then(v => (card = v));
       ask('node.provisioning').then(v => (boot = v?.commands ?? []));
-      dbg = null; shot = '';
+      dbg = null; shot = ''; paused = false;
     });
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
@@ -56,8 +68,8 @@
 {#if emulated}
   <section>
     <h4>Its screen</h4>
-    {#if shot}<img class="shot" src={shot} alt="{node}'s display at {shotAt}" /><p class="note">As its firmware drew it at {shotAt}.</p>{/if}
-    <p class="row"><button type="button" class="btn" onclick={look}>{shot ? 'Look again' : 'What its screen shows now'}</button><button type="button" class="btn ghost" onclick={keep}>Save a copy…</button></p>
+    {#if shot}<img class="shot" src={shot} alt="{node}'s display, live" />{:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
+    <p class="row">{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></p>
   </section>
 {/if}
 <section>
@@ -84,5 +96,6 @@
   code{font-size:12px;overflow-wrap:anywhere}
   .warn{margin:0;color:var(--warn);font-size:12.5px}.note{margin:0}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font:inherit}
-  .shot{display:block;max-width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+  .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
 </style>

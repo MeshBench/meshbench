@@ -22,6 +22,13 @@
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
   let startGuided = $state(localStorage.getItem('mb3.start') !== 'full');
   function setStart(g: boolean) { startGuided = g; localStorage.setItem('mb3.start', g ? 'guided' : 'full'); }
+  let man = $state<{ have: boolean; fetched: string } | null>(null), fetching = $state(false);
+  $effect(() => { if (F.system === 'help') B.Manual().then(m => (man = m)); });
+  async function manual(what: 'open' | 'fetch') {
+    if (what === 'open') { toast((await B.OpenManual('')).said); return; }
+    fetching = true; const r = await B.FetchManual(); fetching = false; toast(r.said);
+    man = await B.Manual();
+  }
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && F.system) F.system = ''; }
 </script>
 
@@ -78,7 +85,15 @@
       <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>Ctrl O</kbd> <kbd>Ctrl S</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>Ctrl W</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
       <h4>What this run assumes</h4>
       <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
-      <p><a href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">The full manual, online</a> · <button type="button" class="lnk" onclick={() => (F.system = 'licences')}>Licences and credits</button></p>
+      <h4>The manual</h4>
+      {#if man?.have}
+        <p>A copy is on this computer, taken {man.fetched}, so it opens with no network.</p>
+        <p class="row"><button type="button" class="btn pri" onclick={() => manual('open')}>Open the manual</button><button type="button" class="btn" disabled={fetching} onclick={() => manual('fetch')}>{fetching ? 'Updating…' : 'Update the copy'}</button></p>
+      {:else}
+        <p>The manual is online. Keep a copy on this computer (about 12 MB) and Help opens it with no network.</p>
+        <p class="row"><a class="btn" href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">Read it online</a><button type="button" class="btn" disabled={fetching} onclick={() => manual('fetch')}>{fetching ? 'Downloading…' : 'Keep a copy on this computer'}</button></p>
+      {/if}
+      <p><button type="button" class="lnk" onclick={() => (F.system = 'licences')}>Licences and credits</button></p>
     {:else if F.system === 'licences'}
       <Licences />
     {:else if F.system === 'history'}
@@ -106,5 +121,6 @@
   dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px}dd{margin:0;color:var(--dim)}
   p{color:var(--dim);font-size:13.5px}a{color:var(--crest)}
   kbd{font:11px var(--mono);color:var(--faint)}
+  .row{display:flex;gap:6px;flex-wrap:wrap}a.btn{text-decoration:none}
   .lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;cursor:pointer}
 </style>
