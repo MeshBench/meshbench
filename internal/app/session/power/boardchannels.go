@@ -42,6 +42,12 @@ func boardChannels(s *session.Sim, n scenario.Node) []session.Reading {
 			mk("cpu_asleep_pct", "CPU asleep", "%", "Share of the time the processor was halted, waiting for something to do", 100-busy, ok),
 			mk("cpu_mips", "Instructions", "M/s", "Millions of instructions executed a second", ips/1000, ok))
 	}
+	if p.RAMSize > 0 {
+		kb := float64(p.RAMUsed) / 1024
+		out = append(out,
+			mk("ram_used", "RAM used", "kB", "Data RAM the firmware has written since boot: its statics, the most heap it held and the deepest its stacks went. A high-water mark, so freed memory stays counted", kb, true),
+			mk("ram_used_pct", "RAM full", "%", "The same, as a share of the board's data RAM", float64(p.RAMUsed)/float64(p.RAMSize)*100, true))
+	}
 	reg := mk("radio_reg", "Regulator", "", "The supply the firmware chose for the radio: the LDO draws nearly twice as much receiving", 0, true)
 	reg.Text = map[bool]string{true: "DC-DC", false: "LDO"}[p.DCDC]
 	wakes, ok := rate("wakes", float64(p.WakesCold+p.WakesWarm+p.SniffWindows))

@@ -12,8 +12,8 @@ type HardwareSample struct {
 }
 
 // HardwareSample reports what the node's emulated hardware has timed, or false
-// from a node whose backend does not send it: native nodes, QEMU's boards, and
-// a Renode board against a chip older than the ledger.
+// from a node whose backend does not send it: native nodes, and an emulated
+// board against a chip older than the ledger or a QEMU without the record.
 func (s *Sim) HardwareSample(name string) (HardwareSample, bool) {
 	en, ok := s.liveEngine().NodeByName(name)
 	if !ok || en.Firmware == nil || en.Firmware.Bridge == nil {

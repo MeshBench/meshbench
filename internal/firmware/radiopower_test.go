@@ -35,4 +35,12 @@ func TestThePowerTailReadsAsRenodeWritesIt(t *testing.T) {
 	if decodePower(buf[:len(buf)-1]).Reported {
 		t.Error("a record one byte short claimed a ledger")
 	}
+	if p.RAMSize != 0 {
+		t.Errorf("RAM read from a record that has none: %d", p.RAMSize)
+	}
+	buf = binary.BigEndian.AppendUint32(buf, 70000)
+	buf = binary.BigEndian.AppendUint32(buf, 0x170000)
+	if p = decodePower(buf); p.RAMUsed != 70000 || p.RAMSize != 0x170000 {
+		t.Errorf("RAM read wrong: %d of %d", p.RAMUsed, p.RAMSize)
+	}
 }

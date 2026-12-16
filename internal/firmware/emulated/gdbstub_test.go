@@ -12,14 +12,14 @@ func TestTheGDBStubIsAskedForOnlyWhenWanted(t *testing.T) {
 	if got := (&EmulatedNode{}).qemuGDBArgs(); got != nil {
 		t.Errorf("no port, yet %v", got)
 	}
-	if got := (&EmulatedNode{}).renodeStart(); got != "start\n" {
+	if got := (&EmulatedNode{}).renodeStart(); got != markRAM+"start\n" {
 		t.Errorf("no port, yet %q", got)
 	}
 	run := &EmulatedNode{GDBPort: 3333}
 	if got := run.qemuGDBArgs(); !reflect.DeepEqual(got, []string{"-gdb", "tcp:127.0.0.1:3333"}) {
 		t.Errorf("qemu: %v", got)
 	}
-	if got := run.renodeStart(); got != "machine StartGdbServer 3333\nstart\n" {
+	if got := run.renodeStart(); got != markRAM+"machine StartGdbServer 3333\nstart\n" {
 		t.Errorf("renode: %q", got)
 	}
 	held := &EmulatedNode{GDBPort: 3333, GDBWait: true}

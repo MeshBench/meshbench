@@ -45,8 +45,26 @@ type MCU struct {
 // and loses the rest to taken branches, loads and flash wait states the
 // cache misses. One a clock would be a floor on running time, not an
 // estimate of it.
+//
+// ESP32-S3: Espressif's ESP32-S3 Series Datasheet v2.2, Table 5-9, Modem-sleep
+// at 240 MHz with all peripheral clocks enabled - an Arduino firmware leaves
+// its UARTs, SPI and timers clocked - and Wi-Fi gated: one core running 32-bit
+// accesses with the other idle, 65.9 mA, and both cores in WAITI, 47.6 mA.
+// Halted is not asleep on this part: WAITI keeps the clocks running, which is
+// why an ESP32 repeater draws tens of milliamps doing nothing.
+//
+// ESP32: the ESP32 Series Datasheet v5.3, Table 4-2, gives Modem-sleep at
+// 240 MHz on a dual-core chip only as a range, 30 to 68 mA, with the CPU's
+// load deciding where in it a chip sits. Its ends are taken as idle and
+// running; the datasheet gives no WAITI figure to do better with.
+//
+// Both run at 250 MIPS, the rate QEMU's -icount runs them at (four
+// nanoseconds an instruction), which is what their running time is counted
+// against.
 var MCUs = map[string]MCU{
 	"nRF52840": {Name: "nRF52840", RunMA: 3.3, SleepUA: 3, MIPS: 50},
+	"ESP32-S3": {Name: "ESP32-S3", RunMA: 65.9, SleepUA: 47600, MIPS: 250},
+	"ESP32":    {Name: "ESP32", RunMA: 68, SleepUA: 30000, MIPS: 250},
 }
 
 // SX1262 currents, from Semtech's SX1261/2 datasheet: sleep cold and warm,

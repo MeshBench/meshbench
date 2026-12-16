@@ -85,6 +85,7 @@ lora: Radio.VirtualSX1262 @ radiospi
 	// of these on its own, so a file can only see what came before it.
 	body := fmt.Sprintf(`i @%[1]s/peripherals/VirtualSX1262Lib.cs
 i @%[1]s/peripherals/VirtualSX1262Engine.cs
+i @%[1]s/peripherals/BoardRam.cs
 i @%[1]s/peripherals/VirtualSX1262.cs
 i @%[1]s/peripherals/MeshBenchInputs.cs
 i @%[1]s/peripherals/MeshBenchPanel.cs
@@ -130,9 +131,10 @@ machine LoadPlatformDescription @%[1]s/usbd.repl
 	return script, nil
 }
 
-// EnvRenodeLockstep runs a Renode board from the engine's ticks, a millisecond
-// of virtual time per millisecond asked for, rather than letting it run free
-// on the host clock.
+// EnvRenodeLockstep runs an emulated board from the engine's ticks, a
+// millisecond of virtual time per millisecond asked for, rather than letting
+// it run free on the host clock. Named for Renode, where it came first; an
+// ESP32 under QEMU is held by the same switch (see qemuLockstep).
 const EnvRenodeLockstep = "MESHBENCH_RENODE_LOCKSTEP"
 
 // EnvRenodeQuantum overrides how much virtual time a board in lockstep runs

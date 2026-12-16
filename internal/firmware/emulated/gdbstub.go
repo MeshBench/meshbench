@@ -50,13 +50,18 @@ func (e *EmulatedNode) renodeStart() string {
 
 func (e *EmulatedNode) renodeStartFree() string {
 	if e.GDBPort <= 0 {
-		return "start\n"
+		return markRAM + "start\n"
 	}
 	if e.GDBWait {
-		return fmt.Sprintf("machine StartGdbServer %d true\n", e.GDBPort)
+		return fmt.Sprintf("%smachine StartGdbServer %d true\n", markRAM, e.GDBPort)
 	}
-	return fmt.Sprintf("machine StartGdbServer %d\nstart\n", e.GDBPort)
+	return fmt.Sprintf("%smachine StartGdbServer %d\nstart\n", markRAM, e.GDBPort)
 }
+
+// markRAM fills the nRF52840's 256 kB of data RAM with a marker just before
+// the CPU starts, so the radio's stats can say how much of it the firmware
+// wrote (see BoardRam.cs). Last, because a machine reset zeroes RAM.
+const markRAM = "radiospi.lora MarkRam 0x20000000 0x40000\n"
 
 // GDB is how a debugger reaches this node: the port, and the debugger that
 // speaks the board's architecture. Zero when no stub was asked for.

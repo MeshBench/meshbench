@@ -128,18 +128,34 @@ namespace Antmicro.Renode.Peripherals.Radio
             }
         }
 
+        // Marks the board's data RAM, from the start script just before the
+        // CPU starts, so the stats can say how much of it the firmware wrote.
+        public void MarkRam(ulong address, int size)
+        {
+            ram = new BoardRam(machine.SystemBus, address, size);
+        }
+
         // The first CPU's executed instructions and the rate Renode runs it at,
         // which together say how much of the machine's time it was running
-        // rather than halted. Zeros from a machine with no CPU to ask.
+        // rather than halted, then the data RAM written and how much there is.
+        // Zeros from a machine with no CPU to ask or no RAM marked.
         private ulong[] CpuWork()
         {
+            var work = new ulong[4];
+            if(ram != null)
+            {
+                work[2] = ram.Used((ulong)machine.ElapsedVirtualTime.TimeElapsed.TotalMilliseconds);
+                work[3] = ram.Size;
+            }
             foreach(var cpu in machine.SystemBus.GetCPUs())
             {
                 // The rate is on the concrete CPU class, not on ICPU.
                 var mips = cpu.GetType().GetProperty("PerformanceInMips")?.GetValue(cpu);
-                return new ulong[] { cpu.ExecutedInstructions, mips == null ? 0 : Convert.ToUInt64(mips) };
+                work[0] = cpu.ExecutedInstructions;
+                work[1] = mips == null ? 0 : Convert.ToUInt64(mips);
+                break;
             }
-            return new ulong[2];
+            return work;
         }
 
         // Chip select. RadioLib drives NSS as an ordinary GPIO rather than
@@ -296,6 +312,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         private VirtualSX1262Lib lib;
         private IntPtr chip = IntPtr.Zero;
         private VirtualSX1262Engine engine;
+        private BoardRam ram;
 
         private bool selected;
         private bool implicitSelect;

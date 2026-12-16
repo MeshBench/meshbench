@@ -7,9 +7,9 @@ import "encoding/binary"
 // instructions. Times, never currents, because the currents belong to the
 // board the parts sit on.
 //
-// Reported only by Renode's radio peripheral against a chip of ABI 1.10 or
-// later. QEMU's device and the native bridge do not send it yet, and Reported
-// is false from them: an absent ledger is not a radio that drew nothing.
+// Reported by Renode's radio peripheral and QEMU's SX1262 device against a
+// chip of ABI 1.10 or later. The native bridge does not send it, and Reported
+// is false from it: an absent ledger is not a radio that drew nothing.
 type RadioPower struct {
 	Reported bool
 	// Microseconds in each state, in the chip's own words: cold sleep keeps
@@ -30,6 +30,10 @@ type RadioPower struct {
 	// DCDC is the regulator the firmware chose for the radio: true for DC-DC,
 	// false for the LDO, which draws nearly twice as much in receive.
 	DCDC bool
+	// RAMUsed is the board's data RAM the firmware has written since boot,
+	// a high-water mark in bytes, of RAMSize there is. Zero RAMSize is an
+	// emulator that does not count it.
+	RAMUsed, RAMSize uint32
 }
 
 // The power tail starts where the clock fields end, and is all or nothing.
@@ -58,5 +62,8 @@ func decodePower(buf []byte) RadioPower {
 	p.CPUInstructions = u64()
 	p.CPUMIPS = u32()
 	p.DCDC = b[0] == 1
+	if b = b[1:]; len(b) >= 8 {
+		p.RAMUsed, p.RAMSize = u32(), u32()
+	}
 	return p
 }

@@ -3148,7 +3148,7 @@
       }
     },
     "node.channels": {
-      "what": "read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor and radio as the chips timed them - as channels a recorder or a script can read the same way",
+      "what": "read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor, its memory and its radio as the chips timed them - as channels a recorder or a script can read the same way",
       "params": [
         {
           "name": "node",
