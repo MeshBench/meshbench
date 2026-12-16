@@ -18,7 +18,7 @@ func hardwareDraw(s *session.Sim, name string, wr *wiring) (energy.Draw, string,
 	if !ok {
 		return energy.Draw{}, "", false
 	}
-	if wr.hwBase == nil || now.ChipMs < wr.hwBase.ChipMs {
+	if wr.hwBase == nil || restarted(*wr.hwBase, now) {
 		wr.hwBase = &now
 	}
 	m := since(*wr.hwBase, now)
@@ -34,6 +34,32 @@ func hardwareDraw(s *session.Sim, name string, wr *wiring) (energy.Draw, string,
 		boardUA = b.SleepUA
 	}
 	return m.Price(mcu, priced, boardUA), mcu.Name, true
+}
+
+// restarted is whether now is a new run of the hardware rather than later in
+// the same one. The engine's clock going back is one; the counters going back
+// while it runs on is the other, and the common one: a node stopped and
+// started again keeps the engine's clock and starts its chip's at zero, and
+// subtracting across that wrapped every unsigned counter to about 1.8e19.
+func restarted(a, b session.HardwareSample) bool {
+	p, q := a.Power, b.Power
+	if b.ChipMs < a.ChipMs || q.CPUInstructions < p.CPUInstructions ||
+		q.WakesCold < p.WakesCold || q.WakesWarm < p.WakesWarm || q.SniffWindows < p.SniffWindows {
+		return true
+	}
+	for _, c := range [][2]uint64{{p.SleepColdUs, q.SleepColdUs}, {p.SleepWarmUs, q.SleepWarmUs},
+		{p.StbyRCUs, q.StbyRCUs}, {p.StbyXOSCUs, q.StbyXOSCUs}, {p.FSUs, q.FSUs},
+		{p.RxBoostedUs, q.RxBoostedUs}, {p.RxSavingUs, q.RxSavingUs}, {p.TxUs, q.TxUs}, {p.CADUs, q.CADUs}} {
+		if c[1] < c[0] {
+			return true
+		}
+	}
+	for i := range q.TxMsByDBm {
+		if q.TxMsByDBm[i] < p.TxMsByDBm[i] {
+			return true
+		}
+	}
+	return false
 }
 
 // since is the hardware's time between two reports.
