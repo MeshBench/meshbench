@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**234**<!--verbdoc:public--> public verbs a script can call and
-**39**<!--verbdoc:internal--> internal callbacks it cannot, **273**<!--verbdoc:total-->
+**235**<!--verbdoc:public--> public verbs a script can call and
+**39**<!--verbdoc:internal--> internal callbacks it cannot, **274**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **234**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
-  the workbench keeps to itself, **273**<!--verbdoc:total--> registered in
+- **235**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
+  the workbench keeps to itself, **274**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -135,7 +135,7 @@ Two verbs are **not** in this table:
 | `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
-| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw` | `node.power(**supply)` |
+| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw` | `node.power(**supply)` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |
 | `node.radio_adopt` | *a bare string*, `node` string | `node`, `tx_dbm` | `node.adopt_radio()` |
@@ -185,8 +185,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
-| `replay.frames` | *a bare string*, `node` string, `file` string, `day` string | `node`, `total`, `sent`, `day`, `next_at_ms` | `wb.replay.frames(node, file)` - *planned*, no client defines `wb.replay` yet; call the verb |
-| `replay.status` | — | `node`, `total`, `sent`, `day`, `next_at_ms` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `emu.lockstep` | *a bare string*, `on` bool | `on` | `wb.sim.lockstep = bool` |
+| `replay.frames` | *a bare string*, `node` string, `file` string, `day` string, `start` string, `end` string | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms` | `wb.replay.frames(node, file, start=, end=)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.stop` | — | `node`, `total`, `sent` | `wb.replay.stop()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `sim.faster` | — | `step_ms` | `wb.sim.faster()` |
 | `sim.inject` | *a bare string*, `node` string | `at` | `node.inject(payload=None)` |

@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 273 verbs: 234 a script may call and
+The store registers 274 verbs: 235 a script may call and
 39 the workbench calls on itself, which the socket refuses. Of those,
-273 say what they are for and 0 do not yet; the ones that
+274 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -603,7 +603,8 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 | `facing_deg` | number | optional | the compass bearing the panel faces: 180 is south |
 | `usb` | string | optional | none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's |
 | `bank_mah` | number | optional | the power bank's capacity, used when usb is bank |
-| `day` | string | optional | the real day the run's clock starts on, YYYY-MM-DD at midnight UTC; it must be in a year the weather archive holds whole |
+| `day` | string | optional | the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole |
+| `start` | string | optional | the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight |
 | `lat` | number | optional | where the panel stands, for a node with no real place such as one on a breadboard; give lon with it. Absent, the node's own position is used |
 | `lon` | number | optional | the longitude to go with lat |
 
@@ -1469,6 +1470,26 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ## Simulation
 
+### `emu.lockstep`
+
+Choose whether emulated boards are held to the run's clock or run free of it: held, every board runs a millisecond of firmware for each millisecond of run, so its timers and the traffic it hears agree and the run goes as fast as the slowest board; free, the run never waits for a board, which is faster but leaves a board's timing and measured power untrustworthy.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `on` | bool | optional, primary | true to hold emulated boards to the run's clock, false to let them run free; absent changes nothing and only reports. A value given here is remembered across launches, and is read by each board as it starts, so a board already running keeps its clock until it next starts |
+
+**Answers** `on`. `on` is the setting boards will start with, which a board already running may not have: one started before the change keeps the clock it started with until it is stopped and started again.
+
+**Example** - hold emulated boards to the run's clock
+
+```json
+{"id":1,"method":"emu.lockstep","params":true}
+```
+
+**Client** `wb.sim.lockstep = bool`
+
 ### `replay.frames`
 
 Fly a recorded day of traffic again from a feeder node: each frame's bytes, unaltered, on the air at the moment it was heard, counted from midnight UTC of its day.
@@ -1479,19 +1500,21 @@ Fly a recorded day of traffic again from a feeder node: each frame's bytes, unal
 |---|---|---|---|
 | `node` | string | optional, primary | the feeder that transmits them; give it no firmware, so it originates nothing of its own |
 | `file` | string | optional | a CSV with timestamp (Unix seconds) and raw_packet (hex) columns, the shape openHop's repeater.db exports |
-| `day` | string | optional | the UTC day, YYYY-MM-DD, whose midnight is the run's zero; absent means the first frame's day |
+| `day` | string | optional | the UTC day, YYYY-MM-DD; absent means the first frame's day |
+| `start` | string | optional | the time of day, UTC, to start flying from, like 22:00: the run's zero; absent means midnight |
+| `end` | string | optional | the time of day, UTC, to stop at, like 23:30; absent means the day's end |
 
-**Answers** `node`, `total`, `sent`, `day`, `next_at_ms`. Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day are left out. A file with none on that day is refused.
+**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`. Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day, or outside start to end, are left out; a frame heard at start flies at the run's zero. A file with none in that window is refused.
 
-**Example** - fly what the Pole heard yesterday
+**Example** - fly the Pole's busiest hour yesterday
 
 ```json
-{"id":1,"method":"replay.frames","params":{"file":"pole-2026-12-14.csv","node":"Feeder"}}
+{"id":1,"method":"replay.frames","params":{"end":"23:00","file":"pole-2026-12-14.csv","node":"Feeder","start":"22:00"}}
 ```
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `wb.replay.frames(node, file)`
+**Client** `wb.replay.frames(node, file, start=, end=)`
 
 Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
 
@@ -1501,7 +1524,7 @@ How far the recorded day has got: how many frames there are, how many have flown
 
 **Takes** nothing.
 
-**Answers** `node`, `total`, `sent`, `day`, `next_at_ms`. total is zero when nothing is loaded.
+**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`. total is zero when nothing is loaded.
 
 **Example** - check the replay's progress
 

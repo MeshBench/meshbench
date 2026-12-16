@@ -70,7 +70,7 @@
     "board.touch": "node.device.touch(x, y, down) / .tap_at(x, y)",
     "board.matrix": "wb.boards.matrix(version)",
     "board.profiles": "wb.boards.profiles()",
-    "replay.frames": "wb.replay.frames(node, file)",
+    "replay.frames": "wb.replay.frames(node, file, start=, end=)",
     "replay.status": "wb.replay.status()",
     "replay.stop": "wb.replay.stop()",
     "board.probe": "wb.boards.probe(board, version)",
@@ -89,6 +89,7 @@
     "sim.slower": "wb.sim.slower()",
     "sim.state": "wb.sim.state()",
     "sim.kind": "wb.sim.real_firmware = bool",
+    "emu.lockstep": "wb.sim.lockstep = bool",
     "sim.inject": "node.inject(payload=None)",
     "firmware.library": "wb.firmware.library",
     "firmware.installed": "wb.firmware.installed",
@@ -394,7 +395,8 @@
       "title": "Simulation",
       "prefixes": [
         "sim",
-        "replay"
+        "replay",
+        "emu"
       ]
     },
     {
