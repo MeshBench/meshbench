@@ -24,7 +24,7 @@ func TestYearRoundsTheSquareDropsTheLeapDayAndCaches(t *testing.T) {
 		for at := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC); at.Year() == 2024; at = at.Add(time.Hour) {
 			ts, v = append(ts, fmt.Sprint(at.Unix())), append(v, "5")
 		}
-		fmt.Fprintf(w, `{"hourly":{"time":[%s],"temperature_2m":[%s],"shortwave_radiation":[%s]}}`,
+		_, _ = fmt.Fprintf(w, `{"hourly":{"time":[%s],"temperature_2m":[%s],"shortwave_radiation":[%s]}}`,
 			strings.Join(ts, ","), strings.Join(v, ","), strings.Join(v, ","))
 	}))
 	defer srv.Close()
