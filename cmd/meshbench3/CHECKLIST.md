@@ -51,7 +51,12 @@ session), 5 are not built.
 
 ## Next
 
-- [ ] Own controls for the rest of the verb-only features (import, fleet, sweep and validate have theirs). Design with before/after for each, awaiting three decisions: https://claude.ai/artifact/RmKMvQUvph8zmJn2ZBWwos
+- [x] Own controls for the rest of the verb-only features, built to the design (https://claude.ai/artifact/RmKMvQUvph8zmJn2ZBWwos): terrain and buildings, jobs, checkpoints, fault injection; node items show the node's own tab in place with Go there; routes, link budget, coverage, capture, packet, scoreboard, clock, project, select and arrange, power, and the System summaries
+- [x] Live feed folded into Against the real network: Keep it up to date pulls every hour, with a bar per pull
+- [x] Classic window verbs (workspace.set, panel.*, window.*, node.window, view.*, ui.scale, layout.reset, map camera/layers/tool) translated to V3; Windows and layout has its own panel
+- [ ] Small gaps from the design: link.unpin, sim.settle Apply now, sim.inject under Send, companion.cli switch in Console, energy/budget for the selection, board.screenshot camera button
+- [ ] A licence list (Help > Licences in the classic app has no V3 equivalent; panel.open Licences opens Help and says so)
+- [ ] Not checked by a click: Faults' pick-a-packet path, Routes' Find button; both verified by the verbs they call
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [x] More than one Field at a time: Open and New go beside the one open, up to four, each in its own tab and still running behind; Quit asks about every unsaved one (shell.open, shell.field)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now
