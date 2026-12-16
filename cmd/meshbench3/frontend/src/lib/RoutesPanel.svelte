@@ -9,7 +9,7 @@
   let from = $state(''), to = $state('');
   let routes = $state<Route[]>([]), asked = $state(''), busy = $state(false);
   $effect(() => { if (!names.includes(from)) from = names[0] ?? ''; if (!names.includes(to) || to === from) to = names.find(n => n !== from) ?? ''; });
-  const via = (t: string) => t.split(/\s*[→>,]\s*/).slice(1, -1).join(', ');
+  const via = (t: string) => t.split(' -> ').slice(1, -1).join(', ');
 
   async function plan() {
     busy = true; routes = []; asked = `${from}|${to}`;
