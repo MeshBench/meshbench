@@ -1,8 +1,12 @@
 package emulated
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/exec"
+	"sync"
+	"time"
 )
 
 // qemuInsnShift is the virtual time an instruction takes under -icount, as a
@@ -16,10 +20,42 @@ const qemuInsnShift = 2
 // device can tick the chip on that clock and hold the CPU at each millisecond
 // the engine has not yet granted. The same count is what the board's CPU load
 // is measured from. Running free, neither: the CPU then runs on the host.
-func qemuLockstep(env *[]string) []string {
+//
+// exact-io=off, where the QEMU has it, lets a register read from the middle
+// of a block see the count as of the block's start rather than re-running
+// the block to end there: at most a microsecond out against a millisecond
+// step, and MeshCore's loop polls the timer and the radio's pins on every
+// pass, so it is a quarter of the time the board takes.
+func qemuLockstep(env *[]string, bin string) []string {
 	if os.Getenv(EnvRenodeLockstep) != "1" {
 		return nil
 	}
 	*env = append(*env, "MESHBENCH_RADIO_LOCKSTEP=1")
-	return []string{"-icount", fmt.Sprintf("shift=%d,sleep=off", qemuInsnShift)}
+	opt := fmt.Sprintf("shift=%d,sleep=off", qemuInsnShift)
+	if qemuTakes(bin, "-icount", opt+",exact-io=off") {
+		opt += ",exact-io=off"
+	}
+	return []string{"-icount", opt}
+}
+
+var (
+	takesMu sync.Mutex
+	takes   = map[string]bool{}
+)
+
+// qemuTakes reports whether a QEMU accepts an option, by giving it the option
+// and -version: an option it does not know is refused before it prints the
+// version. Asked once a binary, because the answer is the build's.
+func qemuTakes(bin string, opt ...string) bool {
+	key := fmt.Sprint(bin, opt)
+	takesMu.Lock()
+	defer takesMu.Unlock()
+	if ok, asked := takes[key]; asked {
+		return ok
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := exec.CommandContext(ctx, bin, append(opt, "-version")...).Run() //nolint:gosec // our own emulator, with fixed options
+	takes[key] = err == nil
+	return err == nil
 }

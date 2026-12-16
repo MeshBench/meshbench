@@ -503,8 +503,12 @@ the MeshBench QEMU build after `v9.2.2_meshbench_sx1262_16`. With that one or
 an older one the board gets `-icount` but runs free. The board runs under `-icount`
 (four nanoseconds an instruction, idle time skipped), and the fork's SX1262
 device ticks the chip on that clock and holds the CPU at each millisecond the
-engine has not granted. A Heltec V3 repeater ran held at about a third of real
-time on this machine. Whether two ESP32 runs come out byte-identical has not
+engine has not granted. MeshCore never lets an ESP32 sleep, so every one of
+those 250 million instructions a second is emulated, and a held Heltec V3
+repeater runs at about 0.4 times real time on this machine against an nRF52's
+2. A register read from the middle of a translated block sees the instruction
+count as of the block's start (`exact-io=off`), at most a microsecond or two
+early, where the QEMU build offers it. Whether two ESP32 runs come out byte-identical has not
 been measured, and the console has the same wall-clock problem, so `sim.state`
 says not reproducible for these too. The hold needs a POSIX host: on Windows
 the device warns and the board runs free. Gating the console by virtual time

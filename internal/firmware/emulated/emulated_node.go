@@ -421,7 +421,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.PSRAMMB > 0 {
 		args = append(args, "-m", fmt.Sprintf("%dM", e.PSRAMMB))
 	}
-	args = append(args, qemuLockstep(&e.radioEnv)...)
+	args = append(args, qemuLockstep(&e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
 	e.qemu = exec.CommandContext(ctx, qemuBin, args...)

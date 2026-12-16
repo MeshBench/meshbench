@@ -1,19 +1,47 @@
 package emulated
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
 
+// fakeQEMU is a script that refuses -icount options it does not know, the way
+// QEMU does, knowing exact-io only when told to.
+func fakeQEMU(t *testing.T, knowsExactIO bool) string {
+	t.Helper()
+	body := "#!/bin/sh\ncase \"$2\" in *exact-io*) exit 1;; esac\nexit 0\n"
+	if knowsExactIO {
+		body = "#!/bin/sh\nexit 0\n"
+	}
+	p := filepath.Join(t.TempDir(), "qemu-system-xtensa")
+	if err := os.WriteFile(p, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 func TestQEMULockstepFollowsTheBoardsSwitch(t *testing.T) {
+	bin := fakeQEMU(t, false)
 	t.Setenv(EnvRenodeLockstep, "0")
 	var env []string
-	if args := qemuLockstep(&env); args != nil || env != nil {
+	if args := qemuLockstep(&env, bin); args != nil || env != nil {
 		t.Fatalf("free running asked for %v %v", args, env)
 	}
 	t.Setenv(EnvRenodeLockstep, "1")
-	args := qemuLockstep(&env)
+	args := qemuLockstep(&env, bin)
 	if !slices.Equal(args, []string{"-icount", "shift=2,sleep=off"}) || !slices.Contains(env, "MESHBENCH_RADIO_LOCKSTEP=1") {
 		t.Fatalf("in step: %v %v", args, env)
+	}
+}
+
+// A QEMU that has exact-io gets it; the released one, which refuses it, does
+// not, and still boots.
+func TestQEMULockstepAsksForInexactIOOnlyWhereItIsKnown(t *testing.T) {
+	t.Setenv(EnvRenodeLockstep, "1")
+	var env []string
+	if args := qemuLockstep(&env, fakeQEMU(t, true)); !slices.Equal(args, []string{"-icount", "shift=2,sleep=off,exact-io=off"}) {
+		t.Fatalf("args = %v", args)
 	}
 }
