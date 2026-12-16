@@ -14,7 +14,7 @@ export type Power = {
   soc: number; volts: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
   tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
-  measured_by?: 'hardware' | 'airtime'; draw?: Draw;
+  measured_by?: 'hardware' | 'airtime'; draw?: Draw; span_ms?: number;
   battery?: { chemistry: string; cells: number; capacity_mah: number };
 };
 // Where the current went, from the emulated hardware's own time in each state.
@@ -68,15 +68,19 @@ function stale(i: number, v: Power): boolean {
 // bench supply and never runs flat; with only a panel it runs on the sun.
 const wired = (i: number) => { const s = supply(i); return !!(s.batt || s.solar || s.usb); };
 
-// push tells the session about every powered node whose wiring changed.
+// push tells the session what powers every node whose wiring changed. A node
+// with nothing wired is on the bench supply, and the session is told so, so a
+// script sees the same bench the window does.
 export async function push() {
   for (let i = 0; i < MB.nodes.length; i++) {
-    if (!wired(i)) continue;
-    const p = params(i), k = JSON.stringify(p);
+    const p = wired(i) ? params(i) : { node: MB.nodes[i].name, capacity_mah: '0', panel_w: '0', usb: 'bench' };
+    const k = JSON.stringify(p);
     if (sent[p.node] === k) continue;
     sent[p.node] = k;
     const r = await BB.Do('node.power', p);
     P.said[p.node] = r.ok ? '' : r.said;
+    // A node not placed yet is refused; ask again on the next push.
+    if (!r.ok) delete sent[p.node];
   }
 }
 
@@ -87,7 +91,7 @@ export async function read() {
   for (let i = 0; i < MB.nodes.length; i++) {
     const name = MB.nodes[i].name;
     if (!wired(i)) {
-      delete P.by[name]; delete avgMa[name]; flat[name] = false; delete sent[name];
+      delete P.by[name]; delete avgMa[name]; flat[name] = false;
       // Taken off everything while flat: the bench supply brings it back.
       if (P.stopped[name] && (await BB.Do('node.start', { node: name })).ok) P.stopped[name] = false;
       continue;

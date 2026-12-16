@@ -15,15 +15,15 @@ func TestTheBatteryDrainsOnTheRunsClockAndUSBKeepsItFull(t *testing.T) {
 	sp := session.Supply{Battery: energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 2000, Cells: 1, CutoffV: 3.3}, NoPanel: true}
 	n := scenario.Node{Name: "R", Position: scenario.LatLon{Lat: 56.2, Lon: -3.2}}
 	wr := &wiring{day: time.Date(2025, 12, 21, 0, 0, 0, 0, time.UTC)}
-	half, _ := charge(sp, wr, n, 50*3600*1000, 20)
+	half := run(sp, wr, n, 50*3600*1000, 20).SoC
 	if half < 0.45 || half > 0.55 {
 		t.Fatalf("after 50 h at 20 mA: %.2f of charge, want about half", half)
 	}
-	if empty, _ := charge(sp, wr, n, 120*3600*1000, 20); !sp.Battery.Dead(empty) {
+	if empty := run(sp, wr, n, 120*3600*1000, 20).SoC; !sp.Battery.Dead(empty) {
 		t.Fatalf("after 120 h at 20 mA: %.2f of charge and not flat", empty)
 	}
 	wr.usb = "adapter"
-	if full, _ := charge(sp, wr, n, 120*3600*1000, 20); full != 1 {
+	if full := run(sp, wr, n, 120*3600*1000, 20).SoC; full != 1 {
 		t.Fatalf("on a USB adapter: %.2f of charge, want full", full)
 	}
 }
@@ -38,7 +38,8 @@ func TestWithNoBatteryTheNodeRunsOnlyOnTheSun(t *testing.T) {
 	at := func(h float64) ledger {
 		var l ledger
 		l.AvgMA = 14
-		l.SoC, l.HarvestW = charge(sp, wr, n, h*3600*1000, l.AvgMA)
+		f := run(sp, wr, n, h*3600*1000, l.AvgMA)
+		l.SoC, l.HarvestW = f.SoC, f.HarvestW
 		l.Flat = flat(sp, wr, l)
 		return l
 	}

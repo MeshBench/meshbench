@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
@@ -266,7 +267,43 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 	}
 	r := bb.Bridge.Do(verb, in)
 	r.Said = strings.ReplaceAll(r.Said, boardPrefix, "")
+	r.Value = stripValue(r.Value)
 	return r
+}
+
+// stripValue takes the prefix off every string in a verb's answer, so a
+// node's name in it is the one the person gave.
+func stripValue(v any) any {
+	switch x := v.(type) {
+	case string:
+		return strings.ReplaceAll(x, boardPrefix, "")
+	case map[string]any:
+		for k, e := range x {
+			x[k] = stripValue(e)
+		}
+	case []any:
+		for i, e := range x {
+			x[i] = stripValue(e)
+		}
+	default:
+		if v == nil {
+			return nil
+		}
+		// A typed answer is read back as plain JSON values, so the walk
+		// above can reach its names.
+		raw, err := json.Marshal(v)
+		var plain any
+		if err != nil || json.Unmarshal(raw, &plain) != nil {
+			return v
+		}
+		if _, scalar := plain.(map[string]any); !scalar {
+			if _, list := plain.([]any); !list {
+				return plain
+			}
+		}
+		return stripValue(plain)
+	}
+	return v
 }
 
 // up starts the board's session under the sync lock; every method that

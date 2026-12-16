@@ -218,6 +218,11 @@ type Engine struct {
 	// classCounts is events by class, kept as they are recorded so the cards
 	// that show them never walk the log.
 	classCounts map[Class]int
+	// nodeCounts is the same by node: a transmission under its sender, a
+	// reception or a miss under its receiver. lastSNR is each receiver's last
+	// decoded frame.
+	nodeCounts map[string]map[Class]int
+	lastSNR    map[string]float64
 
 	// capture, when a run is being recorded to pcapng.
 	capture *Capture

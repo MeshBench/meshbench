@@ -5,10 +5,12 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, record, supply, addWidget, type Gen, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, replayWindow, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, relayFrom, isFlat, fmtHour, replayWindow, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
+  import { sample } from './recorder.svelte';
+  import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';
   import { floating } from './floating';
@@ -17,7 +19,6 @@
 
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
-  let sampleT = 0;
   import { KCOL, toast, ensureReady } from './store.svelte';
 
   let svg: SVGSVGElement;
@@ -63,11 +64,7 @@
       const runDt = lastRun < 0 || run < lastRun ? 0 : (run - lastRun) / 1000;
       lastRun = run;
       W.hour = runHour();
-      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(recordCompare).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
-      if (now - sampleT > 250) {
-        sampleT = now;
-        for (const w of W.list) if (w.type === 'graph' && w.node >= 0) record(w, run, maNow(w.node, now));
-      }
+      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(sample).then(recordCompare).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
       for (const w of W.list) {
         const g = W.gen[w.id];
         if (w.type !== 'traffic' || !g?.on || w.node < 0) continue;
@@ -387,7 +384,7 @@
     {/if}
   </div>
   {#if gpop && pw && pw.type !== 'traffic'}
-    <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
+    <div class="pop gpop" class:wide={pw.type === 'graph'} use:floating style:left="{pw.type === 'graph' ? 12 : Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{pw.type === 'graph' ? 12 : gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
       {#if pw.type === 'battery'}
         <h5>Battery{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
         <label class="gl">Kind<select bind:value={pw.cfg.chem}>{#each CHEMS as [c, v]}<option value={c}>{c}, {v} V</option>{/each}</select></label>
@@ -407,12 +404,7 @@
           {pv ? ` At ${fmtHour(W.hour)}: ${pv.harvest_w.toFixed(2)} W.` : ''}</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the panel</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else if pw.type === 'graph'}
-        {@const pts = W.trace[pw.id] ?? []}
-        <h5>Current graph{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>
-        <label class="gl">Shows<select value={pw.cfg.span} onchange={e => (pw!.cfg.span = +(e.target as HTMLSelectElement).value)}>{#each SPANS as [l, s]}<option value={s}>{s ? `The last ${l}` : 'The whole run, growing forward'}</option>{/each}</select></label>
-        <label class="gl">Scale<select value={pw.cfg.fit ? 'fit' : 'fixed'} onchange={e => (pw!.cfg.fit = (e.target as HTMLSelectElement).value === 'fit')}><option value="fixed">0 to 130 mA</option><option value="fit">Fit to what it recorded</option></select></label>
-        <p class="why">Time is the run's clock: at ten times speed the last minute fills in six seconds. {pts.length > 1 ? `${pts.length} points kept, from ${fmtRun(pts[0].t)} to ${fmtRun(pts[pts.length - 1].t)}.` : 'Nothing recorded yet: it records while the run\'s clock moves.'}</p>
-        <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" onclick={() => (pw!.cfg.paused = !pw!.cfg.paused)}>{pw.cfg.paused ? 'Record' : 'Pause recording'}</button><button type="button" class="btn" onclick={() => (W.trace[pw!.id] = [])}>Clear</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+        <Recorder w={pw} close={() => (gpop = null)} />
       {:else if pw.type === 'compare'}
         {@const st = steps(pw)}
         {@const got = (W.cmp[pw.id] ?? []).length}
@@ -493,6 +485,7 @@
   .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-2px}
   .why{margin:8px 0 0;font-size:11.5px;color:var(--faint);line-height:1.4}
   .gpop{width:300px}
+  .gpop.wide{width:auto;right:12px;bottom:12px;display:flex}
   .steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.steps li{display:flex;gap:8px;color:var(--ink)}.steps li.done{color:var(--dim)}.steps li span{width:12px;color:#F2B705}.steps li.done span{color:#2EBD6B}.steps small{display:block;color:var(--dim);font-size:11.5px}
   .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px}
   .win{display:flex;gap:10px}.win .gl{flex:1}

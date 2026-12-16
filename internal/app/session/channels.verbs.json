@@ -1,0 +1,11 @@
+{
+  "node.channels": {
+    "what": "read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor and radio as the chips timed them - as channels a recorder or a script can read the same way",
+    "params": [
+      {"name": "node", "type": "string", "what": "the node; a name this network has not got is refused", "required": true, "primary": true}
+    ],
+    "returns": ["node", "at_ms", "channels"],
+    "answers": "Each channel has an id (node|key) that stays put while the node keeps its name, the thing that publishes it, a label, a unit and its value now; has is false where the thing publishes the channel but has nothing yet. part marks the shares of the node's current, which add up to its total. text, where there is one, is a state in words - what it runs from, the radio's gain - rather than a number. Current is what the node drew over its last ten seconds of measured time; rates are over the last minute of the run. Reading changes nothing.",
+    "example": {"params": {"node": "Relay"}, "what": "read a node's current, battery and traffic"}
+  }
+}

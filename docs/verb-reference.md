@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 276 verbs: 236 a script may call and
+The store registers 277 verbs: 237 a script may call and
 40 the workbench calls on itself, which the socket refuses. Of those,
-276 say what they are for and 0 do not yet; the ones that
+277 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -490,6 +490,28 @@ Report or change what is in one node's card slot: whether a card is fitted, whic
 
 **Client** `node.card(fitted=|file=|wipe=)`
 
+### `node.channels`
+
+Read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor and radio as the chips timed them - as channels a recorder or a script can read the same way.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node; a name this network has not got is refused |
+
+**Answers** `node`, `at_ms`, `channels`. Each channel has an id (node|key) that stays put while the node keeps its name, the thing that publishes it, a label, a unit and its value now; has is false where the thing publishes the channel but has nothing yet. part marks the shares of the node's current, which add up to its total. text, where there is one, is a state in words - what it runs from, the radio's gain - rather than a number. Current is what the node drew over its last ten seconds of measured time; rates are over the last minute of the run. Reading changes nothing.
+
+**Example** - read a node's current, battery and traffic
+
+```json
+{"id":1,"method":"node.channels","params":{"node":"Relay"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.channels()`
+
 ### `node.debug`
 
 Make a running node debuggable and say how to attach: a native node is held rather than marked down while a breakpoint stops it, and an emulated board is restarted with its emulator's GDB stub.
@@ -601,7 +623,7 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 | `charge_efficiency` | number | optional | how much of the panel's output the charger puts into the pack, above 0 and up to 1: the board's own charger is its profile's figure, an added MPPT controller about 0.95; refused outside that range |
 | `tilt_deg` | number | optional | the panel's tilt from flat: 0 lies flat, 90 stands upright |
 | `facing_deg` | number | optional | the compass bearing the panel faces: 180 is south |
-| `usb` | string | optional | none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's |
+| `usb` | string | optional | none, adapter, computer, bank or bench; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's, and bench is the bench supply a breadboard node with nothing wired to it runs on |
 | `bank_mah` | number | optional | the power bank's capacity, used when usb is bank |
 | `day` | string | optional | the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole |
 | `start` | string | optional | the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight |

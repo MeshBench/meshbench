@@ -25,6 +25,7 @@ func Register(st *state.Store, s *Sim) {
 	registerJournal(st, s)
 	registerUI(st, s)
 	registerRunNeeds(st, s)
+	registerChannels(st, s)
 	registerExcessLoss(st, s)
 	registerPinnedLinks(st, s)
 	registerConsole(st, s)

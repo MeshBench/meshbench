@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -87,11 +88,26 @@ func (bb *Breadboard) Open(string) Result {
 // WriteText writes what the page made - a comparison's CSV - to the path the
 // person chose in the save dialog.
 func (bb *Breadboard) WriteText(path, body string) Result {
+	return bb.writeFile(path, []byte(body))
+}
+
+// writeFile is the one place a file the page made lands on disk.
+func (bb *Breadboard) writeFile(path string, body []byte) Result {
 	if !filepath.IsAbs(path) {
 		return Result{Said: "A file is saved to a full path, not " + path, Missing: []string{"path"}}
 	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+	if err := os.WriteFile(path, body, 0o644); err != nil {
 		return Result{Said: "Could not write " + path + ": " + err.Error()}
 	}
 	return Result{OK: true, Said: "Saved " + filepath.Base(path), Value: path}
+}
+
+// WriteImage writes a picture the page drew - a recorder's chart, as a PNG in
+// base64 - to the path the person chose.
+func (bb *Breadboard) WriteImage(path, b64 string) Result {
+	png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(b64, "data:image/png;base64,"))
+	if err != nil {
+		return Result{Said: "That picture did not arrive whole: " + err.Error()}
+	}
+	return bb.writeFile(path, png)
 }

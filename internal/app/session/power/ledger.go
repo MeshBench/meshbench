@@ -16,6 +16,30 @@ type ledger struct {
 	AvgMA, MAhPerDay     float64
 	SoC, HarvestW        float64
 	Flat                 bool
+	// Est is AvgMA split by part, while it is priced from airtime.
+	Est energy.Draw
+	// SpanMs is the stretch of time AvgMA and its parts average over, so a
+	// reader can difference two answers into the current between them.
+	SpanMs float64
+	Flow   flow
+}
+
+// flow is where the pack's charge came from and went over the run, and what
+// it is doing now. Charge a full pack could not take is not counted as in.
+type flow struct {
+	SoC, HarvestW float64
+	// InMA is what the panel and USB push towards the pack now; BattMA is the
+	// pack's own current now, positive charging and negative discharging.
+	InMA, BattMA float64
+	// ChargedMAh went into the pack, UsedMAh came out of it, and SolarMWh is
+	// all the panel gave, stored or used straight away.
+	ChargedMAh, UsedMAh, SolarMWh float64
+	// SolarChargedMAh and USBChargedMAh are ChargedMAh by where it came
+	// from; SolarDirectMAh is the panel's current the board used as it came,
+	// never stored.
+	SolarChargedMAh, USBChargedMAh, SolarDirectMAh float64
+	// PanelMA is the panel's current now, at the pack's voltage.
+	PanelMA float64
 }
 
 // usbChargeMA is what a USB source pushes into the pack: the 500 mA a USB 2
@@ -45,12 +69,16 @@ func ledgerFor(w *state.World, n scenario.Node, sp session.Supply, wr *wiring) l
 	load := session.NodeLoad()
 	if now > 0 {
 		d := energy.DutyFromAirtime(l.TxMs, l.RxMs, now, true)
+		l.Est = load.Estimate(d, n.TxPowerDBm, estimateMCU)
 		l.AvgMA = load.AverageMA(d, n.TxPowerDBm)
 	} else {
+		l.Est = load.Estimate(energy.Duty{RxFraction: 1}, n.TxPowerDBm, estimateMCU)
 		l.AvgMA = load.RxMA
 	}
+	l.SpanMs = now
 	l.MAhPerDay = l.AvgMA * 24
-	l.SoC, l.HarvestW = charge(sp, wr, n, now, l.AvgMA)
+	l.Flow = run(sp, wr, n, now, l.AvgMA)
+	l.SoC, l.HarvestW = l.Flow.SoC, l.Flow.HarvestW
 	l.Flat = flat(sp, wr, l)
 	return l
 }
@@ -65,7 +93,7 @@ const boardV = 3.7
 // straight into the board - whenever the panel gives less than it draws,
 // which is every night.
 func flat(sp session.Supply, wr *wiring, l ledger) bool {
-	if wr.usb == "adapter" || wr.usb == "computer" {
+	if wr.mains() {
 		return false
 	}
 	if sp.Battery.CapacityMAh <= 0 && wr.usb != "bank" {
@@ -78,33 +106,61 @@ func flat(sp session.Supply, wr *wiring, l ledger) bool {
 // runs the pack again on it.
 func (l *ledger) hardware(d energy.Draw, sp session.Supply, wr *wiring, n scenario.Node, nowMs uint32) {
 	l.AvgMA = d.TotalMA()
+	l.SpanMs = wr.hwSpanMs
 	l.MAhPerDay = l.AvgMA * 24
-	l.SoC, l.HarvestW = charge(sp, wr, n, float64(nowMs), l.AvgMA)
+	l.Flow = run(sp, wr, n, float64(nowMs), l.AvgMA)
+	l.SoC, l.HarvestW = l.Flow.SoC, l.Flow.HarvestW
 	l.Flat = flat(sp, wr, *l)
 }
 
-// charge runs the pack from full at the start of the run to now, in
-// ten-minute steps, and says what the panel gives at this moment.
-func charge(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) (soc, harvestW float64) {
+// run takes the pack from full at the start of the run to now, in ten-minute
+// steps, keeping account of what went in and out, and says what the panel
+// gives at this moment.
+func run(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) flow {
+	var f flow
+	at := func(t float64) time.Time { return wr.day.Add(time.Duration(t) * time.Millisecond) }
 	capMAh := sp.Battery.CapacityMAh
 	if wr.usb == "bank" {
 		capMAh += wr.bankMAh
 	}
-	if capMAh <= 0 {
-		return 0, panelW(sp, n, wr.day.Add(time.Duration(nowMs)*time.Millisecond))
-	}
-	soc = 1
 	const step = 10 * 60 * 1000.0
 	for t := 0.0; t < nowMs; t += step {
-		dt := math.Min(step, nowMs-t)
-		at := wr.day.Add(time.Duration(t) * time.Millisecond)
-		inMA := panelW(sp, n, at) / math.Max(sp.Battery.VoltageAt(soc), 0.1) * 1000
-		if wr.usb == "adapter" || wr.usb == "computer" {
-			inMA += usbChargeMA
-		}
-		soc = math.Max(0, math.Min(1, soc+(inMA-avgMA)*dt/3.6e6/capMAh))
+		f.SolarMWh += panelW(sp, n, at(t)) * math.Min(step, nowMs-t) / 3.6e3
 	}
-	return soc, panelW(sp, n, wr.day.Add(time.Duration(nowMs)*time.Millisecond))
+	f.HarvestW = panelW(sp, n, at(nowMs))
+	f.PanelMA = f.HarvestW * 1000 / boardV
+	if capMAh <= 0 {
+		return f
+	}
+	sun := func(t, soc float64) float64 {
+		return panelW(sp, n, at(t)) / math.Max(sp.Battery.VoltageAt(soc), 0.1) * 1000
+	}
+	usb := 0.0
+	if wr.mains() {
+		usb = usbChargeMA
+	}
+	f.SoC = 1
+	for t := 0.0; t < nowMs; t += step {
+		dt := math.Min(step, nowMs-t)
+		pv := sun(t, f.SoC)
+		f.SolarDirectMAh += math.Min(pv, avgMA) * dt / 3.6e6
+		next := math.Max(0, math.Min(1, f.SoC+(pv+usb-avgMA)*dt/3.6e6/capMAh))
+		if d := (next - f.SoC) * capMAh; d > 0 {
+			f.ChargedMAh += d
+			f.SolarChargedMAh += d * pv / (pv + usb)
+			f.USBChargedMAh += d * usb / (pv + usb)
+		} else {
+			f.UsedMAh -= d
+		}
+		f.SoC = next
+	}
+	f.PanelMA = sun(nowMs, f.SoC)
+	f.InMA = f.PanelMA + usb
+	f.BattMA = f.InMA - avgMA
+	if (f.SoC >= 1 && f.BattMA > 0) || (sp.Battery.Dead(f.SoC) && f.BattMA < 0) {
+		f.BattMA = 0
+	}
+	return f
 }
 
 // panelW is the panel's output at one moment: measured light when the year
@@ -144,7 +200,7 @@ func answer(name string, sp session.Supply, wr *wiring, l ledger) map[string]any
 		"panel":   panel, "usb": usb, "bank_mah": wr.bankMAh,
 		"day": wr.day.Format("2006-01-02"), "weather": wr.weather, "lat": sp.Lat, "lon": sp.Lon,
 		"tx_ms": l.TxMs, "rx_ms": l.RxMs, "listen_ms": l.ListenMs,
-		"avg_ma": l.AvgMA, "mah_per_day": l.MAhPerDay,
+		"avg_ma": l.AvgMA, "mah_per_day": l.MAhPerDay, "span_ms": l.SpanMs,
 		"soc": l.SoC, "harvest_w": l.HarvestW, "flat": l.Flat, "volts": volts(sp, l),
 	}
 }

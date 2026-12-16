@@ -52,7 +52,7 @@
       {
         "name": "usb",
         "type": "string",
-        "what": "none, adapter, computer or bank; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's"
+        "what": "none, adapter, computer, bank or bench; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's, and bench is the bench supply a breadboard node with nothing wired to it runs on"
       },
       {
         "name": "bank_mah",

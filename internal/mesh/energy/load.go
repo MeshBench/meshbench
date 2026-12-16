@@ -78,6 +78,15 @@ type Duty struct {
 
 // AverageMA is the mean current for a duty cycle at a transmit power.
 func (l Load) AverageMA(d Duty, txDBm float64) float64 {
+	p := l.Parts(d, txDBm)
+	return p.TxMA + p.RxMA + p.IdleMA + p.SleepMA
+}
+
+// Parts is the average current by radio state, which AverageMA sums.
+type Parts struct{ TxMA, RxMA, IdleMA, SleepMA float64 }
+
+// Parts splits the average current over a duty cycle by radio state.
+func (l Load) Parts(d Duty, txDBm float64) Parts {
 	tx := clamp(d.TxFraction, 0, 1)
 	rx := clamp(d.RxFraction, 0, 1)
 	idle := clamp(d.IdleFraction, 0, 1)
@@ -87,7 +96,7 @@ func (l Load) AverageMA(d Duty, txDBm float64) float64 {
 	if l.TxMA != nil {
 		txMA = l.TxMA(txDBm)
 	}
-	return tx*txMA + rx*l.RxMA + idle*l.IdleMA + sleep*l.SleepUA/1000
+	return Parts{TxMA: tx * txMA, RxMA: rx * l.RxMA, IdleMA: idle * l.IdleMA, SleepMA: sleep * l.SleepUA / 1000}
 }
 
 // DutyFromAirtime turns measured airtime into a duty cycle.
@@ -110,4 +119,22 @@ func DutyFromAirtime(txMillis, rxMillis, periodMillis float64, alwaysOn bool) Du
 		d.RxFraction = math.Max(0, 1-d.TxFraction)
 	}
 	return d
+}
+
+// Estimate splits a duty cycle's current the way Price splits a measured
+// span, for a node whose hardware is not emulated. The load's receive figure
+// is the whole board awake and listening, so it is shared out by datasheet:
+// the SX1262 receiving, the MCU running throughout - nothing measured when it
+// slept, so the pessimistic answer, as Price gives - and the board the rest.
+// The parts add up to AverageMA, so the breakdown and the battery agree.
+func (l Load) Estimate(d Duty, txDBm float64, mcu MCU) Draw {
+	p := l.Parts(d, txDBm)
+	rx := clamp(d.RxFraction, 0, 1)
+	radio := min(p.RxMA, rx*sx1262RxDCDCMA)
+	cpu := min(p.RxMA-radio, rx*mcu.RunMA)
+	return Draw{
+		RadioTxMA: p.TxMA, RadioRxMA: radio, RadioRestMA: p.IdleMA,
+		CPURunMA: cpu, CPUSleepMA: p.SleepMA, BoardMA: p.RxMA - radio - cpu,
+		CPUShare: rx, CPUPriced: mcu.RunMA > 0,
+	}
 }

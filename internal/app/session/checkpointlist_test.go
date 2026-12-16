@@ -5,7 +5,9 @@ import "testing"
 // A checkpoint is picked by what it was called and when it was taken, not by
 // the filename its name was sanitised into, so the list says both.
 func TestCheckpointsListWhatEachOneIs(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("APPDATA", home)
 	store, ctx := openedFixture(t)
 	if _, err := store.Do(ctx, "session.checkpoint", map[string]any{"name": "Before moving Markinch!"}); err != nil {
 		t.Fatal(err)

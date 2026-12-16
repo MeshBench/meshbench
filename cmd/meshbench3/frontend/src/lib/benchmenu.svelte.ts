@@ -45,7 +45,7 @@ function nodeItems(v: View, i: number): Item[] {
   ];
   if (n.k === 'c') items.push(n.phone ? { label: 'Disconnect the phone', act: () => (n.phone = undefined) } : { label: 'Connect a phone over Bluetooth', act: () => { const why = attachPhone(i); if (why) toast(why); } });
   if (n.dev) items.push({ label: n.devOpen ? 'Hide the device' : 'Show the device', act: () => (n.devOpen = !n.devOpen) });
-  for (const [t, label] of [['battery', 'Add a battery to it'], ['solar', 'Add a solar panel to it'], ['graph', 'Graph its current'], ['usb', 'Plug in USB']] as const)
+  for (const [t, label] of [['battery', 'Add a battery to it'], ['solar', 'Add a solar panel to it'], ['graph', 'Record its data'], ['usb', 'Plug in USB']] as const)
     items.push({ label, act: () => { const at = freeSpot(n.x, n.y); addWidget(t, at.x, at.y, i); } });
   const mine = Object.keys(MB.pins).filter(k => k.split('-').map(Number).includes(i));
   if (mine.length) items.push({ label: `Remove its ${mine.length === 1 ? 'link' : mine.length + ' links'}`, act: () => { for (const k of mine) delete MB.pins[k]; } });
@@ -68,7 +68,7 @@ function widgetItems(v: View, w: Widget): Item[] {
   if (w.node >= 0) items.push({ label: 'Unplug', act: () => wireTo(w, -1) });
   if (w.type === 'graph') items.push(
     { label: w.cfg.paused ? 'Record' : 'Pause recording', act: () => (w.cfg.paused = !w.cfg.paused) },
-    { label: 'Clear the graph', act: () => (W.trace[w.id] = []) },
+    { label: 'Clear the recording', act: () => (W.trace[w.id] = []) },
   );
   items.push({ label: 'Remove', act: () => (W.list = W.list.filter(x => x !== w)) });
   return items;

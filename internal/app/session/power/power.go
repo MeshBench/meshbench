@@ -9,13 +9,14 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 	"github.com/MeshBench/meshbench/internal/world/weather"
 )
 
 // wiring is what a node is plugged into beyond the battery and panel the
 // year model already knows: a USB source, and which real day the run is.
 type wiring struct {
-	usb     string // "", "adapter", "computer" or "bank"
+	usb     string // "", "adapter", "computer", "bank" or "bench"
 	bankMAh float64
 	day     time.Time
 	// weather is "measured", "fetching", or why it fell back to the stated
@@ -27,6 +28,36 @@ type wiring struct {
 	// hwBase is the hardware ledger's first report this run, so the boot is
 	// not priced as though the node had been running.
 	hwBase *session.HardwareSample
+	// hwSpanMs is how long the hardware ledger has been measuring since
+	// hwBase, the span its averages cover.
+	hwSpanMs float64
+}
+
+// wiringOf is a node's wiring, made with the defaults on first use.
+func wiringOf(wired map[string]*wiring, name string) *wiring {
+	if wired[name] == nil {
+		wired[name] = &wiring{day: darkestDay(time.Now()), weather: "stated months: no real day fetched yet"}
+	}
+	return wired[name]
+}
+
+// measure is one node's power at this moment: the ledger, the draw by part,
+// and whether that was measured from emulated hardware or estimated from time
+// on air.
+func measure(s *session.Sim, w *state.World, n scenario.Node, sp session.Supply, wr *wiring) (ledger, map[string]any, string) {
+	l := ledgerFor(w, n, sp, wr)
+	if d, mcu, ok := hardwareDraw(s, n.Name, wr); ok {
+		l.hardware(d, sp, wr, n, w.NowMs)
+		return l, drawAnswer(d, mcu, wr.hwBase.Power.DCDC), "hardware"
+	}
+	return l, drawAnswer(l.Est, estimateMCU.Name, true), "airtime"
+}
+
+// mains is whether the node is on a supply that never runs out: a USB
+// adapter, a computer's port, or the bench supply a breadboard node with
+// nothing wired to it runs on.
+func (wr *wiring) mains() bool {
+	return wr.usb == "adapter" || wr.usb == "computer" || wr.usb == "bench"
 }
 
 // weatherDone carries a fetched year back onto the store's goroutine.
@@ -53,11 +84,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 			return nil, session.NoSuchNode(name)
 		}
 		n := s.Nodes()[idx]
-		wr := wired[name]
-		if wr == nil {
-			wr = &wiring{day: darkestDay(time.Now()), weather: "stated months: no real day fetched yet"}
-			wired[name] = wr
-		}
+		wr := wiringOf(wired, name)
 		sp := s.Supply(name)
 		changed, err := apply(p, &sp, wr)
 		if err != nil {
@@ -78,16 +105,13 @@ func registerPower(st *state.Store, s *session.Sim) {
 				_, _ = st.Do(context.Background(), "power.weather", weatherDone{node: name, year: year, hours: hs, err: err})
 			}()
 		}
-		l := ledgerFor(w, n, sp, wr)
-		if d, mcu, ok := hardwareDraw(s, name, wr); ok {
-			l.hardware(d, sp, wr, n, w.NowMs)
-			out := answer(n.Name, sp, wr, l)
-			out["measured_by"], out["draw"] = "hardware", drawAnswer(d, mcu, wr.hwBase.Power.DCDC)
-			return out, nil
-		}
+		l, draw, by := measure(s, w, n, sp, wr)
 		out := answer(n.Name, sp, wr, l)
-		out["measured_by"] = "airtime"
+		out["measured_by"], out["draw"] = by, draw
 		return out, nil
+	})
+	s.AddChannels(func(w *state.World, n scenario.Node) []session.Reading {
+		return append(channels(s, w, n, wiringOf(wired, n.Name)), boardChannels(s, n)...)
 	})
 
 	s.AnswerAssertion("battery", func(w *state.World, a state.Assertion) (bool, string, string) {
@@ -234,10 +258,10 @@ func applyWiring(p any, wr *wiring) (bool, error) {
 	changed := false
 	if v, ok := session.StringField(p, "usb"); ok {
 		switch v {
-		case "", "none", "adapter", "computer", "bank":
+		case "", "none", "adapter", "computer", "bank", "bench":
 			wr.usb, changed = strings.TrimPrefix(v, "none"), true
 		default:
-			return false, fmt.Errorf("usb %q: want none, adapter, computer or bank", v)
+			return false, fmt.Errorf("usb %q: want none, adapter, computer, bank or bench", v)
 		}
 	}
 	if v, ok := session.NamedNum(p, "bank_mah"); ok && v >= 0 {

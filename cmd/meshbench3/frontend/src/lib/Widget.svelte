@@ -2,7 +2,9 @@
 
 <script lang="ts">
   // A breadboard instrument, wired by a jumper to one node.
-  import { MB, W, INSTRUMENTS, SPANS, supply, maNow, modelMa, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
+  import { MB, W, INSTRUMENTS, supply, fed, fmtHour, DAY, MIX, type Widget } from './bench.svelte';
+  import { chosen } from './recorder.svelte';
+  import { SERIES, valueOf } from './channels.svelte';
   import { P } from './power.svelte';
   import CompareCard from './CompareCard.svelte';
 
@@ -15,7 +17,8 @@
   const sun = $derived(pv && sup.solar ? pv.harvest_w / Math.max(sup.solar.cfg.watts, 0.1) : 0);
   const hasSolar = $derived(!!sup.solar);
   const txing = $derived(w.node >= 0 && now - (W.tx[w.node] ?? -1e9) < 450);
-  const ma = $derived(!n ? 0 : maNow(w.node, now));
+  // What the node drew between the session's last two answers.
+  const ma = $derived(n ? (valueOf(`${n.name}|total_ma`) ?? 0) : 0);
   const batt = $derived(w.node >= 0 ? (W.batt[w.node] ?? 100) : 0);
   const watts = $derived(w.type === 'solar' && pv ? pv.harvest_w : 0);
   const air = $derived(pv ? (100 * pv.tx_ms) / Math.max(1, pv.tx_ms + pv.rx_ms + pv.listen_ms) : 0);
@@ -25,14 +28,14 @@
   const used = $derived(w.type === 'battery' ? (1 - batt / 100) * w.cfg.mah : 0);
   const hrs = $derived(w.type === 'battery' && pv && pv.avg_ma > 0 ? Math.round(((batt / 100) * w.cfg.mah) / pv.avg_ma) : 0);
   const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
+  // A recorder on the bench draws its first unit's channels; the rest are in
+  // its window.
+  const rec = $derived(w.type === 'graph' ? chosen(w) : []);
   const pts = $derived(w.type === 'graph' ? (W.trace[w.id] ?? []) : []);
-  // The graph's window: the last span of run time, or everything since the
-  // first sample when it keeps the whole run.
-  const t1 = $derived(pts.length ? pts[pts.length - 1].t : 0);
-  const t0 = $derived(w.cfg?.span ? t1 - w.cfg.span * 1000 : pts.length ? pts[0].t : 0);
-  const top = $derived(w.cfg?.fit && pts.length ? Math.max(5, Math.ceil(Math.max(...pts.map(p => p.v)) * 1.15)) : 130);
-  const spanLabel = $derived(w.cfg?.span ? `last ${SPANS.find(s => s[1] === w.cfg.span)?.[0] ?? w.cfg.span + ' s'}` : `whole run, ${Math.round((t1 - t0) / 60000)} min`);
-  const avg = $derived(w.node >= 0 ? (void now, void W.hour, modelMa(w.node)) : 0);
+  const unit = $derived(rec[0]?.unit ?? '');
+  const lines = $derived(rec.filter(c => c.unit === unit).slice(0, 4));
+  const t0 = $derived(pts.length ? pts[0].t : 0), t1 = $derived(pts.length ? pts[pts.length - 1].t : 1);
+  const top = $derived(Math.max(1e-9, ...pts.flatMap(p => lines.map(c => p.v[c.id] ?? 0))) * 1.15);
   const g = $derived(W.gen[w.id]);
   const dmax = Math.max(...DAY);
   const wh = $derived(dims[w.type]);
@@ -73,7 +76,7 @@
   {:else if w.type === 'usb'}
     <rect x={w.x - 30} y={y0 + 12} width="40" height="26" rx="5" fill="#E9E7F0" /><rect x={w.x + 10} y={y0 + 20} width="14" height="10" rx="1.5" fill="#B8B4C6" /><rect x={w.x + 24} y={y0 + 22.5} width="8" height="5" rx="1" fill="#6A6480" />
     {#if w.cfg.src.startsWith('Power')}<rect x={w.x - 26} y={y0 + 17} width="18" height="5" rx="1" fill="#2EBD6B" />{:else if w.cfg.src.startsWith('5 V')}<path d="M{w.x - 22} {y0 + 18}v-8M{w.x - 14} {y0 + 18}v-8" stroke="#B8B4C6" stroke-width="2.5" />{/if}
-    <text x={w.x} y={y0 + 54} text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">5.0 V · {Math.round(n ? maNow(w.node, now) + (sup.batt ? 500 : 0) : 0)} mA</text>
+    <text x={w.x} y={y0 + 54} text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">5.0 V · {Math.round(ma)} mA</text>
     <text x={w.x} y={y0 + 67} text-anchor="middle" font-size="8.5" fill="#9A93B8">{w.cfg.src.split(',')[0]}</text>
   {:else if w.type === 'meter'}
     {@const a = -150 + Math.min(1, ma / 130) * 120}
@@ -92,16 +95,14 @@
     <text x={x0 + wh[0] - 10} y={y0 + 53} text-anchor="end" font-size="8.5" fill="#9A93B8">limit 10%</text>
   {:else if w.type === 'graph'}
     {@const gx = x0 + 8}{@const gw = wh[0] - 16}{@const gy = y0 + 18}{@const gh = 54}
-    <text x={gx} y={y0 + 13} font-size="8.5" fill="#9A93B8">Current, {spanLabel}{w.cfg?.paused ? ' · paused' : ''}</text>
-    <text x={x0 + wh[0] - 8} y={y0 + 13} font-size="8.5" fill="#9A93B8" text-anchor="end">0 to {top} mA</text>
+    <text x={gx} y={y0 + 13} font-size="8.5" fill="#9A93B8">Recorder{w.cfg?.paused ? ' · paused' : ''}</text>
+    <text x={x0 + wh[0] - 8} y={y0 + 13} font-size="8.5" fill="#9A93B8" text-anchor="end">{unit}</text>
     <rect x={gx} y={gy} width={gw} height={gh} rx="3" fill="#07060c" />
     {#if pts.length > 1}
-      <path d={'M' + pts.map(p => `${gx + Math.max(0, (p.t - t0) / Math.max(1, t1 - t0)) * gw} ${gy + gh - (Math.min(p.v, top) / top) * gh}`).join(' L')} fill="none" stroke="#F2B705" stroke-width="1.4" stroke-linejoin="round" />
-      <line x1={gx} x2={gx + gw} y1={gy + gh - (Math.min(avg, top) / top) * gh} y2={gy + gh - (Math.min(avg, top) / top) * gh} stroke="#F2EFF9" stroke-width="1" stroke-dasharray="3 3" opacity=".7" />
-    {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#6A6480">sampling…</text>{/if}
-    <text x={gx} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9">avg {avg.toFixed(1)} mA</text>
-    <text x={x0 + wh[0] - 8} y={y0 + 88} font-size="11" font-family="JetBrains Mono" fill="#F2EFF9" text-anchor="end">{(avg * 24).toFixed(0)} mAh/day</text>
-    <text x={gx} y={y0 + 99} font-size="7.5" fill="#6A6480">dashed: the run's average, {n && P.by[n.name]?.measured_by === 'hardware' ? 'measured from its hardware' : 'estimated from its airtime'}</text>
+      {#each lines as c, k}<path d={'M' + pts.map(p => `${gx + ((p.t - t0) / Math.max(1, t1 - t0)) * gw} ${gy + gh - ((p.v[c.id] ?? 0) / top) * gh}`).join(' L')} fill="none" stroke={SERIES[k]} stroke-width="1.4" stroke-linejoin="round" />{/each}
+    {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#8E88A8">{fed(w).length ? 'records while the run plays' : 'drag its socket to a node'}</text>{/if}
+    <text x={gx} y={y0 + 86} font-size="9" fill="#F2EFF9">{rec.length ? `${rec.length} channel${rec.length === 1 ? '' : 's'} from ${fed(w).length} node${fed(w).length === 1 ? '' : 's'}` : 'nothing chosen yet'}</text>
+    <text x={gx} y={y0 + 98} font-size="7.5" fill="#8E88A8">click to choose, see it all, or save it</text>
   {:else if w.type === 'traffic'}
     {@const gx = x0 + 10}{@const gw = wh[0] - 20}{@const gy = y0 + 22}{@const gh = 40}
     <text x={gx} y={y0 + 14} font-size="8.5" fill="#9A93B8">{g?.repeater ?? ''} · {g?.day ?? ''}</text>

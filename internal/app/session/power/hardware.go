@@ -22,6 +22,7 @@ func hardwareDraw(s *session.Sim, name string, wr *wiring) (energy.Draw, string,
 		wr.hwBase = &now
 	}
 	m := since(*wr.hwBase, now)
+	wr.hwSpanMs = m.SpanMs
 	if m.SpanMs < hardwareAfterMs {
 		return energy.Draw{}, "", false
 	}
@@ -56,6 +57,10 @@ func since(a, b session.HardwareSample) energy.Measured {
 	}
 	return m
 }
+
+// estimateMCU is the processor a node not emulated is priced as: the
+// nRF52840 most MeshCore repeaters are built on.
+var estimateMCU = energy.MCUs["nRF52840"]
 
 // drawAnswer is the breakdown as node.power reports it.
 func drawAnswer(d energy.Draw, mcu string, dcdc bool) map[string]any {

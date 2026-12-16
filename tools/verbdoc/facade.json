@@ -292,6 +292,7 @@
     "update.channel": "wb.update.channel(channel)",
     "session.detach": "",
     "node.power": "node.power(**supply)",
+    "node.channels": "node.channels()",
     "energy.enable": "wb.study.energy_enable(on)",
     "power.weather": "",
     "power.year": "node.power_year(duty_pct)"

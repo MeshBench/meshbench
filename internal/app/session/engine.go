@@ -222,9 +222,13 @@ type Sim struct {
 	// under way or the last one came up. Read and written on the store's
 	// goroutine only, so a wait can stop on it rather than on its timeout.
 	startFailed string
-	cpu         *cpuSampler
-	history     *nodeHistory
-	states      map[string]string
+	// channelSources are the adapters node.channels asks, and windows the
+	// running totals their rates are taken over. Both on the store's goroutine.
+	channelSources []ChannelSource
+	windows        map[string]*Window
+	cpu            *cpuSampler
+	history        *nodeHistory
+	states         map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs
 	// from a goroutine that is not the store's, so without this a verb

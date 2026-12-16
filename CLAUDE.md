@@ -390,6 +390,39 @@ optional CoreScope and Beacon feeds. Terrain caches permanently and has an
 offline mode that fails loudly; the feeds are all optional. Nothing in the
 simulation depends on anything we run.
 
+## Where each thing sits: session, bridge, page
+
+The redesigned interface in `cmd/meshbench3` is a Go process with a page drawn
+in a webview. It is still one application on one machine, and the line between
+its halves is a rule, not a taste:
+
+| Half | Owns | Never |
+|---|---|---|
+| **The session** (`internal/app/session` and its domains) | Every fact, measurement, calculation and decision: what a node drew and where it went, rates, what a run is missing, whether it may start, what each thing on a bench can report | Layout, wording of controls, what a person picked |
+| **The bridge** (`cmd/meshbench3/*.go`) | Window plumbing: views out, verbs in, the system's dialogs, writing a file the page made | A domain decision, or a second copy of one |
+| **The page** (`cmd/meshbench3/frontend`) | Presentation and choices: layout, drawing, animation, formatting, and what the person chose - which channels, which panel, the zoom | Computing, estimating or inventing a reading |
+
+The test is a script. **If a script driving the session cannot get the same
+number through a verb, the number is in the wrong place.** A reading the page
+works out for itself is a reading nothing else can check, record or repeat, and
+a page that draws a plausible value where it has none - a current made up from
+whether a node is transmitting, a signal strength from a random number - is
+worse than a dash.
+
+What that means in practice:
+
+- A new kind of reading is an adapter the session asks (`AddChannels`), read
+  through `node.channels`, not a sum in a `.svelte.ts` file.
+- A question the page needs answered before it acts - can this run start, what
+  must be downloaded - is a verb, and the page shows its answer. A copy of the
+  check in TypeScript is a second gate that will come to disagree with the
+  first.
+- State that is the bench's rather than the person's view of it - what powers
+  a node, including the bench supply - lives in the session, so a script sees
+  the same bench the window does.
+- The page may keep what is only presentation: an animation's clock, which
+  trails it has already drawn, a chart's colours.
+
 ## Where development happens
 
 Machine-specific: which host, what it can run, and what the lab runners are for

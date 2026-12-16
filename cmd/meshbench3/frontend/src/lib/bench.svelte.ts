@@ -183,12 +183,12 @@ export const INSTRUMENTS = [
   { id: 'meter', name: 'Current meter', what: 'mA now, spikes on transmit', wire: '#F2B705' },
   { id: 'airtime', name: 'Airtime', what: 'Share of time transmitting', wire: '#7C5CFF' },
   { id: 'scope', name: 'Signal scope', what: 'Strength of each packet heard', wire: '#2A9DB0' },
-  { id: 'graph', name: 'Current graph', what: 'mA over time, average, mAh a day', wire: '#F2B705' },
+  { id: 'graph', name: 'Data recorder', what: 'Records any reading from the nodes it is wired to: current and where it goes, battery, sun, packets', wire: '#F2B705' },
   { id: 'traffic', name: 'Traffic generator', what: 'Flies a recorded day into every repeater wired to it', wire: '#FF7A3D' },
   { id: 'compare', name: 'Comparison', what: 'Repeaters side by side, saved as CSV', wire: '#338ced' },
 ] as const;
 // Instruments that wire to several nodes at once.
-export const MULTI = new Set(['traffic', 'compare']);
+export const MULTI = new Set(['traffic', 'compare', 'graph']);
 // A comparison's series colours, in fixed order, checked against the board's dark ground.
 export const SERIES = ['#338ced', '#e76624'];
 export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string;
@@ -205,7 +205,7 @@ export const clockHours = (c: string) => { const [h, m] = c.split(':').map(Numbe
 // replayWindow is the start and end a generator's replay.frames is given.
 // Not from and to: the window reads those as node names.
 export const replayWindow = (g: Gen) => ({ ...(g.from ? { start: g.from } : {}), ...(g.to ? { end: g.to } : {}) });
-export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0,
+export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: Record<string, number>; s?: Record<string, string> }[]>, gen: {} as Record<number, Gen>, hour: 0,
   cmp: {} as Record<number, CmpSample[]> });
 // One reading of every node a comparison is wired to, at a moment of run time.
 export type CmpRow = { ma: number; mah: number; soc: number; volts: number; tx_s: number };
@@ -218,13 +218,6 @@ export const MIX = [['Adverts', 38], ['Channel messages', 31], ['Direct messages
 export const newGen = (): Gen => ({ src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 });
 export const SOURCES = ['Everything this repeater heard', 'All floods in #sco', 'Only adverts', 'Sample: busy evening'];
 export const REPEATERS = ['Pole (Glenrothes)', 'West Lomond', 'Lucklaw Hill', 'Kellie Law', 'Bishop Hill'];
-
-// maNow is the current at this instant: the SX1262's transmit current at 22
-// dBm while the session has the node on the air, its listening current
-// otherwise - the datasheet figures node.power averages over the run.
-export function maNow(node: number, now: number) {
-  return now - (W.tx[node] ?? -1e9) < 300 ? 118 : 14;
-}
 
 // modelMa is the run's average current at a node, as its session measured
 // it from the firmware's own airtime; zero until node.power has answered.
@@ -250,25 +243,8 @@ export function nearestNode(x: number, y: number, max = 190) {
   MB.nodes.forEach((n, i) => { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = i; } });
   return best;
 }
-// How far back a current graph keeps, in run seconds; 0 keeps the whole run
-// and grows forward from the first sample.
+// How far back a recorder keeps, in run seconds; 0 keeps the whole run.
 export const SPANS: [string, number][] = [['30 s', 30], ['1 min', 60], ['10 min', 600], ['1 hour', 3600], ['1 day', 86400], ['Whole run', 0]];
-const KEEP = 600;
-
-// record adds one sample to graph w at run time t. Points are on the run's
-// clock, not the screen's, so a run at ten times speed fills ten times the
-// span; a stopped run adds nothing, and a run that restarted starts afresh.
-export function record(w: Widget, t: number, v: number) {
-  const pts = (W.trace[w.id] ??= []);
-  const last = pts[pts.length - 1];
-  if (w.cfg.paused || (last && t === last.t)) return;
-  if (last && t < last.t) pts.length = 0;
-  pts.push({ t, v });
-  if (w.cfg.span) while (pts.length && pts[0].t < t - w.cfg.span * 1000) pts.shift();
-  // Past KEEP points, every other one goes: the shape survives, the memory
-  // stays flat however long it records.
-  if (pts.length > KEEP) W.trace[w.id] = pts.filter((_, k) => k % 2 === 0 || k === pts.length - 1);
-}
 
 // fed is every node an instrument is wired to: one, or for a traffic
 // generator, as many repeaters as it feeds.
@@ -298,7 +274,7 @@ export function wireTo(w: Widget, i: number, side?: Widget['side']) {
 export function addWidget(type: string, x: number, y: number, wire?: number) {
   const node = wire ?? -1;
   const id = W.seq++;
-  const cfg = type === 'graph' ? { span: 60, paused: false, fit: false } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
+  const cfg = type === 'graph' ? { span: 600, paused: false, stack: true, chans: [] as string[] } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
   if (type === 'traffic') W.gen[id] = newGen();
   if (node >= 0 && W.batt[node] == null) W.batt[node] = 100;
