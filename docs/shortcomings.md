@@ -498,7 +498,9 @@ logins tens of seconds late. The Radio tab's "firmware clock" row and
 `nodes.stats`' `firmware_clock` show the ratio, so a run affected by it can be
 told apart from a firmware that is slow.
 
-The same switch holds an ESP32 under QEMU. The board runs under `-icount`
+The same switch holds an ESP32 under QEMU, once its emulator carries the hold:
+the MeshBench QEMU build after `v9.2.2_meshbench_sx1262_16`. With that one or
+an older one the board gets `-icount` but runs free. The board runs under `-icount`
 (four nanoseconds an instruction, idle time skipped), and the fork's SX1262
 device ticks the chip on that clock and holds the CPU at each millisecond the
 engine has not granted. A Heltec V3 repeater ran held at about a third of real
