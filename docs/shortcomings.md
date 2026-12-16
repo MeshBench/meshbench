@@ -1113,6 +1113,19 @@ project**, and nothing else on this list would change more numbers.
 Until it does, the propagation numbers are "correct according to the textbook",
 which is not the same as "true on the hill above Aberfeldy".
 
+**Power, checked once, and high when the processor never sleeps.** An emulated
+board's draw is priced from what its radio and processor did: the share of
+time the processor ran, at the chip's datasheet current, and the radio's time
+in each state. One real figure exists to hold it to. MeshCore's pull request
+for nRF52 sleep (#1562) measured a board at 6-7 mA with `powersaving` off and
+5 mA with it on, with no traffic. The same firmware, emulated, reads 8.6 mA and
+5.4 mA. With power saving on, the model is close. With it off, it is about
+1.5-2 mA high, because a processor that never sleeps is priced at the
+datasheet's full running current, which a real one spinning in its loop does
+not draw. A comparison of power saving off against on therefore shows a
+saving about 1 mA larger than the board would, and a firmware that keeps its
+processor busy reads worse than it is.
+
 ---
 
 ## 8. Legal and licensing

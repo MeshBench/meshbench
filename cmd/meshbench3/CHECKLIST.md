@@ -52,5 +52,5 @@ session), 5 are not built.
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now
-- [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (MeshCore PR #1562), so powersaving's gain reads high; say so in docs/shortcomings.md
+- [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (written up in docs/shortcomings.md section 7); measure the Alex Test Node with an ammeter before changing the model
 - [ ] A saved board's second emulated node once came up as a host build after a restart; not seen again, cause unknown
