@@ -174,6 +174,10 @@ func Register(st *state.Store, s *Sim) {
 		// application that never appeared. So: a job, and a map that draws
 		// proximity links until the real ones arrive.
 		s.build(f.scene, 869.618)
+		// The term the build settled on, now rather than at the first tick:
+		// a network opened and not yet run showed 0 dB in Validate and Live
+		// feed while Simulation said 25.1.
+		w.ExcessLossDB, w.Calibrated = s.excessLossDB, s.excessSet
 		w.Links = nil
 		// Always through warm, never a shortcut off a carried matrix: a
 		// carry-in - in-process or from disk under this geometry's

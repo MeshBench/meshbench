@@ -172,7 +172,9 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 		if cp.Calibrated {
 			s.excessLossDB = cp.ExcessLossDB
 		}
-		w.ExcessLossDB, w.Calibrated = cp.ExcessLossDB, cp.Calibrated
+		// What the model now runs with, which is the default where the
+		// checkpoint kept none of its own.
+		w.ExcessLossDB, w.Calibrated = s.excessLossDB, cp.Calibrated
 		w.RealFirmware = cp.RealFirmware
 		if cp.StepMs > 0 {
 			st.SetStepMs(cp.StepMs)
