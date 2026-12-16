@@ -36,7 +36,7 @@
 {/if}
 
 <style>
-  .q{width:min(360px,100%);margin:4px 0 12px}
+  .q{width:min(360px,100%);margin:4px 0 12px;background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:13.5px}
   .sec{border:1px solid var(--line);border-radius:10px;background:var(--s1);margin-bottom:8px}
   .sec>summary{display:flex;justify-content:space-between;padding:10px 14px;cursor:pointer;font-size:14px}
   .sec>summary span{color:var(--faint);font-variant-numeric:tabular-nums}
