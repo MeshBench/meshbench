@@ -41,7 +41,12 @@ export function attachPhone(i: number): string | void {
   if (n.k !== 'c') return `A phone connects to a companion radio over Bluetooth, not to a ${n.k === 'r' ? 'repeater' : 'room server'}: drop it on a companion.`;
   n.phone ??= { ox: n.x > 500 ? 60 : -60, oy: -170 };
 }
-export const buildFor = (k: string) => (k === 'r' ? 'repeater-v1.17.1' : k === 's' ? 'room-server-v1.17.1' : k === 'o' ? '' : 'companion-v1.17.1');
+// The build a new node runs on this computer: the newest official release in
+// the firmware library, one already on disk before one still to download;
+// until the library has answered, the release this was last checked against.
+export const HOST = $state({ newest: {} as Record<string, string> });
+const LAST_CHECKED: Record<string, string> = { r: 'repeater-v1.17.1', s: 'room-server-v1.17.1', c: 'companion-v1.17.1' };
+export const buildFor = (k: string) => (k === 'o' ? '' : HOST.newest[k] ?? LAST_CHECKED[k] ?? LAST_CHECKED.c);
 
 export const TEMPLATES: Record<string, { label: string; what: string; isolated?: boolean; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
   power: { label: 'A day of real traffic', what: 'One repeater fed a day from CoreScope, current graph and battery wired up', make: () => ({ n: [['r', 520, 330, 'Repeater', 'p1'], ['c', 780, 260, 'Companion A'], ['c', 780, 420, 'Companion B']] as any }) },

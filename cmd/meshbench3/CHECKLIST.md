@@ -43,11 +43,11 @@ session), 5 are not built.
 - [x] Traffic generator replays a real CoreScope day into the board's session, from a time of day to another; solar from a real day of sun, starting when the run does
 - [x] Comparison: the legend tells two nodes with one prefix apart, shows builds only where they differ, and counts a different board or start-up script as a difference
 - [x] TestBreadboardSync waits for the firmware, up to 30 s, rather than a fixed 2 s
+- [x] A new node runs the newest official release the library holds, on disk first; the build list was already the library's
 
 ## Next
 
 - [ ] Pass conditions beyond "delivered" and "sent" (the session measures only those)
-- [ ] Board version list comes from the library rather than three fixed versions
 - [ ] Own controls for the remaining verb-only features, starting with import, fleet, sweep and validate
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)

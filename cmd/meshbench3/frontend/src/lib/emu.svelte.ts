@@ -4,7 +4,7 @@
 // offers a board that cannot boot or a build that does not exist for it.
 import { BB } from './api';
 import { toast } from './store.svelte';
-import { MB, W, DEVICES, addWidget, supply, type BNode } from './bench.svelte';
+import { MB, W, DEVICES, HOST, addWidget, supply, type BNode } from './bench.svelte';
 
 export type Supply = { slots: number; holder: string; parallel: boolean; solar: boolean; solar_max_v: number };
 export type Profile = {
@@ -30,9 +30,21 @@ export async function loadEmu() {
 // published build shows up it asks again, for half a minute at most.
 export async function loadLibrary(tries = 8) {
   const r = await BB.Do('firmware.library', {});
-  if (r.ok) EMU.lib = ((r.value as any).builds ?? []).filter((b: Row) => b.board);
+  if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); hostDefaults(all.filter(b => !b.board)); }
   settle();
   if (tries > 1 && !EMU.lib.some(x => !x.on_disk)) setTimeout(() => loadLibrary(tries - 1), 4000);
+}
+
+// hostDefaults picks, for each kind, the newest official release built for
+// this computer: v1.18.0 over v1.17.1, and one on disk over a newer one that
+// would have to be downloaded before the node could start.
+const official: Record<string, RegExp> = { r: /^repeater-v(\d+)\.(\d+)\.(\d+)$/, s: /^room-server-v(\d+)\.(\d+)\.(\d+)$/, c: /^companion-v(\d+)\.(\d+)\.(\d+)$/ };
+function hostDefaults(rows: Row[]) {
+  for (const [k, re] of Object.entries(official)) {
+    const mine = rows.filter(r => re.test(r.version))
+      .sort((a, b) => +b.on_disk - +a.on_disk || b.version.localeCompare(a.version, undefined, { numeric: true }));
+    if (mine.length) HOST.newest[k] = mine[0].version;
+  }
 }
 
 // settle gives every node put on a board without a build the newest one on

@@ -4,7 +4,7 @@
 import { Events } from '@wailsio/runtime';
 import { BB } from './api';
 import type { View, Comp } from './api';
-import { MB, W, pairs, fed, FEEDER } from './bench.svelte';
+import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
 export const BV = $state({ view: null as null | View, comps: [] as Comp[], console: [] as string[], said: '', syncing: false });
 
@@ -42,7 +42,7 @@ export function shape() {
   // A node on a board whose image is not on disk yet runs here until it is.
   const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => {
     const emu = !!(n.board && n.bbuild);
-    return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? '', board: emu ? n.board : '' };
+    return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k), board: emu ? n.board : '' };
   });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
   // A wired generator feeds its repeaters from one feeder node, there from
