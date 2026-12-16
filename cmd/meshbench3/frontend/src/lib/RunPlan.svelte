@@ -7,7 +7,7 @@
   import { poll } from './parts.svelte';
 
   type Send = { Node: string; AtMs: number; EveryMs: number; Command: string };
-  type Assert = { Kind: string; Node: string; AtLeast: number; AtMost: number };
+  type Assert = { Kind: string; Node: string; AtLeast: number; AtMost: number; MaxPct: number };
   let sends = $state<Send[]>([]);
   let asserts = $state<Assert[]>([]);
   let verdicts = $state<{ kind: string; node: string; pass: boolean; got: string; want: string }[]>([]);
@@ -37,15 +37,29 @@
     toast('Removed it');
   }
 
-  // A new pass condition: the two kinds this build measures.
+  // A new pass condition, from pickers: what is measured, of whom, and the
+  // line it has to stay on the right side of. Each kind says which way its
+  // line faces, so nobody is asked "at least" of a figure that must stay low.
+  type Kind = { label: string; who: string | null; dir: 'least' | 'most' | 'either'; unit: string; start: string };
+  const KINDS: Record<string, Kind> = {
+    delivered: { label: 'Nodes that hear something', who: null, dir: 'least', unit: 'nodes', start: '2' },
+    heard: { label: 'Packets a node hears', who: 'every node', dir: 'least', unit: 'packets', start: '10' },
+    sent: { label: 'Times sent', who: 'every node together', dir: 'either', unit: 'times', start: '10' },
+    duty: { label: 'Time on the air', who: 'the busiest node', dir: 'most', unit: '% of the run', start: '10' },
+    missed: { label: 'Receptions lost', who: null, dir: 'most', unit: 'lost', start: '10' },
+    battery: { label: 'Battery charge', who: 'every node with power set', dir: 'least', unit: '%', start: '50' },
+  };
   let kind = $state('delivered');
   let who = $state('');
   let most = $state(false);
-  let count = $state('10');
+  let count = $state('2');
+  const K = $derived(KINDS[kind]);
+  function pick(k: string) { kind = k; count = KINDS[k].start; who = ''; most = false; }
   async function addAssert() {
     const p: Record<string, string> = { kind };
-    if (kind === 'sent' && who) p.node = who;
-    p[kind === 'sent' && most ? 'at_most' : 'at_least'] = count;
+    if (K.who !== null && who) p.node = who;
+    const atMost = K.dir === 'most' || (K.dir === 'either' && most);
+    p[kind === 'duty' ? 'max_pct' : atMost ? 'at_most' : 'at_least'] = count;
     const r = await B.Do('assert.add', p);
     toast(r.said); verdicts = [];
   }
@@ -54,7 +68,15 @@
     if (!r.ok) return toast(r.said);
     verdicts = (r.value as any)?.results ?? [];
   }
-  const claim = (a: Assert) => a.Kind === 'delivered' ? `At least ${a.AtLeast} nodes hear something` : `${a.Node || 'Every node together'} sends ${a.AtMost ? `at most ${a.AtMost}` : `at least ${a.AtLeast}`} times`;
+  const claim = (a: Assert) => {
+    const k = a.Kind.toLowerCase();
+    if (k === 'heard') return `${a.Node || 'Every node'} hears at least ${a.AtLeast} packets`;
+    if (k === 'duty') return `${a.Node || 'Every node'} is on the air at most ${a.MaxPct || 10}% of the run`;
+    if (k === 'missed') return `At most ${a.AtMost} receptions are lost`;
+    if (k === 'battery') return `${a.Node || 'Every node with power set'} keeps at least ${a.AtLeast}% charge`;
+    if (k === 'sent') return `${a.Node || 'Every node together'} sends ${a.AtMost ? `at most ${a.AtMost}` : `at least ${a.AtLeast}`} times`;
+    return `At least ${a.AtLeast} nodes hear something`;
+  };
 </script>
 
 <section>
@@ -78,10 +100,10 @@
     <div class="li"><span class="v" class:ok={v?.pass} class:bad={v && !v.pass}>{v ? (v.pass ? '✓' : '✗') : '·'}</span><span>{claim(a)}</span>{#if v}<em>{v.got}</em>{/if}</div>
   {:else}<p class="note">No pass condition yet: the run cannot fail.</p>{/each}
   <div class="add">
-    <select bind:value={kind} aria-label="Condition"><option value="delivered">Nodes that hear something</option><option value="sent">Times sent</option></select>
-    {#if kind === 'sent'}<select bind:value={who} aria-label="By whom"><option value="">every node together</option>{#each D.nodes as n}<option>{n.name}</option>{/each}</select>
-      <select bind:value={most} aria-label="At least or at most"><option value={false}>at least</option><option value={true}>at most</option></select>{:else}<span class="dim">at least</span>{/if}
-    <input type="number" min="0" bind:value={count} aria-label="How many" />
+    <select value={kind} onchange={e => pick((e.currentTarget as HTMLSelectElement).value)} aria-label="Condition">{#each Object.entries(KINDS) as [k, x]}<option value={k}>{x.label}</option>{/each}</select>
+    {#if K.who !== null}<select bind:value={who} aria-label="Of whom"><option value="">{K.who}</option>{#each D.nodes as n}<option>{n.name}</option>{/each}</select>{/if}
+    {#if K.dir === 'either'}<select bind:value={most} aria-label="At least or at most"><option value={false}>at least</option><option value={true}>at most</option></select>{:else}<span class="dim">{K.dir === 'most' ? 'at most' : 'at least'}</span>{/if}
+    <input type="number" min="0" bind:value={count} aria-label="How many" /><span class="dim">{K.unit}</span>
     <button type="button" class="btn" onclick={addAssert}>+ Pass condition</button>
   </div>
   {#if asserts.length}<button type="button" class="btn pri" onclick={check}>Check now</button>{/if}

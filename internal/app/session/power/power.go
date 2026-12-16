@@ -90,6 +90,10 @@ func registerPower(st *state.Store, s *session.Sim) {
 		return out, nil
 	})
 
+	s.AnswerAssertion("battery", func(w *state.World, a state.Assertion) (bool, string, string) {
+		return batteryCheck(s, wired, w, a)
+	})
+
 	// The same year as node.energy, at a duty cycle the caller names rather
 	// than the one the live run measured: how the compare view runs two
 	// builds' measured duty through one site.

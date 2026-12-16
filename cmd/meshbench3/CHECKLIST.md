@@ -44,10 +44,10 @@ session), 5 are not built.
 - [x] Comparison: the legend tells two nodes with one prefix apart, shows builds only where they differ, and counts a different board or start-up script as a difference
 - [x] TestBreadboardSync waits for the firmware, up to 30 s, rather than a fixed 2 s
 - [x] A new node runs the newest official release the library holds, on disk first; the build list was already the library's
+- [x] Pass conditions: packets heard, time on the air, receptions lost and battery charge beside delivered and sent, all from the whole run's scoreboard rather than the event table's last 2,000
 
 ## Next
 
-- [ ] Pass conditions beyond "delivered" and "sent" (the session measures only those)
 - [ ] Own controls for the remaining verb-only features, starting with import, fleet, sweep and validate
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [ ] More than one Field at a time (Open replaces the Field, after asking to save)

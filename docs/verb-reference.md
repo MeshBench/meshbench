@@ -4437,11 +4437,11 @@ State what has to be true for a run to have passed, so a scripted run ends with 
 
 | parameter | type | | what |
 |---|---|---|---|
-| `kind` | string | required, primary | what is measured: `delivered` (or `deliveries`, or `unique_deliveries`) counts the nodes that heard anything, `sent` (or `transmissions`) counts transmissions; absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing |
-| `node` | string | optional | restrict a transmission count to one node; has to be named, and absent counts every node |
-| `at_least` | number | optional | the floor the count has to reach; absent is zero, which any count clears |
-| `at_most` | number | optional | the ceiling, which a transmission count uses in place of at_least whenever it is above zero |
-| `max_pct` | number | optional | recorded on the assertion and carried in the fixture, and read by no kind this build checks |
+| `kind` | string | required, primary | what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing |
+| `node` | string | optional | the node measured, for `sent`, `heard`, `duty` and `battery`; absent means every node, counted together for `sent`, and the worst one for the others. `missed` counts the whole mesh and fails if given one |
+| `at_least` | number | optional | the floor: nodes for `delivered`, transmissions for `sent`, receptions for `heard`, percent for `battery`; absent is zero, which any count clears |
+| `at_most` | number | optional | the ceiling for `sent`, which it uses in place of at_least whenever it is above zero, and for `missed` |
+| `max_pct` | number | optional | the ceiling for `duty`, in percent of the run; absent is 10, the limit the Scores panel measures against |
 | `within_ms` | number | optional | recorded on the assertion and carried in the fixture, and read by no kind this build checks |
 
 **Answers** `assertions`. `assertions` is how many the scenario now carries, not the one just added.
