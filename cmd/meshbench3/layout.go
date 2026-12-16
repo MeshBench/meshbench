@@ -112,7 +112,7 @@ var modes = []Mode{
 				[]string{"console", "cli", "terminal", "serial", "command", "log", "output"}, nil, false},
 			{"feed", "Live feed", "Real receptions from a deployment beside this scenario.",
 				[]string{"feed.pull", "feed.stop"}, []string{"live", "real traffic", "feed"}, nil, false},
-			{"ckpt", "Checkpoints and undo", "Freeze the session; go back to any flag on the timeline.",
+			{"ckpt", "Checkpoints and undo", "Keep a moment of the run, and go back to it after a change that went wrong.",
 				[]string{"session.checkpoint", "session.checkpoints", "session.restore", "run.save"},
 				[]string{"undo", "go back", "snapshot", "save point", "checkpoint", "restore"}, nil, false},
 			{"jobs", "Events and jobs", "The event log and every long job, with cancel.",

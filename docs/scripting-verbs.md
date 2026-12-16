@@ -102,7 +102,7 @@ Two verbs are **not** in this table:
 | `log.path` | — | `path` | `wb.log.path` - *planned*, no client defines `wb.log` yet; call the verb |
 | `logs.export` | *a bare string*, `to` string | `path` | `wb.log.export(path)` - *planned*, no client defines `wb.log` yet; call the verb |
 | `session.checkpoint` | *a bare string*, `name` string | `checkpoint`, `path`, `now_ms`, `nodes` | `wb.checkpoint(name)` |
-| `session.checkpoints` | — | `checkpoints` | `wb.checkpoints()` |
+| `session.checkpoints` | — | `checkpoints`, `details` | `wb.checkpoints()` |
 | `session.describe` | — | `nodes`, `seed`, `now_ms`, `playing` | `wb.describe()` |
 | `session.detach` | — | — | *none* — the store taking the engine off the Sim so Close can shut it down off its goroutine |
 | `session.journal` | — | `started_ms`, `count`, `entries` | `wb.journal()` |

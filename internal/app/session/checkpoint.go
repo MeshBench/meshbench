@@ -225,8 +225,33 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			}
 		}
 		sort.Strings(names)
-		return map[string]any{"checkpoints": names}, nil
+		return map[string]any{"checkpoints": names, "details": checkpointDetails(dir, names)}, nil
 	})
+}
+
+// checkpointDetails says, for each checkpoint, what a person would pick it
+// by: the name it was given, when it was saved, the run's clock and how many
+// nodes. A file that does not read is listed by its filename alone rather
+// than dropped, so the list and the names beside it stay the same length.
+func checkpointDetails(dir string, names []string) []map[string]any {
+	out := make([]map[string]any, 0, len(names))
+	for _, n := range names {
+		row := map[string]any{"file": n, "name": n}
+		var c struct {
+			Name  string            `json:"name"`
+			Saved time.Time         `json:"saved"`
+			Nodes []json.RawMessage `json:"nodes"`
+			NowMs uint32            `json:"now_ms"`
+		}
+		if b, err := os.ReadFile(filepath.Join(dir, n+".json")); err == nil && json.Unmarshal(b, &c) == nil {
+			if c.Name != "" {
+				row["name"] = c.Name
+			}
+			row["saved"], row["now_ms"], row["nodes"] = c.Saved, c.NowMs, len(c.Nodes)
+		}
+		out = append(out, row)
+	}
+	return out
 }
 
 // checkpointPath resolves a restore request to a file: an explicit path as
