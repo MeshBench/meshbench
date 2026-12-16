@@ -6,6 +6,7 @@ import { S, toast } from './store.svelte';
 import { MB, W, byDistance, newGen, type BLink, type BNode } from './bench.svelte';
 import { F } from './files.svelte';
 import { sync } from './board.svelte';
+import { settle } from './emu.svelte';
 
 export const BS = $state({ list: [] as string[], saved: '' });
 
@@ -43,6 +44,9 @@ export async function openSavedBoard(name: string) {
   const old = (b.format ?? 1) < 2;
   MB.pins = Object.fromEntries(Object.entries({ ...(old ? byDistance() : {}), ...(b.pins ?? {}) }).filter(([, p]) => !(p as BLink).deaf)) as Record<string, BLink>;
   BS.saved = name; F.board = true; S.lens = 'bench'; S.flow = ''; S.home = false;
+  // A board saved while a node's image was still downloading names the board
+  // and no build; without one the node would quietly run on this computer.
+  settle();
   sync();
   toast(`Opened ${name}`);
 }
