@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -132,8 +131,6 @@ type Bridge struct {
 	opened int
 }
 
-var internalRE = regexp.MustCompile(`\.(set|failed|fetched|finished|built|published|started|progress|result|done|checked|staged|reflashed|reflash_failed|build_failed|probe_finished|cache_moved|shade_set|shade_failed|pair_set|profile_set|replies|detach)$`)
-
 // catalogue reads the verbs from the documentation, checked against the
 // ones a session actually answers. Every session answers the same verbs, so
 // it is read once, from the first.
@@ -169,7 +166,7 @@ func (b *Bridge) catalogue(st *state.Store) {
 	}
 	for name, v := range doc.Verbs {
 		vb := Verb{Name: name, What: v.What, Params: v.Params, Example: exampleParams(v.Example.Params),
-			Internal: st.IsInternal(name) || !live[name] || (internalRE.MatchString(name) && name != "sim.seed" && name != "gpu.set"),
+			Internal: st.IsInternal(name) || !live[name],
 			Home:     home[name], Title: title(name)}
 		if vb.Home == "" {
 			vb.Home = "System"
