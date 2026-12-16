@@ -8,6 +8,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
+	"github.com/MeshBench/meshbench/internal/world/weather"
 )
 
 // ledger is where one node's charge went over the run so far.
@@ -177,7 +178,7 @@ func panelW(sp session.Supply, n scenario.Node, at time.Time) float64 {
 	lat, lon := sp.Where(n)
 	sun := energy.SunAt(lat, lon, day, hour)
 	if len(sp.Hours) >= 8760 {
-		return sp.Panel.HarvestFromGHIW(sun, day, sp.Hours[(day-1)*24+at.Hour()].GHIWM2)
+		return sp.Panel.HarvestFromGHIW(sun, day, sp.Hours[weather.HourIndex(at)].GHIWM2)
 	}
 	cloud, _ := session.StatedWeather()
 	return sp.Panel.HarvestW(sun, cloud[int(at.Month())-1])

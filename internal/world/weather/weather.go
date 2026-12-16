@@ -65,6 +65,9 @@ func (a Archive) Year(ctx context.Context, lat, lon float64, year int) ([]energy
 	if b, err := json.Marshal(hs); err == nil {
 		_ = os.MkdirAll(filepath.Dir(path), 0o755)
 		_ = os.WriteFile(path, b, 0o644)
+		if old := a.oldPath(cell, year); old != "" {
+			_ = os.Remove(old)
+		}
 	}
 	return hs, nil
 }
@@ -82,7 +85,22 @@ func (a Archive) path(c Cell, year int) (string, error) {
 		}
 		dir = filepath.Join(d, "meshbench", "weather")
 	}
-	return filepath.Join(dir, c.key(), fmt.Sprintf("%d.json", year)), nil
+	return filepath.Join(dir, c.key(), fmt.Sprintf("%d-%s.json", year, cacheForm)), nil
+}
+
+// cacheForm names the decoded form a cached year was written in. A cache
+// holds decoded hours, so a change to decoding is a new name: years kept
+// before the radiation was moved to the hour it covers read an hour early.
+const cacheForm = "hour-start"
+
+// oldPath is where a year was cached before cacheForm, removed once the year
+// is fetched again so the stale copy does not sit in the cache for ever.
+func (a Archive) oldPath(c Cell, year int) string {
+	p, err := a.path(c, year)
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(p), fmt.Sprintf("%d.json", year))
 }
 
 func (a Archive) fetch(ctx context.Context, c Cell, year int) ([]energy.Hour, error) {
@@ -118,6 +136,19 @@ func (a Archive) fetch(ctx context.Context, c Cell, year int) ([]energy.Hour, er
 	return decode(io.LimitReader(resp.Body, 16<<20))
 }
 
+// HourIndex is where the hour starting at t sits in a decoded year: 29
+// February is dropped to keep every year 8760 hours, so in a leap year every
+// day after it sits one earlier than its YearDay says, and 29 February itself
+// reads 28 February's hours.
+func HourIndex(t time.Time) int {
+	day := t.YearDay()
+	leap := time.Date(t.Year(), time.December, 31, 0, 0, 0, 0, time.UTC).YearDay() == 366
+	if leap && day >= 60 {
+		day--
+	}
+	return (min(day, 365)-1)*24 + t.Hour()
+}
+
 // decode reads the archive's answer into 365 days of hours. A missing hour
 // takes the one before it: the archive leaves the odd gap, and a hole would
 // shift every later hour onto the wrong time of day.
@@ -147,8 +178,14 @@ func decode(r io.Reader) ([]energy.Hour, error) {
 		if h.Temp[i] != nil {
 			cur.TempC = *h.Temp[i]
 		}
-		if h.Sun[i] != nil {
-			cur.GHIWM2 = *h.Sun[i]
+		// The archive's radiation is the mean of the hour before its stamp:
+		// the 10:00 figure is 09:00 to 10:00. Hour i here is i to i+1, so it
+		// takes the next stamp's. Read as its own stamp's, measured light
+		// came an hour early and met the wrong sun angle.
+		if i+1 < len(h.Sun) && h.Sun[i+1] != nil {
+			cur.GHIWM2 = *h.Sun[i+1]
+		} else if i+1 >= len(h.Sun) {
+			cur.GHIWM2 = 0 // the last hour of the year is night
 		}
 		out, last = append(out, cur), cur
 	}

@@ -42,3 +42,61 @@ func TestYearRoundsTheSquareDropsTheLeapDayAndCaches(t *testing.T) {
 		t.Fatalf("archive asked %d times, want once and then the cache", asked)
 	}
 }
+
+// The archive's radiation stamped 10:00 is the mean of 09:00 to 10:00, so it
+// belongs to the hour that starts at 09:00.
+func TestMeasuredLightBelongsToTheHourBeforeItsStamp(t *testing.T) {
+	start := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	var b strings.Builder
+	b.WriteString(`{"hourly":{"time":[`)
+	for i := 0; i < 8760; i++ {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		fmt.Fprint(&b, start.Add(time.Duration(i)*time.Hour).Unix())
+	}
+	b.WriteString(`],"temperature_2m":[`)
+	for i := 0; i < 8760; i++ {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString("5")
+	}
+	b.WriteString(`],"shortwave_radiation":[`)
+	for i := 0; i < 8760; i++ {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		if i == 10 {
+			b.WriteString("300")
+		} else {
+			b.WriteString("0")
+		}
+	}
+	b.WriteString(`]}}`)
+	hs, err := decode(strings.NewReader(b.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hs[9].GHIWM2 != 300 || hs[10].GHIWM2 != 0 {
+		t.Errorf("09:00 hour %v W/m², 10:00 hour %v; want the light in the 09:00 hour", hs[9].GHIWM2, hs[10].GHIWM2)
+	}
+}
+
+// In a leap year the dropped 29 February moves every later day one earlier.
+func TestAnHoursPlaceSkipsTheLeapDay(t *testing.T) {
+	for _, c := range []struct {
+		at   time.Time
+		want int
+	}{
+		{time.Date(2025, 12, 21, 10, 0, 0, 0, time.UTC), (355-1)*24 + 10},
+		{time.Date(2024, 12, 21, 10, 0, 0, 0, time.UTC), (355-1)*24 + 10},
+		{time.Date(2024, 2, 28, 3, 0, 0, 0, time.UTC), (59-1)*24 + 3},
+		{time.Date(2024, 2, 29, 3, 0, 0, 0, time.UTC), (59-1)*24 + 3},
+		{time.Date(2024, 12, 31, 23, 0, 0, 0, time.UTC), 8759},
+	} {
+		if got := HourIndex(c.at); got != c.want {
+			t.Errorf("%s: %d, want %d", c.at.Format(time.DateTime), got, c.want)
+		}
+	}
+}
