@@ -284,11 +284,11 @@ func SoftDeviceMissing(image string) string {
 	if !strings.EqualFold(filepath.Ext(image), ".uf2") {
 		return ""
 	}
-	regions, err := SplitUF2(image)
-	if err != nil || len(regions) == 0 || regions[0].Addr == 0 {
+	base, err := UF2Base(image)
+	if err != nil || base == 0 {
 		return ""
 	}
-	want, known := softDeviceBase[regions[0].Addr]
+	want, known := softDeviceBase[base]
 	if !known || SoftDeviceHex(SoftDeviceDir(), "s140", want) != "" {
 		return ""
 	}

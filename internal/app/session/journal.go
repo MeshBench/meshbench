@@ -17,9 +17,10 @@ var journalPolls = []string{
 	"nodes.stats", "nodes.list",
 	"events.recent",
 	"console.read",
-	"board.screen",
+	"board.screen", "board.screenshot",
 	"node.output",
-	"session.journal",
+	"session.journal", "session.status",
+	"run.needs", "firmware.state",
 }
 
 // registerJournal tells the store what not to journal, then registers the verb

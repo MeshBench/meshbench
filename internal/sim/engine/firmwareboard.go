@@ -331,9 +331,19 @@ func qspiFlash(f *hw.QSPIFlash) *emulated.QSPIFlash {
 
 // BoardImageFor is the image an emulated node boots, found as a download would
 // have named it or as the cache actually holds it, and refused - naming what
-// to fetch - when it is not here. Exported so a session can ask what a run is
-// missing before starting it, the same way the start itself looks.
+// to fetch - when it is not here.
 func BoardImageFor(spec scenario.Node, board hw.Board) (string, error) {
+	img, err := BoardImageSpec(spec, board)
+	if err != nil {
+		return "", err
+	}
+	return LocateBoardImage(img, nil)
+}
+
+// BoardImageSpec is which published image an emulated node needs, without
+// looking for it. Exported so a session asking what a run is missing names the
+// same image the start would look for.
+func BoardImageSpec(spec scenario.Node, board hw.Board) (emulated.BoardImage, error) {
 	// The image format follows the MCU, not a preference: the ESP32 boards
 	// publish a merged .bin and the nRF52 ones a .uf2, and neither emulator
 	// will take the other's.
@@ -341,8 +351,6 @@ func BoardImageFor(spec scenario.Node, board hw.Board) (string, error) {
 	if board.Renode != nil {
 		format = "uf2"
 	}
-
-	cache := firmware.DefaultCacheDir()
 	// A companion is one application built for several transports; the role and
 	// the transport are separate settings of it, not four role names. Resolve
 	// them together so a node written the old way (role companion_radio_usb)
@@ -359,7 +367,7 @@ func BoardImageFor(spec scenario.Node, board hw.Board) (string, error) {
 	// transport so a node written either way - the composite role, or the
 	// transport field - is caught.
 	if role == scenario.RoleCompanionRadio && transport == "ble" {
-		return "", fmt.Errorf(
+		return emulated.BoardImage{}, fmt.Errorf(
 			"%s is a Bluetooth companion (companion_radio_ble); the emulator models "+
 				"no Bluetooth, so nothing could reach it - use companion_radio_usb instead",
 			spec.Name)
@@ -367,43 +375,40 @@ func BoardImageFor(spec scenario.Node, board hw.Board) (string, error) {
 	if role == scenario.RoleCompanionRadio && transport == "" {
 		transport = "usb"
 	}
-	img := emulated.BoardImage{
-		Board:     board.Name,
-		Role:      string(role),
-		Version:   spec.Firmware.Version,
-		Format:    format,
-		Transport: transport,
-	}
-	src := emulated.BoardImagePath(cache, img)
-	if _, err := os.Stat(src); err != nil {
-		// Not where a download would have put it, so ask what the cache
-		// actually holds.
-		//
-		// A downloaded image is named by convention and this found it. An
-		// imported one is named after the label its importer chose, which is
-		// the whole point of importing - so computing the path and giving up
-		// meant a build you could see in the library, pin to a node, and never
-		// run. The refusal even told you to download it, which is the one thing
-		// that would not have helped.
-		found := ""
-		for _, in := range firmware.ListInstalled(cache) {
-			if in.Board != img.Board || in.Version != img.Version {
-				continue
-			}
-			// The role as the node names it, or that plus the transport a
-			// published companion carries.
-			if in.Role == img.Role || in.Role == img.Role+"_"+img.Transport {
-				found = in.Path
-				break
-			}
-		}
-		if found == "" {
-			return "", fmt.Errorf("no %s image for %s %s in the cache - download "+
-				"one from the firmware library, or import your own",
-				board.Name, spec.Firmware.Role, spec.Firmware.Version)
-		}
-		src = found
-	}
-	return src, nil
+	return emulated.BoardImage{Board: board.Name, Role: string(role),
+		Version: spec.Firmware.Version, Format: format, Transport: transport}, nil
+}
 
+// LocateBoardImage finds an image where a download would have put it, or
+// failing that wherever the cache holds it. installed is the cache already
+// listed, for a caller asking about many nodes; nil lists it here.
+func LocateBoardImage(img emulated.BoardImage, installed []firmware.Installed) (string, error) {
+	cache := firmware.DefaultCacheDir()
+	src := emulated.BoardImagePath(cache, img)
+	if _, err := os.Stat(src); err == nil {
+		return src, nil
+	}
+	// Not where a download would have put it, so ask what the cache actually
+	// holds.
+	//
+	// A downloaded image is named by convention and this found it. An
+	// imported one is named after the label its importer chose, which is the
+	// whole point of importing - so computing the path and giving up meant a
+	// build you could see in the library, pin to a node, and never run. The
+	// refusal even told you to download it, which is the one thing that would
+	// not have helped.
+	if installed == nil {
+		installed = firmware.ListInstalled(cache)
+	}
+	for _, in := range installed {
+		// The role as the node names it, or that plus the transport a
+		// published companion carries.
+		if in.Board == img.Board && in.Version == img.Version &&
+			(in.Role == img.Role || in.Role == img.Role+"_"+img.Transport) {
+			return in.Path, nil
+		}
+	}
+	return "", fmt.Errorf("no %s image for %s %s in the cache - download "+
+		"one from the firmware library, or import your own",
+		img.Board, img.Role, img.Version)
 }

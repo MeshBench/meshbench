@@ -8,6 +8,7 @@
 package session
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -51,21 +52,23 @@ func (s *Sim) runNeeds() []need {
 		}
 		byKey[key].Nodes = append(byKey[key].Nodes, node)
 	}
+	// The native builds the start gate would refuse, asked of the gate
+	// itself, so the offer and the refusal never disagree. A node with
+	// nothing pinned has nothing to download: Play says so in its own words.
+	for _, m := range s.missingBuilds() {
+		if m.Emulated || m.Version == "" {
+			continue
+		}
+		add(need{Kind: "firmware", Name: m.Role, Version: m.Version,
+			Why: "the build these nodes run on this computer", Verb: "firmware.download",
+			Params: map[string]any{"role": m.Role, "version": m.Version}}, m.Node)
+	}
+	tools := missingTools(s.EmulatorToolsNeeded())
 	installed := firmware.ListInstalled(firmware.DefaultCacheDir())
 	for _, n := range s.Nodes() {
-		if !n.Kind.RunsFirmware() {
-			continue
+		if n.Kind.RunsFirmware() && n.Firmware.Emulated() {
+			boardNeeds(n, tools, installed, add)
 		}
-		if !n.Firmware.Emulated() {
-			role := NodeRole(n)
-			if ok, _ := BuildAnswers(installed, role, n.Firmware.Version); !ok && n.Firmware.Version != "" {
-				add(need{Kind: "firmware", Name: role, Version: n.Firmware.Version,
-					Why: "the build these nodes run on this computer", Verb: "firmware.download",
-					Params: map[string]any{"role": role, "version": n.Firmware.Version}}, n.Name)
-			}
-			continue
-		}
-		s.boardNeeds(n, add)
 	}
 	out := make([]need, 0, len(order))
 	for _, k := range order {
@@ -76,28 +79,34 @@ func (s *Sim) runNeeds() []need {
 }
 
 // boardNeeds is what one emulated node is missing: its emulator, its image,
-// and for an nRF52 image the SoftDevice it is linked above.
-func (s *Sim) boardNeeds(n scenario.Node, add func(need, string)) {
+// and for an nRF52 image the SoftDevice it is linked above. missing is the
+// emulator tools this machine has not got; installed is the cache, listed once.
+func boardNeeds(n scenario.Node, missing []string, installed []firmware.Installed, add func(need, string)) {
 	board, err := hw.BoardByName(n.Firmware.Board)
 	if err != nil {
 		return
 	}
 	for _, tool := range boardTools(board.Name) {
-		if _, err := emulated.FindTool(tool); err != nil {
+		if slices.Contains(missing, tool) {
 			add(need{Kind: "emulator", Name: tool, Why: "the emulator " + spaced(board.Name) + " runs in",
 				Verb: "resource.fetch", Params: map[string]any{"name": tool, "kind": "toolchain"}}, n.Name)
 		}
 	}
-	path, err := engine.BoardImageFor(n, board)
+	// An image no download could make runnable - a Bluetooth companion - is
+	// left to Play's own refusal, which says what to use instead.
+	img, err := engine.BoardImageSpec(n, board)
 	if err != nil {
-		role, transport := n.Firmware.Companion()
-		name := string(role)
-		if transport != "" {
-			name += "_" + transport
+		return
+	}
+	path, err := engine.LocateBoardImage(img, installed)
+	if err != nil {
+		name := img.Role
+		if img.Transport != "" {
+			name += "_" + img.Transport
 		}
-		add(need{Kind: "firmware", Name: name, Version: n.Firmware.Version, Board: board.Name,
+		add(need{Kind: "firmware", Name: name, Version: img.Version, Board: board.Name,
 			Why: "the published image for " + spaced(board.Name), Verb: "firmware.download",
-			Params: map[string]any{"role": name, "version": n.Firmware.Version, "board": board.Name}}, n.Name)
+			Params: map[string]any{"role": name, "version": img.Version, "board": board.Name}}, n.Name)
 		return
 	}
 	if v := emulated.SoftDeviceMissing(path); v != "" {
