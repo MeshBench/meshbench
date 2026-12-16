@@ -169,12 +169,14 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			s.freqMHz = cp.FreqMHz
 		}
 		s.realism = cp.Realism
+		// The checkpoint's own term where it was calibrated, the default where
+		// it was not: keeping the session's, as this once did, ran a restored
+		// network at another network's calibration and called it the default.
+		s.excessLossDB, s.excessSet = DefaultExcessLossDB, false
 		if cp.Calibrated {
-			s.excessLossDB = cp.ExcessLossDB
+			s.excessLossDB, s.excessSet = cp.ExcessLossDB, true
 		}
-		// What the model now runs with, which is the default where the
-		// checkpoint kept none of its own.
-		w.ExcessLossDB, w.Calibrated = s.excessLossDB, cp.Calibrated
+		w.ExcessLossDB, w.Calibrated = s.excessLossDB, s.excessSet
 		w.RealFirmware = cp.RealFirmware
 		if cp.StepMs > 0 {
 			st.SetStepMs(cp.StepMs)
