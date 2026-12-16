@@ -16,6 +16,11 @@ import (
 // wiring is what a node is plugged into beyond the battery and panel the
 // year model already knows: a USB source, and which real day the run is.
 type wiring struct {
+	// set is whether node.power has changed anything on this node. Only a
+	// node set so can go flat or count in a battery check: a wiring is also
+	// made, with defaults, when a node's readings are only looked at, and a
+	// run must not turn out differently for having been looked at.
+	set bool
 	// offFlat is a node whose firmware the power domain took down when it
 	// went flat, and has not yet brought back.
 	offFlat bool
@@ -65,10 +70,11 @@ func (wr *wiring) mains() bool {
 
 // weatherDone carries a fetched year back onto the store's goroutine.
 type weatherDone struct {
-	node  string
-	year  int
-	hours []energy.Hour
-	err   error
+	node     string
+	year     int
+	lat, lon float64
+	hours    []energy.Hour
+	err      error
 }
 
 func registerPower(st *state.Store, s *session.Sim) {
@@ -95,6 +101,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 		}
 		if changed {
 			s.SetSupply(name, sp)
+			wr.set = true
 		}
 		// A real day wants its year of weather; fetch it once, off the store.
 		if !sp.NoPanel && sp.WeatherYear != wr.day.Year() && wr.tried != wr.day.Year() {
@@ -105,7 +112,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 				defer cancel()
 				hs, err := archive.Year(ctx, lat, lon, year)
-				_, _ = st.Do(context.Background(), "power.weather", weatherDone{node: name, year: year, hours: hs, err: err})
+				_, _ = st.Do(context.Background(), "power.weather", weatherDone{node: name, year: year, lat: lat, lon: lon, hours: hs, err: err})
 			}()
 		}
 		l, draw, by := measure(s, w, n, sp, wr)
@@ -154,7 +161,10 @@ func registerPower(st *state.Store, s *session.Sim) {
 			return nil, session.WrongCallback("power.weather")
 		}
 		wr := wired[d.node]
-		if wr == nil {
+		if wr == nil || !stillWanted(s, d, wr) {
+			// Asked for a place or a year the node has since left: putting it
+			// on now would run the new square on the old one's light, and mark
+			// the year fetched so the right one never is.
 			return nil, nil
 		}
 		if d.err != nil {
@@ -179,8 +189,34 @@ func darkestDay(now time.Time) time.Time {
 	return time.Date(weather.LatestFullYear(now), time.December, 21, 0, 0, 0, 0, time.UTC)
 }
 
+// stillWanted is whether a fetched year is still the one the node needs: the
+// same node, at the same square, on a day in that year.
+func stillWanted(s *session.Sim, d weatherDone, wr *wiring) bool {
+	if wr.day.Year() != d.year {
+		return false
+	}
+	for _, n := range s.Nodes() {
+		if n.Name == d.node {
+			lat, lon := s.Supply(d.node).Where(n)
+			return lat == d.lat && lon == d.lon
+		}
+	}
+	return false
+}
+
 // apply sets whatever the call named and leaves the rest.
+//
+// A battery or panel put back after "none" starts from the default part:
+// "none" is stored as an empty part, and setting only the capacity or the
+// watts on that left a pack with no chemistry or cut-off, which never went
+// flat, or a panel lying flat and facing north.
 func apply(p any, sp *session.Supply, wr *wiring) (bool, error) {
+	if v, ok := session.NamedNum(p, "capacity_mah"); ok && v > 0 && sp.NoBattery {
+		sp.Battery = session.DefaultBattery()
+	}
+	if v, ok := session.NamedNum(p, "panel_w"); ok && v > 0 && sp.NoPanel {
+		sp.Panel = session.DefaultPanel()
+	}
 	b, err := applyBattery(p, &sp.Battery)
 	if err != nil {
 		return false, err

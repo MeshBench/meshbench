@@ -21,8 +21,10 @@ func batteryCheck(s *session.Sim, wired map[string]*wiring, w *state.World, a st
 	names := []string{a.Node}
 	if a.Node == "" {
 		names = names[:0]
-		for name := range wired {
-			names = append(names, name)
+		for name, wr := range wired {
+			if wr.set {
+				names = append(names, name)
+			}
 		}
 		sort.Strings(names)
 	}
@@ -34,7 +36,7 @@ func batteryCheck(s *session.Sim, wired map[string]*wiring, w *state.World, a st
 		wr := wired[name]
 		var found bool
 		for _, n := range s.Nodes() {
-			if n.Name != name || wr == nil {
+			if n.Name != name || wr == nil || !wr.set {
 				continue
 			}
 			found = true

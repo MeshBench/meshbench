@@ -84,6 +84,13 @@ func (s *Sim) Supply(name string) Supply {
 	return sp
 }
 
+// DefaultBattery and DefaultPanel are what a node has until its power is set,
+// and what one put back after "none" starts from rather than an empty part.
+func DefaultBattery() energy.Battery { return defaultBattery }
+
+// DefaultPanel is the panel counterpart of DefaultBattery.
+func DefaultPanel() energy.Panel { return defaultPanel }
+
 // StatedWeather is the monthly cloud and temperature the year falls back on
 // without a measured year, so the live ledger and the year agree.
 func StatedWeather() (cloud, tempC [12]float64) { return ukCloud, ukTempC }

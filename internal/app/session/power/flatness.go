@@ -30,7 +30,7 @@ func flatness(s *session.Sim, wired map[string]*wiring) func(w *state.World) {
 		lastMs = w.NowMs
 		for _, n := range s.Nodes() {
 			wr, ok := wired[n.Name]
-			if !ok || !n.Kind.RunsFirmware() {
+			if !ok || !wr.set || !n.Kind.RunsFirmware() {
 				continue
 			}
 			sp := s.Supply(n.Name)
