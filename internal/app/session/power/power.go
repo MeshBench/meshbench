@@ -115,7 +115,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 		return out, nil
 	})
 	s.AddChannels(func(w *state.World, n scenario.Node) []session.Reading {
-		return append(channels(s, w, n, wiringOf(wired, n.Name)), boardChannels(s, n)...)
+		return append(channels(s, w, n, wiringOf(wired, n.Name)), append(boardChannels(s, n), storageChannels(s, n)...)...)
 	})
 
 	s.AddStepHook(flatness(s, wired))

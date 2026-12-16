@@ -26,3 +26,19 @@ func (s *Sim) HardwareSample(name string) (HardwareSample, bool) {
 	spec, _ := s.nodeByName(name)
 	return HardwareSample{Power: st.Power, ChipMs: st.ChipMs, Board: spec.Firmware.Board}, true
 }
+
+// BoardStorage reports the node's persistent stores and how full each is, or
+// nothing from a backend that cannot read them. Apart from HardwareSample
+// because it needs no ledger from the chip: it is read from the files the
+// emulator keeps the stores in.
+func (s *Sim) BoardStorage(name string) []firmware.Store {
+	en, ok := s.liveEngine().NodeByName(name)
+	if !ok || en.Firmware == nil {
+		return nil
+	}
+	b, ok := en.Firmware.Backend.(interface{ Storage() []firmware.Store })
+	if !ok {
+		return nil
+	}
+	return b.Storage()
+}

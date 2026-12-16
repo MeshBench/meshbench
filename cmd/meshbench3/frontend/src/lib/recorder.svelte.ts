@@ -30,7 +30,7 @@ export const PRESETS: [string, (c: Reading) => boolean][] = [
   ['Traffic', c => /\|(sent_rate|heard_rate|duty_pct|rx_loss_pct)$/.test(c.id)],
   ['Why packets were lost', c => /\|rx_(collision|interference|halfduplex|busy|floor|other)$/.test(c.id)],
   ['Processor and radio', c => /\|(cpu_busy_pct|cpu_awake_pct|radio_(rx|tx|stby|sleep)_pct)$/.test(c.id)],
-  ['Memory', c => /\|ram_used(_pct)?$/.test(c.id)],
+  ['Memory and storage', c => /\|(ram_used|store_[a-z_]+?)(_pct)?$/.test(c.id)],
 ];
 export function preset(w: Widget, k: number) {
   w.cfg.chans = available(w).filter(PRESETS[k][1]).map(c => c.id);

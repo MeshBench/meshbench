@@ -492,7 +492,7 @@ Report or change what is in one node's card slot: whether a card is fitted, whic
 
 ### `node.channels`
 
-Read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor, its memory and its radio as the chips timed them - as channels a recorder or a script can read the same way.
+Read everything one node and the parts on it can report - its current and where it goes, its battery, panel and supply, its traffic and what it lost and why, how its firmware drives the radio, and on an emulated board its processor, its memory, how full its flash and card are, and its radio as the chips timed them - as channels a recorder or a script can read the same way.
 
 **Takes**
 

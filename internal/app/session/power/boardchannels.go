@@ -1,6 +1,8 @@
 package power
 
 import (
+	"fmt"
+
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -59,5 +61,19 @@ func boardChannels(s *session.Sim, n scenario.Node) []session.Reading {
 		share("radio_sleep_pct", "Radio asleep", "", p.SleepColdUs, p.SleepWarmUs),
 		mk("radio_wakes", "Radio wakes", "/min", "Times the radio was woken from sleep; each costs a start-up no state shows", wakes*60000, ok),
 		reg)
+	return out
+}
+
+// storageChannels is how full each of a board's persistent stores is.
+func storageChannels(s *session.Sim, n scenario.Node) []session.Reading {
+	var out []session.Reading
+	for _, st := range s.BoardStorage(n.Name) {
+		mk := func(key, label, unit, note string, v float64, has bool) session.Reading {
+			return session.Reading{ID: n.Name + "|" + key, Thing: n.Name + " board", Label: label, Unit: unit, Note: note, Value: v, Has: has}
+		}
+		out = append(out,
+			mk("store_"+st.Key, st.Label+" used", "kB", st.Note, float64(st.Used)/1024, true),
+			mk("store_"+st.Key+"_pct", st.Label+" full", "%", fmt.Sprintf("The same, as a share of the %.0f kB it has", float64(st.Size)/1024), float64(st.Used)/float64(max(1, st.Size))*100, st.Size > 0))
+	}
 	return out
 }

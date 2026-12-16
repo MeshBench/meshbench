@@ -223,6 +223,10 @@ type EmulatedNode struct {
 	// seed depends on the run and the node's name.
 	radioEnv []string
 
+	// flashFile is the file QEMU was given as the board's flash, so its
+	// partitions can be read while it runs.
+	flashFile string
+
 	// workLock is this process's exclusive claim on Dir, held from Start until
 	// stopLocked has confirmed every process that might still be touching it
 	// is actually gone - not just asked to stop.
@@ -372,6 +376,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if err != nil {
 		return err
 	}
+	e.flashFile = flash
 
 	conPath := filepath.Join(e.Dir, "console.sock")
 	args := []string{
