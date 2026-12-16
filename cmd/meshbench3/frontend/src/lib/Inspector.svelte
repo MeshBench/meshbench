@@ -16,6 +16,8 @@
   import { profileOf, boardLabel } from './emu.svelte';
   import PanelAim from './PanelAim.svelte';
   import NodeTabs from './NodeTabs.svelte';
+  import FieldNode from './FieldNode.svelte';
+  import NodeHere from './NodeHere.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
   import { stateOf, send as boardSend } from './board.svelte';
@@ -29,7 +31,14 @@
   const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
   function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
   // The items with a panel of their own; the rest are their verbs' forms.
-  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate'];
+  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate', 'feed'];
+  // Items whose control is one of a node's tabs, and which nodes it suits.
+  const ON_NODE: Record<string, { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean }> = {
+    wf: { tab: 'Radio' }, sdr: { tab: 'Radio' }, endpoint: { tab: 'Connect' },
+    debug: { tab: 'Device', only: 'emulated' }, board: { tab: 'Device', only: 'emulated' }, consoles: { tab: 'Console', only: 'running' },
+    send: { tab: 'Overview' }, hw: { tab: 'Device', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Overview', many: true },
+  };
+  const owned = (id: string) => OWN.includes(id) || !!ON_NODE[id];
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
 
@@ -91,17 +100,7 @@
     <header><small>Breadboard</small><h3>A network with no map</h3></header>
     <div class="pad"><p class="dim">Drag parts in from the left. Pull two nodes together and they hear each other; push them apart and the link weakens. Click a link to pin its strength.</p><p class="note">The breadboard is its own bench: nothing here changes your real network.</p></div>
   {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}
-    {@const n = D.nodes[S.sel.i]}
-    {@const si = (S.sel as any).i}
-    {@const ls = D.links.filter(l => l[0] === si || l[1] === si)}
-    <header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.state || 'Not started'}</span><span class="chip">{n.version || 'no build'}</span>{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>
-    <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state }}
-      onsend={async (text, ch) => {
-        const c = D.comps.find(x => x.node === n.name);
-        if (!c?.connected) { const r = await B.Do('companion.connect', { node: n.name }); if (!r.ok) return r.said; }
-        const r = await B.Do('companion.send', { node: n.name, text, channel: ch });
-        return r.ok ? 'Sent. Relays light up on the map; replies land in Messages.' : r.said;
-      }} />
+    <FieldNode i={(S.sel as any).i} />
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}
     {@const l = D.links[S.sel.i]}
     {@const A = D.nodes[l[0]]}{@const Bn = D.nodes[l[1]]}
@@ -122,10 +121,14 @@
       {:else if item.id === 'import'}<ImportPanel />
       {:else if item.id === 'fleet'}<FleetPanel />
       {:else if item.id === 'sweep'}<SweepPanel />
-      {:else if item.id === 'validate'}<ValidatePanel />
+      {:else if item.id === 'validate' || item.id === 'feed'}<ValidatePanel />
+      {:else if ON_NODE[item.id]}<NodeHere {...ON_NODE[item.id]} />
       {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
-      {#if OWN.includes(item.id)}<h4 class="also">Every action here</h4>{/if}
-      <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
+      {#if owned(item.id)}
+        <details class="also"><summary>Every action here ({item.verbs.length})</summary><div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div></details>
+      {:else}
+        <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
+      {/if}
       {#if item.new}<p class="note">New in V3.</p>{/if}
     </div>
   {:else}
@@ -188,6 +191,6 @@
   .send input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus{border-color:var(--crest);outline:none}
   details summary{cursor:pointer;color:var(--crest)}
-  .also{margin:6px 0 0;font:600 12.5px var(--body);color:var(--faint)}
+  .also{margin:8px 0 0}.also summary{cursor:pointer;font:600 12.5px var(--body);color:var(--faint)}.also .vlist{margin-top:6px}
   .aimwrap{grid-column:1/-1;margin-top:6px}
 </style>
