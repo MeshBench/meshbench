@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -68,7 +69,10 @@ func (sh *shell) register(st *state.Store) {
 		defer sh.mu.Unlock()
 		return sh.saw, nil
 	})
-	st.Handle("breadboard.do", func(_ *state.World, p any) (any, error) {
+	// Off the Field's store: the Breadboard is another session, and waiting
+	// on it here - up to two minutes, or a whole boot the first time - held
+	// the Field's clock, view and every other caller until it answered.
+	st.HandleOutside("breadboard.do", func(_ context.Context, p any) (any, error) {
 		return sh.do(p)
 	})
 }

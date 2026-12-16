@@ -25,6 +25,8 @@ type Handler func(w *World, params any) (any, error)
 type Store struct {
 	mu       sync.Mutex
 	handlers map[string]Handler
+	// outside is the verbs Do runs off the store's goroutine. See outsideverbs.go.
+	outside map[string]Outside
 	// private is the verbs only this process may call. See internalverbs.go.
 	private map[string]bool
 
@@ -229,6 +231,14 @@ func (s *Store) Close() {
 // stopped it refuses with ErrStopped rather than waiting for an answer that
 // cannot come.
 func (s *Store) Do(ctx context.Context, verb string, params any) (any, error) {
+	if h := s.outsideHandler(verb); h != nil {
+		select {
+		case <-s.done:
+			return nil, ErrStopped
+		default:
+			return h(ctx, params)
+		}
+	}
 	reply := make(chan result, 1)
 	select {
 	case s.cmds <- cmd{verb: verb, params: params, reply: reply}:
