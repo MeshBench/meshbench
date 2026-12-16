@@ -138,3 +138,18 @@ func TestPlayWhenReadyStartsFirmwareBeforeTheClock(t *testing.T) {
 		t.Fatal("PlayWhenReady returned playing with no firmware running")
 	}
 }
+
+func TestFirmwareUpStopsOnAFailedStart(t *testing.T) {
+	_, err := firmwareUp(map[string]any{"starting": false, "running": 0, "nodes": 2, "failed": "engine closed"})
+	if err == nil || !strings.Contains(err.Error(), "engine closed") {
+		t.Fatalf("a failed start should end the wait with its reason, got %v", err)
+	}
+	up, err := firmwareUp(map[string]any{"starting": true, "running": 0, "nodes": 2, "failed": "engine closed"})
+	if err != nil || up {
+		t.Fatalf("a start still in flight should keep waiting, got up=%v err=%v", up, err)
+	}
+	up, err = firmwareUp(map[string]any{"starting": false, "running": 2, "nodes": 2, "failed": ""})
+	if err != nil || !up {
+		t.Fatalf("a mesh that came up should be up, got up=%v err=%v", up, err)
+	}
+}

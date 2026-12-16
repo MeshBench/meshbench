@@ -2150,7 +2150,7 @@ Ask how far along bringing the mesh up is, which is what every wait for firmware
 
 **Takes** nothing.
 
-**Answers** `running`, `nodes`, `total`, `starting`. `running` counts the processes that are up and `nodes` the nodes that run firmware at all, so a wait compares those two and never `total`, which counts every node in the scenario including the SDR observers and emitters that never boot one. `starting` is how many attaches are still in flight.
+**Answers** `running`, `nodes`, `total`, `starting`, `failed`. `running` counts the processes that are up and `nodes` the nodes that run firmware at all, so a wait compares those two and never `total`, which counts every node in the scenario including the SDR observers and emitters that never boot one. `starting` is how many attaches are still in flight. `failed` is why the last start gave up, empty while one is under way or once it came up; a wait stops on it rather than on its timeout.
 
 **Example** - ask whether the mesh is up yet
 

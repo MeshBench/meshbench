@@ -66,6 +66,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("firmware.failed", func(w *state.World, p any) (any, error) {
 		msg := primaryString(p, "reason")
+		s.startFailed = msg
 		// A run that was waiting for firmware does not start on a failure. It
 		// would advance a clock over a mesh that is not there.
 		if w.PendingPlay {
@@ -90,6 +91,8 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 			// than the part of it that boots.
 			"total":    len(w.Nodes),
 			"starting": s.starting.Load(),
+			// Why the last start gave up, so a wait ends on it at once.
+			"failed": s.startFailed,
 		}, nil
 	})
 

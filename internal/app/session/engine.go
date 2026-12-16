@@ -218,9 +218,13 @@ type Sim struct {
 	nodes    []scenario.Node
 	terr     propagation.Terrain
 	starting atomic.Bool
-	cpu      *cpuSampler
-	history  *nodeHistory
-	states   map[string]string
+	// startFailed is why the last firmware start gave up, empty while one is
+	// under way or the last one came up. Read and written on the store's
+	// goroutine only, so a wait can stop on it rather than on its timeout.
+	startFailed string
+	cpu         *cpuSampler
+	history     *nodeHistory
+	states      map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs
 	// from a goroutine that is not the store's, so without this a verb

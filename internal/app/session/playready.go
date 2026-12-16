@@ -133,5 +133,10 @@ func firmwareUp(v any) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("firmware.state gave no node count")
 	}
+	// A start that gave up is not going to finish: waiting out the timeout
+	// on it only hid the reason for ten minutes.
+	if failed, _ := m["failed"].(string); !starting && failed != "" {
+		return false, fmt.Errorf("firmware did not start: %s", failed)
+	}
 	return !starting && running >= nodes, nil
 }

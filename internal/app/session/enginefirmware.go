@@ -21,6 +21,7 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 	if s.eng == nil || s.starting.Swap(true) {
 		return
 	}
+	s.startFailed = ""
 	// The engine and its nodes as they are now, not as they will be when the
 	// worker gets to them.
 	//
