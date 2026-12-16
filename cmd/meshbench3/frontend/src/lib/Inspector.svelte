@@ -22,6 +22,16 @@
   import JobsPanel from './JobsPanel.svelte';
   import CheckpointsPanel from './CheckpointsPanel.svelte';
   import FaultsPanel from './FaultsPanel.svelte';
+  import RoutesPanel from './RoutesPanel.svelte';
+  import LinkPanel from './LinkPanel.svelte';
+  import CoveragePanel from './CoveragePanel.svelte';
+  import CapturePanel from './CapturePanel.svelte';
+  import PacketHere from './PacketHere.svelte';
+  import Scoreboard from './Scoreboard.svelte';
+  import TransportPanel from './TransportPanel.svelte';
+  import ProjectPanel from './ProjectPanel.svelte';
+  import CanvasPanel from './CanvasPanel.svelte';
+  import SystemHere from './SystemHere.svelte';
   import Flows from './Flows.svelte';
   import { B } from './api';
   import { stateOf, send as boardSend } from './board.svelte';
@@ -35,14 +45,25 @@
   const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
   function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
   // The items with a panel of their own; the rest are their verbs' forms.
-  const OWN = ['sched', 'area', 'exp', 'import', 'fleet', 'sweep', 'validate', 'feed', 'ground', 'jobs', 'ckpt', 'faults'];
+  // The items with a panel of their own; the rest are their verbs' forms.
+  const PANEL: Record<string, any> = {
+    sched: RunPlan, area: StudyArea, exp: Results, import: ImportPanel, fleet: FleetPanel, sweep: SweepPanel,
+    validate: ValidatePanel, feed: ValidatePanel, ground: GroundPanel, jobs: JobsPanel, ckpt: CheckpointsPanel,
+    faults: FaultsPanel, routes: RoutesPanel, linkb: LinkPanel, coverage: CoveragePanel, capture: CapturePanel,
+    packet: PacketHere, stats: Scoreboard, transport: TransportPanel, project: ProjectPanel, canvas: CanvasPanel,
+  };
+  // Items whose settings are a section of System.
+  const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' }> = {
+    physics: { section: 'sim', what: 'physics' }, library: { section: 'firmware', what: 'library' },
+    resources: { section: 'machine', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
+  };
   // Items whose control is one of a node's tabs, and which nodes it suits.
   const ON_NODE: Record<string, { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean }> = {
     wf: { tab: 'Radio' }, sdr: { tab: 'Radio' }, endpoint: { tab: 'Connect' },
     debug: { tab: 'Device', only: 'emulated' }, board: { tab: 'Device', only: 'emulated' }, consoles: { tab: 'Console', only: 'running' },
-    send: { tab: 'Overview' }, hw: { tab: 'Device', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Overview', many: true },
+    send: { tab: 'Overview' }, energy: { tab: 'Power' }, hw: { tab: 'Device', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Overview', many: true },
   };
-  const owned = (id: string) => OWN.includes(id) || !!ON_NODE[id];
+  const owned = (id: string) => !!PANEL[id] || !!SYS[id] || !!ON_NODE[id];
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
 
@@ -119,17 +140,8 @@
   {:else if !S.guided && item}
     <header><small>{D.modes.find(m => m.id === S.mode)?.name}</small><h3>{item.name}</h3><p class="dim" style="margin:4px 0 0">{item.blurb}</p></header>
     <div class="pad">
-      {#if item.id === 'sched'}<RunPlan />
-      {:else if item.id === 'area'}<StudyArea />
-      {:else if item.id === 'exp'}<Results />
-      {:else if item.id === 'import'}<ImportPanel />
-      {:else if item.id === 'fleet'}<FleetPanel />
-      {:else if item.id === 'sweep'}<SweepPanel />
-      {:else if item.id === 'validate' || item.id === 'feed'}<ValidatePanel />
-      {:else if item.id === 'ground'}<GroundPanel />
-      {:else if item.id === 'jobs'}<JobsPanel />
-      {:else if item.id === 'ckpt'}<CheckpointsPanel />
-      {:else if item.id === 'faults'}<FaultsPanel />
+      {#if PANEL[item.id]}{@const P = PANEL[item.id]}<P />
+      {:else if SYS[item.id]}<SystemHere {...SYS[item.id]} />
       {:else if ON_NODE[item.id]}<NodeHere {...ON_NODE[item.id]} />
       {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
       {#if owned(item.id)}

@@ -1,0 +1,35 @@
+<script lang="ts">
+  // What every node did with one transmission: the one open now, or one of
+  // the last few the run sent, opened from here. The Dock's Packet tab has
+  // the whole dissection.
+  import { B } from './api';
+  import { D, S, toast } from './store.svelte';
+  import { clock } from './files.svelte';
+
+  const pk = $derived(D.view?.packet as any);
+  const recent = $derived.by(() => {
+    const seen = new Set<number>(), out: { id: number; label: string }[] = [];
+    for (const e of [...(D.events ?? [])].reverse()) {
+      if (e.class !== 'sent' || !e.packet || seen.has(e.packet)) continue;
+      seen.add(e.packet); out.push({ id: e.packet, label: `From ${e.from} at ${clock(e.at / 1000)}` });
+      if (out.length >= 8) break;
+    }
+    return out;
+  });
+  async function open(id: number) { const r = await B.Do('packet.open', { id: String(id) }); if (!r.ok) toast(r.said); }
+</script>
+
+{#if pk}
+  <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
+  <button type="button" class="btn" onclick={() => (S.dock = 'Packet')}>Every field, in the Dock</button>
+{/if}
+<h4>{pk ? 'Open another' : 'Open one'}</h4>
+{#each recent as r (r.id)}<button type="button" class="row" onclick={() => open(r.id)}>{r.label}</button>{:else}<p class="dim">Nothing has been sent yet. Press Play, and every transmission can be opened here or from the Dock's Timeline.</p>{/each}
+<p class="note">Also: click any mark on the Dock's Timeline.</p>
+
+<style>
+  .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 10px}.kv dt{color:var(--faint)}.kv dd{margin:0;overflow-wrap:anywhere}
+  h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 4px}
+  .row{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:7px 0}
+  .row:hover{color:var(--crest)}
+</style>

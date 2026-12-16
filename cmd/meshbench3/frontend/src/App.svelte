@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
-  import { D, S, T, load, run, act, startFlow, home, toast, openForm } from './lib/store.svelte';
+  import { D, S, T, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate, emptyBoard } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
   import MapView from './lib/MapView.svelte';
@@ -76,8 +76,6 @@
   const starting = $derived(onBoard && !playing && !!BV.view?.starting);
   const clock = $derived(onBoard ? (BV.view?.now ?? 0) / 1000 : S.t);
   // Speeds offered, the last meaning as fast as this machine can step.
-  const FASTEST = 6000;
-  const SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1024, FASTEST];
   // reached is the speed the clock is actually keeping: simulated seconds
   // over wall seconds, sampled every two seconds while it plays.
   let reached = $state<number | null>(null);

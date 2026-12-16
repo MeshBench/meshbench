@@ -122,3 +122,8 @@ export function pathBetween(a: number, b: number): number[] {
   const p: number[] = []; for (let x = b; x !== -1; x = prev[x]) p.unshift(x); return p;
 }
 export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 0 ? 'Weak' : 'Barely'; }
+
+// The speeds the clock offers, shared by the top bar and the Clock panel;
+// the fastest means as fast as this machine can.
+export const FASTEST = 6000;
+export const SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1024, FASTEST];
