@@ -45,7 +45,7 @@ export function attachPhone(i: number): string | void {
 // meshcore-native release in the firmware library; until the library has
 // answered, the newest release when this was written.
 export const HOST = $state({ newest: {} as Record<string, string> });
-const LAST_CHECKED: Record<string, string> = { r: 'repeater-v1.18.0', s: 'room-server-v1.18.0', c: 'companion-v1.18.0' };
+const LAST_CHECKED: Record<string, string> = { r: 'repeater-v1.19.0', s: 'room-server-v1.19.0', c: 'companion-v1.19.0' };
 export const buildFor = (k: string) => (k === 'o' ? '' : HOST.newest[k] ?? LAST_CHECKED[k] ?? LAST_CHECKED.c);
 
 export const TEMPLATES: Record<string, { label: string; what: string; isolated?: boolean; make: () => { n: [string, number, number, string][]; pins?: Record<string, BLink> } }> = {
