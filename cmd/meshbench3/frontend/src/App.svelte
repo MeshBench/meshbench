@@ -150,7 +150,7 @@
       </label>
       {/if}
       {#if onBoard && lockstep != null}<button type="button" class="chip" aria-pressed={lockstep} title={lockstep ? 'Emulated boards are held to the run\'s clock: their timing and power are right, and the run goes as fast as they can. Click to let them run free.' : 'Emulated boards run free: quicker, but their timing and power can\'t be trusted. Click to hold them in step. Boards change when they next start.'} onclick={() => setLockstep(!lockstep)}><i></i>{lockstep ? 'Boards in step' : 'Boards free running'}</button>{/if}
-      {#if !S.guided && !onBoard}<button type="button" class="chip" title="Reception physics" onclick={() => run('rf.toggle')}><i></i>Fast physics</button>{/if}
+      {#if !S.guided && !onBoard}<button type="button" class="chip" title={D.view?.rfMode === 'calculated' ? 'Fast physics: each link is worked out from its budget. Click for the full chain, which demodulates every packet and catches collisions.' : 'Full chain: every packet is demodulated, so collisions are caught. Click for fast physics, which works each link out from its budget.'} onclick={() => run('rf.toggle')}><i></i>{D.view?.rfMode === 'calculated' ? 'Fast physics' : 'Full chain'}</button>{/if}
       {#if !onBoard && fieldOpen()}<FirmwareChip />{/if}
       <button type="button" class="btn sysb" title="Settings, this machine, help and history" onclick={() => (F.system = 'sim')}>System</button>
       <button type="button" class="ib" title="Shortcuts and help (?)" aria-label="Help" onclick={() => (help = !help)}>?</button>

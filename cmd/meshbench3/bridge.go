@@ -248,7 +248,7 @@ func (b *Bridge) refresh(force bool) bool {
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath,
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
-		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment}
+		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only

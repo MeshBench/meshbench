@@ -32,8 +32,11 @@ type View struct {
 	NowMs   uint32 `json:"now"`
 	Playing bool   `json:"playing"`
 	// Starting is Play pressed and the mesh still coming up.
-	Starting  bool           `json:"starting"`
-	Speed     float64        `json:"speed"`
+	Starting bool    `json:"starting"`
+	Speed    float64 `json:"speed"`
+	// RFMode is which physics decides reception, so the chip can say which
+	// one is on rather than naming one whatever the run is using.
+	RFMode    string         `json:"rfMode"`
 	Project   string         `json:"project"`
 	Status    string         `json:"status"`
 	Log       []string       `json:"log"`
