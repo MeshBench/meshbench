@@ -23,6 +23,25 @@
   let svg: SVGSVGElement;
   let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
   let wdrag: null | { id: number; dx: number; dy: number; moved: boolean; cx: number; cy: number } = null;
+  // The part of the board in view. 1000 x 580 is the whole board at 100%;
+  // smaller is zoomed in. Everything under the pointer is found through the
+  // screen transform, so dragging and wiring stay exact at any zoom.
+  const BW = 1000, BH = 580, ZMIN = 0.5, ZMAX = 4;
+  let vb = $state({ x: 0, y: 0, w: BW, h: BH });
+  const zoom = $derived(BW / vb.w);
+  let pan = $state<null | { cx: number; cy: number; x: number; y: number; moved: boolean }>(null);
+  // zoomAt scales the view by f about a board point, keeping that point still.
+  function zoomAt(f: number, px = vb.x + vb.w / 2, py = vb.y + vb.h / 2) {
+    const z = Math.min(ZMAX, Math.max(ZMIN, zoom * f)), w = BW / z, h = BH / z;
+    vb = { x: px - ((px - vb.x) * w) / vb.w, y: py - ((py - vb.y) * h) / vb.h, w, h };
+  }
+  function wheel(e: WheelEvent) {
+    e.preventDefault();
+    const p = pt(e);
+    // A pinch on a trackpad arrives as a wheel with ctrl held, in small steps.
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
+  }
+  const fitView = () => (vb = { x: 0, y: 0, w: BW, h: BH });
   let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
   let linking = $state<null | { from: number; x: number; y: number }>(null);
   let wiring = $state<null | { id: number; side: any; x: number; y: number }>(null);
@@ -90,8 +109,17 @@
     if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, moved: false }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (l) { MB.link = l.dataset.bl!; MB.sel = -1; const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top }; return; }
     MB.sel = -1; MB.link = ''; pop = null;
+    // Empty board: a drag moves the view.
+    pan = { cx: e.clientX, cy: e.clientY, x: vb.x, y: vb.y, moved: false };
+    svg.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
+    if (pan) {
+      const k = vb.w / svg.getBoundingClientRect().width, dx = e.clientX - pan.cx, dy = e.clientY - pan.cy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+      if (pan.moved) vb = { ...vb, x: pan.x - dx * k, y: pan.y - dy * k };
+      return;
+    }
     const p = pt(e);
     if (wdrag) { if (Math.abs(e.clientX - wdrag.cx) + Math.abs(e.clientY - wdrag.cy) > 3) wdrag.moved = true; if (wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; w.x = p.x - wdrag.dx; w.y = p.y - wdrag.dy; } return; }
     if (ddrag) { const n = MB.nodes[ddrag.i], ox = ddrag.ox + p.x - ddrag.sx, oy = ddrag.oy + p.y - ddrag.sy; if (ddrag.phone) n.phone = { ox, oy }; else { n.ox = ox; n.oy = oy; } return; }
@@ -100,6 +128,7 @@
     else if (wiring) wiring = { ...wiring, x: p.x, y: p.y };
   }
   function up(e: PointerEvent) {
+    if (pan) { pan = null; return; }
     if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb', 'graph', 'compare'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
     if (wdrag) { wdrag = null; return; }
     if (wiring) { const p = pt(e), w = W.list.find(w => w.id === wiring!.id), wireSide = wiring.side; wiring = null; if (w) wireTo(w, nearestNode(p.x, p.y, 34), wireSide); return; }
@@ -282,10 +311,10 @@
       <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
       <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
     </div>
-    <svg bind:this={svg} viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard"
-      onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context}>
+    <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
+      onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context} onwheel={wheel}>
       <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f1c2e" /></pattern></defs>
-      <rect width="1000" height="580" fill="url(#dots)" />
+      <rect x="-3000" y="-3000" width="7000" height="6580" fill="url(#dots)" />
       {#each ps as l}
         {@const a = MB.nodes[l.i]}{@const b = MB.nodes[l.j]}
         {#if l.band === 'None'}
@@ -321,6 +350,11 @@
       {#if linking}{@const a = MB.nodes[linking.from]}<line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#C3B0FF" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}
       {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">Drag a part from the left, or pick Start from</text>{/if}
     </svg>
+    <div class="zoomer" role="group" aria-label="Zoom">
+      <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
+      <button type="button" class="pct" title="Back to the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
+      <button type="button" aria-label="Zoom in" title="Zoom in (or scroll over the board; drag empty board to move around)" onclick={() => zoomAt(1.25)} disabled={zoom >= ZMAX}>+</button>
+    </div>
     {#if pop && curLink}
       <div class="pop" use:floating style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
         <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
@@ -422,6 +456,11 @@
   .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}
   .menu button:hover{background:var(--s3)}.menu b{font-weight:600}.menu small{color:var(--dim)}
   .canvas>svg{width:100%;height:100%;display:block;touch-action:none}
+  .canvas>svg.panning{cursor:grabbing}
+  .zoomer{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:3px;z-index:3}
+  .zoomer button{border:0;background:none;color:var(--ink);min-width:30px;height:28px;border-radius:7px;font-size:15px;cursor:pointer}
+  .zoomer button:hover{background:var(--s2, #1f1c2e)}
+  .zoomer .pct{font-size:12px;font-family:'JetBrains Mono',monospace;min-width:48px}
   .pop :global(h5){cursor:move}
   .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
   .pop h5{margin:0 0 8px;font:600 14px var(--body)}
