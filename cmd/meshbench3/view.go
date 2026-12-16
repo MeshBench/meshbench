@@ -71,6 +71,10 @@ type View struct {
 	// Capture is the file packets are being recorded to, empty when none
 	// is, so a recording is never left running unseen.
 	Capture string `json:"capture"`
+	// Others is the Fields open behind this one, for their tabs, and Order
+	// is where this one's tab sits among them.
+	Others []FieldTab `json:"others"`
+	Order  int        `json:"order"`
 }
 
 type Event struct {

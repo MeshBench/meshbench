@@ -53,7 +53,7 @@ session), 5 are not built.
 
 - [ ] Own controls for the rest of the verb-only features (import, fleet, sweep and validate have theirs)
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
-- [ ] More than one Field at a time (Open replaces the Field, after asking to save)
+- [x] More than one Field at a time: Open and New go beside the one open, up to four, each in its own tab and still running behind; Quit asks about every unsaved one (shell.open, shell.field)
 - [ ] Manual pages bundled for offline help; the Help section links the online manual for now
 - [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (written up in docs/shortcomings.md section 7); measure the Alex Test Node with an ammeter before changing the model
 - [ ] A saved board's second emulated node once came up as a host build after a restart; not seen again, cause unknown

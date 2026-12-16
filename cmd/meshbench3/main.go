@@ -104,7 +104,7 @@ func main() {
 	err := app.Run()
 	// Every node is a process of ours; none may outlive the window.
 	bb.Close()
-	b.Close()
+	b.closeAll()
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -15,11 +15,28 @@ import (
 // live is one running session: the store, the simulator that owns its
 // firmware, and what was started beside it. A bench that is closed has none.
 type live struct {
+	// id is the order the bench was opened in, which keeps its tab in its
+	// place when another is brought to the front.
+	id     int
 	st     *state.Store
 	sm     *session.Sim
+	ctx    context.Context
 	cancel context.CancelFunc
 	srv    io.Closer
 	log    io.Closer
+}
+
+// stop ends a session: its socket, its firmware, its store and its log.
+func (l *live) stop() {
+	if l.srv != nil {
+		_ = l.srv.Close()
+	}
+	l.sm.Close()
+	l.st.Close()
+	l.cancel()
+	if l.log != nil {
+		_ = l.log.Close()
+	}
 }
 
 // NewField boots the Field's session, and keeps the means to boot another
@@ -46,7 +63,8 @@ func (b *Bridge) cur() *live {
 // application.
 func (b *Bridge) attach(st *state.Store, sm *session.Sim) {
 	ctx, cancel := context.WithCancel(b.ctx)
-	l := &live{st: st, sm: sm, cancel: cancel}
+	b.opened++
+	l := &live{id: b.opened, st: st, sm: sm, ctx: ctx, cancel: cancel}
 	// Before Run, while nothing else touches the store: the log has to be
 	// writing before anything goes wrong, which is the moment it is for.
 	if _, f, err := session.OpenLog(st, sm); err != nil {
@@ -103,15 +121,7 @@ func (b *Bridge) Close() Result {
 	if l == nil {
 		return Result{OK: true}
 	}
-	if l.srv != nil {
-		_ = l.srv.Close()
-	}
-	l.sm.Close()
-	l.st.Close()
-	l.cancel()
-	if l.log != nil {
-		_ = l.log.Close()
-	}
+	l.stop()
 	b.mu.Lock()
 	b.view, b.dirty, b.name = View{Closed: true}, false, ""
 	b.mu.Unlock()

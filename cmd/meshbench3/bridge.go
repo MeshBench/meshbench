@@ -126,6 +126,10 @@ type Bridge struct {
 	outward func(*View)
 	// shell is what scripts can ask of the window itself, on the Field only.
 	shell *shell
+	// parked is the Fields open behind the one in front, oldest first, and
+	// opened counts every session this bench has booted, for their order.
+	parked []parked
+	opened int
 }
 
 var internalRE = regexp.MustCompile(`\.(set|failed|fetched|finished|built|published|started|progress|result|done|checked|staged|reflashed|reflash_failed|build_failed|probe_finished|cache_moved|shade_set|shade_failed|pair_set|profile_set|replies|detach)$`)
@@ -243,7 +247,7 @@ func (b *Bridge) refresh(force bool) bool {
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: b.capturing(),
-		Starting: b.starting.Load() && !s.Playing}
+		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder()}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only

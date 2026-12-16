@@ -5,6 +5,7 @@
 import { Events } from '@wailsio/runtime';
 import { B } from './api';
 import { S, D, toast } from './store.svelte';
+import { openNet, switchField, title } from './files.svelte';
 import { MB, W, CHEMS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
 import { BS, openSavedBoard } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
@@ -32,6 +33,18 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (v === 'map' || v === 'field') { S.lens = 'map'; S.home = false; S.flow = ''; return; }
     if (v === 'breadboard' || v === 'bench') { S.lens = 'bench'; S.home = false; S.flow = ''; return; }
     return `No view called ${v}: guided, full, start, map or breadboard.`;
+  },
+  'shell.open': p => {
+    // A network by name, as File > Open does: beside any already open.
+    if (!p.name) return 'shell.open needs the name of a network';
+    openNet(String(p.name));
+  },
+  'shell.field': p => {
+    // An open network behind the one in front, by its name, brought forward.
+    const want = String(p.name ?? '').toLowerCase();
+    const o = (D.view?.others ?? []).find(x => [x.name, x.project, title(x.name || x.project)].some(n => n.toLowerCase().includes(want)));
+    if (!want || !o) return `No network called ${p.name} open behind this one: ${(D.view?.others ?? []).map(x => title(x.name || x.project)).join(', ') || 'none is'}.`;
+    switchField(o.index);
   },
   'shell.bench': p => {
     // A saved board by name, as Open would.

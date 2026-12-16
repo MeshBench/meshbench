@@ -226,11 +226,13 @@ func (b *Bridge) Quit(force bool) Result {
 	return Result{OK: true}
 }
 
-// unsavedOf names the benches with changes a save would keep. Only the
-// Field can be saved, so only the Field is asked about.
+// unsavedOf names the benches with changes a save would keep: the Field in
+// front and any open behind it. Only Fields can be saved, so only Fields are
+// asked about.
 func unsavedOf(b *Bridge) []string {
+	behind := b.unsavedParked()
 	if !b.Dirty() {
-		return nil
+		return behind
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -241,5 +243,5 @@ func unsavedOf(b *Bridge) []string {
 	if name == "" {
 		name = "this network"
 	}
-	return []string{name}
+	return append([]string{name}, behind...)
 }

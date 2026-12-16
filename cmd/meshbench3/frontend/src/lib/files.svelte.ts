@@ -34,11 +34,33 @@ export async function listProjects() {
 // mine is the path of one of the person's own saved networks.
 export const mine = (p: string) => `${F.dir}/${p}.json`;
 
+// A network opened while another is open goes beside it, in a tab of its
+// own, so nothing has to be saved first and the first keeps running.
 export async function openNet(name: string) {
   F.open = false; F.menu = false;
-  const go = async () => { const r = await B.Open(name); toast(r.ok ? `Opened ${title(name)}` : r.said); S.lens = 'map'; S.home = false; };
-  if (fieldOpen() && D.view?.dirty) return keepFirst(`Open ${title(name)}`, go);
-  await go();
+  const r = fieldOpen() ? await B.OpenBeside(name) : await B.Open(name);
+  toast(r.ok ? `Opened ${title(name)}` : r.said);
+  if (r.ok) { forgetSelection(); S.lens = 'map'; S.home = false; }
+}
+
+// forgetSelection clears what was picked on the last network, whose node
+// numbers mean nothing on another.
+export function forgetSelection() { D.nodes = []; D.links = []; S.pulses = []; S.sel = { kind: 'none' }; S.multi = []; }
+
+// switchField brings a Field open behind to the front.
+export async function switchField(i: number) {
+  const r = await B.SwitchField(i);
+  if (!r.ok) return toast(r.said);
+  forgetSelection(); S.lens = 'map';
+}
+
+// closeParked closes a Field that is not in front. One with unsaved changes
+// is brought forward first, so the question about saving is asked of the
+// network on screen.
+export async function closeParked(i: number, dirty: boolean) {
+  if (dirty) { await switchField(i); return closeField(); }
+  const r = await B.CloseParked(i);
+  toast(r.said);
 }
 
 export async function openElsewhere() {
@@ -87,7 +109,7 @@ function keepFirst(what: string, then: () => Promise<void>) {
 // closeField stops the Field's firmware and lets its session go.
 export async function closeField() {
   F.menu = false;
-  const go = async () => { await B.Close(); D.nodes = []; D.links = []; S.pulses = []; S.sel = { kind: 'none' }; S.multi = []; afterClose('map'); };
+  const go = async () => { const others = (D.view?.others ?? []).length; await B.CloseFront(); forgetSelection(); if (!others) afterClose('map'); };
   if (D.view?.dirty) return keepFirst(`Closing it stops the firmware on all ${D.nodes.length} nodes, and`, go);
   await go();
 }

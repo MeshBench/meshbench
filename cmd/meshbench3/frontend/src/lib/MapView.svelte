@@ -45,6 +45,15 @@
     return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
   }
   function fit() { map.fitBounds(bounds(), { padding: 50, duration: 600 }); }
+  // A different network in front, opened or brought forward from its tab, is
+  // fitted once its nodes have arrived; the camera stays put within one.
+  let shown = '';
+  $effect(() => {
+    const key = `${D.view?.project ?? ''}|${D.view?.name ?? ''}`;
+    if (!map || !D.nodes.length || key === shown) return;
+    if (shown) fit();
+    shown = key;
+  });
 
   onMount(() => {
     map = new maplibregl.Map({

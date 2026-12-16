@@ -18,7 +18,7 @@
   import FirmwareChip from './lib/FirmwareChip.svelte';
   import System from './lib/System.svelte';
   import { R } from './lib/run.svelte';
-  import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit } from './lib/files.svelte';
+  import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit, switchField, closeParked, forgetSelection } from './lib/files.svelte';
   import { B as BF } from './lib/api';
   import { Events } from '@wailsio/runtime';
 
@@ -28,8 +28,10 @@
   function openBoard(tpl: string) { BS.saved = ''; MB.name = 'Breadboard 1'; if (tpl) loadTemplate(tpl); else emptyBoard(); S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
   async function openField(how: string) {
     chooser = false; S.lens = 'map';
-    if (how === 'import') { if (!fieldOpen()) await BF.New(); S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; }
-    else if (how === 'empty') { if (!fieldOpen()) await BF.New(); S.home = false; openForm('project.new'); }
+    // A network already open stays open behind the new one, in its own tab.
+    const fresh = async () => { const r = fieldOpen() ? await BF.NewBeside() : await BF.New(); if (!r.ok) toast(r.said); else forgetSelection(); return r.ok; };
+    if (how === 'import') { if (await fresh()) { S.guided = false; S.home = false; S.flow = ''; S.mode = 'build'; S.item = 'import'; } }
+    else if (how === 'empty') { if (await fresh()) { S.home = false; openForm('project.new'); } }
     else await openNet(how);
   }
   let help = $state(false);
@@ -111,7 +113,8 @@
 <div class="app" class:guided={S.guided}>
   <div class="docs">
     <FileMenu onnew={() => (chooser = true)} />
-    {#if fieldOpen()}<button type="button" class="doc" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{#if D.view?.dirty}<i class="dot" aria-hidden="true"></i>{/if}{D.view?.name ? title(D.view.name) : title(D.project)}</b><small>Field · {D.nodes.length} nodes{#if D.view?.dirty}{' · unsaved'}{/if}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeField(); }} onkeydown={e => { if (e.key === 'Enter') closeField(); }}>×</span></button>{/if}
+    {#if fieldOpen()}<button type="button" class="doc" style="order:{D.view?.order ?? 0}" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{#if D.view?.dirty}<i class="dot" aria-hidden="true"></i>{/if}{D.view?.name ? title(D.view.name) : title(D.project)}</b><small>Field · {D.nodes.length} nodes{#if D.view?.dirty}{' · unsaved'}{/if}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeField(); }} onkeydown={e => { if (e.key === 'Enter') closeField(); }}>×</span></button>{/if}
+    {#each D.view?.others ?? [] as o (o.index)}<button type="button" class="doc" style="order:{o.order}" aria-pressed="false" onclick={() => switchField(o.index)} title="Bring {o.name ? title(o.name) : title(o.project)} to the front{o.playing ? '; it is still running' : ''}"><b>{#if o.dirty}<i class="dot" aria-hidden="true"></i>{/if}{o.name ? title(o.name) : title(o.project)}</b><small>Field · {o.nodes} nodes{o.playing ? ' · running' : ''}{o.dirty ? ' · unsaved' : ''}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeParked(o.index, o.dirty); }} onkeydown={e => { if (e.key === 'Enter') closeParked(o.index, o.dirty); }}>×</span></button>{/each}
     {#if F.board}<button type="button" class="doc bench" aria-pressed={S.lens === 'bench'} onclick={() => (S.lens = 'bench')}><b>{MB.name}</b><small>Breadboard · {MB.nodes.length} parts</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeBoard(); }} onkeydown={e => { if (e.key === 'Enter') closeBoard(); }}>×</span></button>{/if}
     <button type="button" class="newdoc" aria-expanded={chooser} onclick={() => (chooser = !chooser)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New bench</button>
     <span class="sp"></span>
@@ -249,6 +252,10 @@
 <style>
   .app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
   .docs{display:flex;align-items:center;gap:4px;padding:6px 10px 0;background:var(--sunk);border-bottom:1px solid var(--line)}
+  /* Field tabs keep the order they were opened in; the menu comes first and
+     the Breadboard and New bench after every Field. */
+  .docs > :global(:first-child){order:-1}
+  .docs .bench{order:1000}.docs .newdoc{order:1001}.docs .sp{order:1002}
   .docs img{margin:0 8px 4px 4px}
   .doc{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;border:1px solid transparent;border-bottom:0;background:none;padding:6px 30px 6px 12px;border-radius:9px 9px 0 0;color:var(--dim);position:relative;min-width:150px}
   .doc b{font-weight:600;font-size:13px}.doc small{font-size:11px;color:var(--faint)}
