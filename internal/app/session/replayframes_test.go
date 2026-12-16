@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/mesh/packet"
 )
 
 // A capture is read as the day it was heard: frames in order from that
@@ -56,5 +58,23 @@ func TestAWindowOfTheDayStartsTheRun(t *testing.T) {
 	}
 	if _, err := parseClock("25:00"); err == nil {
 		t.Fatal("25:00 read as a time of day")
+	}
+}
+
+// The day is described by its frames: how many each UTC hour, and of which
+// kind, counted from the window's start.
+func TestTheLoadedDayIsCountedByHourAndKind(t *testing.T) {
+	advert := byte(0x04 << 2)
+	rp := frameReplay{from: 22 * time.Hour, frames: []recordedFrame{
+		{atMs: 5000, bytes: []byte{advert, 0}},
+		{atMs: 3_600_000, bytes: []byte{advert, 0}},
+		{atMs: 3_600_500, bytes: []byte{0x01 << 2, 0}},
+	}}
+	rp.shape()
+	if rp.hours[22] != 1 || rp.hours[23] != 2 {
+		t.Fatalf("hours %v", rp.hours)
+	}
+	if rp.kinds[packet.PayloadTypeName(0x04)] != 2 || len(rp.kinds) != 2 {
+		t.Fatalf("kinds %v", rp.kinds)
 	}
 }

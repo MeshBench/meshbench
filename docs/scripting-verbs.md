@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**237**<!--verbdoc:public--> public verbs a script can call and
-**40**<!--verbdoc:internal--> internal callbacks it cannot, **277**<!--verbdoc:total-->
+**240**<!--verbdoc:public--> public verbs a script can call and
+**40**<!--verbdoc:internal--> internal callbacks it cannot, **280**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **237**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
-  the workbench keeps to itself, **277**<!--verbdoc:total--> registered in
+- **240**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
+  the workbench keeps to itself, **280**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -134,9 +134,10 @@ Two verbs are **not** in this table:
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `note` | `node.debug(wait=, port=, off=)` |
 | `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
+| `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
-| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw` | `node.power(**supply)` |
+| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat` | `node.power(**supply)` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |
 | `node.radio_adopt` | *a bare string*, `node` string | `node`, `tx_dbm` | `node.adopt_radio()` |
@@ -187,8 +188,8 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `emu.lockstep` | *a bare string*, `on` bool | `on` | `wb.sim.lockstep = bool` |
-| `replay.frames` | *a bare string*, `node` string, `file` string, `day` string, `start` string, `end` string | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms` | `wb.replay.frames(node, file, start=, end=)` - *planned*, no client defines `wb.replay` yet; call the verb |
-| `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.frames` | *a bare string*, `node` string, `file` string, `day` string, `start` string, `end` string | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.frames(node, file, start=, end=)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.stop` | — | `node`, `total`, `sent` | `wb.replay.stop()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `sim.faster` | — | `step_ms` | `wb.sim.faster()` |
 | `sim.inject` | *a bare string*, `node` string | `at` | `node.inject(payload=None)` |
@@ -222,6 +223,7 @@ Two verbs are **not** in this table:
 | `firmware.installed` | — | `cache`, `installed` | `wb.firmware.installed` |
 | `firmware.library` | — | `builds`, `count` | `wb.firmware.library` |
 | `firmware.needed` | — | `roles` | `wb.firmware.needed()` |
+| `firmware.pick` | `board` string, `role` string | `board`, `role`, `version`, `on_disk`, `fetch` | `wb.firmware.pick(board, role)` |
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
 | `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string | `version`, `nodes`, `considered`, `mismatched`, `board` | `wb.firmware.use(version, role=\|node=)` |
@@ -451,6 +453,7 @@ Two verbs are **not** in this table:
 | `map.fit` 🪟 | — | `nodes` | `wb.ui.map.fit()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.layer` 🪟 | *a bare string*, `name` string, `on` bool | `layers` | `wb.ui.map.layers[name] = bool` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.layers` 🪟 | — | `layers` | `wb.ui.map.layers` - *planned*, no client defines `wb.ui` yet; call the verb |
+| `map.measure` | `from_lat` number, `from_lon` number, `to_lat` number, `to_lon` number | `km`, `bearing_deg` | `wb.ui.map.measure(from_lat, from_lon, to_lat, to_lon)` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.zoom` 🪟 | *a bare string*, `factor` number | `factor` | `wb.ui.map.zoom(factor)` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `panel.close` 🪟 | *a bare string*, `name` string | `panel` | `wb.ui.panel(name).close()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `panel.dock` 🪟 | *a bare string*, `name` string | `panel`, `where` | `wb.ui.panel(name).dock()` - *planned*, no client defines `wb.ui` yet; call the verb |

@@ -54,6 +54,17 @@ func registerChannels(st *state.Store, s *Sim) {
 		}
 		return nil, NoSuchNode(name)
 	})
+	st.Handle("node.heard", func(w *state.World, p any) (any, error) {
+		name := primaryString(p, "node")
+		if _, ok := s.nodeByName(name); !ok {
+			return nil, NoSuchNode(name)
+		}
+		out := []map[string]any{}
+		for _, h := range s.liveEngine().NodeHeard(name) {
+			out = append(out, map[string]any{"at_ms": h.AtMs, "from": h.From, "snr_db": h.SNRdB, "decoded": h.Decoded, "why": string(h.Class)})
+		}
+		return map[string]any{"node": name, "at_ms": w.NowMs, "frames": out}, nil
+	})
 }
 
 // trafficChannels is a node's traffic from the run's scoreboard: totals, and

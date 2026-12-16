@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 277 verbs: 237 a script may call and
+The store registers 280 verbs: 240 a script may call and
 40 the workbench calls on itself, which the socket refuses. Of those,
-277 say what they are for and 0 do not yet; the ones that
+280 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -559,6 +559,28 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.energy()`
 
+### `node.heard`
+
+Read the last frames that reached one node, one by one: when, from whom, the signal-to-noise ratio they arrived at, and whether it decoded them.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node; a name this network has not got is refused |
+
+**Answers** `node`, `at_ms`, `frames`. Up to 24 frames, oldest first, each with at_ms, from, snr_db, decoded and why: the cause a frame that was not decoded was lost to, or how one that was got through. Empty before the node has heard anything. Reading changes nothing.
+
+**Example** - see the signal of what a node heard last
+
+```json
+{"id":1,"method":"node.heard","params":{"node":"Relay"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.heard()`
+
 ### `node.output`
 
 Read what a node's serial port, emulator or radio model has printed.
@@ -630,7 +652,7 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 | `lat` | number | optional | where the panel stands, for a node with no real place such as one on a breadboard; give lon with it. Absent, the node's own position is used |
 | `lon` | number | optional | the longitude to go with lat |
 
-**Answers** `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`. Every parameter but node is optional and only what is named changes, so the node alone reads. weather says whether the panel is running on measured light (measured), still waiting for it (fetching) or on the stated Scottish months, and why. The first call with a panel fetches that year's hourly sunlight and temperature for the node's 0.1° square from Open-Meteo's archive in the background - the exact position never leaves the machine - and keeps it on disk. tx_ms is the channel's airtime for the node, rx_ms what it heard at its own mean packet length, and listen_ms the rest; avg_ma is the mean current over the run on the datasheet load the year model uses. soc is the pack from full at the run's start, drained by that current and charged by the panel and USB, volts is the pack's terminal voltage at that charge, what the board's battery ADC reads, and 0 with no pack; flat says it is past its cut-off, or, with no pack (capacity_mah 0), that the panel gives less than it draws right now - which this verb reports and does not act on. lat and lon are zero while the node's own position is used; moving the panel drops the fetched year, since its weather was for the old square. measured_by says where avg_ma came from: hardware, once an emulated board has reported half a minute of its radio's time in each physical state and its CPU's executed instructions, or airtime, the datasheet estimate, from any other node. With hardware, draw splits the current into radio receiving (radio_rx_ma), sending (radio_tx_ma) and resting asleep or in standby (radio_rest_ma), the CPU running (cpu_run_ma) and halted (cpu_sleep_ma), and the board's own quiescent draw (board_ma); cpu_share is the fraction of the time the CPU ran, cpu_priced is false for an MCU with no datasheet figures here, and regulator is the radio's, dcdc or ldo, as the firmware chose it.
+**Answers** `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat`. Every parameter but node is optional and only what is named changes, so the node alone reads. weather says whether the panel is running on measured light (measured), still waiting for it (fetching) or on the stated Scottish months, and why. The first call with a panel fetches that year's hourly sunlight and temperature for the node's 0.1° square from Open-Meteo's archive in the background - the exact position never leaves the machine - and keeps it on disk. tx_ms is the channel's airtime for the node, rx_ms what it heard at its own mean packet length, and listen_ms the rest; avg_ma is the mean current over the run on the datasheet load the year model uses. soc is the pack from full at the run's start, drained by that current and charged by the panel and USB, volts is the pack's terminal voltage at that charge, what the board's battery ADC reads, and 0 with no pack; flat says it is past its cut-off, or, with no pack (capacity_mah 0), that the panel gives less than it draws right now. The session acts on it on the run's own clock: a flat node's firmware is taken down, as the real board would go, and started again once its pack is back to 20%, or with no pack once it has power; off_flat is true while a node is down for that reason. lat and lon are zero while the node's own position is used; moving the panel drops the fetched year, since its weather was for the old square. measured_by says where avg_ma came from: hardware, once an emulated board has reported half a minute of its radio's time in each physical state and its CPU's executed instructions, or airtime, the datasheet estimate, from any other node. With hardware, draw splits the current into radio receiving (radio_rx_ma), sending (radio_tx_ma) and resting asleep or in standby (radio_rest_ma), the CPU running (cpu_run_ma) and halted (cpu_sleep_ma), and the board's own quiescent draw (board_ma); cpu_share is the fraction of the time the CPU ran, cpu_priced is false for an MCU with no datasheet figures here, and regulator is the radio's, dcdc or ldo, as the firmware chose it.
 
 **Example** - put a small south-facing panel on a repeater and run it through the shortest day
 
@@ -1526,7 +1548,7 @@ Fly a recorded day of traffic again from a feeder node: each frame's bytes, unal
 | `start` | string | optional | the time of day, UTC, to start flying from, like 22:00: the run's zero; absent means midnight |
 | `end` | string | optional | the time of day, UTC, to stop at, like 23:30; absent means the day's end |
 
-**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`. Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day, or outside start to end, are left out; a frame heard at start flies at the run's zero. A file with none in that window is refused.
+**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds`. Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day, or outside start to end, are left out; a frame heard at start flies at the run's zero. A file with none in that window is refused.
 
 **Example** - fly the Pole's busiest hour yesterday
 
@@ -1546,7 +1568,7 @@ How far the recorded day has got: how many frames there are, how many have flown
 
 **Takes** nothing.
 
-**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`. total is zero when nothing is loaded.
+**Answers** `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds`. total is zero when nothing is loaded. hours is the loaded frames by UTC hour of their day, 24 counts, and kinds the same frames by payload type; both are absent when nothing is loaded.
 
 **Example** - check the replay's progress
 
@@ -2082,6 +2104,29 @@ Ask what a mesh that will not start is missing, by role rather than by node, and
 ```
 
 **Client** `wb.firmware.needed()`
+
+### `firmware.pick`
+
+Say which build a node of a role should run on an emulated board: the newest already on disk, else the newest official release that can be fetched, else the newest of anything published.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `board` | string | required | the board profile, like Heltec_v3 |
+| `role` | string | required | the role, or a word of it: repeater, companion, room |
+
+**Answers** `board`, `role`, `version`, `on_disk`, `fetch`. fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.
+
+**Example** - see what a Heltec V3 repeater would run
+
+```json
+{"id":1,"method":"firmware.pick","params":{"board":"Heltec_v3","role":"repeater"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.pick(board, role)`
 
 ### `firmware.published`
 
@@ -5427,6 +5472,31 @@ Read every layer the map knows and whether it is being drawn, which is the list 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.ui.map.layers`
+
+Planned, not written: no client defines `wb.ui` yet - the window: panels, views, layouts and the map camera. Call the verb itself in the meantime.
+
+### `map.measure`
+
+Measure between two points on the map: the great-circle distance and the bearing from the first to the second, by the same sums a link's length is worked out with.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `from_lat` | number | required | the first point's latitude, degrees |
+| `from_lon` | number | required | the first point's longitude, degrees |
+| `to_lat` | number | required | the second point's latitude, degrees |
+| `to_lon` | number | required | the second point's longitude, degrees |
+
+**Answers** `km`, `bearing_deg`. bearing_deg is the initial bearing, clockwise from true north; the way back is not its reverse over a long path. Nothing on the map changes.
+
+**Example** - how far and which way between two hills
+
+```json
+{"id":1,"method":"map.measure","params":{"from_lat":56.2,"from_lon":-3.17,"to_lat":56.24,"to_lon":-3.03}}
+```
+
+**Client** `wb.ui.map.measure(from_lat, from_lon, to_lat, to_lon)`
 
 Planned, not written: no client defines `wb.ui` yet - the window: panels, views, layouts and the map camera. Call the verb itself in the meantime.
 

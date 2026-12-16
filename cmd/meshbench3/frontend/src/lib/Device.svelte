@@ -4,16 +4,23 @@
   // A device drawn beside its node on the breadboard. The screen shows what
   // that firmware would draw: the emulated board's own display, or the phone
   // app's chat for a phone talking to the node over Bluetooth.
-  import { MB, devOf, PHONE, type BNode } from './bench.svelte';
+  import { W, devOf, PHONE, type BNode } from './bench.svelte';
+  import { BV } from './board.svelte';
+  import { P } from './power.svelte';
 
   // phone draws the companion's phone app rather than its board.
-  let { n, i, phone = false }: { n: BNode; i: number; phone?: boolean } = $props();
+  let { n, i, phone = false, now = 0 }: { n: BNode; i: number; phone?: boolean; now?: number } = $props();
   const d = $derived(phone ? PHONE : devOf(n)!);
   const off = $derived(phone ? n.phone! : { ox: n.ox ?? 0, oy: n.oy ?? -150 });
   const cx = $derived(n.x + off.ox), cy = $derived(n.y + off.oy);
   const tag = $derived(phone ? `${i}:p` : `${i}`);
-  const inbox = $derived(MB.msgs.filter(m => m.from === n.name || m.got.some(g => g.name === n.name)).slice(0, 5));
-  const line = (m: (typeof MB.msgs)[number], max: number) => { const s = (m.from === n.name ? 'me' : m.from) + ': ' + m.text; return s.length > max ? s.slice(0, max - 1) + '…' : s; };
+  // The node's own chat, as its companion session holds it: newest last.
+  const inbox = $derived((BV.comps.find(c => c.node === n.name)?.msgs ?? []).slice(-5).reverse());
+  type M = (typeof inbox)[number];
+  const line = (m: M, max: number) => { const s = (m.mine ? 'me' : m.from) + ': ' + m.text; return s.length > max ? s.slice(0, max - 1) + '…' : s; };
+  const volts = $derived(P.by[n.name]?.volts);
+  // Lit while the session's last trail from this node is fresh.
+  const txing = $derived(now - (W.tx[i] ?? -1e9) < 450);
   const size: Record<string, [number, number]> = { tft: [200, 176], oled: [132, 78], phone: [118, 214], led: [96, 70] };
   const wh = $derived(size[d.screen]);
   const x0 = $derived(cx - wh[0] / 2), y0 = $derived(cy - wh[1] / 2);
@@ -38,7 +45,7 @@
     <text x={x0 + 14} y={y0 + 19} font-size="8" fill="#BFE9FF" font-family="JetBrains Mono">{n.name.slice(0, 15)}</text>
     <line x1={x0 + 14} y1={y0 + 23} x2={x0 + 102} y2={y0 + 23} stroke="#BFE9FF" stroke-width=".6" />
     {#if inbox[0]}<text x={x0 + 14} y={y0 + 35} font-size="8" fill="#BFE9FF" font-family="JetBrains Mono">{line(inbox[0], 15)}</text>{/if}
-    <text x={x0 + 14} y={y0 + 53} font-size="7.5" fill="#7fb3cc" font-family="JetBrains Mono">msgs {inbox.length}  bat 4.0V</text>
+    <text x={x0 + 14} y={y0 + 53} font-size="7.5" fill="#7fb3cc" font-family="JetBrains Mono">msgs {inbox.length}  bat {volts ? volts.toFixed(1) + 'V' : '–'}</text>
     <circle cx={x0 + 118} cy={y0 + 22} r="5" fill="#1c3d2e" stroke="#2c4a3a" /><text x={x0 + 118} y={y0 + 40} font-size="6" text-anchor="middle" fill="#6a8a7a">PRG</text>
     <rect x={x0 + 110} y={y0 + 54} width="16" height="16" rx="2" fill="#c9a227" opacity=".8" />
   {:else if d.screen === 'phone'}
@@ -48,7 +55,7 @@
     <text x={x0 + 16} y={y0 + 27} font-size="9" font-weight="600" fill="#fff" font-family="Inter">Public</text>
     <text x={x0 + wh[0] - 16} y={y0 + 27} font-size="7" fill="#d8ccff" text-anchor="end" font-family="Inter">BLE · {n.name.slice(0, 8)}</text>
     {#each inbox.slice(0, 5).reverse() as m, k}
-      {@const out = m.from === n.name}{@const t = m.text.length > 16 ? m.text.slice(0, 15) + '…' : m.text}
+      {@const out = m.mine}{@const t = m.text.length > 16 ? m.text.slice(0, 15) + '…' : m.text}
       <rect x={out ? x0 + wh[0] - 16 - (t.length * 4.6 + 12) : x0 + 14} y={y0 + 44 + k * 30} width={t.length * 4.6 + 12} height="18" rx="8" fill={out ? '#7C5CFF' : '#e2dfec'} />
       <text x={out ? x0 + wh[0] - 22 : x0 + 20} y={y0 + 56 + k * 30} font-size="8" text-anchor={out ? 'end' : 'start'} fill={out ? '#fff' : '#1a1826'} font-family="Inter">{t}</text>
       {#if !out}<text x={x0 + 16} y={y0 + 41 + k * 30} font-size="6.5" fill="#777" font-family="Inter">{m.from}</text>{/if}
@@ -58,7 +65,7 @@
   {:else}
     <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="8" fill="#1d1f24" stroke="#3a3d45" />
     <rect x={x0 + 8} y={y0 + 8} width={wh[0] - 16} height="22" rx="3" fill="#2b3a2b" />
-    <circle cx={x0 + 24} cy={y0 + 48} r="4" fill={n.hop != null ? '#FF7A3D' : '#3a2a20'} /><text x={x0 + 34} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">TX</text>
+    <circle cx={x0 + 24} cy={y0 + 48} r="4" fill={txing ? '#FF7A3D' : '#3a2a20'} /><text x={x0 + 34} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">TX</text>
     <circle cx={x0 + 58} cy={y0 + 48} r="4" fill="#2EBD6B" /><text x={x0 + 68} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">PWR</text>
   {/if}
   <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={phone ? '#2A9DB0' : '#C3B0FF'}>{'\u00a0· '}{phone ? `on ${n.name}` : n.board ? 'emulated' : 'picture'}</tspan></text>

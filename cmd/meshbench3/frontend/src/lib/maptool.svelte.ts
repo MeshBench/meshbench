@@ -65,15 +65,6 @@ export function dimmed(i: number, near: Set<number> | null): boolean {
   return false;
 }
 
-// Great-circle distance and initial bearing, the same sum the engine uses
-// for a link's length.
-export function measure(a: [number, number], b: [number, number]) {
-  const r = Math.PI / 180, [la1, lo1] = [a[0] * r, a[1] * r], [la2, lo2] = [b[0] * r, b[1] * r];
-  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2;
-  const km = 2 * 6371 * Math.asin(Math.sqrt(h));
-  const y = Math.sin(lo2 - lo1) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1);
-  return { km, bearing: (Math.atan2(y, x) / r + 360) % 360 };
-}
 
 export function addPoint(p: [number, number]) { MT.pts = MT.pts.length >= 2 ? [p] : [...MT.pts, p]; }
 

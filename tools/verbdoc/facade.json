@@ -96,6 +96,7 @@
     "firmware.published": "",
     "firmware.rescan": "wb.firmware.scan()",
     "firmware.needed": "wb.firmware.needed()",
+    "firmware.pick": "wb.firmware.pick(board, role)",
     "firmware.download": "wb.firmware.download(role, version, board=None)",
     "firmware.import": "wb.firmware.import_(path, role, board=None, label=\"\")",
     "firmware.delete": "wb.firmware.delete(build)",
@@ -261,6 +262,7 @@
     "map.layers": "wb.ui.map.layers",
     "map.filter": "wb.ui.map.filter = query",
     "map.basemap": "wb.ui.map.basemap = id",
+    "map.measure": "wb.ui.map.measure(from_lat, from_lon, to_lat, to_lon)",
     "tool.set": "wb.ui.map.tool = name",
     "board.screen": "node.device.screen()  (numbers, not a picture)",
     "board.screenshot": "node.device.screenshot()  (writes a PNG)",
@@ -293,6 +295,7 @@
     "session.detach": "",
     "node.power": "node.power(**supply)",
     "node.channels": "node.channels()",
+    "node.heard": "node.heard()",
     "energy.enable": "wb.study.energy_enable(on)",
     "power.weather": "",
     "power.year": "node.power_year(duty_pct)"

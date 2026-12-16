@@ -5,7 +5,7 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, relayFrom, isFlat, fmtHour, replayWindow, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
@@ -15,7 +15,7 @@
   import { pickOpen } from './parts.svelte';
   import { floating } from './floating';
   import { open as openMenu, type View as MenuView } from './benchmenu.svelte';
-  let readT = 0, lastRun = -1, reading = false;
+  let readT = 0, reading = false;
 
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
@@ -54,30 +54,13 @@
 
   $effect(() => {
     let raf = 0;
-    let last = performance.now();
     const loop = () => {
-      now = performance.now(); const dt = (now - last) / 1000; last = now;
+      now = performance.now();
       MB.pulses = MB.pulses.filter(p => now - p.t0 < 600);
       // One clock, the run's: the hour, the sun and the traffic all follow
       // how far the session has actually got, at whatever speed it reaches.
-      const run = BV.view?.now ?? 0;
-      const runDt = lastRun < 0 || run < lastRun ? 0 : (run - lastRun) / 1000;
-      lastRun = run;
       W.hour = runHour();
-      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(sample).then(recordCompare).then(replayRead).then(watchStarts).finally(() => (reading = false)); }
-      for (const w of W.list) {
-        const g = W.gen[w.id];
-        if (w.type !== 'traffic' || !g?.on || w.node < 0) continue;
-        g.pos = W.hour;
-        const perSec = DAY[Math.floor(g.pos)] / 3600 * (dt > 0 ? runDt / dt : 0);
-        g.acc += DAY[Math.floor(g.pos)] / 3600 * runDt;
-        // With a capture loaded the count is the session's, not this curve's.
-        while (g.acc >= 1) { g.acc -= 1; if (!g.loaded) g.sent++; }
-        // Draw at most a couple of relays a second; the counter keeps the true number.
-        g.vis += Math.min(perSec, 2.2) * dt;
-        if (g.vis >= 1) { g.vis -= 1; relayFrom(w.node); }
-        void 0;
-      }
+      if (now - readT > 1000 && !reading) { readT = now; reading = true; push().then(read).then(sample).then(recordCompare).then(replayRead).then(readHeard).then(watchStarts).finally(() => (reading = false)); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -153,7 +136,7 @@
     const kind = dv ? dv.k : k;
     const base = dv ? dv.name.replace(/^LilyGO /, '') : PARTS.find(p => p.k === k)!.name;
     const count = MB.nodes.filter(n => (dv ? n.dev === k : n.k === k && !n.dev)).length;
-    MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, hop: null, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
+    MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
     MB.sel = MB.nodes.length - 1;
     // A real board from the shelf is that board, emulated, not a picture of it.
     if (dv?.board) runOn(MB.nodes[MB.sel], dv.board);
@@ -194,7 +177,17 @@
     const gs = Object.values(W.gen).filter(g => g.loaded);
     if (!gs.length) return;
     const r = await BB.Do('replay.status', {});
-    if (r.ok) for (const g of gs) { g.sent = (r.value as any)?.sent ?? g.sent; g.total = (r.value as any)?.total ?? g.total; }
+    const v = r.value as any;
+    if (r.ok) for (const g of gs) Object.assign(g, { sent: v?.sent ?? g.sent, total: v?.total ?? g.total, day: v?.day, hours: v?.hours, kinds: v?.kinds });
+  }
+  // readHeard takes the frames that reached each node a signal scope is on.
+  async function readHeard() {
+    for (const w of W.list) {
+      const n = w.type === 'scope' && w.node >= 0 ? MB.nodes[w.node] : undefined;
+      if (!n) continue;
+      const r = await BB.Do('node.heard', { node: n.name });
+      if (r.ok) W.heard[n.name] = (r.value as any)?.frames ?? [];
+    }
   }
   // chooseCapture picks the recorded day a generator flies.
   async function chooseCapture(g: Gen) {
@@ -339,7 +332,7 @@
         {#if a && b}<line x1={a.x} y1={a.y} x2={a.x + (b.x - a.x) * f} y2={a.y + (b.y - a.y) * f} stroke="#FF7A3D" stroke-width="3.5" /><circle cx={a.x + (b.x - a.x) * f} cy={a.y + (b.y - a.y) * f} r="6" fill="#FF7A3D" />{/if}
       {/each}
       {#each W.list as w (w.id)}<Widget {w} {now} />{/each}
-      {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} />{/if}{#if n.phone}<Device {n} {i} phone />{/if}{/each}
+      {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} {now} />{/if}{#if n.phone}<Device {n} {i} phone />{/if}{/each}
       {#each MB.nodes as n, i}
         <g data-b={i} style="cursor:grab" opacity={isFlat(i) ? 0.45 : 1}>
           {#if MB.sel === i}<circle cx={n.x} cy={n.y} r="29" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
@@ -347,8 +340,6 @@
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
           {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">{supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
-          {#if n.hop != null}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="12" fill="#FF7A3D">{n.hop === 0 ? 'sent' : 'hop ' + n.hop}</text>{/if}
-          {#if n.bubble}{@const t = n.bubble.length > 26 ? n.bubble.slice(0, 25) + '…' : n.bubble}<g class="bub" pointer-events="none"><rect x={n.x - (t.length * 3.6 + 14)} y={n.y - 74} width={t.length * 7.2 + 28} height="26" rx="13" fill="#F2EFF9" /><path d="M{n.x - 6} {n.y - 49}L{n.x} {n.y - 40}L{n.x + 6} {n.y - 49}Z" fill="#F2EFF9" /><text x={n.x} y={n.y - 56} text-anchor="middle" font-size="12.5" fill="#0B0A12">{t}</text></g>{/if}
         </g>
         <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
       {/each}
@@ -494,7 +485,5 @@
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
   .clockc{font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
   .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
-  .bub{animation:pop .25s ease-out}
-  @keyframes pop{from{opacity:0;transform:translateY(6px)}}
   .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
 </style>

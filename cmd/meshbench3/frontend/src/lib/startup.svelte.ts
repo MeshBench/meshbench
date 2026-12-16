@@ -57,7 +57,7 @@ async function keepUp() {
   const t = performance.now();
   for (const n of MB.nodes) {
     const s = stateOf(n.name);
-    if (s === 'running' || !(n.bbuild ?? n.build) || n.k === 'o' || P.stopped[n.name] || BV.syncing) { delete down[n.name]; continue; }
+    if (s === 'running' || !(n.bbuild ?? n.build) || n.k === 'o' || P.by[n.name]?.off_flat || BV.syncing) { delete down[n.name]; continue; }
     down[n.name] ??= t;
     if (t - down[n.name] < 15000) continue;
     down[n.name] = t;

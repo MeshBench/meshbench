@@ -33,8 +33,8 @@ export async function openSavedBoard(name: string) {
   const b = JSON.parse(r.value as string);
   // Older boards stood a phone on the board as a node of its own; it is the
   // app on that companion.
-  MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.msgs = []; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
-  W.list = b.widgets ?? []; W.batt = {}; W.rx = {}; W.gen = {};
+  MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
+  W.list = b.widgets ?? []; W.heard = {}; W.gen = {};
   // A generator keeps its capture in its settings; the rest starts again.
   for (const w of W.list) if (w.type === 'traffic') W.gen[w.id] = { ...newGen(), file: w.cfg?.file, from: w.cfg?.from, to: w.cfg?.to };
   W.seq = Math.max(W.seq, ...W.list.map(w => w.id + 1));

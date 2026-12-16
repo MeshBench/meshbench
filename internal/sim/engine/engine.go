@@ -223,6 +223,9 @@ type Engine struct {
 	// decoded frame.
 	nodeCounts map[string]map[Class]int
 	lastSNR    map[string]float64
+	// heard is each receiver's last few frames, decoded or not, for the
+	// instruments that draw a node's receptions one by one.
+	heard map[string][]Heard
 
 	// capture, when a run is being recorded to pcapng.
 	capture *Capture

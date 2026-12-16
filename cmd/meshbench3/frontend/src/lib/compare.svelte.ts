@@ -1,5 +1,6 @@
 // A comparison: every node it is wired to, read on the run's clock, so two
 // firmwares fed the same day can be laid side by side and kept as a CSV.
+import { valueOf } from './channels.svelte';
 import { BB } from './api';
 import { MB, W, fed, supply, type CmpSample, type Widget } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
@@ -21,7 +22,7 @@ export function record() {
     for (const i of fed(w)) {
       const n = MB.nodes[i], v = P.by[n.name];
       if (!v) continue;
-      by[n.name] = { ma: v.avg_ma, mah: (v.avg_ma * t) / 3.6e6, soc: v.soc, volts: v.volts, tx_s: v.tx_ms / 1000 };
+      by[n.name] = { ma: v.avg_ma, mah: valueOf(`${n.name}|charge_mah`) ?? 0, soc: v.soc, volts: v.volts, tx_s: v.tx_ms / 1000 };
     }
     if (!Object.keys(by).length) continue;
     const s = (W.cmp[w.id] ??= []);

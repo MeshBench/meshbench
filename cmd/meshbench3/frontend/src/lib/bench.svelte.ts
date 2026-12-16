@@ -1,8 +1,9 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; hop: number | null; bubble?: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string };
-export type Msg = { from: string; to: string; text: string; at: number; got: { name: string; hops: number }[] };
+export type BNode = { k: string; x: number; y: number; name: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string };
+// One frame at a node, from node.heard.
+export type Heard = { at_ms: number; from: string; snr_db: number; decoded: boolean; why: string };
 export type BLink = { ab: number; ba: number; deaf?: boolean };
 
 export const MB = $state({
@@ -12,7 +13,6 @@ export const MB = $state({
   link: '' as string,
   pulses: [] as { a: number; b: number; t0: number }[],
   name: 'Breadboard 1',
-  msgs: [] as Msg[],
 });
 
 export const PARTS = [
@@ -62,15 +62,15 @@ export const TEMPLATES: Record<string, { label: string; what: string; isolated?:
 // emptyBoard clears everything drawn: an empty breadboard is a real choice,
 // and stays empty until something is dropped on it.
 export function emptyBoard() {
-  MB.nodes = []; MB.pins = {}; MB.msgs = []; MB.sel = -1; MB.link = '';
-  W.list = []; W.batt = {}; W.rx = {}; W.gen = {}; W.trace = {}; W.cmp = {};
+  MB.nodes = []; MB.pins = {}; MB.sel = -1; MB.link = '';
+  W.list = []; W.heard = {}; W.gen = {}; W.trace = {}; W.cmp = {};
 }
 
 export function loadTemplate(id: string) {
   const t = TEMPLATES[id].make();
-  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, hop: null as number | null, build: buildFor(k), dev, board: DEVICES.find(d => d.id === dev)?.board, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
-  MB.msgs = [];
-  W.list = []; W.batt = {}; W.rx = {}; W.gen = {}; W.trace = {}; W.cmp = {};
+  MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, build: buildFor(k), dev, board: DEVICES.find(d => d.id === dev)?.board, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
+ 
+  W.list = []; W.heard = {}; W.gen = {}; W.trace = {}; W.cmp = {};
   for (const k of Object.keys(avgMa)) delete avgMa[k];
   for (const k of Object.keys(flat)) delete flat[k];
   if (id === 'power') { addWidget('traffic', 270, 330, 0); addWidget('graph', 520, 150, 0); addWidget('battery', 450, 480, 0); addWidget('solar', 590, 480, 0); }
@@ -135,43 +135,7 @@ export function removeNode(i: number) {
   MB.nodes.splice(i, 1); MB.pins = pins; MB.sel = -1; MB.link = '';
 }
 
-export function flood(src: number) {
-  MB.nodes.forEach(n => (n.hop = null));
-  const adj: number[][] = MB.nodes.map((): number[] => []);
-  for (const l of pairs()) {
-    if (l.band === 'None') continue;
-    if (l.band === 'Weak' && Math.random() < 0.5) continue;
-    adj[l.i].push(l.j); adj[l.j].push(l.i);
-  }
-  const hop: (number | null)[] = MB.nodes.map((): number | null => null); hop[src] = 0;
-  let front = [src]; let h = 0; const seq: [number, number, number][] = [];
-  while (front.length) {
-    const nx: number[] = [];
-    for (const a of front) for (const b of adj[a]) if (hop[b] == null) { hop[b] = h + 1; nx.push(b); seq.push([a, b, h]); }
-    front = nx.filter(i => MB.nodes[i].k !== 'c'); h++;
-  }
-  MB.nodes[src].hop = 0;
-  for (const [a, b, hh] of seq) setTimeout(() => { MB.pulses.push({ a, b, t0: performance.now() }); W.tx[a] = performance.now(); (W.rx[b] ??= []).push(-80 - Math.round(Math.random() * 35)); if (W.rx[b].length > 24) W.rx[b].shift(); setTimeout(() => (MB.nodes[b].hop = hop[b]), 550); }, hh * 700 + 50);
-  return { reached: seq.length, of: MB.nodes.length - 1, hops: h - 1, hop };
-}
 
-// sendMsg floods a message from src and records who got it. A direct message
-// only counts as delivered at its target; a channel message at every companion
-// and room server it reaches.
-export function sendMsg(src: number, text: string, to: string) {
-  const r = flood(src);
-  const got: { name: string; hops: number }[] = [];
-  MB.nodes.forEach((n, i) => {
-    if (i === src || r.hop[i] == null) return;
-    const wants = to.startsWith('#') || to === 'Public' ? n.k === 'c' || n.k === 's' : n.name === to;
-    if (wants) {
-      got.push({ name: n.name, hops: r.hop[i]! });
-      setTimeout(() => { n.bubble = text; setTimeout(() => { n.bubble = undefined; }, 3500); }, r.hop[i]! * 700 + 500);
-    }
-  });
-  MB.msgs.unshift({ from: MB.nodes[src].name, to, text, at: Date.now(), got });
-  return { got, missed: to.startsWith('#') || to === 'Public' ? MB.nodes.filter((n, i) => i !== src && (n.k === 'c' || n.k === 's') && r.hop[i] == null).map(n => n.name) : got.length ? [] : [to] };
-}
 
 // Instruments are breadboard widgets wired to one node. The power ones read
 // the bench's session through node.power, on the run's own clock.
@@ -182,7 +146,7 @@ export const INSTRUMENTS = [
   { id: 'usb', name: 'USB power', what: 'Wall adapter, power bank or computer', wire: '#9A93B8' },
   { id: 'meter', name: 'Current meter', what: 'mA now, spikes on transmit', wire: '#F2B705' },
   { id: 'airtime', name: 'Airtime', what: 'Share of time transmitting', wire: '#7C5CFF' },
-  { id: 'scope', name: 'Signal scope', what: 'Strength of each packet heard', wire: '#2A9DB0' },
+  { id: 'scope', name: 'Signal scope', what: 'Signal-to-noise of each frame heard, and which were lost', wire: '#2A9DB0' },
   { id: 'graph', name: 'Data recorder', what: 'Records any reading from the nodes it is wired to: current and where it goes, battery, sun, packets', wire: '#F2B705' },
   { id: 'traffic', name: 'Traffic generator', what: 'Flies a recorded day into every repeater wired to it', wire: '#FF7A3D' },
   { id: 'compare', name: 'Comparison', what: 'Repeaters side by side, saved as CSV', wire: '#338ced' },
@@ -191,7 +155,10 @@ export const INSTRUMENTS = [
 export const MULTI = new Set(['traffic', 'compare', 'graph']);
 // A comparison's series colours, in fixed order, checked against the board's dark ground.
 export const SERIES = ['#338ced', '#e76624'];
-export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string;
+// A generator flies a recorded day; everything it shows of that day - how
+// far it has got, its frames by hour and by kind - is the session's answer.
+export type Gen = { on: boolean; sent: number; file?: string; total?: number; loaded?: boolean; said?: string; day?: string;
+  hours?: number[]; kinds?: Record<string, number>;
   // from and to are the window of the recorded day flown, as UTC times of day
   // like '22:00'; from is the run's zero. Absent: the whole day.
   from?: string; to?: string };
@@ -205,38 +172,19 @@ export const clockHours = (c: string) => { const [h, m] = c.split(':').map(Numbe
 // replayWindow is the start and end a generator's replay.frames is given.
 // Not from and to: the window reads those as node names.
 export const replayWindow = (g: Gen) => ({ ...(g.from ? { start: g.from } : {}), ...(g.to ? { end: g.to } : {}) });
-export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: Record<string, number>; s?: Record<string, string> }[]>, gen: {} as Record<number, Gen>, hour: 0,
+export const W = $state({ list: [] as Widget[], seq: 1, tx: {} as Record<number, number>, heard: {} as Record<string, Heard[]>, trace: {} as Record<number, { t: number; v: Record<string, number>; s?: Record<string, string> }[]>, gen: {} as Record<number, Gen>, hour: 0,
   cmp: {} as Record<number, CmpSample[]> });
 // One reading of every node a comparison is wired to, at a moment of run time.
 export type CmpRow = { ma: number; mah: number; soc: number; volts: number; tx_s: number };
 export type CmpSample = { t: number; by: Record<string, CmpRow> };
 
-// Sample shape of a day at one Fife repeater, packets per hour. The real
-// generator pulls this from CoreScope for the chosen repeater and day.
-export const DAY = [22, 15, 11, 9, 8, 10, 18, 35, 52, 60, 64, 70, 74, 72, 69, 71, 80, 96, 118, 131, 122, 98, 66, 40];
-export const MIX = [['Adverts', 38], ['Channel messages', 31], ['Direct messages', 18], ['Acks', 9], ['Other', 4]] as const;
-export const newGen = (): Gen => ({ src: SOURCES[0], repeater: REPEATERS[0], day: 'Yesterday', on: false, pos: 0, sent: 0, acc: 0, vis: 0 });
-export const SOURCES = ['Everything this repeater heard', 'All floods in #sco', 'Only adverts', 'Sample: busy evening'];
-export const REPEATERS = ['Pole (Glenrothes)', 'West Lomond', 'Lucklaw Hill', 'Kellie Law', 'Bishop Hill'];
+export const newGen = (): Gen => ({ on: false, sent: 0 });
 
 // modelMa is the run's average current at a node, as its session measured
 // it from the firmware's own airtime; zero until node.power has answered.
 export const avgMa: Record<string, number> = $state({});
 export function modelMa(node: number) { return avgMa[MB.nodes[node]?.name] ?? 0; }
 
-// relayFrom: a packet arrives at node i from outside the bench and the node
-// repeats it to everyone it hears.
-export function relayFrom(i: number) {
-  if (isFlat(i)) return;
-  const now = performance.now();
-  W.tx[i] = now;
-  for (const l of pairs()) {
-    if (l.band === 'None' || (l.i !== i && l.j !== i)) continue;
-    const b = l.i === i ? l.j : l.i;
-    MB.pulses.push({ a: i, b, t0: now });
-    (W.rx[b] ??= []).push(-80 - Math.round(Math.random() * 35)); if (W.rx[b].length > 24) W.rx[b].shift();
-  }
-}
 
 export function nearestNode(x: number, y: number, max = 190) {
   let best = -1, bd = max;
@@ -269,7 +217,6 @@ export function wireTo(w: Widget, i: number, side?: Widget['side']) {
   if (MULTI.has(w.type)) w.also = [];
   w.node = i;
   if (side) w.side = side;
-  if (i >= 0 && W.batt[i] == null) W.batt[i] = 100;
 }
 export function addWidget(type: string, x: number, y: number, wire?: number) {
   const node = wire ?? -1;
@@ -277,7 +224,6 @@ export function addWidget(type: string, x: number, y: number, wire?: number) {
   const cfg = type === 'graph' ? { span: 600, paused: false, stack: true, chans: [] as string[] } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
   if (type === 'traffic') W.gen[id] = newGen();
-  if (node >= 0 && W.batt[node] == null) W.batt[node] = 100;
 }
 
 // Power supplies. Batteries, USB and solar are widgets wired to a node; a

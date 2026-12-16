@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/packet"
 )
 
 // recordedFrame is one frame at its moment on the run's clock.
@@ -39,6 +40,22 @@ type frameReplay struct {
 	// from and to are the window of the day flown, as times of day: from is
 	// the run's zero, and nothing at or after to is flown.
 	from, to time.Duration
+	// hours and kinds are the loaded frames by UTC hour of the day and by
+	// payload type, worked out once, for an instrument to draw the day with.
+	hours []int
+	kinds map[string]int
+}
+
+// shape counts the loaded frames by hour of their day and by payload type.
+func (rp *frameReplay) shape() {
+	rp.hours, rp.kinds = make([]int, 24), map[string]int{}
+	for _, f := range rp.frames {
+		h := (rp.from + time.Duration(f.atMs)*time.Millisecond) / time.Hour
+		if h >= 0 && h < 24 {
+			rp.hours[h]++
+		}
+		rp.kinds[packet.PayloadTypeName(packet.Dissect(f.bytes).PayloadType)]++
+	}
 }
 
 // parseClock reads a time of day, "22:00" or "22:00:30"; "24:00" is the
@@ -150,8 +167,14 @@ func (s *Sim) fireDueFrames(w *state.World) {
 }
 
 func (s *Sim) replayStatus() map[string]any {
-	rp := s.replay
+	rp := &s.replay
 	out := map[string]any{"node": rp.node, "total": len(rp.frames), "sent": rp.next}
+	if rp.hours == nil && len(rp.frames) > 0 {
+		rp.shape()
+	}
+	if rp.hours != nil {
+		out["hours"], out["kinds"] = rp.hours, rp.kinds
+	}
 	if !rp.day.IsZero() {
 		out["day"] = rp.day.Format("2006-01-02")
 		out["start"], out["end"] = clock(rp.from), clock(rp.to)

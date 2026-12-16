@@ -12,7 +12,7 @@ import { EMU, profileOf } from './emu.svelte';
 
 export type Power = {
   soc: number; volts: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
-  tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string;
+  tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string; off_flat?: boolean;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
   measured_by?: 'hardware' | 'airtime'; draw?: Draw; span_ms?: number;
   battery?: { chemistry: string; cells: number; capacity_mah: number };
@@ -23,7 +23,7 @@ export type Draw = {
   cpu_run_ma: number; cpu_sleep_ma: number; board_ma: number;
   cpu_share: number; cpu_priced: boolean; mcu: string; regulator: 'dcdc' | 'ldo';
 };
-export const P = $state({ by: {} as Record<string, Power>, said: {} as Record<string, string>, stopped: {} as Record<string, boolean> });
+export const P = $state({ by: {} as Record<string, Power>, said: {} as Record<string, string> });
 
 // The chemistry each battery choice is, and how many cells in series.
 export const PACKS: Record<string, [string, number]> = {
@@ -84,16 +84,15 @@ export async function push() {
   }
 }
 
-// read asks the session for every powered node, and takes a node that has
-// gone flat off the air as the real board would go, then back at 20%.
+// read asks the session for every powered node. Going flat - off the air as
+// the real board would go, back at 20% - is the session's doing, on the run's
+// clock; this only shows it.
 export async function read() {
   if (!BV.view) return;
   for (let i = 0; i < MB.nodes.length; i++) {
     const name = MB.nodes[i].name;
     if (!wired(i)) {
       delete P.by[name]; delete avgMa[name]; flat[name] = false;
-      // Taken off everything while flat: the bench supply brings it back.
-      if (P.stopped[name] && (await BB.Do('node.start', { node: name })).ok) P.stopped[name] = false;
       continue;
     }
     const r = await BB.Do('node.power', { node: name });
@@ -104,25 +103,11 @@ export async function read() {
     // that is not the one wired is sent again on the next push.
     if (stale(i, v)) delete sent[name];
     P.by[name] = v;
-    if (supply(i).batt) W.batt[i] = v.soc * 100;
     avgMa[name] = v.avg_ma;
     flat[name] = v.flat;
-    await flatness(name, v, !!supply(i).batt);
   }
 }
 
-// flatness takes a flat node off the air, and brings it back: with a pack at
-// 20%, so it does not flicker at the cut-off; with none, as soon as the sun
-// covers it again.
-async function flatness(name: string, v: Power, pack: boolean) {
-  if (v.flat && !P.stopped[name] && BV.view?.playing) {
-    const r = await BB.Do('node.stop', { node: name });
-    if (r.ok) P.stopped[name] = true;
-  } else if (P.stopped[name] && (pack ? v.soc >= 0.2 : !v.flat)) {
-    const r = await BB.Do('node.start', { node: name });
-    if (r.ok) P.stopped[name] = false;
-  }
-}
 
 // hour is the run's time of day: the run's clock starts at midnight UTC on the
 // chosen day.

@@ -1,0 +1,14 @@
+{
+  "map.measure": {
+    "what": "measure between two points on the map: the great-circle distance and the bearing from the first to the second, by the same sums a link's length is worked out with",
+    "params": [
+      {"name": "from_lat", "type": "number", "what": "the first point's latitude, degrees", "required": true},
+      {"name": "from_lon", "type": "number", "what": "the first point's longitude, degrees", "required": true},
+      {"name": "to_lat", "type": "number", "what": "the second point's latitude, degrees", "required": true},
+      {"name": "to_lon", "type": "number", "what": "the second point's longitude, degrees", "required": true}
+    ],
+    "returns": ["km", "bearing_deg"],
+    "answers": "bearing_deg is the initial bearing, clockwise from true north; the way back is not its reverse over a long path. Nothing on the map changes.",
+    "example": {"params": {"from_lat": 56.2, "from_lon": -3.17, "to_lat": 56.24, "to_lon": -3.03}, "what": "how far and which way between two hills", "runnable": true}
+  }
+}

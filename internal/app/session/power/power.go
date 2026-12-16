@@ -16,6 +16,9 @@ import (
 // wiring is what a node is plugged into beyond the battery and panel the
 // year model already knows: a USB source, and which real day the run is.
 type wiring struct {
+	// offFlat is a node whose firmware the power domain took down when it
+	// went flat, and has not yet brought back.
+	offFlat bool
 	usb     string // "", "adapter", "computer", "bank" or "bench"
 	bankMAh float64
 	day     time.Time
@@ -108,11 +111,14 @@ func registerPower(st *state.Store, s *session.Sim) {
 		l, draw, by := measure(s, w, n, sp, wr)
 		out := answer(n.Name, sp, wr, l)
 		out["measured_by"], out["draw"] = by, draw
+		out["off_flat"] = wr.offFlat
 		return out, nil
 	})
 	s.AddChannels(func(w *state.World, n scenario.Node) []session.Reading {
 		return append(channels(s, w, n, wiringOf(wired, n.Name)), boardChannels(s, n)...)
 	})
+
+	s.AddStepHook(flatness(s, wired))
 
 	s.AnswerAssertion("battery", func(w *state.World, a state.Assertion) (bool, string, string) {
 		return batteryCheck(s, wired, w, a)

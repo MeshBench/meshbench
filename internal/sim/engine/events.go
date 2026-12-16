@@ -59,7 +59,7 @@ func (e *Engine) record(ev Event) {
 		who = ev.From
 	}
 	if e.nodeCounts == nil {
-		e.nodeCounts, e.lastSNR = map[string]map[Class]int{}, map[string]float64{}
+		e.nodeCounts, e.lastSNR, e.heard = map[string]map[Class]int{}, map[string]float64{}, map[string][]Heard{}
 	}
 	if e.nodeCounts[who] == nil {
 		e.nodeCounts[who] = map[Class]int{}
@@ -67,6 +67,9 @@ func (e *Engine) record(ev Event) {
 	e.nodeCounts[who][c]++
 	if ev.Kind == "rx" {
 		e.lastSNR[who] = ev.SNRdB
+	}
+	if ev.Kind != "tx" {
+		e.keepHeard(who, ev)
 	}
 	l := e.eventLog
 	e.mu.Unlock()

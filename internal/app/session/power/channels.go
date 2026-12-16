@@ -54,6 +54,7 @@ func channels(s *session.Sim, w *state.World, n scenario.Node, wr *wiring) []ses
 		mk(n.Name, "mah_day", "Per day", "mAh", "What it would use in a day at its average", l.MAhPerDay),
 		mk(n.Name, "power_mw", "Power", "mW", fmt.Sprintf("Its current at the %.1f V rail it is quoted at", boardV), cur*boardV),
 		mk(n.Name, "energy_mwh", "Energy used", "mWh", "What it has used since the run began", l.AvgMA*boardV*l.SpanMs/3.6e6),
+		mk(n.Name, "charge_mah", "Charge used", "mAh", "What it has drawn since the run began, whatever it ran from", l.AvgMA*l.SpanMs/3.6e6),
 	}
 	if priced {
 		cpuNote := "Share of the time the processor was running rather than asleep. "

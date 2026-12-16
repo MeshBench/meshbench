@@ -4,7 +4,7 @@
   // two selected nodes.
   import { D, S, run } from './store.svelte';
   import { B } from './api';
-  import { MT, GROUPS, measure, type Tool } from './maptool.svelte';
+  import { MT, GROUPS, type Tool } from './maptool.svelte';
 
   let { P, w, h }: { P: (lat: number, lon: number) => [number, number]; w: number; h: number } = $props();
 
@@ -19,7 +19,18 @@
     const t = TOOLS.find(x => x[3].toLowerCase() === e.key.toLowerCase());
     if (t) setTool(t[0]);
   }
-  const m = $derived(MT.pts.length === 2 ? measure(MT.pts[0], MT.pts[1]) : null);
+  // The distance and bearing are the session's, by the sums a link's length
+  // is worked out with.
+  let m = $state<{ km: number; bearing: number } | null>(null);
+  $effect(() => {
+    const [a, b] = MT.pts;
+    m = null;
+    if (MT.pts.length !== 2) return;
+    B.Do('map.measure', { from_lat: String(a[0]), from_lon: String(a[1]), to_lat: String(b[0]), to_lon: String(b[1]) }).then(r => {
+      const v = r.value as { km: number; bearing_deg: number } | undefined;
+      if (r.ok && v && MT.pts[0] === a && MT.pts[1] === b) m = { km: v.km, bearing: v.bearing_deg };
+    });
+  });
   const onlyName = $derived(MT.only >= 0 ? D.nodes[MT.only]?.name ?? '' : '');
 
   // Routes, whenever exactly two nodes are selected: the session plans

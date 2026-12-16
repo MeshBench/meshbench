@@ -83,19 +83,21 @@ export function runOn(n: BNode, board: string) {
   const others = MB.nodes.filter(o => o !== n && o.board);
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
-  n.bbuild = onDisk(board, n.k)[0]?.version;
-  // Nothing on disk for this board: offer the newest official release, so
-  // the node runs on the board it shows; declined, it stays on this computer
-  // rather than showing a board it is not running on.
-  if (!n.bbuild) {
-    const all = images(board, n.k), row = all.find(r => /^v\d/.test(r.version)) ?? all[0];
-    if (!row) { n.board = undefined; toast(`No published ${roleWord[n.k] ?? ''} build for ${boardLabel(board)} yet: ${n.name} stays on this computer.`); return; }
-    const need: Need = { kind: 'firmware', name: row.role, version: row.version, board, why: `the published image for ${boardLabel(board)}`, nodes: [n.name], verb: 'firmware.download', params: { role: row.role, version: row.version, board } };
-    offer(BB, [need], async () => { await loadLibrary(1); return onDisk(board, n.k).length ? [] : [need]; }).then(ok => {
-      if (ok && n.board === board) n.bbuild = onDisk(board, n.k)[0]?.version;
+  n.bbuild = undefined;
+  // Which build it runs is the session's choice, the same one a script gets.
+  // Not on disk: offer it, so the node runs on the board it shows; declined,
+  // it stays on this computer rather than showing a board it is not running on.
+  BB.Do('firmware.pick', { board, role: roleWord[n.k] ?? '' }).then(r => {
+    if (n.board !== board) return;
+    const v = r.value as { role: string; version: string; on_disk: boolean; fetch?: { verb: string; params: Record<string, unknown> } } | undefined;
+    if (!r.ok || !v) { n.board = undefined; n.dev = undefined; toast(`${r.said} - ${n.name} stays on this computer.`); return; }
+    if (v.on_disk) { n.bbuild = v.version; return; }
+    const need: Need = { kind: 'firmware', name: v.role, version: v.version, board, why: `the published image for ${boardLabel(board)}`, nodes: [n.name], verb: v.fetch!.verb, params: v.fetch!.params };
+    offer(BB, [need], async () => { await loadLibrary(1); return onDisk(board, n.k).some(x => x.version === v.version) ? [] : [need]; }).then(ok => {
+      if (ok && n.board === board) n.bbuild = v.version;
       else if (!ok && n.board === board && !n.bbuild) { n.board = undefined; n.dev = undefined; toast(`${n.name} stays on this computer.`); }
     });
-  }
+  });
   const d = DEVICES.find(x => x.board === board);
   n.dev = d?.id;
   n.devOpen = !!d && d.screen !== 'led';

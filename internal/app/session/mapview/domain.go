@@ -20,4 +20,5 @@ func register(st *state.Store, s *session.Sim) {
 	registerMapCamera(st, s)
 	registerMapView(st, s)
 	registerMapGestures(st, s)
+	registerMapMeasure(st)
 }
