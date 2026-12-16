@@ -124,8 +124,14 @@ func Register(st *state.Store, s *Sim) {
 		if s.needUI() == nil {
 			s.ui.FitMapOnOpen()
 		}
-		w.Say(fmt.Sprintf("opened %s: %d nodes, %d links, %d areas",
-			path, len(f.nodes), len(w.Links), len(f.areas)))
+		// No link count: the links are measured behind this, so it was always
+		// 0 beside a status bar about to say 679. links.set says the count.
+		areas := "areas"
+		if len(f.areas) == 1 {
+			areas = "area"
+		}
+		w.Say(fmt.Sprintf("opened %s: %d nodes, %d %s; measuring the links",
+			path, len(f.nodes), len(f.areas), areas))
 		return map[string]any{
 			"opened": path, "nodes": len(f.nodes), "links": len(w.Links),
 		}, nil
@@ -317,6 +323,7 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
+		w.Say(fmt.Sprintf("%d links measured", len(links)))
 		// The budget is about a link, so it cannot exist before the links do.
 		// Asking for it on a timer at startup gave an empty panel, because
 		// measuring 48,000 path losses takes longer than any timer worth
