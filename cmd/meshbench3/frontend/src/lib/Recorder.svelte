@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   // A data recorder's window: the channels its nodes publish, the chart of
   // the ones chosen, where each node's current goes, and the exports. Words
   // are kept to labels; what a label leaves out is in its tip.
@@ -87,7 +88,7 @@
     <p class="why">Drag its socket onto a node.</p>
   {:else}
     <div class="ctl">
-      <div class="pre"><button type="button" class="chip" aria-expanded={menu} onclick={() => (menu = !menu)}>Start from ▾</button>
+      <div class="pre" use:dismiss={() => (menu = false)}><button type="button" class="chip" aria-expanded={menu} onclick={() => (menu = !menu)}>Start from ▾</button>
         {#if menu}<div class="menu" role="menu">{#each PRESETS as [l], k}<button type="button" role="menuitem" onclick={() => { preset(w, k); menu = false; }}>{l}</button>{/each}</div>{/if}</div>
       <select aria-label="Time shown" value={w.cfg.span} onchange={e => (w.cfg.span = +(e.target as HTMLSelectElement).value)}>{#each SPANS as [l, s]}<option value={s}>{s ? `Last ${l}` : 'Whole run'}</option>{/each}</select>
       <label class="chk" title="Stack the parts of a node's current, so the top is its total"><input type="checkbox" bind:checked={w.cfg.stack} /> Stack</label>

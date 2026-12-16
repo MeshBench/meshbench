@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   // The chip says what is true - real firmware on how many nodes, or the
   // channel only - and turns amber when a build is missing, before play
   // rather than at it.
@@ -31,6 +32,7 @@
   const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
 </script>
 
+<span class="popw" use:dismiss={() => (open = false)}>
 <button type="button" class="chip" class:warn={missing > 0} aria-expanded={open} title="What runs on the nodes" onclick={() => { open = !open; if (open) refresh(); }}>
   <i></i>{!real ? 'Channel only' : missing ? `${plural(missing, 'node')} missing a build` : `Real firmware · ${running}`}
 </button>
@@ -58,8 +60,10 @@
     <button type="button" class="lnk" onclick={() => { open = false; F.system = 'firmware'; }}>Every build on this machine…</button>
   </div>
 {/if}
+</span>
 
 <style>
+  .popw{display:contents}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;margin-top:8px;font-size:12.5px}
   .chip.warn{border-color:var(--warn);color:var(--warn)}
   .chip.warn i{background:var(--warn)}

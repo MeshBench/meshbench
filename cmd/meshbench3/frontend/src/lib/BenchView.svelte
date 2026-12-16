@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle } from './emu.svelte';
   import { BV, listen, sync, stateOf } from './board.svelte';
@@ -294,7 +295,7 @@
 
   <div class="canvas">
     <div class="top">
-      <div class="tpl">
+      <div class="tpl" use:dismiss={() => (tplOpen = false)}>
         <button type="button" class="btn" onclick={() => (tplOpen = !tplOpen)} aria-expanded={tplOpen}>Start from ▾</button>
         {#if tplOpen}
           <div class="menu">

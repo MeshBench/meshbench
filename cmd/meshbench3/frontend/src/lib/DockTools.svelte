@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   // The dock's own edge: keep what the run said, and record its packets.
   // While a recording runs, the status line says so with Stop, so one is
   // never left going unseen; that half lives in App.
@@ -28,7 +29,7 @@
 
 <div class="tools">
   {#if !D.view?.capture}
-    <div class="m">
+    <div class="m" use:dismiss={() => (open = false)}>
       <button type="button" class="t" aria-expanded={open} onclick={() => (open = !open)}>Record packets ▾</button>
       {#if open}
         <div class="menu" role="menu">

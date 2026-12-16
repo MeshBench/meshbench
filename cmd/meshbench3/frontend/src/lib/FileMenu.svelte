@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   // The MeshBench mark at the far left is the File menu, where people look
   // for one. Its middle section names the bench in front, so Save always says
   // what it saves.
@@ -12,6 +13,7 @@
   function pick(f: () => void) { F.menu = false; f(); }
 </script>
 
+<span class="popw" use:dismiss={() => (F.menu = false)}>
 <button type="button" class="logo" aria-haspopup="menu" aria-expanded={F.menu} title="File: new, open, save, quit" onclick={toggle}>
   <img src="/mark.svg" alt="" width="22" height="22" /><svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg><span class="sr">File</span>
 </button>
@@ -36,8 +38,10 @@
     <button type="button" role="menuitem" onclick={quit}>Quit<kbd>Ctrl Q</kbd></button>
   </div>
 {/if}
+</span>
 
 <style>
+  .popw{display:contents}
   .logo{display:flex;align-items:center;gap:3px;border:1px solid transparent;background:none;border-radius:8px;padding:4px 6px;margin:0 6px 4px 0;color:var(--dim)}
   .logo:hover,.logo[aria-expanded=true]{border-color:var(--line);background:var(--s2);color:var(--ink)}
   .caret{width:10px;height:6px}

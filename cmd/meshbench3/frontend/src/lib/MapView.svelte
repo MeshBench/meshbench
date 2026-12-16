@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
@@ -224,6 +225,7 @@
       <button type="button" aria-pressed={(layers as any)[k]} onclick={() => { (layers as any)[k] = !(layers as any)[k]; run('map.layer', { name: k, on: String((layers as any)[k]) }); }}>{k}</button>
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
+    <span class="popw" use:dismiss={() => (styleOpen = false)}>
     <button type="button" aria-expanded={styleOpen} onclick={() => (styleOpen = !styleOpen)}>Map ▾</button>
     {#if styleOpen}
       <div class="sty" role="menu">
@@ -231,6 +233,7 @@
         {#each Object.entries(STYLES) as [k, [label]]}<button type="button" role="menuitemradio" aria-checked={style === k} onclick={() => pickStyle(k)}>{label}</button>{/each}
       </div>
     {/if}
+    </span>
   </div>
   {#if mounted}<MapTools {P} {w} {h} />{/if}
   {#if layers.Coverage && covNote}
@@ -241,6 +244,7 @@
 </div>
 
 <style>
+  .popw{display:contents}
   .wrap{position:absolute;inset:0}
   .map{position:absolute;inset:0;background:#0B0A12}
   .map.aim :global(canvas){cursor:crosshair}

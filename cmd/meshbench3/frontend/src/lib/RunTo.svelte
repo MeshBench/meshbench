@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dismiss } from './dismiss';
   // The clock is where people look for time, so clicking it is how a run is
   // sent to a time. A preset runs at once; a typed time runs on Enter.
   import { B, BB } from './api';
@@ -23,6 +24,7 @@
   }
 </script>
 
+<span class="popw" use:dismiss={() => (open = false)}>
 <button type="button" class="clock" aria-expanded={open} title={onBoard ? 'Breadboard time; click to run to a time' : 'Simulated time; click to run to a time'} onclick={() => (open = !open)}>{fmt(now)}<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></button>
 {#if open}
   <button type="button" class="scrim" aria-label="Close" onclick={() => (open = false)}></button>
@@ -36,8 +38,10 @@
     </form>
   </div>
 {/if}
+</span>
 
 <style>
+  .popw{display:contents}
   .clock{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12.5px;color:var(--dim);padding:4px 7px;border:1px solid transparent;background:none;border-radius:7px}
   .clock:hover,.clock[aria-expanded=true]{border-color:var(--line);background:var(--s2);color:var(--ink)}
   .clock svg{width:9px;height:6px}
