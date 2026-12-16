@@ -71,6 +71,13 @@ type View struct {
 	// Capture is the file packets are being recorded to, empty when none
 	// is, so a recording is never left running unseen.
 	Capture string `json:"capture"`
+	// Ground is what elevation the answers stand on: terrain, partial or
+	// bare-earth, empty until a measurement has asked; GroundNote says what
+	// that does to them. Buildings is the footprint directory in force,
+	// empty for none.
+	Ground     string `json:"ground"`
+	GroundNote string `json:"groundNote"`
+	Buildings  string `json:"buildings"`
 	// Others is the Fields open behind this one, for their tabs, and Order
 	// is where this one's tab sits among them.
 	Others []FieldTab `json:"others"`

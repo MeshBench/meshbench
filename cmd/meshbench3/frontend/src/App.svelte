@@ -92,6 +92,8 @@
     return () => clearInterval(id);
   });
   const front = $derived(onBoard ? BV.view : D.view);
+  // openItem shows one Full-mode item on the Field, as the rail does.
+  function openItem(mode: string, id: string) { S.lens = 'map'; S.guided = false; S.home = false; S.flow = ''; S.sel = { kind: 'none' }; S.mode = mode; S.item = id; }
   // A run sent to a time, while it is getting there.
   const runTo = $derived(front && front.playing && front.runUntil > clock ? front.runUntil : 0);
   const runPct = $derived(runTo ? Math.round(100 * (clock - (R.to === runTo ? R.from : 0)) / Math.max(1, runTo - (R.to === runTo ? R.from : 0))) : 0);
@@ -193,10 +195,11 @@
   <footer class="status">
     {#if runTo}<span class="run">Running to {hms(runTo)} <b>{Math.max(0, Math.min(99, runPct))}%</b></span><button type="button" class="lk" onclick={() => tp('sim.pause')}>Stop</button>
     {:else}<span>{nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span>{/if}
-    {#each (front?.jobs ?? []) as j}<span class="job">{j}</span>{/each}
+    {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => openItem('run', 'jobs')}>{j}</button>{/each}
+    {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => openItem('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
     {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {D.view.capture.split('/').pop()}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
-    <span class="sp"></span><span class="note">Best case: bare earth, no multipath, ideal demodulator</span></footer>
+    <span class="sp"></span><span class="note">Best case: {!onBoard && D.view?.ground === 'terrain' ? '' : 'bare earth, '}{!onBoard && D.view?.buildings ? '' : 'no buildings, '}no multipath, ideal demodulator</span></footer>
 </div>
 
 {#if S.ctx}
@@ -283,6 +286,8 @@
   .stale{color:var(--warn)}
   .rec{color:var(--ink);display:inline-flex;align-items:center;gap:6px}.rec i{width:8px;height:8px;border-radius:50%;background:var(--fail)}
   .job{color:var(--ink)}
+  .ground{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--s2);color:var(--ink);font-size:12px}
+  .ground i{width:7px;height:7px;border-radius:50%;background:var(--warn)}
   .help .row{display:flex;gap:8px}
   .sp{flex:1}
   .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s1);border-bottom:1px solid var(--line);flex-wrap:wrap}

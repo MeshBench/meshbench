@@ -4,12 +4,20 @@
     "returns": [
       "tiles",
       "to_fetch",
-      "bytes_rough"
+      "bytes_rough",
+      "allowed"
     ],
-    "answers": "`tiles` is the area's whole tile count and `to_fetch` how many of them are missing, so `to_fetch` zero means the ground is already cached and nothing was started. Otherwise the download runs as a cancellable job and this returns before it, with `bytes_rough` an average tile size times a count rather than a measurement. Refused where no network is loaded, where the machine has no tile store, and where terrain downloads are switched off, which terrain.allow is what turns on.",
+    "answers": "`tiles` is the area's whole tile count and `to_fetch` how many of them are missing, so `to_fetch` zero means the ground is already cached and nothing was started. Otherwise the download runs as a cancellable job and this returns before it, with `bytes_rough` an average tile size times a count rather than a measurement. Refused where no network is loaded, where the machine has no tile store, and where terrain downloads are switched off, which terrain.allow is what turns on. With `estimate` it starts nothing and answers even where downloads are switched off, with `allowed` saying whether they are, so the size can be shown before anybody is asked to spend it.",
     "example": {
       "params": {},
       "what": "fetch the ground this study stands on"
-    }
+    },
+    "params": [
+      {
+        "name": "estimate",
+        "type": "bool",
+        "what": "true to only say how many tiles are missing and roughly how big they are, starting nothing"
+      }
+    ]
   }
 }

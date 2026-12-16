@@ -4964,9 +4964,13 @@ Planned, not written: no client defines `wb.terrain` yet - the elevation cache, 
 
 Download the ground under the loaded network before anything needs it, so the minutes of network time a first measurement would spend invisibly are a visible, priced, stoppable job instead.
 
-**Takes** nothing.
+**Takes**
 
-**Answers** `tiles`, `to_fetch`, `bytes_rough`. `tiles` is the area's whole tile count and `to_fetch` how many of them are missing, so `to_fetch` zero means the ground is already cached and nothing was started. Otherwise the download runs as a cancellable job and this returns before it, with `bytes_rough` an average tile size times a count rather than a measurement. Refused where no network is loaded, where the machine has no tile store, and where terrain downloads are switched off, which terrain.allow is what turns on.
+| parameter | type | | what |
+|---|---|---|---|
+| `estimate` | bool | optional | true to only say how many tiles are missing and roughly how big they are, starting nothing |
+
+**Answers** `tiles`, `to_fetch`, `bytes_rough`, `allowed`. `tiles` is the area's whole tile count and `to_fetch` how many of them are missing, so `to_fetch` zero means the ground is already cached and nothing was started. Otherwise the download runs as a cancellable job and this returns before it, with `bytes_rough` an average tile size times a count rather than a measurement. Refused where no network is loaded, where the machine has no tile store, and where terrain downloads are switched off, which terrain.allow is what turns on. With `estimate` it starts nothing and answers even where downloads are switched off, with `allowed` saying whether they are, so the size can be shown before anybody is asked to spend it.
 
 **Example** - fetch the ground this study stands on
 

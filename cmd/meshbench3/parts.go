@@ -68,7 +68,7 @@ func jobs(js []state.Job) []map[string]any {
 	out := make([]map[string]any, 0, len(js))
 	for _, j := range js {
 		out = append(out, map[string]any{"id": j.ID, "what": j.What, "done": j.Done, "total": j.Total,
-			"finished": j.Finished, "failed": j.Failed})
+			"finished": j.Finished, "failed": j.Failed, "cancellable": j.Cancel != nil})
 	}
 	return out
 }

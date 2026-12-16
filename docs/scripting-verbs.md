@@ -423,7 +423,7 @@ Two verbs are **not** in this table:
 | `terrain.cache_dir` | *a bare string*, `path` string | `moving`, `to` | `wb.terrain.cache_dir = path` - *planned*, no client defines `wb.terrain` yet; call the verb |
 | `terrain.cache_moved` | `dir` string, `files` number | `dir` | *none* — the cache mover reporting it finished |
 | `terrain.ground` | — | `state`, `chosen`, `note`, `tiles_sampled`, `tiles_cached` | `wb.terrain.ground()` - *planned*, no client defines `wb.terrain` yet; call the verb |
-| `terrain.prefetch` | — | `tiles`, `to_fetch`, `bytes_rough` | `wb.terrain.prefetch()` - *planned*, no client defines `wb.terrain` yet; call the verb |
+| `terrain.prefetch` | `estimate` bool | `tiles`, `to_fetch`, `bytes_rough`, `allowed` | `wb.terrain.prefetch()` - *planned*, no client defines `wb.terrain` yet; call the verb |
 | `terrain.shade` | *a bare string*, `view` array | `shading` | `wb.ui.map.shade()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `terrain.shade_failed` | — | — | *none* — the hillshade worker reporting a failure |
 | `terrain.shade_set` | — | — | *none* — the hillshade worker publishing its raster |

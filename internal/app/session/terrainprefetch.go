@@ -98,7 +98,7 @@ func terrainWords(got, rough int64) string {
 }
 
 func registerTerrainPrefetch(st *state.Store, s *Sim) {
-	st.Handle("terrain.prefetch", func(w *state.World, _ any) (any, error) {
+	st.Handle("terrain.prefetch", func(w *state.World, p any) (any, error) {
 		if len(w.Nodes) == 0 {
 			return nil, fmt.Errorf("no network loaded, so no area to fetch")
 		}
@@ -106,10 +106,13 @@ func registerTerrainPrefetch(st *state.Store, s *Sim) {
 		if !ok || ts == nil {
 			return nil, fmt.Errorf("no tile store on this machine")
 		}
+		// Asking the size first starts nothing, and is answered even with
+		// downloads off: what it would cost is what decides turning them on.
+		estimateOnly, _ := boolField(p, "estimate")
 		// One gate, named where it is: a prefetch that silently granted its
 		// own permission would be the way around the only question the
 		// application asks before spending somebody's bandwidth.
-		if ts.Offline {
+		if ts.Offline && !estimateOnly {
 			return nil, fmt.Errorf(
 				"terrain downloads are off on this machine; terrain.allow turns them on")
 		}
@@ -128,6 +131,10 @@ func registerTerrainPrefetch(st *state.Store, s *Sim) {
 		west, east = west-margin, east+margin
 
 		est := ts.Estimate(south, north, west, east)
+		if estimateOnly {
+			return map[string]any{"tiles": est.Tiles, "to_fetch": est.ToFetch,
+				"bytes_rough": est.BytesRough, "allowed": !ts.Offline}, nil
+		}
 		if est.ToFetch == 0 {
 			w.Say(fmt.Sprintf("all %d tiles for this area are already cached", est.Tiles))
 			return map[string]any{"tiles": est.Tiles, "to_fetch": 0}, nil
