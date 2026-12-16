@@ -36,6 +36,10 @@ import (
 type checkpoint struct {
 	Name  string    `json:"name"`
 	Saved time.Time `json:"saved"`
+	// Project is the network it was kept from, so the list for one network
+	// does not offer going back to another's. Empty in checkpoints kept before
+	// it was recorded.
+	Project string `json:"project,omitempty"`
 
 	// The scenario in its canonical form - the same nodes the engine is built
 	// from, so a restore is a fresh build rather than a lossy reconstruction.
@@ -96,7 +100,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			return nil, fmt.Errorf("%q is not a usable checkpoint name", name)
 		}
 		cp := checkpoint{
-			Name: name, Saved: time.Now(),
+			Name: name, Saved: time.Now(), Project: w.Project,
 			Nodes:    append([]scenario.Node(nil), s.nodes...),
 			Seed:     w.Seed,
 			FreqMHz:  s.freqMHz,
@@ -206,7 +210,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 	})
 
 	// session.checkpoints: what can be restored.
-	st.Handle("session.checkpoints", func(_ *state.World, _ any) (any, error) {
+	st.Handle("session.checkpoints", func(w *state.World, _ any) (any, error) {
 		dir, err := checkpointsDir()
 		if err != nil {
 			return nil, err
@@ -225,7 +229,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			}
 		}
 		sort.Strings(names)
-		return map[string]any{"checkpoints": names, "details": checkpointDetails(dir, names)}, nil
+		return map[string]any{"checkpoints": names, "details": checkpointDetails(dir, names, w.Project)}, nil
 	})
 }
 
@@ -233,22 +237,27 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 // by: the name it was given, when it was saved, the run's clock and how many
 // nodes. A file that does not read is listed by its filename alone rather
 // than dropped, so the list and the names beside it stay the same length.
-func checkpointDetails(dir string, names []string) []map[string]any {
+func checkpointDetails(dir string, names []string, project string) []map[string]any {
 	out := make([]map[string]any, 0, len(names))
 	for _, n := range names {
 		row := map[string]any{"file": n, "name": n}
 		var c struct {
-			Name  string            `json:"name"`
-			Saved time.Time         `json:"saved"`
-			Nodes []json.RawMessage `json:"nodes"`
-			NowMs uint32            `json:"now_ms"`
+			Name    string            `json:"name"`
+			Saved   time.Time         `json:"saved"`
+			Nodes   []json.RawMessage `json:"nodes"`
+			NowMs   uint32            `json:"now_ms"`
+			Project string            `json:"project"`
 		}
 		if b, err := os.ReadFile(filepath.Join(dir, n+".json")); err == nil && json.Unmarshal(b, &c) == nil {
 			if c.Name != "" {
 				row["name"] = c.Name
 			}
 			row["saved"], row["now_ms"], row["nodes"] = c.Saved, c.NowMs, len(c.Nodes)
+			row["project"] = c.Project
 		}
+		// here is whether going back to it stays on this network. A checkpoint
+		// with no network recorded predates the field and is not claimed.
+		row["here"] = project != "" && row["project"] == project
 		out = append(out, row)
 	}
 	return out

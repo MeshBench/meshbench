@@ -51,10 +51,12 @@ type Store struct {
 
 	// journal is the ring of commands the store has been driven with, and
 	// journalStart when the process began, so a cold pickup can be told how the
-	// world got here. journalSkip is what not to record. See journal.go.
+	// world got here. journalSkip is what not to record, and journalReads what
+	// not to record when it only asks. See journal.go.
 	journal      []JournalEntry
 	journalStart time.Time
 	journalSkip  map[string]bool
+	journalReads map[string]bool
 	// running is Run being under way, for a caller deciding whether a verb
 	// would be answered or sit in cmds waiting for a Run that never comes.
 	running atomic.Bool

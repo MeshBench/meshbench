@@ -6,7 +6,7 @@
   import { D, toast } from './store.svelte';
   import { F, save, title, clock } from './files.svelte';
 
-  type Row = { file: string; name: string; saved?: string; now_ms?: number; nodes?: number };
+  type Row = { file: string; name: string; saved?: string; now_ms?: number; nodes?: number; here?: boolean; project?: string };
   let rows = $state<Row[]>([]);
   let name = $state('');
   let target = $state(0);
@@ -23,6 +23,10 @@
     rows = d.sort((a, b) => (b.saved ?? '').localeCompare(a.saved ?? ''));
   }
   $effect(() => { list(); });
+  // This network's own first; the rest replace the network, so they are
+  // folded away rather than offered as a way back.
+  const mine = $derived(rows.filter(c => c.here));
+  const others = $derived(rows.filter(c => !c.here));
 
   async function keep(e: Event) {
     e.preventDefault();
@@ -81,15 +85,19 @@
 {/if}
 
 <h4>Go back to</h4>
-{#if rows.length}
-  {#each rows as c (c.file)}
+{#snippet item(c: Row)}
     <div class="li">
-      <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}</span></div>
-      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>Go back</button>
+      <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}{c.project && !c.here ? ` · ${title(c.project)}` : ''}</span></div>
+      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open it'}</button>
     </div>
-  {/each}
-{:else}
-  <p class="dim">None kept yet. A moment kept here can be gone back to from any network, after a change that went wrong.</p>
+{/snippet}
+{#if mine.length}
+  {#each mine as c (c.file)}{@render item(c)}{/each}
+{:else}<p class="dim">Nothing kept from this network yet. A moment kept here can be gone back to after a change that went wrong.</p>{/if}
+{#if others.length}
+  <details class="others"><summary>From other networks, or kept before that was recorded ({others.length})</summary>
+    {#each others as c (c.file)}{@render item(c)}{/each}
+  </details>
 {/if}
 
 <style>
@@ -98,6 +106,7 @@
   h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 4px}
   .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
   .li b{font-weight:600;display:block}
+  .others{margin-top:10px}.others summary{color:var(--dim);font-size:12.5px;cursor:pointer}
   .n{display:block;color:var(--faint);font-size:12.5px}
   .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:6px;margin-top:10px}
   .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}

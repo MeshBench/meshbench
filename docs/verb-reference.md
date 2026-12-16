@@ -114,7 +114,7 @@ List the checkpoints that can be restored.
 
 **Takes** nothing.
 
-**Answers** `checkpoints`, `details`. The filenames, sorted, in the form `session.restore` takes as its name - which is the sanitised form rather than the name it was saved under, where the two differ. A machine that has never saved one answers with an empty list rather than an error. `details` has a row per checkpoint in the same order: `file` (the restorable name), `name` as it was saved, `saved` (when), `now_ms` (the run's clock) and `nodes`.
+**Answers** `checkpoints`, `details`. The filenames, sorted, in the form `session.restore` takes as its name - which is the sanitised form rather than the name it was saved under, where the two differ. A machine that has never saved one answers with an empty list rather than an error. `details` has a row per checkpoint in the same order: `file` (the restorable name), `name` as it was saved, `saved` (when), `now_ms` (the run's clock), `nodes`, `project` (the network it was kept from, empty for one kept before that was recorded) and `here`, true only when that is the network open now. Every checkpoint on the machine is listed; `here` is what keeps one network's list from offering another's.
 
 **Example** - see what can be gone back to
 

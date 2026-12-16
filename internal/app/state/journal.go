@@ -69,6 +69,21 @@ func (s *Store) ExcludeFromJournal(verbs ...string) {
 // once at start-up and nothing later can tell they were.
 func (s *Store) SkipsJournal(verb string) bool { return s.journalSkip[verb] }
 
+// ExcludeReadsFromJournal names the verbs that read when called with nothing
+// but which node, and change something when called with more: sim.kind
+// answers which kind a run is, and sim.kind {real: false} makes it a
+// channel-only one; node.radio {node} reads a node's radio. Only a change is
+// history. The settings screen reads a dozen of these each time
+// it opens, and the History page was filling with them.
+func (s *Store) ExcludeReadsFromJournal(verbs ...string) {
+	if s.journalReads == nil {
+		s.journalReads = make(map[string]bool, len(verbs))
+	}
+	for _, v := range verbs {
+		s.journalReads[v] = true
+	}
+}
+
 // journalRecord appends one command, unless it is excluded - errors included,
 // because a refused command is history too. Called on the store's goroutine,
 // from the same place a verb is dispatched.
@@ -76,9 +91,13 @@ func (s *Store) journalRecord(verb string, params any, err error) {
 	if s.journalSkip[verb] {
 		return
 	}
+	if s.journalReads[verb] && onlyAsks(params) {
+		return
+	}
+	arg := journalArg(params)
 	e := JournalEntry{
 		Seq: s.seq, AtMs: time.Now().UnixMilli(), Verb: verb,
-		Nodes: len(s.world.Nodes), Arg: journalArg(params),
+		Nodes: len(s.world.Nodes), Arg: arg,
 	}
 	if err != nil {
 		e.Err = err.Error()
@@ -101,6 +120,30 @@ func (s *Store) Journal() (startedMs int64, entries []JournalEntry) {
 	out := make([]JournalEntry, len(s.journal))
 	copy(out, s.journal)
 	return s.journalStart.UnixMilli(), out
+}
+
+// onlyAsks is whether params say nothing beyond which node they are about. A
+// bare string is not taken as asking: for some verbs it is the value being set.
+func onlyAsks(params any) bool {
+	switch p := params.(type) {
+	case nil:
+		return true
+	case map[string]any:
+		for k := range p {
+			if k != "node" {
+				return false
+			}
+		}
+		return true
+	case map[string]string:
+		for k := range p {
+			if k != "node" {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // journalArg renders an argument small enough to keep: a bare string as itself,

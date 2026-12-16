@@ -27,7 +27,7 @@
   <label class="for"><span>For</span><select bind:value={pick}>{#each rows as r (r.i)}<option value={r.i}>{r.n.name} · {KIND[r.n.kind]?.[0] ?? r.n.kind}</option>{/each}</select></label>
   {#if pick >= 0}
     <div class="host"><FieldNode i={pick} head={false} /></div>
-    <p class="note">Also on the map: click {D.nodes[pick]?.name}, then {tab}. <button type="button" class="lnk" onclick={() => (S.sel = { kind: 'node', i: pick })}>Go there</button>{#if many} To change many nodes at once, use <button type="button" class="lnk" onclick={() => (S.item = 'fleet')}>Change many nodes</button>.{/if}</p>
+    <p class="note">Also on the map: click {D.nodes[pick]?.name}, then {tab}. <button type="button" class="lnk" onclick={() => (S.sel = { kind: 'node', i: pick })}>Go there</button>{#if many}{' '}To change many nodes at once, use <button type="button" class="lnk" onclick={() => (S.item = 'fleet')}>Change many nodes</button>.{/if}</p>
   {/if}
 {:else}
   <p class="dim">{only === 'running' ? firm || why.running : why[only]}</p>

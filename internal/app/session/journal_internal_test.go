@@ -64,3 +64,18 @@ func TestTheJournalSkipsEveryInternalVerb(t *testing.T) {
 		}
 	}
 }
+
+// Every verb named as a read is one the session registers, so a renamed verb
+// does not leave its reads flooding History again with nothing failing.
+func TestEveryJournalReadIsAVerb(t *testing.T) {
+	st, _ := Boot(Options{NoPrefs: true, Headless: true})
+	have := map[string]bool{}
+	for _, v := range st.Verbs() {
+		have[v] = true
+	}
+	for _, v := range journalReads {
+		if !have[v] {
+			t.Errorf("%s is listed as a read but no verb has that name", v)
+		}
+	}
+}

@@ -5,11 +5,9 @@
   import { toast } from './store.svelte';
   type Row = { seq: number; at_ms: number; verb: string; nodes: number; arg?: string; err?: string };
   let rows = $state<Row[]>([]), started = $state(0), onlyExp = $state(false);
-  // Reads the session asks itself are not things anybody did.
-  const QUIET = /^(session\.|sim\.state|sim\.kind$|firmware\.(needed|state)|project\.list|update\.status|resource\.list|setup\.check|gpu\.state|terrain\.(cache|ground)|coverage\.resolution|rf\.(mode|excess_loss)$|sim\.seed$|nodes\.(list|stats)|job\.list|companion\.list)/;
   async function read() {
     const r = await B.History(); const v = r.value as any;
-    started = v?.started_ms ?? 0; rows = ((v?.entries ?? []) as Row[]).filter(e => !QUIET.test(e.verb) || e.arg).reverse();
+    started = v?.started_ms ?? 0; rows = ((v?.entries ?? []) as Row[]).reverse();
   }
   $effect(() => { read(); });
   const shown = $derived(onlyExp ? rows.filter(r => /^(experiment|sweep|run)\./.test(r.verb)) : rows);
@@ -25,7 +23,7 @@
 <p class="dim">{started ? `Started ${time(started)} · ` : ''}{rows.length} actions</p>
 <div class="row"><button type="button" class="btn" onclick={copy} disabled={!shown.length}>Copy as a script</button><label><input type="checkbox" bind:checked={onlyExp} /> Only experiments</label><button type="button" class="btn" onclick={read}>Refresh</button></div>
 <ol>
-  {#each shown as r}<li class:err={!!r.err}><span class="t">{time(r.at_ms)}</span><span>{r.arg ? `${r.verb.split('.').pop()?.replace(/_/g, ' ')} ${r.arg.length > 60 ? r.arg.slice(0, 60) + '…' : r.arg}` : r.verb.split('.').pop()?.replace(/_/g, ' ')}{#if r.err}<small> refused: {r.err}</small>{/if}</span><code>{r.verb}</code></li>{:else}<li class="dim">Nothing yet.</li>{/each}
+  {#each shown as r}<li class:err={!!r.err}><span class="t">{time(r.at_ms)}</span><span>{r.arg ? `${r.verb.split('.').pop()?.replace(/_/g, ' ')} ${r.arg.length > 60 ? r.arg.slice(0, 60) + '…' : r.arg}` : r.verb.split('.').pop()?.replace(/_/g, ' ')}{#if r.err}{' '}<small>refused: {r.err}</small>{/if}</span><code>{r.verb}</code></li>{:else}<li class="dim">Nothing yet.</li>{/each}
 </ol>
 
 <style>

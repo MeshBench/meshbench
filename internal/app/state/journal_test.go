@@ -25,3 +25,23 @@ func TestJournalArg(t *testing.T) {
 		t.Errorf("a long arg was not clipped: %d runes", len([]rune(got)))
 	}
 }
+
+// A settings verb called to read is not history; called to change, it is.
+func TestAReadIsNotHistoryButAChangeIs(t *testing.T) {
+	for _, c := range []struct {
+		params any
+		want   bool
+	}{
+		{nil, true},
+		{map[string]any{}, true},
+		{map[string]any{"node": "West Lomond"}, true},
+		{map[string]string{"node": "West Lomond"}, true},
+		{map[string]any{"real": false}, false},
+		{map[string]any{"node": "West Lomond", "sf": 9}, false},
+		{"25", false},
+	} {
+		if got := onlyAsks(c.params); got != c.want {
+			t.Errorf("onlyAsks(%v) = %v, want %v", c.params, got, c.want)
+		}
+	}
+}
