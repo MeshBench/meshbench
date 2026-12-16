@@ -45,3 +45,16 @@ func TestAReadIsNotHistoryButAChangeIs(t *testing.T) {
 		}
 	}
 }
+
+// A command whose only parameter is a bare number has no short form, and is
+// still recorded as having parameters.
+func TestABareNumberCountsAsParameters(t *testing.T) {
+	for _, c := range []struct {
+		p    any
+		want bool
+	}{{nil, false}, {map[string]any{}, false}, {"", false}, {12.5, true}, {[]any{1}, true}, {map[string]any{"a": 1}, true}} {
+		if got := hasParams(c.p); got != c.want {
+			t.Errorf("hasParams(%#v) = %v, want %v", c.p, got, c.want)
+		}
+	}
+}

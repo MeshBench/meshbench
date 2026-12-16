@@ -202,7 +202,7 @@ func (b *Bridge) catchUp() {
 		}
 		b.jseq = int64(e.Seq)
 		if e.Err == "" {
-			b.noteChange(e.Verb, e.Arg != "")
+			b.noteChange(e.Verb, e.Params)
 		}
 	}
 }

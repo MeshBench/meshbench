@@ -5,7 +5,9 @@ import "testing"
 // A checkpoint kept before any calibration goes back to the default excess
 // loss, whatever the session had been calibrated to since.
 func TestRestoringAnUncalibratedCheckpointGoesBackToTheDefault(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	d := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", d)
+	t.Setenv("APPDATA", d)
 	st, ctx := bulkSession(t, "a", "b")
 	if _, err := st.Do(ctx, "session.checkpoint", map[string]any{"name": "before"}); err != nil {
 		t.Fatal(err)

@@ -44,6 +44,10 @@ type JournalEntry struct {
 	Nodes int    `json:"nodes"`
 	Err   string `json:"err,omitempty"`
 	Arg   string `json:"arg,omitempty"`
+	// Params is whether the command carried any parameters at all. Arg cannot
+	// say: a bare number or a list has no short form and is recorded as "",
+	// which read as no parameters, so a change made that way did not count.
+	Params bool `json:"params,omitempty"`
 }
 
 // ExcludeFromJournal names the verbs the journal must not record. It is called
@@ -97,7 +101,7 @@ func (s *Store) journalRecord(verb string, params any, err error) {
 	arg := journalArg(params)
 	e := JournalEntry{
 		Seq: s.seq, AtMs: time.Now().UnixMilli(), Verb: verb,
-		Nodes: len(s.world.Nodes), Arg: arg,
+		Nodes: len(s.world.Nodes), Arg: arg, Params: hasParams(params),
 	}
 	if err != nil {
 		e.Err = err.Error()
@@ -182,5 +186,20 @@ func journalArg(params any) string {
 		return clip(strings.Join(parts, " "))
 	default:
 		return ""
+	}
+}
+
+// hasParams is whether a command carried anything: nil and an empty map are
+// the two spellings of nothing.
+func hasParams(params any) bool {
+	switch p := params.(type) {
+	case nil:
+		return false
+	case map[string]any:
+		return len(p) > 0
+	case string:
+		return p != ""
+	default:
+		return true
 	}
 }
