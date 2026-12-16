@@ -124,7 +124,19 @@
       }
     }
   }
-  function addPart(k: string, x = 500 + (Math.random() - 0.5) * 300, y = 280 + (Math.random() - 0.5) * 200, clickAdd = false) {
+  // Where a part added by a click goes: the nearest spot, out from the
+  // middle, with room around it, so a new part never lands on another.
+  function freeSpot(): { x: number; y: number } {
+    const clear = (x: number, y: number) => MB.nodes.every(n => Math.hypot(n.x - x, n.y - y) > 130);
+    for (let r = 0; r < 900; r += 40)
+      for (let a = 0; a < 360; a += r ? Math.max(15, 2400 / r) : 360) {
+        const x = 500 + r * Math.cos((a * Math.PI) / 180), y = 280 + r * 0.6 * Math.sin((a * Math.PI) / 180);
+        if (clear(x, y)) return { x, y };
+      }
+    return { x: 500 + MB.nodes.length * 30, y: 280 };
+  }
+  function addPart(k: string, x?: number, y?: number, clickAdd = false) {
+    if (x === undefined || y === undefined) ({ x, y } = freeSpot());
     if (k === 'phone') { const why = attachPhone(clickAdd ? MB.sel : nearestNode(x, y, 34)); if (why) toast(why); return; }
     if (INSTRUMENTS.some(i => i.id === k)) {
       // Added by a click it goes to the selected node; dropped, it is wired
