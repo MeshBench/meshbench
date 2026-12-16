@@ -54,11 +54,13 @@ session), 5 are not built.
 - [x] Own controls for the rest of the verb-only features, built to the design (https://claude.ai/artifact/RmKMvQUvph8zmJn2ZBWwos): terrain and buildings, jobs, checkpoints, fault injection; node items show the node's own tab in place with Go there; routes, link budget, coverage, capture, packet, scoreboard, clock, project, select and arrange, power, and the System summaries
 - [x] Live feed folded into Against the real network: Keep it up to date pulls every hour, with a bar per pull
 - [x] Classic window verbs (workspace.set, panel.*, window.*, node.window, view.*, ui.scale, layout.reset, map camera/layers/tool) translated to V3; Windows and layout has its own panel
-- [ ] Small gaps from the design: link.unpin, sim.settle Apply now, sim.inject under Send, companion.cli switch in Console, energy/budget for the selection, board.screenshot camera button
-- [ ] A licence list (Help > Licences in the classic app has no V3 equivalent; panel.open Licences opens Help and says so)
-- [ ] Not checked by a click: Faults' pick-a-packet path, Routes' Find button; both verified by the verbs they call
+- [x] Small gaps from the design: link.unpin, sim.settle Apply now, sim.inject under Advanced, companion.cli switch in Console, strongest link for the selection, and the emulated board's own screen, live, in the Device tab (clicked: Heltec V3 OLED on a Breadboard)
+- [x] A licence list: System > Licences, the licgen inventory grouped and searchable with each text behind a click; panel.open Licences opens it
+- [x] Clicked: Faults' pick-a-packet path delivers, Routes' Find draws a route (it now waits for the search, and defaults To to the farthest reachable node)
 - [ ] Manual pages and screenshots (MeshBench/docs PR)
 - [x] More than one Field at a time: Open and New go beside the one open, up to four, each in its own tab and still running behind; Quit asks about every unsaved one (shell.open, shell.field)
-- [ ] Manual pages bundled for offline help; the Help section links the online manual for now
+- [x] The manual offline: Help keeps a copy of the published site (about 11 MB) and opens it from disk
 - [ ] Power: an always-awake nRF52 is priced about 1.5-2 mA above a real one (written up in docs/shortcomings.md section 7); measure the Alex Test Node with an ammeter before changing the model
+- [x] Play asks first when a run needs a download (a build, a board image, the emulator, the SoftDevice), says what and for which nodes, and fetches it and carries on (run.needs; clicked on the Field and a Breadboard)
+- [x] Traffic pulses start once per transmission; every new packet used to restart them all
 - [x] A saved board's second emulated node once came up as a host build: a board saved while its image was downloading kept the board and no build, and opening it never chose one; it now takes the newest image on disk for its board
