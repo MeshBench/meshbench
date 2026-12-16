@@ -19,7 +19,7 @@ func TestACaptureIsReadAsItsDay(t *testing.T) {
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	frames, day, err := readFrames(p, time.Time{})
+	frames, day, err := readFrames(p, time.Time{}, 0, 24*time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,5 +28,33 @@ func TestACaptureIsReadAsItsDay(t *testing.T) {
 	}
 	if len(frames) != 2 || frames[0].atMs != 2000 || frames[1].atMs != 4500 || frames[1].bytes[1] != 0xff {
 		t.Fatalf("frames %+v", frames)
+	}
+}
+
+// A window of the day is flown from its start: frames before from or at or
+// after to are left out, and from is the run's zero.
+func TestAWindowOfTheDayStartsTheRun(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "c.csv")
+	body := "timestamp,raw_packet\n" +
+		"1797285599.0,01\n" + // 21:59:59
+		"1797285605.0,02\n" + // 22:00:05
+		"1797289200.0,03\n" // 23:00:00, the window's end
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	from, err1 := parseClock("22:00")
+	to, err2 := parseClock("23:00:00")
+	if err1 != nil || err2 != nil {
+		t.Fatal(err1, err2)
+	}
+	frames, _, err := readFrames(p, time.Time{}, from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(frames) != 1 || frames[0].atMs != 5000 || frames[0].bytes[0] != 2 {
+		t.Fatalf("frames %+v", frames)
+	}
+	if _, err := parseClock("25:00"); err == nil {
+		t.Fatal("25:00 read as a time of day")
 	}
 }

@@ -247,9 +247,23 @@ func applyWiring(p any, wr *wiring) (bool, error) {
 		if last := weather.LatestFullYear(time.Now()); d.Year() > last {
 			return false, fmt.Errorf("day %s: the weather archive holds whole years up to %d", v, last)
 		}
-		wr.day, changed = d, true
+		wr.day, changed = d.Add(wr.day.Sub(dateOf(wr.day))), true
+	}
+	if v, ok := session.StringField(p, "start"); ok && v != "" {
+		var h, m int
+		if n, _ := fmt.Sscanf(v, "%d:%d", &h, &m); n != 2 || h < 0 || h > 23 || m < 0 || m > 59 {
+			return false, fmt.Errorf("start %q: want a time of day like 22:00", v)
+		}
+		wr.day, changed = dateOf(wr.day).Add(time.Duration(h)*time.Hour+time.Duration(m)*time.Minute), true
 	}
 	return changed, nil
+}
+
+// dateOf is the midnight UTC that starts t's day. wr.day is that midnight
+// plus the run's start time, so a run that starts at 22:00 has the sun of
+// 22:00 at its zero.
+func dateOf(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 // applyPlace sets where the panel stands, when the call names a place.

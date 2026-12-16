@@ -62,7 +62,12 @@
       {
         "name": "day",
         "type": "string",
-        "what": "the real day the run's clock starts on, YYYY-MM-DD at midnight UTC; it must be in a year the weather archive holds whole"
+        "what": "the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole"
+      },
+      {
+        "name": "start",
+        "type": "string",
+        "what": "the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight"
       },
       {
         "name": "lat",

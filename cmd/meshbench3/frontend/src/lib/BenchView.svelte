@@ -5,7 +5,7 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, record, supply, addWidget, type Gen, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, record, supply, addWidget, type Gen, nearestNode, wireTo, maNow, relayFrom, isFlat, fmtHour, replayWindow, DAY, SOURCES, REPEATERS, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
@@ -191,7 +191,7 @@
     // generator's own button.
     if (BV.view?.playing && BV.view.nodes?.some(n => n.name === FEEDER))
       for (const g of Object.values(W.gen)) if (g.file && !g.loaded && !g.said) {
-        const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file });
+        const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file, ...replayWindow(g) });
         if (r.ok) { g.loaded = true; g.on = true; g.total = (r.value as any)?.total ?? 0; } else g.said = r.said;
       }
     const gs = Object.values(W.gen).filter(g => g.loaded);
@@ -208,12 +208,21 @@
       if (w) w.cfg = { ...w.cfg, file: p };
     }
   }
+  // setWindow keeps the part of the day a generator flies, with the board.
+  // 00:00 to the end of the day is the whole day, and saved as nothing.
+  function setWindow(g: Gen, k: 'from' | 'to', v: string) {
+    const whole = k === 'from' ? v === '00:00' : v === '23:59' || v === '00:00';
+    g[k] = whole || !v ? undefined : v;
+    g.loaded = false; g.said = '';
+    const w = W.list.find(x => W.gen[x.id] === g);
+    if (w) w.cfg = { ...w.cfg, from: g.from, to: g.to };
+  }
   // playDay loads the capture onto the feeder once the board has it, and plays.
   async function playDay(g: Gen) {
     g.said = '';
     if (g.file && !g.loaded) {
       for (let t = 0; t < 20000 && !BV.view?.nodes?.some(n => n.name === FEEDER); t += 400) await new Promise(r => setTimeout(r, 400));
-      const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file });
+      const r = await BB.Do('replay.frames', { node: FEEDER, file: g.file, ...replayWindow(g) });
       if (!r.ok) { g.said = r.said; return; }
       g.loaded = true; g.total = (r.value as any)?.total ?? 0;
     }
@@ -306,7 +315,7 @@
           </div>
         {/if}
       </div>
-      <span class="clockc" title="The run's clock: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
+      <span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
       <span class="sp"></span>
       <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
       <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
@@ -426,6 +435,13 @@
       <h5>Traffic generator</h5>
       <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? g.file.split('/').pop() : 'None chosen'}</span><button type="button" class="btn" onclick={() => chooseCapture(g)}>Choose a CSV…</button></div></div>
       <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
+      {#if g.file}
+        <div class="win">
+          <label class="gl">From<input type="time" value={g.from ?? '00:00'} onchange={e => setWindow(g, 'from', (e.target as HTMLInputElement).value)} /></label>
+          <label class="gl">To<input type="time" value={g.to ?? '23:59'} onchange={e => setWindow(g, 'to', (e.target as HTMLInputElement).value)} /></label>
+        </div>
+        <p class="why">The part of the day to fly, in UTC. The run starts at From, and the sun, the batteries and the clock start there with it.{g.loaded ? ' A change takes effect when you play from the start again.' : ''}</p>
+      {/if}
       {#if g.said}<p class="why" style="color:#E23D4E">{g.said}</p>{/if}
       <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => (g.on ? (g.on = false) : playDay(g))}>{g.on ? 'Pause the picture' : 'Play the day'}</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
@@ -479,6 +495,7 @@
   .gpop{width:300px}
   .steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.steps li{display:flex;gap:8px;color:var(--ink)}.steps li.done{color:var(--dim)}.steps li span{width:12px;color:#F2B705}.steps li.done span{color:#2EBD6B}.steps small{display:block;color:var(--dim);font-size:11.5px}
   .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px}
+  .win{display:flex;gap:10px}.win .gl{flex:1}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}

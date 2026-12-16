@@ -3345,7 +3345,12 @@
         {
           "name": "day",
           "type": "string",
-          "what": "the real day the run's clock starts on, YYYY-MM-DD at midnight UTC; it must be in a year the weather archive holds whole"
+          "what": "the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole"
+        },
+        {
+          "name": "start",
+          "type": "string",
+          "what": "the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight"
         },
         {
           "name": "lat",
@@ -4705,7 +4710,17 @@
         {
           "name": "day",
           "type": "string",
-          "what": "the UTC day, YYYY-MM-DD, whose midnight is the run's zero; absent means the first frame's day"
+          "what": "the UTC day, YYYY-MM-DD; absent means the first frame's day"
+        },
+        {
+          "name": "start",
+          "type": "string",
+          "what": "the time of day, UTC, to start flying from, like 22:00: the run's zero; absent means midnight"
+        },
+        {
+          "name": "end",
+          "type": "string",
+          "what": "the time of day, UTC, to stop at, like 23:30; absent means the day's end"
         }
       ],
       "returns": [
@@ -4713,15 +4728,19 @@
         "total",
         "sent",
         "day",
+        "start",
+        "end",
         "next_at_ms"
       ],
-      "answers": "Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day are left out. A file with none on that day is refused.",
+      "answers": "Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day, or outside start to end, are left out; a frame heard at start flies at the run's zero. A file with none in that window is refused.",
       "example": {
         "params": {
+          "end": "23:00",
           "file": "pole-2026-12-14.csv",
-          "node": "Feeder"
+          "node": "Feeder",
+          "start": "22:00"
         },
-        "what": "fly what the Pole heard yesterday"
+        "what": "fly the Pole's busiest hour yesterday"
       }
     },
     "replay.status": {
@@ -4731,6 +4750,8 @@
         "total",
         "sent",
         "day",
+        "start",
+        "end",
         "next_at_ms"
       ],
       "answers": "total is zero when nothing is loaded.",

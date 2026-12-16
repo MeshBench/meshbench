@@ -4,16 +4,18 @@
     "params": [
       {"name": "node", "type": "string", "primary": true, "what": "the feeder that transmits them; give it no firmware, so it originates nothing of its own"},
       {"name": "file", "type": "string", "what": "a CSV with timestamp (Unix seconds) and raw_packet (hex) columns, the shape openHop's repeater.db exports"},
-      {"name": "day", "type": "string", "what": "the UTC day, YYYY-MM-DD, whose midnight is the run's zero; absent means the first frame's day"}
+      {"name": "day", "type": "string", "what": "the UTC day, YYYY-MM-DD; absent means the first frame's day"},
+      {"name": "start", "type": "string", "what": "the time of day, UTC, to start flying from, like 22:00: the run's zero; absent means midnight"},
+      {"name": "end", "type": "string", "what": "the time of day, UTC, to stop at, like 23:30; absent means the day's end"}
     ],
-    "returns": ["node", "total", "sent", "day", "next_at_ms"],
-    "answers": "Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day are left out. A file with none on that day is refused.",
-    "example": {"params": {"node": "Feeder", "file": "pole-2026-12-14.csv"}, "what": "fly what the Pole heard yesterday"}
+    "returns": ["node", "total", "sent", "day", "start", "end", "next_at_ms"],
+    "answers": "Frames are flown as the run's clock reaches them, at any speed, and a run started again starts the day from its new moment. Over the channel, not handed to a radio, so what each receiver makes of them is its own firmware's and radio's doing. Frames outside the day, or outside start to end, are left out; a frame heard at start flies at the run's zero. A file with none in that window is refused.",
+    "example": {"params": {"node": "Feeder", "file": "pole-2026-12-14.csv", "start": "22:00", "end": "23:00"}, "what": "fly the Pole's busiest hour yesterday"}
   },
   "replay.status": {
     "what": "how far the recorded day has got: how many frames there are, how many have flown, and when the next one goes",
     "params": [],
-    "returns": ["node", "total", "sent", "day", "next_at_ms"],
+    "returns": ["node", "total", "sent", "day", "start", "end", "next_at_ms"],
     "answers": "total is zero when nothing is loaded.",
     "example": {"params": {}, "what": "check the replay's progress"}
   },

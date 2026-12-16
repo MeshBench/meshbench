@@ -186,7 +186,20 @@ export const INSTRUMENTS = [
 export const MULTI = new Set(['traffic', 'compare']);
 // A comparison's series colours, in fixed order, checked against the board's dark ground.
 export const SERIES = ['#338ced', '#e76624'];
-export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string };
+export type Gen = { src: string; repeater: string; day: string; on: boolean; pos: number; sent: number; acc: number; vis: number; file?: string; total?: number; loaded?: boolean; said?: string;
+  // from and to are the window of the recorded day flown, as UTC times of day
+  // like '22:00'; from is the run's zero. Absent: the whole day.
+  from?: string; to?: string };
+// startClock is the time of day the run's zero stands for: a generator flying
+// its day from 22:00 starts the run at 22:00, and the sun and every clock on
+// the bench follow it.
+export function startClock() {
+  return Object.values(W.gen).find(g => g.file && g.from)?.from ?? '';
+}
+export const clockHours = (c: string) => { const [h, m] = c.split(':').map(Number); return (h || 0) + (m || 0) / 60; };
+// replayWindow is the start and end a generator's replay.frames is given.
+// Not from and to: the window reads those as node names.
+export const replayWindow = (g: Gen) => ({ ...(g.from ? { start: g.from } : {}), ...(g.to ? { end: g.to } : {}) });
 export const W = $state({ list: [] as Widget[], seq: 1, batt: {} as Record<number, number>, tx: {} as Record<number, number>, rx: {} as Record<number, number[]>, trace: {} as Record<number, { t: number; v: number }[]>, gen: {} as Record<number, Gen>, hour: 0,
   cmp: {} as Record<number, CmpSample[]> });
 // One reading of every node a comparison is wired to, at a moment of run time.

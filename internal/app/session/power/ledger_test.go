@@ -104,3 +104,21 @@ func TestAnMPPTControllerChargesMoreFromTheSamePanel(t *testing.T) {
 		t.Fatal("an efficiency of 1.5 was accepted")
 	}
 }
+
+// A run that starts at 22:00 has the night's sun at its zero, and a later day
+// keeps that start time.
+func TestTheRunsStartTimeMovesTheSun(t *testing.T) {
+	wr := &wiring{day: time.Date(2025, 6, 21, 0, 0, 0, 0, time.UTC)}
+	if _, err := applyWiring(map[string]any{"start": "12:30"}, wr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := applyWiring(map[string]any{"day": "2025-06-20"}, wr); err != nil {
+		t.Fatal(err)
+	}
+	if got := wr.day.Format("2006-01-02 15:04"); got != "2025-06-20 12:30" {
+		t.Fatalf("run starts %s, want 2025-06-20 12:30", got)
+	}
+	if _, err := applyWiring(map[string]any{"start": "24:10"}, wr); err == nil {
+		t.Fatal("24:10 taken as a start time")
+	}
+}

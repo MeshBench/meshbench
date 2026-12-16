@@ -36,13 +36,44 @@ type frameReplay struct {
 	frames []recordedFrame
 	next   int
 	lastMs uint32
+	// from and to are the window of the day flown, as times of day: from is
+	// the run's zero, and nothing at or after to is flown.
+	from, to time.Duration
+}
+
+// parseClock reads a time of day, "22:00" or "22:00:30"; "24:00" is the
+// day's end.
+func parseClock(v string) (time.Duration, error) {
+	parts := strings.Split(strings.TrimSpace(v), ":")
+	bad := fmt.Errorf("%q is not a time of day like 22:00", v)
+	if len(parts) < 2 || len(parts) > 3 {
+		return 0, bad
+	}
+	var n [3]int
+	for i, p := range parts {
+		x, err := strconv.Atoi(p)
+		if err != nil || x < 0 || (i > 0 && x > 59) {
+			return 0, bad
+		}
+		n[i] = x
+	}
+	if n[0]*3600+n[1]*60+n[2] > 24*3600 {
+		return 0, bad
+	}
+	return time.Duration(n[0])*time.Hour + time.Duration(n[1])*time.Minute + time.Duration(n[2])*time.Second, nil
+}
+
+// clock writes a time of day as parseClock reads it.
+func clock(d time.Duration) string {
+	return fmt.Sprintf("%02d:%02d", int(d.Hours()), int(d.Minutes())%60)
 }
 
 // readFrames reads a capture with a header naming timestamp (Unix seconds)
 // and raw_packet (hex), the shape openHop's repeater.db exports. The day is
 // the UTC day of the first frame unless one is given; frames outside it are
-// left out, since the run's clock starts at that midnight.
-func readFrames(path string, day time.Time) ([]recordedFrame, time.Time, error) {
+// left out, since the run's clock starts at that midnight. So are frames
+// outside the window from-to, and the rest are counted from from.
+func readFrames(path string, day time.Time, from, to time.Duration) ([]recordedFrame, time.Time, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, day, err
@@ -80,11 +111,11 @@ func readFrames(path string, day time.Time) ([]recordedFrame, time.Time, error) 
 		if day.IsZero() {
 			day = time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
 		}
-		ms := at.Sub(day).Milliseconds()
-		if ms < 0 || ms >= 24*3600*1000 {
+		since := at.Sub(day)
+		if since < from || since >= to || since >= 24*time.Hour {
 			continue
 		}
-		out = append(out, recordedFrame{atMs: uint32(ms), bytes: b})
+		out = append(out, recordedFrame{atMs: uint32((since - from).Milliseconds()), bytes: b})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].atMs < out[j].atMs })
 	return out, day, nil
@@ -123,6 +154,7 @@ func (s *Sim) replayStatus() map[string]any {
 	out := map[string]any{"node": rp.node, "total": len(rp.frames), "sent": rp.next}
 	if !rp.day.IsZero() {
 		out["day"] = rp.day.Format("2006-01-02")
+		out["start"], out["end"] = clock(rp.from), clock(rp.to)
 	}
 	if rp.next < len(rp.frames) {
 		out["next_at_ms"] = rp.frames[rp.next].atMs
@@ -152,20 +184,33 @@ func registerReplayVerbs(st *state.Store, s *Sim) {
 			}
 			day = t
 		}
-		frames, day, err := readFrames(path, day)
+		from, to := time.Duration(0), 24*time.Hour
+		for name, at := range map[string]*time.Duration{"start": &from, "end": &to} {
+			if v, _ := namedField(p, name); v != "" {
+				d, err := parseClock(v)
+				if err != nil {
+					return nil, badParams("replay.frames: %s: %v", name, err)
+				}
+				*at = d
+			}
+		}
+		if to <= from {
+			return nil, badParams("replay.frames: end (%s) must be after start (%s)", clock(to), clock(from))
+		}
+		frames, day, err := readFrames(path, day, from, to)
 		if err != nil {
 			return nil, err
 		}
 		if len(frames) == 0 {
-			return nil, fmt.Errorf("replay.frames: %s has no frames on %s", path, day.Format("2006-01-02"))
+			return nil, fmt.Errorf("replay.frames: %s has no frames on %s between %s and %s", path, day.Format("2006-01-02"), clock(from), clock(to))
 		}
 		var now uint32
 		if s.eng != nil {
 			now = s.eng.NowMs()
 		}
-		s.replay = frameReplay{node: node, day: day, frames: frames, lastMs: now,
+		s.replay = frameReplay{node: node, day: day, frames: frames, lastMs: now, from: from, to: to,
 			next: sort.Search(len(frames), func(i int) bool { return frames[i].atMs >= now })}
-		w.Say(fmt.Sprintf("%s will fly %d recorded frames from %s", node, len(frames), day.Format("2 January 2006")))
+		w.Say(fmt.Sprintf("%s will fly %d recorded frames from %s, %s to %s", node, len(frames), day.Format("2 January 2006"), clock(from), clock(to)))
 		return s.replayStatus(), nil
 	})
 	st.Handle("replay.status", func(_ *state.World, _ any) (any, error) {
