@@ -131,6 +131,16 @@ var (
 // EnergyFor simulates a year at one node, using the duty cycle the run
 // measured for it.
 func EnergyFor(n scenario.Node, dutyPct float64, sp Supply) (*state.Energy, error) {
+	return energyYear(n, dutyPct, 0, sp)
+}
+
+// EnergyAtDraw simulates a year at one node drawing drawMA on average, as its
+// board was measured drawing: what two firmwares on one board differ by.
+func EnergyAtDraw(n scenario.Node, drawMA float64, sp Supply) (*state.Energy, error) {
+	return energyYear(n, 0, drawMA, sp)
+}
+
+func energyYear(n scenario.Node, dutyPct, drawMA float64, sp Supply) (*state.Energy, error) {
 	lat, lon := sp.Where(n)
 	tx := dutyPct / 100
 	if tx < 0 {
@@ -144,6 +154,7 @@ func EnergyFor(n scenario.Node, dutyPct float64, sp Supply) (*state.Energy, erro
 		// sleeps between packets would flatter the site by a factor.
 		Duty:         energy.Duty{TxFraction: tx, RxFraction: 1 - tx},
 		TxPowerDBm:   n.TxPowerDBm,
+		DrawMA:       drawMA,
 		CloudByMonth: ukCloud,
 		TempCByMonth: ukTempC,
 	}

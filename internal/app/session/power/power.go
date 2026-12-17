@@ -131,9 +131,9 @@ func registerPower(st *state.Store, s *session.Sim) {
 		return batteryCheck(s, wired, w, a)
 	})
 
-	// The same year as node.energy, at a duty cycle the caller names rather
-	// than the one the live run measured: how the compare view runs two
-	// builds' measured duty through one site.
+	// A year on the node's own battery and panel: at a duty cycle the caller
+	// names, or - named none - at the draw this run measured for it, which
+	// is how the bench's comparison runs two firmwares through one site.
 	st.Handle("power.year", func(w *state.World, p any) (any, error) {
 		if !session.EnergyEnabled() {
 			return nil, session.ErrEnergyDisabled
@@ -143,14 +143,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 			if n.Name != name {
 				continue
 			}
-			duty, _ := session.NamedNum(p, "duty_pct")
-			e, err := session.EnergyFor(n, duty, s.Supply(name))
-			if err != nil {
-				return nil, err
-			}
-			measured := s.Supply(name).WeatherYear
-			return map[string]any{"node": name, "duty_pct": duty, "soc": e.SoC, "worst_soc": e.WorstSoC,
-				"worst_day": e.WorstDay, "dead_days": e.DeadDays, "weather_year": measured}, nil
+			return yearAt(s, w, n, wiringOf(wired, name), p)
 		}
 		return nil, session.NoSuchNode(name)
 	})

@@ -2,6 +2,7 @@ package power
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,5 +70,29 @@ func TestAWeatherYearForAPlaceLeftIsDropped(t *testing.T) {
 	}
 	if stillWanted(sm, weatherDone{node: "R", year: 2024, lat: 56.2, lon: -3.2}, wr) {
 		t.Error("a year the day is no longer in was kept")
+	}
+}
+
+// A year at a node's measured draw is refused before the run has measured
+// one, rather than run at a boot's current or at none.
+func TestAYearAtTheMeasuredDrawWantsARunFirst(t *testing.T) {
+	st, _, ctx := powerSession(t)
+	if _, err := st.Do(ctx, "energy.enable", map[string]any{"on": true}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = st.Do(ctx, "energy.enable", map[string]any{"on": false}) })
+	if _, err := st.Do(ctx, "node.power", map[string]any{"node": "R", "capacity_mah": 3000.0, "panel_w": 5.0}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := st.Do(ctx, "power.year", map[string]any{"node": "R"})
+	if err == nil || !strings.Contains(err.Error(), "play at least a minute") {
+		t.Fatalf("a year before any run: %v", err)
+	}
+	v, err := st.Do(ctx, "power.year", map[string]any{"node": "R", "duty_pct": 2.0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := v.(map[string]any); m["measured_by"] != "duty" || len(m["soc"].([]float64)) != 365 {
+		t.Errorf("a year at a named duty: %v", m["measured_by"])
 	}
 }

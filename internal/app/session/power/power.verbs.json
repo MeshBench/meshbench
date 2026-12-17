@@ -120,7 +120,7 @@
     "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
   },
   "power.year": {
-    "what": "run a year of sun and battery at one node at a duty cycle you name, on the node's own battery and panel, so two firmware builds' measured duty can be run through the same site",
+    "what": "run a year of sun and battery at one node on its own battery and panel: at the average current this run measured for it, or at a duty cycle you name, so two firmwares can be run through the same site",
     "params": [
       {
         "name": "node",
@@ -132,7 +132,7 @@
       {
         "name": "duty_pct",
         "type": "number",
-        "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent is zero"
+        "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent, the year runs at the draw this run measured instead"
       }
     ],
     "returns": [
@@ -142,9 +142,11 @@
       "worst_soc",
       "worst_day",
       "dead_days",
-      "weather_year"
+      "weather_year",
+      "draw_ma",
+      "measured_by"
     ],
-    "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+    "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
     "example": {
       "params": {
         "node": "Lucklaw",
