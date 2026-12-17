@@ -9,7 +9,6 @@ package firmwarelib
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -256,19 +255,6 @@ func firstOf(a, b string) string {
 		return a
 	}
 	return b
-}
-
-// deleteBuildSettings removes what was decided about a build being deleted.
-//
-// Here rather than inside firmware.Remove because firmware.delete is driven by
-// a path rather than by an Installed. A settings file left behind would be
-// inherited by the next build imported under the same name, which is a build
-// silently running with somebody else's answer.
-func deleteBuildSettings(path string) {
-	if path == "" {
-		return
-	}
-	_ = os.Remove(firmware.SettingsPath(path))
 }
 
 // normalDialect stores MeshCore's own vocabulary as no setting at all, so a

@@ -131,10 +131,16 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 			rel == ".." || len(rel) > 2 && rel[:3] == "../" {
 			return nil, fmt.Errorf("%s is not inside the firmware cache", path)
 		}
-		if err := os.RemoveAll(clean); err != nil {
+		// A build is a file with its digest and settings beside it, and the
+		// one Remove takes all three; a copy of it here left the digest
+		// behind, and a later import of the same name inherited it.
+		if fi, err := os.Stat(clean); err == nil && fi.IsDir() {
+			if err := os.RemoveAll(clean); err != nil {
+				return nil, err
+			}
+		} else if err := firmware.Remove(cache, firmware.Installed{Path: clean}); err != nil {
 			return nil, err
 		}
-		deleteBuildSettings(clean)
 		// The library the panels draw, not only the directory: a delete that
 		// left the row behind read as a delete that did nothing, and the
 		// only caller that refreshed was the one panel that remembered to.

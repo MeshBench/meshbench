@@ -7,6 +7,7 @@ package firmwarelib
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -25,6 +26,11 @@ func registerFirmwareScan(st *state.Store, s *session.Sim) {
 		}
 		startPublishedFetch(s, st)
 		fillLibrary(s, w)
+		if catalogueOf(s).fetching {
+			w.Say("asking what is published; the list fills in when the answer lands")
+		} else {
+			w.Say(fmt.Sprintf("%d builds listed", len(w.Library)))
+		}
 		return map[string]any{
 			"scanning": catalogueOf(s).fetching, "count": len(w.Library),
 		}, nil
