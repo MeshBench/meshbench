@@ -45,6 +45,8 @@ type View struct {
 	Selected []string `json:"selected"`
 	// EventTotal is every event so far, of which Events is the tail.
 	EventTotal int `json:"eventTotal"`
+	// KeepAbove is whether windows beside the main one stay above it.
+	KeepAbove bool `json:"keepAbove"`
 	// Sends is the transmissions in the session's whole event tail.
 	Sends     []Event        `json:"sends"`
 	Links     [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a

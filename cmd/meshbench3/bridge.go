@@ -123,6 +123,9 @@ type Bridge struct {
 	// outward rewrites the view before anyone sees it. The Breadboard uses
 	// it to take back off the prefix its session's node names carry.
 	outward func(*View)
+	// above is the keep-above preference the windows were last set to, so a
+	// change made by ui.keep_above reaches the side windows already open.
+	above bool
 	// shell is what scripts can ask of the window itself, on the Field only.
 	shell *shell
 	// parked is the Fields open behind the one in front, oldest first, and
@@ -245,7 +248,7 @@ func (b *Bridge) refresh(force bool) bool {
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath,
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
-		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal}
+		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only
@@ -348,6 +351,10 @@ func (b *Bridge) refresh(force bool) bool {
 		b.outward(&v)
 	}
 	finite(&v)
+	if b.app != nil && v.KeepAbove != b.above {
+		b.above = v.KeepAbove
+		go b.setAbove(v.KeepAbove)
+	}
 	b.view = v
 	return true
 }

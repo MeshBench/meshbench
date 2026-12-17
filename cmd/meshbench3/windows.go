@@ -20,24 +20,48 @@ func (b *Bridge) OpenWindow(node, show string) Result { return b.openWindowAt(no
 // openWindowAt is OpenWindow on a named tab of the node, for the classic
 // node.window, which names one.
 func (b *Bridge) openWindowAt(node, show, tab string) Result {
-	if b.app == nil {
-		return Result{Said: "windows are only opened by the desktop app"}
-	}
 	if show != "output" {
 		show = "node"
 	}
-	name := show + ":" + node
+	title := node
+	if show == "output" {
+		title += " · output"
+	}
+	return b.openSolo(show+":"+node, title, "/?show="+show+"&node="+url.QueryEscape(node)+"&tab="+url.QueryEscape(tab), tab)
+}
+
+// OpenItem puts one panel - the schedule, the live feed, an experiment - in a
+// window of its own, as every classic panel could be. The page draws only
+// that panel when its address names it.
+func (b *Bridge) OpenItem(mode, item, title string) Result {
+	return b.openSolo("item:"+mode+"/"+item, title, "/?show=item&mode="+url.QueryEscape(mode)+"&item="+url.QueryEscape(item), "")
+}
+
+// soloPrefixes name every window opened beside the main one, which has none.
+var soloPrefixes = []string{"node:", "output:", "item:"}
+
+func isSolo(name string) bool {
+	for _, p := range soloPrefixes {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// openSolo opens a window beside the main one, or brings forward the one
+// already open under that name rather than opening another.
+func (b *Bridge) openSolo(name, title, addr, tab string) Result {
+	if b.app == nil {
+		return Result{Said: "windows are only opened by the desktop app"}
+	}
 	if w, ok := b.app.Window.GetByName(name); ok {
 		w.Show()
 		w.Focus()
 		if tab != "" {
 			w.ExecJS("window.mbTab && window.mbTab(" + strconv.Quote(tab) + ")")
 		}
-		return Result{OK: true, Said: node + " is already in its own window"}
-	}
-	title := node
-	if show == "output" {
-		title += " · output"
+		return Result{OK: true, Said: title + " is already in its own window"}
 	}
 	b.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             name,
@@ -46,8 +70,9 @@ func (b *Bridge) openWindowAt(node, show, tab string) Result {
 		Height:           760,
 		MinWidth:         360,
 		MinHeight:        400,
+		AlwaysOnTop:      b.keepAboveNow(),
 		BackgroundColour: application.NewRGB(11, 10, 18),
-		URL:              "/?show=" + show + "&node=" + url.QueryEscape(node) + "&tab=" + url.QueryEscape(tab),
+		URL:              addr,
 	})
 	return Result{OK: true, Said: "Opened " + title + " in its own window"}
 }
@@ -63,6 +88,42 @@ func (b *Bridge) Gather() Result {
 		w.Focus()
 	}
 	return Result{OK: true, Said: "Brought every window forward"}
+}
+
+// DockAll closes every window opened beside the main one. Nothing is lost:
+// each showed a panel or a node the main window still has.
+func (b *Bridge) DockAll() Result {
+	if b.app == nil {
+		return Result{Said: "windows are only opened by the desktop app"}
+	}
+	n := 0
+	for _, w := range b.app.Window.GetAll() {
+		if isSolo(w.Name()) {
+			w.Close()
+			n++
+		}
+	}
+	if n == 0 {
+		return Result{OK: true, Said: "Everything is already in the main window"}
+	}
+	return Result{OK: true, Said: "Closed " + strconv.Itoa(n) + " windows; what they showed is in the main one"}
+}
+
+// keepAboveNow is the session's preference: ui.keep_above owns it, saves it
+// and defaults it to on, so a script and the window agree on it.
+func (b *Bridge) keepAboveNow() bool {
+	s := b.snap()
+	return s == nil || s.KeepAbove
+}
+
+// setAbove sets the side windows already open to the preference. The
+// refresh calls it, off its lock, when the preference changed.
+func (b *Bridge) setAbove(on bool) {
+	for _, w := range b.app.Window.GetAll() {
+		if isSolo(w.Name()) {
+			w.SetAlwaysOnTop(on)
+		}
+	}
 }
 
 // ShowFolder opens the folder holding a file in the desktop's file manager,

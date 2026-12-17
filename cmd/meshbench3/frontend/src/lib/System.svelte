@@ -3,7 +3,7 @@
   // the bench: settings, what is installed, help and history. Every control
   // changes at once and says what it does underneath. Esc goes back.
   import { B } from './api';
-  import { S, toast, UI, setScale, resetLayout } from './store.svelte';
+  import { D, S, toast, UI, setScale, resetLayout } from './store.svelte';
   import { F } from './files.svelte';
   import Machine from './Machine.svelte';
   import History from './History.svelte';
@@ -19,6 +19,10 @@
   $effect(() => { if (F.system && !['machine', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
   function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
   async function gather() { toast((await B.Gather()).said); }
+  async function dockAll() { toast((await B.DockAll()).said); }
+  // The session's preference, ui.keep_above, so a script sees the same one.
+  const above = $derived(D.view?.keepAbove ?? true);
+  async function setAbove(on: boolean) { toast((await B.Do('ui.keep_above', { on })).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
   let startGuided = $state(localStorage.getItem('mb3.start') !== 'full');
   function setStart(g: boolean) { startGuided = g; localStorage.setItem('mb3.start', g ? 'guided' : 'full'); }
@@ -74,8 +78,10 @@
         <div class="seg" role="group"><button type="button" aria-pressed={startGuided} onclick={() => setStart(true)}>Guided</button><button type="button" aria-pressed={!startGuided} onclick={() => setStart(false)}>Full</button></div></div>
       <div class="set"><div><b>Layout</b><small>Put the dock and the node panel back as they start.</small></div>
         <button type="button" class="btn" onclick={resetBoth}>Reset layout</button></div>
-      <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward: nodes and logs opened in their own, on any screen.</small></div>
-        <button type="button" class="btn" onclick={gather}>Gather windows</button></div>
+      <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward, or close the ones opened beside this one: what they showed is still here.</small></div>
+        <div class="btns"><button type="button" class="btn" onclick={gather}>Gather windows</button><button type="button" class="btn" onclick={dockAll}>Close the extra windows</button></div></div>
+      <div class="set"><div><b>Windows beside the main one</b><small>A node or a panel in its own window can stay above the main window, so it does not vanish behind the map.</small></div>
+        <div class="seg" role="group" aria-label="Windows beside the main one"><button type="button" aria-pressed={above} onclick={() => setAbove(true)}>Stay above</button><button type="button" aria-pressed={!above} onclick={() => setAbove(false)}>Stack as usual</button></div></div>
     {:else if F.system === 'firmware'}
       <Firmware />
     {:else if F.system === 'machine'}
@@ -104,6 +110,7 @@
 {/if}
 
 <style>
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
   .sys{position:fixed;inset:0;z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
   nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}
   nav h2{font-size:20px;margin:0 8px 12px}

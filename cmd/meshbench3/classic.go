@@ -38,11 +38,11 @@ var classicPanels = map[string]string{
 	"events": "dock:Events", "experiment log": "exp", "firmware": "library",
 	"firmware images": "library", "fleet": "fleet", "import": "import",
 	"inspector": "", "licences": "system:licences", "link": "linkb", "live feed": "feed",
-	"logs": "workspace", "map": "", "matrix": "board", "nodes": "dock:Nodes",
+	"logs": "workspace", "map": "", "matrix": "exp", "nodes": "dock:Nodes",
 	"nodes running": "consoles", "packet": "packet", "packet timeline": "dock:Timeline",
 	"planning": "coverage", "provisioning": "fleet", "resources": "resources",
 	"results": "exp", "runs": "exp", "schedule": "sched", "scoreboard": "stats",
-	"setup": "resources", "sweep": "sweep", "timelines": "dock:Timeline",
+	"setup": "resources", "sweep": "exp", "timelines": "dock:Timeline",
 	"validate": "validate", "waterfall": "wf",
 }
 
@@ -201,15 +201,23 @@ func (c *classicUI) OpenFirmwareWindow(_, _, _ string) error {
 	return c.ask("shell.view", map[string]any{"item": "library"})
 }
 
-// OpenPanel opens a panel where this window keeps it. There are no panel
-// windows here, so a panel asked for in one opens in place and says so.
+// OpenPanel opens a panel where this window keeps it, or in a window of its
+// own when asked for one. The dock's tabs, the map and System's sections are
+// parts of the main window, so one of those asked for in a window opens in
+// place and says so.
 func (c *classicUI) OpenPanel(name, whereTo string) error {
 	to, ok := where(name)
 	if !ok {
 		return fmt.Errorf("no panel %q; panels.list names them", name)
 	}
 	if whereTo == "window" {
-		c.b.app.Event.Emit("said", name+" opened in place: MeshBench 3 keeps panels beside the map, and only a node has a window of its own")
+		if m, it, ok := itemOf(to); ok {
+			if r := c.b.OpenItem(m, it.ID, it.Name); !r.OK {
+				return fmt.Errorf("%s", r.Said)
+			}
+			return nil
+		}
+		c.b.app.Event.Emit("said", name+" opened in place: it is part of the main window rather than a panel of its own")
 	}
 	switch {
 	case to == "":
@@ -220,6 +228,21 @@ func (c *classicUI) OpenPanel(name, whereTo string) error {
 		return c.ask("shell.system", map[string]any{"section": strings.TrimPrefix(to, "system:")})
 	}
 	return c.ask("shell.view", map[string]any{"item": to})
+}
+
+// itemOf is the mode an item sits in, for a panel's own window, which is
+// addressed by both.
+func itemOf(id string) (string, Item, bool) {
+	for _, m := range modes {
+		for _, g := range m.Groups {
+			for _, it := range g.Items {
+				if it.ID == id {
+					return m.ID, it, true
+				}
+			}
+		}
+	}
+	return "", Item{}, false
 }
 
 func (c *classicUI) ClosePanel(name string) error {
@@ -235,7 +258,13 @@ func (c *classicUI) ResetLayout() { _ = c.ask("shell.reset", nil) }
 // or puts away the panel a classic script had popped out.
 func (c *classicUI) CloseWindow(name string) error {
 	if c.b.app != nil {
-		for _, n := range []string{name, "node:" + name, "output:" + name} {
+		names := []string{name, "node:" + name, "output:" + name}
+		if to, ok := where(name); ok {
+			if m, it, ok := itemOf(to); ok {
+				names = append(names, "item:"+m+"/"+it.ID)
+			}
+		}
+		for _, n := range names {
 			if w, ok := c.b.app.Window.GetByName(n); ok {
 				w.Close()
 				return nil

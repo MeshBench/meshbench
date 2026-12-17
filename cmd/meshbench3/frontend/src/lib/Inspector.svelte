@@ -66,6 +66,10 @@
     debug: { tab: 'Device', only: 'emulated' }, board: { tab: 'Device', only: 'emulated' }, consoles: { tab: 'Console', only: 'running' },
     send: { tab: 'Overview' }, energy: { tab: 'Power' }, hw: { tab: 'Device', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Overview', many: true },
   };
+  // A panel can go in a window of its own, as every classic panel could;
+  // a window that is already one has nowhere further to go.
+  const solo = new URLSearchParams(location.search).has('show');
+  async function popOut(id: string, name: string) { toast((await B.OpenItem(S.mode, id, name)).said); }
   const owned = (id: string) => !!PANEL[id] || !!SYS[id] || !!ON_NODE[id];
   function verbLabel(v: string) { const x = D.verbs.find(z => z.name === v); return x ? x.title.replace(/ \(.*\)$/, '') : v; }
 </script>
@@ -143,7 +147,8 @@
       {#key A.name + '|' + Bn.name}<LinkWhy a={A.name} b={Bn.name} auto={S.why} />{/key}
     </div>
   {:else if !S.guided && item}
-    <header><small>{D.modes.find(m => m.id === S.mode)?.name}</small><h3>{item.name}</h3><p class="dim" style="margin:4px 0 0">{item.blurb}</p></header>
+    <header class="it"><small>{D.modes.find(m => m.id === S.mode)?.name}</small><h3>{item.name}</h3><p class="dim" style="margin:4px 0 0">{item.blurb}</p>
+      {#if PANEL[item.id] && !solo}<button type="button" class="pop" title="Open {item.name} in a window of its own" aria-label="Open {item.name} in its own window" onclick={() => popOut(item.id, item.name)}>⧉</button>{/if}</header>
     <div class="pad">
       {#if PANEL[item.id]}{@const P = PANEL[item.id]}<P />
       {:else if SYS[item.id]}<SystemHere {...SYS[item.id]} />
@@ -166,6 +171,9 @@
   .insp{border-left:1px solid var(--line);background:var(--s1);overflow:auto;display:flex;flex-direction:column}
   header{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-shrink:0}
   header small{color:var(--faint);font-size:12.5px}
+  header.it{position:relative}
+  .pop{position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--s2);color:var(--dim);border-radius:8px;width:28px;height:28px;font-size:15px;line-height:1}
+  .pop:hover{color:var(--ink);border-color:var(--line2)}
   header h3{font-size:19px;margin:2px 0 6px;overflow-wrap:anywhere}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .steps{margin:0;padding:0;list-style:none;counter-reset:s}
