@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/sim/capture"
 )
@@ -193,10 +194,11 @@ func (c *Capture) write(atMs uint32, from, to string, p phy, rssi, snr float64,
 		c.frames++
 		return
 	}
-	// Microseconds since the run began, not wall time: a capture of a
+	// Simulated time since the run began, in the nanoseconds the file
+	// declares, not wall time: a capture of a
 	// simulation is about simulated time, and stamping it with the clock on the
 	// wall makes two runs of the same scenario incomparable.
-	if err := c.w.WritePacket(uint64(atMs)*1000, h, frame); err != nil {
+	if err := c.w.WritePacket(uint64(atMs)*uint64(time.Millisecond), h, frame); err != nil {
 		// A capture that cannot be written is closed rather than retried every
 		// packet: a full disk should cost one message, not a million.
 		_ = c.sink.Close()
