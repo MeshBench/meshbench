@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,9 +19,6 @@ import (
 // network of its own inside QEMU's user-mode stack. Nothing is bridged onto
 // the host's network and no adapter is created, so it is the same on every
 // operating system; what reaches the board is two loopback ports.
-//
-// The addresses are the ones MeshCore's own access point uses, so the board
-// is where its firmware says it is whichever way round it is joined.
 type WiFi struct {
 	// PagePort reaches port 80 on the board when it runs an access point of
 	// its own - MeshCore's "start ota" - which is where its update page is.
@@ -28,13 +26,11 @@ type WiFi struct {
 	// CompanionPort reaches the companion's port 5000 when the board has
 	// joined the bench's network as a station - the Wi-Fi companion build.
 	CompanionPort int
+	// Station is the network the board joins as a station (wifinet.go).
+	Station netip.Prefix
 }
 
 const (
-	wifiNet       = "192.168.4.0/24"
-	wifiBench     = "192.168.4.2"  // the bench, as the board sees it
-	wifiBoardAP   = "192.168.4.1"  // the board, running its own access point
-	wifiBoardSTA  = "192.168.4.15" // the board, joined to the bench's
 	wifiPagePort  = 80
 	wifiCompanion = 5000
 )
@@ -49,7 +45,11 @@ func NewWiFi() (*WiFi, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &WiFi{PagePort: page, CompanionPort: comp}, nil
+	station, err := stationNet()
+	if err != nil {
+		return nil, err
+	}
+	return &WiFi{PagePort: page, CompanionPort: comp, Station: station}, nil
 }
 
 // loopbackPort is a port nothing holds now. QEMU binds it a moment later,
@@ -98,11 +98,12 @@ func (w *WiFi) qemuArgs(ctx context.Context, bin, machine, image, dir string) []
 	if words, err := writeImageStrings(image, filepath.Join(dir, wifiStringsName)); err == nil {
 		args = append(args, "-global", model+".psk-file="+words)
 	}
-	nic := fmt.Sprintf("user,model=%s,net=%s,host=%s,dhcpstart=%s,restrict=on,"+
-		"hostfwd=tcp:127.0.0.1:%d-%s:%d,hostfwd=tcp:127.0.0.1:%d-%s:%d",
-		model, wifiNet, wifiBench, wifiBoardSTA,
-		w.PagePort, wifiBoardAP, wifiPagePort, w.CompanionPort, wifiBoardSTA, wifiCompanion)
-	return append(args, "-nic", nic)
+	ap := fmt.Sprintf("user,id=mbsoftap,net=%s,host=%s,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:%d",
+		wifiAPNet, wifiAPHost, w.PagePort, wifiBoardAP, wifiPagePort)
+	board := host(w.Station, 15)
+	nic := fmt.Sprintf("user,model=%s,net=%s,host=%s,dhcpstart=%s,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:%d",
+		model, w.Station, host(w.Station, 2), board, w.CompanionPort, board, wifiCompanion)
+	return append(args, "-netdev", ap, "-global", model+".ap-netdev=mbsoftap", "-nic", nic)
 }
 
 // wifiStringsName is the file beside a node that lists its image's strings.
