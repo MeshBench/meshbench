@@ -47,6 +47,30 @@ class Device:
         exactly what the controller holds, at the size it holds it."""
         return Shot.parse(self._wb.call("board.screenshot", {"node": self.name}) or {})
 
+    # ---- Bluetooth -------------------------------------------------------
+
+    def connect_bluetooth(self, pin: str | None = None) -> dict:
+        """Connect to the board's Bluetooth as a phone would, pairing with the
+        PIN on its screen when one is given. Answers once the connection is
+        started; bluetooth_state follows it to "open", after which the
+        board's companion is reachable wherever the bench serves it."""
+        params: dict = {"node": self.name}
+        if pin is not None:
+            params["pin"] = str(pin)
+        return self._wb.call("bluetooth.connect", params) or {}
+
+    def bluetooth_state(self) -> dict:
+        """What the board's Bluetooth connection is doing: its "state" is
+        connecting, pairing, open, failed or closed, with "why" if it
+        failed. Empty when it has none."""
+        got = self._wb.call("bluetooth.state", {"node": self.name}) or {}
+        conns = got.get("connections") or []
+        return conns[0] if conns else {}
+
+    def disconnect_bluetooth(self) -> None:
+        """End the board's Bluetooth connection."""
+        self._wb.call("bluetooth.disconnect", {"node": self.name})
+
     # ---- prodding --------------------------------------------------------
 
     def press(self, pin: int, down: bool = True) -> None:

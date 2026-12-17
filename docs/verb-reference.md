@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 303 verbs: 257 a script may call and
+The store registers 306 verbs: 260 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-303 say what they are for and 0 do not yet; the ones that
+306 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1288,6 +1288,71 @@ Recompute every node's counters now rather than at the next tick, and answer wit
 **Client** `wb.nodes.refresh_stats()`
 
 ## Boards
+
+### `bluetooth.connect`
+
+Connect the workbench to a running board's Bluetooth the way a phone would, pair with its PIN, and carry its companion over the link.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth or its board's Bluetooth is not modelled (the nRF52 boards' is) |
+| `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
+
+**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.
+
+**Example** - pair with a board's companion and open it
+
+```json
+{"id":1,"method":"bluetooth.connect","params":{"node":"West Lomond","pin":"123456"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.connect_bluetooth(pin=None)`
+
+### `bluetooth.disconnect`
+
+End the workbench's Bluetooth connection to a board, as a phone does when it disconnects.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the board to disconnect; refused when absent, or when it has no connection that is still trying or still up |
+
+**Answers** `node`, `state`. The board hears a disconnect and goes back to advertising, and its companion is no longer reachable until the next `bluetooth.connect`.
+
+**Example** - disconnect from a board
+
+```json
+{"id":1,"method":"bluetooth.disconnect","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.disconnect_bluetooth()`
+
+### `bluetooth.state`
+
+List the workbench's Bluetooth connections and what each is doing.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | optional, primary | only this board's connection; absent lists every one |
+
+**Answers** `count`, `connections`. Each connection has `node`, `state` (connecting, pairing, open, failed or closed), `why` when it failed, the board's `address` once it advertised, and whether it is `paired`. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no connections answers a count of zero.
+
+**Example** - see every Bluetooth connection
+
+```json
+{"id":1,"method":"bluetooth.state","params":{}}
+```
+
+**Client** `node.device.bluetooth_state()`
 
 ### `board.key`
 

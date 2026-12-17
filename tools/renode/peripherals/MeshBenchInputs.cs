@@ -36,7 +36,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
     // converter can leave it out.
     public interface IMeshBenchMeter : IPeripheral
     {
-        uint Sample { get; set; }
+        void SetInput(int input, uint raw);
     }
 
     // On the bus at an address nothing on this chip uses, because that is how a
@@ -224,12 +224,12 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     this.Log(LogLevel.Debug, "inputs: a reading for a converter this board has not got");
                     break;
                 }
-                meter.Sample = raw;
+                meter.SetInput(message[1], raw);
                 // Logged because it is otherwise unobservable from outside: no
                 // MeshCore console build here prints its cell voltage, so this
                 // line is the only place the number the firmware will read can
                 // be checked against the one the simulation sent.
-                this.Log(LogLevel.Info, "inputs: converter reads {0} counts", raw);
+                this.Log(LogLevel.Info, "inputs: converter input {0} reads {1} counts", message[1], raw);
                 break;
             case 'K':
             case 'T':

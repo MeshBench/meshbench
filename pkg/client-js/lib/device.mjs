@@ -54,6 +54,29 @@ export class Device {
     await this._wb.call("board.reset", { node: this.name });
   }
 
+  /**
+   * Connect to the board's Bluetooth as a phone would, pairing with the PIN
+   * on its screen when one is given. Answers once the connection is started;
+   * bluetoothState follows it to "open", after which the board's companion is
+   * reachable wherever the bench serves it.
+   */
+  async connectBluetooth(pin) {
+    const params = { node: this.name };
+    if (pin !== undefined && pin !== null) params.pin = String(pin);
+    return (await this._wb.call("bluetooth.connect", params)) ?? {};
+  }
+
+  /** What the board's Bluetooth connection is doing; empty when it has none. */
+  async bluetoothState() {
+    const got = (await this._wb.call("bluetooth.state", { node: this.name })) ?? {};
+    return (got.connections ?? [])[0] ?? {};
+  }
+
+  /** End the board's Bluetooth connection. */
+  async disconnectBluetooth() {
+    await this._wb.call("bluetooth.disconnect", { node: this.name });
+  }
+
   async press(pin, down = true) {
     await this._wb.call("board.press", { node: this.name, pin, down });
   }

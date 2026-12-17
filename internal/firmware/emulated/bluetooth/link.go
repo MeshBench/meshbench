@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"sync"
+	"time"
 )
 
 // AdvertisingAccess is the access address every advertising PDU is sent on.
@@ -189,6 +190,7 @@ func (l *Link) answerAdvert(f Frame) bool {
 
 // receive applies the board's acknowledgement and, if its PDU is new, hands
 // the payload up.
+
 func (l *Link) receive(pdu []byte) error {
 	l.mu.Lock()
 	sn, nesn := pdu[0]>>3&1, pdu[0]>>2&1
@@ -252,4 +254,19 @@ func (l *Link) end(err error) {
 	}
 	l.err = err
 	close(l.done)
+}
+
+// ErrClosed is what a link the central closed ends with.
+var ErrClosed = errors.New("bluetooth: the central closed the connection")
+
+// Close ends the link with LL_TERMINATE_IND, remote user terminated, and
+// waits briefly for the board to acknowledge it: past that the board's
+// supervision timeout ends it anyway.
+func (l *Link) Close() {
+	l.queueControl(llTerminateInd, 0x13)
+	select {
+	case <-l.done:
+	case <-time.After(3 * time.Second):
+	}
+	l.end(ErrClosed)
 }

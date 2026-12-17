@@ -1,6 +1,9 @@
 package emulated
 
-import "github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
+import (
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
+)
 
 // What somebody can see on an emulated board, and what they can do to it.
 //
@@ -95,4 +98,12 @@ func (e *EmulatedNode) Lamps() (lit map[int]bool, changes map[int]int, watched b
 		lit, changes = map[int]bool{}, map[int]int{}
 	}
 	return lit, changes, true
+}
+
+// BluetoothAir is the board's Bluetooth, for the workbench to connect to as
+// a phone would; nil where the board's build has none.
+func (e *EmulatedNode) BluetoothAir() *bluetooth.Air {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.Air
 }

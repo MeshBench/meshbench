@@ -24,6 +24,10 @@ const (
 	attWriteCmd       = 0x52
 )
 
+// MTU is the largest ATT packet this central takes: what fits the 251-byte
+// link-layer payload the nRF52's SoftDevice offers, less L2CAP's four.
+const MTU = 247
+
 // requestTimeout is the specification's 30 s for an ATT transaction, doubled
 // because an emulated board runs slower than the wall clock.
 const requestTimeout = 60 * time.Second
@@ -103,12 +107,52 @@ func (a *ATT) receive(p []byte) {
 		}
 		return
 	}
+	if serverRequests[p[0]] {
+		a.serve(p)
+		return
+	}
 	a.mu.Lock()
 	resp, want := a.resp, a.waitOp
 	a.mu.Unlock()
 	if resp != nil && (p[0] == want || p[0] == attError) {
 		resp <- p
 	}
+}
+
+// serverRequests are the requests a client sends a server. The board is a
+// client too - Bluefruit exchanges its MTU as soon as it connects - and an ATT
+// request left unanswered for 30 s ends ATT on that link for good, after
+// which the board drops every write without a word.
+var serverRequests = map[byte]bool{
+	attMTUReq: true, attFindInfoReq: true, 0x06: true, attReadByTypeReq: true,
+	attReadReq: true, attReadBlobReq: true, 0x0E: true, attReadByGroupReq: true,
+	attWriteReq: true, 0x16: true, 0x18: true, 0x20: true,
+}
+
+// serve answers the board's request as a server holding no attributes: its
+// MTU, and "attribute not found" or "not supported" for everything else.
+func (a *ATT) serve(p []byte) {
+	if p[0] == attMTUReq {
+		if len(p) >= 3 {
+			a.mu.Lock()
+			a.mtu = min(MTU, int(binary.LittleEndian.Uint16(p[1:])))
+			a.mu.Unlock()
+		}
+		a.ch.send(cidATT, []byte{attMTUReq + 1, byte(MTU), byte(MTU >> 8)})
+		return
+	}
+	handle := uint16(0)
+	if len(p) >= 3 {
+		handle = binary.LittleEndian.Uint16(p[1:])
+	}
+	code := byte(0x06) // request not supported
+	switch p[0] {
+	case attFindInfoReq, 0x06, attReadByTypeReq, attReadByGroupReq:
+		code = 0x0A // attribute not found
+	case attReadReq, attReadBlobReq, attWriteReq:
+		code = 0x01 // invalid handle
+	}
+	a.ch.send(cidATT, []byte{attError, p[0], byte(handle), byte(handle >> 8), code})
 }
 
 // request sends one ATT request and waits for its response.

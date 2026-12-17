@@ -14,10 +14,12 @@
 // so a model that only sets the events leaves the firmware reading whatever was
 // in the buffer. It writes the samples too.
 //
-// The battery reading is not a simulated quantity — nothing in MeshBench models
-// a battery — so it answers a fixed, plainly full reading. A node that thinks it
-// is flat behaves differently, and inventing a discharge curve here would be
-// putting made-up physics in the one place nobody would look for it.
+// Each analogue input reads its own value. The workbench sets the one the
+// board's cell is on; every other input reads as a pin held at the supply by
+// its pull-up, which is what an idle input on these boards is. One value for
+// every input was wrong in a way that mattered: the RAK companion reads a
+// second button on AIN7 as pressed below 20 counts, saw the cell's reading
+// there, took it for a long press at boot and dropped into its rescue console.
 //
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Core.Structure.Registers;
@@ -43,13 +45,31 @@ namespace Antmicro.Renode.Peripherals.Analog
         public long Size => 0x1000;
         public GPIO IRQ { get; } = new GPIO();
 
-        // What every channel reads, in raw counts. The default corresponds to a
-        // healthy battery through the RAK4631's divider; a scenario that wants a
-        // flat node can set it.
-        public uint Sample { get; set; } = 3000;
+        // SetInput is what an analogue input reads, in 12-bit counts. The input
+        // is AIN0 to AIN7, the number the channel's PSELP names less one.
+        public void SetInput(int input, uint raw)
+        {
+            if(input >= 0 && input < inputs.Length)
+            {
+                inputs[input] = raw;
+            }
+        }
 
         private void DefineRegisters()
         {
+            for(var n = 0; n < channelSelect.Length; n++)
+            {
+                var ch = n;
+                RegistersCollection.DefineRegister(ChannelBase + ch * ChannelStride)
+                    .WithValueField(0, 5, writeCallback: (_, v) => channelSelect[ch] = (uint)v,
+                                    valueProviderCallback: _ => channelSelect[ch], name: "CH.PSELP")
+                    .WithReservedBits(5, 27);
+            }
+            RegistersCollection.DefineRegister(ResolutionRegister)
+                .WithValueField(0, 3, writeCallback: (_, v) => resolution = (uint)v,
+                                valueProviderCallback: _ => resolution, name: "RESOLUTION")
+                .WithReservedBits(3, 29);
+
             Registers.Start.Define(this)
                 .WithValueField(0, 32, FieldMode.Write, writeCallback: (_, __) =>
                 {
@@ -127,9 +147,20 @@ namespace Antmicro.Renode.Peripherals.Analog
             {
                 return;
             }
-            for(var i = 0u; i < resultMaxCount; i++)
+            // The channels a scan converts, in order: those with an input
+            // selected, PSELP 1 to 8 being AIN0 to AIN7.
+            var scan = new System.Collections.Generic.List<int>();
+            foreach(var sel in channelSelect)
             {
-                machine.SystemBus.WriteWord(resultPointer + i * 2, (ushort)Sample);
+                if(sel >= 1 && sel <= 8)
+                {
+                    scan.Add((int)sel - 1);
+                }
+            }
+            for(var i = 0; i < resultMaxCount; i++)
+            {
+                var raw = scan.Count == 0 ? 0u : inputs[scan[i % scan.Count]];
+                machine.SystemBus.WriteWord(resultPointer + (ulong)i * 2, (ushort)AtResolution(raw));
             }
             resultAmount = resultMaxCount;
             resultDone.Value = true;
@@ -145,8 +176,22 @@ namespace Antmicro.Renode.Peripherals.Analog
         {
             base.Reset();
             interruptEnabled = resultPointer = resultMaxCount = resultAmount = 0;
+            System.Array.Clear(channelSelect, 0, channelSelect.Length);
+            resolution = 1;
             enabled = false;
             IRQ.Unset();
+        }
+
+        // RESOLUTION 0 to 3 is 8, 10, 12 and 14 bits; the inputs hold 12.
+        private uint AtResolution(uint raw12)
+        {
+            switch(resolution)
+            {
+            case 0: return raw12 >> 4;
+            case 1: return raw12 >> 2;
+            case 3: return raw12 << 2;
+            default: return raw12;
+            }
         }
 
         private void UpdateInterrupt()
@@ -164,7 +209,15 @@ namespace Antmicro.Renode.Peripherals.Analog
         private IFlagRegisterField started, end, done, resultDone, calibrateDone, stopped;
         private uint interruptEnabled, resultPointer, resultMaxCount, resultAmount;
         private bool enabled;
+        private uint resolution = 1;
+        private readonly uint[] channelSelect = new uint[8];
+        private readonly uint[] inputs = { PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp };
         private readonly IMachine machine;
+
+        // A pin at 3.3 V through gain 1/6 against the 0.6 V reference: 3.3 / 3.6
+        // of full scale, which is what an idle input with a pull-up reads.
+        private const uint PulledUp = 3754;
+        private const long ChannelBase = 0x510, ChannelStride = 0x10, ResolutionRegister = 0x5F0;
 
         private enum Registers : long
         {

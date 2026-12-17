@@ -23,9 +23,10 @@ func pickImage(rows []state.FirmwareRow, board, role string) (state.FirmwareRow,
 		if r.Board != board || !strings.Contains(r.Role, role) || r.Unavailable {
 			continue
 		}
-		// A Bluetooth companion waits for a phone no emulator can give it,
-		// and the download refuses it for that reason; picking it offered a
-		// download that could only fail. Its usb twin is the same firmware.
+		// The usb twin of a Bluetooth companion is the same firmware and
+		// needs nothing connected to be useful, so it is the one picked for a
+		// companion; a Bluetooth build runs where somebody chose it, and on
+		// an ESP32 board it would be a download that could only fail.
 		if strings.HasSuffix(r.Role, "_ble") {
 			continue
 		}

@@ -297,10 +297,11 @@ func Runnable(images []BoardImage, wired func(board string) bool) []BoardImage {
 		if wired != nil && !wired(img.Board) {
 			continue
 		}
-		// A BLE companion expects a phone over Bluetooth, and there is no
-		// Bluetooth here. It boots and then waits for a client that cannot
+		// A BLE companion expects a phone over Bluetooth, which the workbench
+		// plays on the nRF52 boards, whose images are the .uf2 ones. On an
+		// ESP32 board it boots and then waits for a client that cannot
 		// arrive, which is indistinguishable from a node that has hung.
-		if img.Transport == "ble" {
+		if img.Transport == "ble" && img.Format != "uf2" {
 			continue
 		}
 		out = append(out, img)

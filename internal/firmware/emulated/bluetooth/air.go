@@ -34,15 +34,18 @@ type Frame struct {
 	PDU     []byte
 }
 
-// Air is the loopback listener one board's radio dials.
+// Air is the loopback listener one board's radio dials. It accepts in the
+// background, so a radio that dials before anybody wants to talk to it is
+// not left waiting, and a machine restarted under the same node dials the
+// same port again.
 type Air struct {
-	ln net.Listener
-
-	mu     sync.Mutex
-	conn   net.Conn
-	w      *bufio.Writer
+	ln     net.Listener
 	frames chan Frame
-	err    error
+	done   chan struct{}
+
+	mu   sync.Mutex
+	conn net.Conn
+	w    *bufio.Writer
 }
 
 // backlog is how many frames wait for a reader before the oldest go. The
@@ -52,6 +55,9 @@ type Air struct {
 // stale adverts.
 const backlog = 64
 
+// ErrAirClosed is what reading from an Air answers once it is closed.
+var ErrAirClosed = errors.New("bluetooth: the board's air is closed")
+
 // Listen opens an Air on a free loopback port.
 func Listen() (*Air, error) {
 	var lc net.ListenConfig
@@ -59,7 +65,9 @@ func Listen() (*Air, error) {
 	if err != nil {
 		return nil, fmt.Errorf("bluetooth: listening for the board's radio: %w", err)
 	}
-	return &Air{ln: ln}, nil
+	a := &Air{ln: ln, frames: make(chan Frame, backlog), done: make(chan struct{})}
+	go a.accept()
+	return a, nil
 }
 
 // Port is what the board's air bridge is told to dial.
@@ -70,39 +78,55 @@ func (a *Air) Port() int {
 	return 0
 }
 
+// Dialled says whether the board's radio is connected.
+func (a *Air) Dialled() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.conn != nil
+}
+
 // Close stops listening and drops the board.
 func (a *Air) Close() error {
-	a.mu.Lock()
-	conn := a.conn
-	a.mu.Unlock()
-	err := a.ln.Close()
-	if conn != nil {
-		err = errors.Join(err, conn.Close())
+	select {
+	case <-a.done:
+		return nil
+	default:
 	}
+	close(a.done)
+	err := a.ln.Close()
+	a.mu.Lock()
+	if a.conn != nil {
+		err = errors.Join(err, a.conn.Close())
+	}
+	a.mu.Unlock()
 	return err
 }
 
-// Accept waits for the board's radio to dial in.
-func (a *Air) Accept() error {
-	c, err := a.ln.Accept()
-	if err != nil {
-		return err
+func (a *Air) accept() {
+	for {
+		c, err := a.ln.Accept()
+		if err != nil {
+			return
+		}
+		a.mu.Lock()
+		if a.conn != nil {
+			_ = a.conn.Close()
+		}
+		a.conn, a.w = c, bufio.NewWriter(c)
+		a.mu.Unlock()
+		go a.drain(c)
 	}
-	a.mu.Lock()
-	a.conn, a.w = c, bufio.NewWriter(c)
-	a.frames = make(chan Frame, backlog)
-	a.mu.Unlock()
-	go a.drain(c, a.frames)
-	return nil
 }
 
-func (a *Air) drain(c net.Conn, out chan Frame) {
-	defer close(out)
+func (a *Air) drain(c net.Conn) {
+	out := a.frames
 	for {
 		tag, body, err := readMessage(c)
 		if err != nil {
 			a.mu.Lock()
-			a.err = err
+			if a.conn == c {
+				a.conn, a.w = nil, nil
+			}
 			a.mu.Unlock()
 			return
 		}
@@ -132,12 +156,9 @@ func (a *Air) drain(c net.Conn, out chan Frame) {
 
 // Flush drops what the board sent before now.
 func (a *Air) Flush() {
-	a.mu.Lock()
-	frames := a.frames
-	a.mu.Unlock()
 	for {
 		select {
-		case <-frames:
+		case <-a.frames:
 		default:
 			return
 		}
@@ -146,19 +167,12 @@ func (a *Air) Flush() {
 
 // Next reads the next frame the board transmitted.
 func (a *Air) Next() (Frame, error) {
-	a.mu.Lock()
-	frames := a.frames
-	a.mu.Unlock()
-	if frames == nil {
-		return Frame{}, errors.New("bluetooth: the board's radio has not dialled in")
+	select {
+	case f := <-a.frames:
+		return f, nil
+	case <-a.done:
+		return Frame{}, ErrAirClosed
 	}
-	f, ok := <-frames
-	if !ok {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		return Frame{}, a.err
-	}
-	return f, nil
 }
 
 // Send puts a frame on air for the board's next receive window on its

@@ -4,6 +4,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -219,7 +220,7 @@ func provisionAll(eng *engine.Engine, nodes []scenario.Node,
 	done := 0
 	for _, n := range nodes {
 		en, ok := eng.NodeByName(n.Name)
-		if !ok || en.Firmware == nil {
+		if !ok || en.Firmware == nil || publishedCompanion(n) {
 			continue
 		}
 		sent := false
@@ -237,4 +238,16 @@ func provisionAll(eng *engine.Engine, nodes []scenario.Node,
 		}
 	}
 	return done
+}
+
+// publishedCompanion is a board running MeshCore's published companion image,
+// which has no console: its serial port carries the companion protocol, or
+// nothing, and repeater commands typed into it are bytes the app has to throw
+// away. Its name, position and clock come from the app connected to it.
+func publishedCompanion(n scenario.Node) bool {
+	role := n.Firmware.Role
+	if role == "" {
+		role = n.Kind.Application()
+	}
+	return n.Firmware.Emulated() && strings.HasPrefix(string(role), string(scenario.RoleCompanionRadio))
 }

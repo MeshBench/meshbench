@@ -230,10 +230,11 @@ func downloadJob(role, version, board string) (id, what string) {
 // those sends somebody looking for a partition table that is there.
 func notBootableBecause(img emulated.BoardImage) string {
 	switch {
-	case img.Transport == "ble":
-		return "expects a phone over Bluetooth, and there is no Bluetooth here: " +
-			"it boots and then waits for a client that cannot arrive. The usb " +
-			"build of the same companion is the one an emulator can use"
+	case img.Transport == "ble" && img.Format != "uf2":
+		return "expects a phone over Bluetooth, which is modelled on the nRF52 " +
+			"boards so far: here it boots and then waits for a client that " +
+			"cannot arrive. The usb build of the same companion is the one " +
+			"this board can use"
 	case img.Format == "bin" && !img.Merged:
 		return "is the application on its own rather than a whole flash image: " +
 			"it starts at 0x10000 and a board starts from the bootloader. " +

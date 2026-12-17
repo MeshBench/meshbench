@@ -66,6 +66,9 @@
     "node.reflashed": "",
     "node.reflash_failed": "",
     "board.press": "node.device.press(pin, down)  /  .tap(pin)",
+    "bluetooth.connect": "node.device.connect_bluetooth(pin=None)",
+    "bluetooth.state": "node.device.bluetooth_state()",
+    "bluetooth.disconnect": "node.device.disconnect_bluetooth()",
     "board.key": "node.device.type(text)",
     "board.touch": "node.device.touch(x, y, down) / .tap_at(x, y)",
     "board.matrix": "wb.boards.matrix(version)",
@@ -424,7 +427,8 @@
     {
       "title": "Boards",
       "prefixes": [
-        "board"
+        "board",
+        "bluetooth"
       ]
     },
     {

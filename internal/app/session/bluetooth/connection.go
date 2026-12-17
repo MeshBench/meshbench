@@ -1,0 +1,135 @@
+package bluetooth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/MeshBench/meshbench/internal/app/state"
+	ble "github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
+)
+
+// What a connection is doing, in the words bluetooth.state answers with.
+const (
+	stateConnecting = "connecting"
+	statePairing    = "pairing"
+	stateOpen       = "open"
+	stateFailed     = "failed"
+	stateClosed     = "closed"
+)
+
+// advertWait is how long a connect waits for the board to advertise. A board
+// advertises within a second of booting, but an emulated one boots at its
+// own pace, and the first connect is often asked for straight after Play.
+const advertWait = 2 * time.Minute
+
+// connection is the workbench's Bluetooth link to one board.
+type connection struct {
+	node string
+	eng  *engine.Engine
+
+	mu      sync.Mutex
+	state   string
+	why     string
+	address string
+	paired  bool
+	central *ble.Central
+}
+
+func (c *connection) set(state, why string) {
+	c.mu.Lock()
+	c.state, c.why = state, why
+	c.mu.Unlock()
+}
+
+// active says whether the connection is still trying or still up.
+func (c *connection) active() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.state == stateConnecting || c.state == statePairing || c.state == stateOpen
+}
+
+func (c *connection) view() map[string]any {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return map[string]any{"node": c.node, "state": c.state, "why": c.why,
+		"address": c.address, "paired": c.paired}
+}
+
+// run connects, pairs where there is a PIN, and opens the board's serial
+// service as the node's companion stream, so that every way the bench
+// serves a companion - TCP, a serial port, USB, the companion tab - reaches
+// this one over Bluetooth.
+func (c *connection) run(air *ble.Air, pin uint32, havePIN bool, say func(string)) {
+	central, err := ble.Dial(air, advertWait)
+	if err != nil {
+		c.set(stateFailed, err.Error())
+		say(fmt.Sprintf("%s: Bluetooth connect failed: %v", c.node, err))
+		return
+	}
+	adv := central.Advert().Address
+	c.mu.Lock()
+	c.central = central
+	c.address = fmt.Sprintf("%02X:%02X:%02X:%02X:%02X:%02X", adv[5], adv[4], adv[3], adv[2], adv[1], adv[0])
+	c.mu.Unlock()
+	if havePIN {
+		c.set(statePairing, "")
+		if err := central.Secure(pin); err != nil {
+			c.fail(central, err, say)
+			return
+		}
+		c.mu.Lock()
+		c.paired = true
+		c.mu.Unlock()
+	}
+	if _, err := central.ATT.ExchangeMTU(ble.MTU); err != nil {
+		c.fail(central, err, say)
+		return
+	}
+	serial, err := ble.OpenSerialService(central.ATT)
+	if err != nil {
+		c.fail(central, err, say)
+		return
+	}
+	c.eng.SetCompanionStream(c.node, serial)
+	c.set(stateOpen, "")
+	say(fmt.Sprintf("%s: connected over Bluetooth; its companion is reachable wherever the bench serves it", c.node))
+	<-central.Link.Done()
+	c.eng.SetCompanionStream(c.node, nil)
+	if errors.Is(central.Link.Err(), ble.ErrClosed) {
+		c.set(stateClosed, "")
+		return
+	}
+	c.set(stateFailed, central.Link.Err().Error())
+	say(fmt.Sprintf("%s: Bluetooth connection lost: %v", c.node, central.Link.Err()))
+}
+
+func (c *connection) fail(central *ble.Central, err error, say func(string)) {
+	central.Link.Close()
+	c.set(stateFailed, err.Error())
+	say(fmt.Sprintf("%s: Bluetooth: %v", c.node, err))
+}
+
+// close ends the connection, if it got as far as one.
+func (c *connection) close() {
+	c.mu.Lock()
+	central := c.central
+	c.mu.Unlock()
+	if central != nil {
+		central.Link.Close()
+	}
+	c.set(stateClosed, "")
+}
+
+// sayer reports from the connection's goroutine, after the verb that started
+// it has answered.
+func sayer(st *state.Store) func(string) {
+	return func(msg string) {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, _ = st.Do(ctx, "ui.said", msg)
+	}
+}

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**257**<!--verbdoc:public--> public verbs a script can call and
-**46**<!--verbdoc:internal--> internal callbacks it cannot, **303**<!--verbdoc:total-->
+**260**<!--verbdoc:public--> public verbs a script can call and
+**46**<!--verbdoc:internal--> internal callbacks it cannot, **306**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **257**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
-  the workbench keeps to itself, **303**<!--verbdoc:total--> registered in
+- **260**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
+  the workbench keeps to itself, **306**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -172,6 +172,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
+| `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
+| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections` | `node.device.bluetooth_state()` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
 | `board.matrix` | *a bare string*, `version` string | `version`, `boards` | `wb.boards.matrix(version)` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.press` | `node` string, `pin` number, `down` bool | `node`, `pin`, `down` | `node.device.press(pin, down)  /  .tap(pin)` |

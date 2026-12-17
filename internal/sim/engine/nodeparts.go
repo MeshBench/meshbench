@@ -15,6 +15,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -87,6 +88,16 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 				bs.Preset(meter.channel, meter.raw)
 			}
 		}
+	}
+
+	// The board's Bluetooth, where the build has it and the board's radio is
+	// modelled: the workbench connects to it the way a phone would.
+	if _, transport := spec.Firmware.Companion(); transport == "ble" && board.Renode != nil {
+		air, err := bluetooth.Listen()
+		if err != nil {
+			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+		}
+		node.Air, node.AirPort = air, air.Port()
 	}
 
 	// The card slot, where the board has one and the node has a card in it.

@@ -36,6 +36,12 @@ func (e *EmulatedNode) stopLocked() error {
 		_ = e.GPS.Close()
 		e.GPS = nil
 	}
+	// The air goes with it, which ends any connection the workbench had to
+	// the board: a link the board can no longer answer is not one to keep.
+	if e.Air != nil {
+		_ = e.Air.Close()
+		e.Air = nil
+	}
 	// Reaped with the lock released: a process killed while blocked on a
 	// stalled disk or network write does not die the instant it is killed, it
 	// dies when that write returns, and waiting for it here - as this used to -

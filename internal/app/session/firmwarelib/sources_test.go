@@ -21,7 +21,7 @@ func TestAFolderSourcesBuildGoesIntoTheLibrary(t *testing.T) {
 	}
 	builds := filepath.Join(t.TempDir(), "builds")
 	_ = os.MkdirAll(builds, 0o755)
-	for _, n := range []string{"RAK_4631_repeater-v1.19.0-r2.uf2", "RAK_4631_companion_radio_ble-v1.19.0-r2.uf2", "Heltec_v3_repeater-v1.19.0-r2-merged.bin"} {
+	for _, n := range []string{"RAK_4631_repeater-v1.19.0-r2.uf2", "RAK_4631_companion_radio_ble-v1.19.0-r2.uf2", "Heltec_v3_companion_radio_ble-v1.19.0-r2-merged.bin"} {
 		if err := os.WriteFile(filepath.Join(builds, n), []byte("image "+n), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -41,18 +41,25 @@ func TestAFolderSourcesBuildGoesIntoTheLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Both RAK builds run: the nRF52 boards' Bluetooth is modelled.
 	rows := v.(map[string]any)["builds"].([]map[string]any)
-	if len(rows) != 1 || rows[0]["label"] != id+"-v1.19.0-r2" || rows[0]["device"] != "RAK_4631" {
+	if len(rows) != 2 || rows[0]["label"] != id+"-v1.19.0-r2" || rows[1]["label"] != id+"-v1.19.0-r2" || rows[0]["device"] != "RAK_4631" {
 		t.Fatalf("RAK builds that run here: %v", rows)
 	}
-	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "RAK_4631", "flash_only": true})
-	if n := v.(map[string]any)["count"]; n != 2 {
-		t.Errorf("with flash-only: %v builds, want 2", n)
-	}
 
-	_, err = st.Do(ctx, "firmware.source.fetch", map[string]any{"source": id, "file": "RAK_4631_companion_radio_ble-v1.19.0-r2.uf2"})
+	// An ESP32 board's Bluetooth is not, so its Bluetooth companion is
+	// listed only with flash-only builds, and refused a fetch.
+	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "Heltec_v3"})
+	if n := v.(map[string]any)["count"]; n != 0 {
+		t.Errorf("Heltec V3 builds that run here: %v, want 0", n)
+	}
+	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "Heltec_v3", "flash_only": true})
+	if n := v.(map[string]any)["count"]; n != 1 {
+		t.Errorf("with flash-only: %v builds, want 1", n)
+	}
+	_, err = st.Do(ctx, "firmware.source.fetch", map[string]any{"source": id, "file": "Heltec_v3_companion_radio_ble-v1.19.0-r2-merged.bin"})
 	if err == nil || !strings.Contains(err.Error(), "runs only on real hardware") {
-		t.Errorf("a Bluetooth companion was fetched: %v", err)
+		t.Errorf("an ESP32 Bluetooth companion was fetched: %v", err)
 	}
 	if _, err := st.Do(ctx, "firmware.source.fetch", map[string]any{"source": id, "file": "RAK_4631_repeater-v1.19.0-r2.uf2"}); err != nil {
 		t.Fatal(err)
@@ -68,8 +75,10 @@ func TestAFolderSourcesBuildGoesIntoTheLibrary(t *testing.T) {
 		t.Fatalf("the fetched build is not in the library: %v", err)
 	}
 	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "RAK_4631"})
-	if rows := v.(map[string]any)["builds"].([]map[string]any); rows[0]["on_disk"] != true {
-		t.Errorf("a fetched build is not marked on disk: %v", rows[0])
+	for _, r := range v.(map[string]any)["builds"].([]map[string]any) {
+		if r["file"] == "RAK_4631_repeater-v1.19.0-r2.uf2" && r["on_disk"] != true {
+			t.Errorf("a fetched build is not marked on disk: %v", r)
+		}
 	}
 	if _, err := st.Do(ctx, "firmware.source.remove", map[string]any{"source": "meshcore"}); err == nil {
 		t.Error("a listed source was removed")

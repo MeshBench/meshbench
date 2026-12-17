@@ -1,0 +1,78 @@
+{
+  "bluetooth.connect": {
+    "what": "connect the workbench to a running board's Bluetooth the way a phone would, pair with its PIN, and carry its companion over the link",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth or its board's Bluetooth is not modelled (the nRF52 boards' is)"
+      },
+      {
+        "name": "pin",
+        "type": "string",
+        "what": "the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused"
+      }
+    ],
+    "returns": [
+      "node",
+      "state",
+      "why",
+      "address",
+      "paired"
+    ],
+    "answers": "It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "pin": "123456"
+      },
+      "what": "pair with a board's companion and open it"
+    }
+  },
+  "bluetooth.state": {
+    "what": "list the workbench's Bluetooth connections and what each is doing",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "primary": true,
+        "what": "only this board's connection; absent lists every one"
+      }
+    ],
+    "returns": [
+      "count",
+      "connections"
+    ],
+    "answers": "Each connection has `node`, `state` (connecting, pairing, open, failed or closed), `why` when it failed, the board's `address` once it advertised, and whether it is `paired`. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no connections answers a count of zero.",
+    "example": {
+      "params": {},
+      "what": "see every Bluetooth connection",
+      "runnable": true
+    }
+  },
+  "bluetooth.disconnect": {
+    "what": "end the workbench's Bluetooth connection to a board, as a phone does when it disconnects",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board to disconnect; refused when absent, or when it has no connection that is still trying or still up"
+      }
+    ],
+    "returns": [
+      "node",
+      "state"
+    ],
+    "answers": "The board hears a disconnect and goes back to advertising, and its companion is no longer reachable until the next `bluetooth.connect`.",
+    "example": {
+      "params": {
+        "node": "West Lomond"
+      },
+      "what": "disconnect from a board"
+    }
+  }
+}

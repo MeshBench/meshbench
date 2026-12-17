@@ -92,6 +92,11 @@ type Engine struct {
 	// ExternalInputs.
 	externalInputs atomic.Int64
 
+	// streams are companions reached some other way than their firmware's
+	// serial port - over Bluetooth - by node name; see CompanionStream.
+	streamsMu sync.Mutex
+	streams   map[string]CompanionStream
+
 	Terrain propagation.Terrain
 	Config  Config
 	Ledger  capture.Ledger

@@ -136,6 +136,9 @@ internal/app/       orchestration, no toolkit
     resources/          the runtime-resource verbs and the first-run
                         readiness check, wired in by init
     board/              the board-probe and screenshot verbs, wired in by init
+    bluetooth/          connecting the workbench to an emulated board's
+                        Bluetooth as a phone would, and carrying its companion
+                        over that link, wired in by init
     boundary/           the study-area verbs, wired in by init
     capture/            the frame-capture verbs and Wireshark launch, wired in by init
     environ/            the environ.fetch verb, wired in by init
