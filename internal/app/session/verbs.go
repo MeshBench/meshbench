@@ -197,10 +197,6 @@ func Register(st *state.Store, s *Sim) {
 		// One engine step per tick. Step is the engine's own unit of time
 		// and takes its size from the config, so the store paces it rather
 		// than redefining it.
-		index := map[string]int{}
-		for i, n := range f.nodes {
-			index[n.Name] = i
-		}
 		w.Tick = func(tickMs uint32) {
 			w.FirmwareRunning, w.FirmwareStarting = s.firmwareCount(), s.starting.Load()
 			w.CapturePath = s.capturingTo()
@@ -296,7 +292,7 @@ func Register(st *state.Store, s *Sim) {
 			// because a person stepping once is looking straight at it.
 			if !w.Playing || time.Since(s.lastReadout) >= 100*time.Millisecond {
 				s.lastReadout = time.Now()
-				s.refreshReadouts(w, index)
+				s.refreshReadouts(w)
 			}
 		}
 
