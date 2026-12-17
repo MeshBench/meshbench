@@ -16,7 +16,9 @@ import (
 // A day fetched from CoreScope lands on disk in the shape replay.frames reads,
 // says how many frames it holds, and a finished day is not fetched twice.
 func TestADayIsFetchedFromCoreScopeOnceAndKept(t *testing.T) {
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
 	fetches := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

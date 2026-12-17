@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 287 verbs: 245 a script may call and
-42 the workbench calls on itself, which the socket refuses. Of those,
-287 say what they are for and 0 do not yet; the ones that
+The store registers 295 verbs: 251 a script may call and
+44 the workbench calls on itself, which the socket refuses. Of those,
+295 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2035,6 +2035,31 @@ Put the reason a build stopped where somebody will see it, the compiler's own ou
 
 **Client** none: the build worker telling the store it failed
 
+### `firmware.builds`
+
+List every source's builds for one device and role, newest first, each saying how it would run here: on an emulated board, on this computer, or only on real hardware and why.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `device` | string | optional | a board, by MeshBench's name or a publisher's (tdeck, Heltec_v3), or 'this computer'; absent lists every device; a board MeshBench has no profile for is refused |
+| `role` | string | optional | simple_repeater, companion_radio, simple_room_server or sensor; absent is every role |
+| `source` | string | optional | one source's id; absent is every source |
+| `flash_only` | bool | optional | include the builds that run only on real hardware; absent leaves them out |
+
+**Answers** `builds`, `count`. Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.
+
+**Example** - every companion there is for the T-Deck
+
+```json
+{"id":1,"method":"firmware.builds","params":{"device":"tdeck","role":"companion_radio"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.source_builds(device, role, flash_only)`
+
 ### `firmware.built`
 
 **The workbench's own callback. The socket refuses it.**
@@ -2305,6 +2330,138 @@ Pin a build to nodes, which is what decides what each one starts and is the step
 ```
 
 **Client** `wb.firmware.use(version, role=|node=)`
+
+### `firmware.source.add`
+
+Add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `where` | string | required, primary | a GitHub owner/name or github.com address, or a folder on this computer; refused when it is neither, when it is a single file, or when it is already a source |
+| `name` | string | optional | what to call it; absent, the repository or the folder's name |
+
+**Answers** `id`, `name`, `kind`. A GitHub source is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.
+
+**Example** - offer whatever a MeshCore checkout has built
+
+```json
+{"id":1,"method":"firmware.source.add","params":{"name":"My builds","where":"~/MeshCore"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.add_source(where, name)`
+
+### `firmware.source.fetch`
+
+Fetch one build from a source and put it in the library under its label, ready for a node to run.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required | the source's id |
+| `file` | string | required | the build's file name, as firmware.builds lists it |
+
+**Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
+
+**Example** - run jhuebert's repeater on an emulated Heltec V3
+
+```json
+{"id":1,"method":"firmware.source.fetch","params":{"file":"Heltec_v3_repeater-v1.19.0-r2-merged.bin","source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.fetch(source, file)`
+
+### `firmware.source.fetched`
+
+**The workbench's own callback. The socket refuses it.**
+
+Put a fetched build into the library once its download has landed.
+
+**Takes** nothing.
+
+**Answers** Handed the build and the file by the fetch itself, and anything else is refused. It answers nothing; where the build went, or why it did not, goes to the status line.
+
+**Client** none: a source fetch reporting back to the store
+
+### `firmware.source.remove`
+
+Take an added firmware source off the list.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id; the five that come with MeshBench are refused |
+
+**Answers** `removed`. What was read from it is forgotten; builds already fetched from it stay in the library.
+
+**Example** - stop offering a fork
+
+```json
+{"id":1,"method":"firmware.source.remove","params":"someone-meshcore"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.remove_source(source)`
+
+### `firmware.sources`
+
+List the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here.
+
+**Takes** nothing.
+
+**Answers** `sources`, `count`. Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
+
+**Example** - see which sources have been read and what they offer
+
+```json
+{"id":1,"method":"firmware.sources","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.sources()`
+
+### `firmware.sources.check`
+
+Ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | optional | the id of one source to check; absent checks them all |
+
+**Answers** `checking`. `checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.
+
+**Example** - look for a new jhuebert release
+
+```json
+{"id":1,"method":"firmware.sources.check","params":{"source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.check_sources(source)`
+
+### `firmware.sources.read`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take a source check's answer back onto the session, so firmware.sources stops saying it is being read.
+
+**Takes** nothing.
+
+**Answers** Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason.
+
+**Client** none: a source check reporting back to the store
 
 ### `firmware.start`
 
@@ -3667,16 +3824,16 @@ Take a fetched year of weather back onto the store's goroutine and put it under 
 
 ### `power.year`
 
-Run a year of sun and battery at one node at a duty cycle you name, on the node's own battery and panel, so two firmware builds' measured duty can be run through the same site.
+Run a year of sun and battery at one node on its own battery and panel: at the average current this run measured for it, or at a duty cycle you name, so two firmwares can be run through the same site.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | the node whose site, battery and panel are used |
-| `duty_pct` | number | optional | the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent is zero |
+| `duty_pct` | number | optional | the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent, the year runs at the draw this run measured instead |
 
-**Answers** `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`. Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.
+**Answers** `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by`. Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.
 
 **Example** - one repeater's year at the filter build's measured duty
 

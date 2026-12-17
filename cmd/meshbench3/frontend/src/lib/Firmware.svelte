@@ -7,12 +7,13 @@
   import { pickOpen } from './parts.svelte';
   import FirmwareBuild from './FirmwareBuild.svelte';
   import Boards from './Boards.svelte';
+  import FirmwareSources from './FirmwareSources.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import { DL, dlKey, download } from './downloads.svelte';
 
   type Row = { role: string; version: string; board: string; bytes: number; on_disk: boolean; in_use: number; path: string; unavailable: boolean; checking: boolean };
   type Need = { role: string; nodes: number; choices: string[] | null };
-  let tab = $state<'builds' | 'boards'>('builds');
+  let tab = $state<'builds' | 'sources' | 'boards'>('builds');
   let rows = $state<Row[]>([]);
   let needs = $state<Need[]>([]);
   let q = $state('');
@@ -46,7 +47,7 @@
 </script>
 
 <h3>Firmware</h3>
-<div class="seg tabs" role="group" aria-label="Firmware"><button type="button" aria-pressed={tab === 'builds'} onclick={() => (tab = 'builds')}>Builds</button><button type="button" aria-pressed={tab === 'boards'} onclick={() => (tab = 'boards')}>Boards</button></div>
+<div class="seg tabs" role="group" aria-label="Firmware"><button type="button" aria-pressed={tab === 'builds'} onclick={() => (tab = 'builds')}>Builds</button><button type="button" aria-pressed={tab === 'sources'} onclick={() => (tab = 'sources')}>Sources</button><button type="button" aria-pressed={tab === 'boards'} onclick={() => (tab = 'boards')}>Boards</button></div>
 {#if tab === 'builds'}
   {#each needs as n}
     <div class="need"><i></i><span>This network needs <code>{wanted(n) || n.role}</code> for {n.nodes} {n.nodes === 1 ? 'node' : 'nodes'}</span>
@@ -72,6 +73,8 @@
     {:else}<p class="note">No build matches.</p>{/each}
   </div>
   <p class="note">Click a build for its details: name, notes, role, board, and how it is run.</p>
+{:else if tab === 'sources'}
+  <FirmwareSources />
 {:else}
   <Boards />
 {/if}

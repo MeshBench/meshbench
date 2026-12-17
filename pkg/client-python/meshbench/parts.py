@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import errors
 from .sets import Board, Kind, Role
+from .firmware_sources import FirmwareSources
 from .types import Build, BuildDetails, Event, JobInfo, SimState
 from .wait import (
     EVENT_WAIT,
@@ -219,7 +220,7 @@ def _build_id(
     return p
 
 
-class Firmware:
+class Firmware(FirmwareSources):
     """What this machine can run, and what it is running. Live."""
 
     def __init__(self, wb: Workbench) -> None:

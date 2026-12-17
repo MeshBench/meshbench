@@ -1973,6 +1973,43 @@
       "what": "put the reason a build stopped where somebody will see it, the compiler's own output having gone nowhere",
       "answers": "Handed the failing role and the error as one string. It answers nothing: the sentence goes to the status line."
     },
+    "firmware.builds": {
+      "what": "list every source's builds for one device and role, newest first, each saying how it would run here: on an emulated board, on this computer, or only on real hardware and why",
+      "params": [
+        {
+          "name": "device",
+          "type": "string",
+          "what": "a board, by MeshBench's name or a publisher's (tdeck, Heltec_v3), or 'this computer'; absent lists every device; a board MeshBench has no profile for is refused"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "simple_repeater, companion_radio, simple_room_server or sensor; absent is every role"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "one source's id; absent is every source"
+        },
+        {
+          "name": "flash_only",
+          "type": "bool",
+          "what": "include the builds that run only on real hardware; absent leaves them out"
+        }
+      ],
+      "returns": [
+        "builds",
+        "count"
+      ],
+      "answers": "Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.",
+      "example": {
+        "params": {
+          "device": "tdeck",
+          "role": "companion_radio"
+        },
+        "what": "every companion there is for the T-Deck"
+      }
+    },
     "firmware.built": {
       "what": "say what a finished build produced, so a build nothing has named is not a build no picker offers",
       "returns": [
@@ -2314,6 +2351,128 @@
         "what": "pin one node to the build it will start",
         "runnable": true
       }
+    },
+    "firmware.source.add": {
+      "what": "add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included",
+      "params": [
+        {
+          "name": "where",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "a GitHub owner/name or github.com address, or a folder on this computer; refused when it is neither, when it is a single file, or when it is already a source"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "what": "what to call it; absent, the repository or the folder's name"
+        }
+      ],
+      "returns": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "answers": "A GitHub source is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.",
+      "example": {
+        "params": {
+          "name": "My builds",
+          "where": "~/MeshCore"
+        },
+        "what": "offer whatever a MeshCore checkout has built"
+      }
+    },
+    "firmware.source.fetch": {
+      "what": "fetch one build from a source and put it in the library under its label, ready for a node to run",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "what": "the source's id"
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "required": true,
+          "what": "the build's file name, as firmware.builds lists it"
+        }
+      ],
+      "returns": [
+        "fetching",
+        "label",
+        "role",
+        "device",
+        "job"
+      ],
+      "answers": "Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.",
+      "example": {
+        "params": {
+          "file": "Heltec_v3_repeater-v1.19.0-r2-merged.bin",
+          "source": "jhuebert"
+        },
+        "what": "run jhuebert's repeater on an emulated Heltec V3"
+      }
+    },
+    "firmware.source.fetched": {
+      "what": "put a fetched build into the library once its download has landed",
+      "answers": "Handed the build and the file by the fetch itself, and anything else is refused. It answers nothing; where the build went, or why it did not, goes to the status line."
+    },
+    "firmware.source.remove": {
+      "what": "take an added firmware source off the list",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the source's id; the five that come with MeshBench are refused"
+        }
+      ],
+      "returns": [
+        "removed"
+      ],
+      "answers": "What was read from it is forgotten; builds already fetched from it stay in the library.",
+      "example": {
+        "params": "someone-meshcore",
+        "what": "stop offering a fork"
+      }
+    },
+    "firmware.sources": {
+      "what": "list the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here",
+      "returns": [
+        "sources",
+        "count"
+      ],
+      "answers": "Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.",
+      "example": {
+        "params": {},
+        "what": "see which sources have been read and what they offer"
+      }
+    },
+    "firmware.sources.check": {
+      "what": "ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "what": "the id of one source to check; absent checks them all"
+        }
+      ],
+      "returns": [
+        "checking"
+      ],
+      "answers": "`checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.",
+      "example": {
+        "params": {
+          "source": "jhuebert"
+        },
+        "what": "look for a new jhuebert release"
+      }
+    },
+    "firmware.sources.read": {
+      "what": "take a source check's answer back onto the session, so firmware.sources stops saying it is being read",
+      "answers": "Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason."
     },
     "firmware.start": {
       "what": "bring MeshCore up on every node that runs one, without starting the clock, so a mesh can be watched settling before any traffic",
@@ -4611,7 +4770,7 @@
       "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
     },
     "power.year": {
-      "what": "run a year of sun and battery at one node at a duty cycle you name, on the node's own battery and panel, so two firmware builds' measured duty can be run through the same site",
+      "what": "run a year of sun and battery at one node on its own battery and panel: at the average current this run measured for it, or at a duty cycle you name, so two firmwares can be run through the same site",
       "params": [
         {
           "name": "node",
@@ -4623,7 +4782,7 @@
         {
           "name": "duty_pct",
           "type": "number",
-          "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent is zero"
+          "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent, the year runs at the draw this run measured instead"
         }
       ],
       "returns": [
@@ -4633,9 +4792,11 @@
         "worst_soc",
         "worst_day",
         "dead_days",
-        "weather_year"
+        "weather_year",
+        "draw_ma",
+        "measured_by"
       ],
-      "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+      "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
       "example": {
         "params": {
           "duty_pct": 1.8,

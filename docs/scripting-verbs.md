@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**245**<!--verbdoc:public--> public verbs a script can call and
-**42**<!--verbdoc:internal--> internal callbacks it cannot, **287**<!--verbdoc:total-->
+**251**<!--verbdoc:public--> public verbs a script can call and
+**44**<!--verbdoc:internal--> internal callbacks it cannot, **295**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **245**<!--verbdoc:public--> public verbs, plus **42**<!--verbdoc:internal-->
-  the workbench keeps to itself, **287**<!--verbdoc:total--> registered in
+- **251**<!--verbdoc:public--> public verbs, plus **44**<!--verbdoc:internal-->
+  the workbench keeps to itself, **295**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -220,6 +220,7 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
+| `firmware.builds` | `device` string, `role` string, `source` string, `flash_only` bool | `builds`, `count` | `wb.firmware.source_builds(device, role, flash_only)` |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
 | `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
@@ -234,6 +235,13 @@ Two verbs are **not** in this table:
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
 | `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string | `version`, `nodes`, `considered`, `mismatched`, `board` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
+| `firmware.source.fetch` | `source` string, `file` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file)` |
+| `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
+| `firmware.source.remove` | *a bare string*, `source` string | `removed` | `wb.firmware.remove_source(source)` |
+| `firmware.sources` | — | `sources`, `count` | `wb.firmware.sources()` |
+| `firmware.sources.check` | `source` string | `checking` | `wb.firmware.check_sources(source)` |
+| `firmware.sources.read` | — | — | *none* — a source check reporting back to the store |
 | `firmware.start` | — | `starting` | `wb.firmware.start()` |
 | `firmware.started` | — | `running`, `playing` | *none* — the firmware starter reporting back |
 | `firmware.state` | — | `running`, `nodes`, `total`, `starting`, `failed` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
@@ -328,7 +336,7 @@ Two verbs are **not** in this table:
 | `plan.routes` | `from` string, `to` string | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
 | `power.weather` | — | — | *none* — the weather fetch handing its year back |
-| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year` | `node.power_year(duty_pct)` |
+| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
 
 ### Boundary, import and feeds
 

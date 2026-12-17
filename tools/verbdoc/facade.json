@@ -305,7 +305,15 @@
     "node.heard": "node.heard()",
     "energy.enable": "wb.study.energy_enable(on)",
     "power.weather": "",
-    "power.year": "node.power_year(duty_pct)"
+    "power.year": "node.power_year(duty_pct)",
+    "firmware.sources": "wb.firmware.sources()",
+    "firmware.sources.check": "wb.firmware.check_sources(source)",
+    "firmware.source.add": "wb.firmware.add_source(where, name)",
+    "firmware.source.remove": "wb.firmware.remove_source(source)",
+    "firmware.builds": "wb.firmware.source_builds(device, role, flash_only)",
+    "firmware.source.fetch": "wb.firmware.fetch(source, file)",
+    "firmware.sources.read": "",
+    "firmware.source.fetched": ""
   },
   "no_facade": {
     "node.reflashed": "the store telling itself a reflash finished",
@@ -350,7 +358,9 @@
     "update.checked": "the release check reporting back from its own worker",
     "update.staged": "the update download reporting back from its own worker",
     "session.detach": "the store taking the engine off the Sim so Close can shut it down off its goroutine",
-    "power.weather": "the weather fetch handing its year back"
+    "power.weather": "the weather fetch handing its year back",
+    "firmware.sources.read": "a source check reporting back to the store",
+    "firmware.source.fetched": "a source fetch reporting back to the store"
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",

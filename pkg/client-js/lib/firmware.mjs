@@ -103,6 +103,22 @@ export class Firmware {
    *  downloaded becomes offerable. */
   async scan() { await this._wb.call("firmware.rescan"); }
 
+  /** Every source a build can come from, and what was last read from each. */
+  async sources() { return (await this._wb.call("firmware.sources"))?.sources ?? []; }
+  /** Ask GitHub what each source, or the one named, has published. */
+  async checkSources(source = "") { await this._wb.call("firmware.sources.check", source ? { source } : {}); }
+  /** Add a GitHub owner/name or a folder; resolves to its id. */
+  async addSource(where, name = "") { return (await this._wb.call("firmware.source.add", { where, name }))?.id ?? ""; }
+  /** Take away a source that was added. A listed one stays. */
+  async removeSource(source) { await this._wb.call("firmware.source.remove", { source }); }
+  /** The builds the sources offer for a device and role; flash-only ones
+   *  are left out unless asked for. */
+  async sourceBuilds({ device = "", role = "", flashOnly = false } = {}) {
+    return (await this._wb.call("firmware.builds", { device, role, flash_only: flashOnly }))?.builds ?? [];
+  }
+  /** Put one source's build in the library. Resolves once it has started. */
+  async fetch(source, file) { await this._wb.call("firmware.source.fetch", { source, file }); }
+
   /** Fetch a published build. It returns once the download has been asked for,
    *  not once it has landed: wait on the job.
    *

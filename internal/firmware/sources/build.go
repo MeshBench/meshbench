@@ -1,0 +1,68 @@
+// Package sources lists firmware from the places that publish it - MeshCore's
+// own releases, forks, web-flasher manifests, a folder of builds on this
+// computer - as builds that each know their device, their role and whether
+// they can run here.
+package sources
+
+// Runs is how a build can run on this computer.
+type Runs string
+
+const (
+	// RunsEmulated is a whole flash image for a board MeshBench emulates.
+	RunsEmulated Runs = "emulated"
+	// RunsHere is a build for this computer itself.
+	RunsHere Runs = "this computer"
+	// RunsFlashOnly is a real build that only real hardware can run; Why says
+	// what stands in the way.
+	RunsFlashOnly Runs = "flash only"
+)
+
+// Build is one firmware file a source offers.
+type Build struct {
+	Source string `json:"source"`
+	// Board is the name as published; Device is the board profile it was
+	// matched to, empty when MeshBench has none.
+	Board  string `json:"board"`
+	Device string `json:"device"`
+	// Role is the application: simple_repeater, companion_radio,
+	// simple_room_server, sensor. Variant is what the name adds to it - usb or
+	// ble for a companion, ota, bridge_espnow, observer.
+	Role    string `json:"role"`
+	Variant string `json:"variant,omitempty"`
+	Version string `json:"version"`
+	// Released is the release's date, YYYY-MM-DD, and Pre marks a
+	// pre-release.
+	Released string `json:"released,omitempty"`
+	Pre      bool   `json:"pre,omitempty"`
+	File     string `json:"file"`
+	URL      string `json:"url,omitempty"`
+	// Path is where the file is on this computer, for a build from a folder
+	// or one already fetched.
+	Path   string `json:"path,omitempty"`
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256,omitempty"`
+	Format string `json:"format"`
+	Merged bool   `json:"merged,omitempty"`
+	Runs   Runs   `json:"runs"`
+	Why    string `json:"why,omitempty"`
+}
+
+// Label is what the library knows a fetched build by and what a node pins:
+// the version, with the source's name in front when it is not MeshCore's own
+// or MeshCore built for this computer, so a fork's v1.19.0 is never mistaken
+// for the release.
+func (b Build) Label() string {
+	if b.Source == Official || b.Source == Native || b.Source == "" {
+		return b.Version
+	}
+	return b.Source + "-" + b.Version
+}
+
+// LibraryRole is the role a build is filed under: with its variant where the
+// variant is a different program on the same board.
+func (b Build) LibraryRole() string {
+	if b.Variant == "" || b.Variant == "ble" {
+		return b.Role
+	}
+	return b.Role + "_" + b.Variant
+}
