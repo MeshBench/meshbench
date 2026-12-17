@@ -4,13 +4,13 @@
   // profiles, each saying which roles have a published build for it. Nothing
   // here decides whether a board boots; the session's profiles and library do.
   import { DEVICES, PHONE, BOARD_DEV } from './bench.svelte';
-  import { EMU, images } from './emu.svelte';
+  import { EMU, images, boardLabel } from './emu.svelte';
 
   let { down, move, up }: { down: (e: PointerEvent, k: string) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } = $props();
   let open = $state(false), q = $state('');
   const ROLES = [['r', 'repeater'], ['c', 'companion'], ['s', 'room server']] as const;
   const featured = new Set(DEVICES.map(d => d.board));
-  const name = (b: string) => b.replace(/_/g, ' ');
+  const name = boardLabel;
   const roles = (b: string) => ROLES.filter(([k]) => images(b, k).length).map(([, w]) => w);
   const rest = $derived(EMU.profiles.filter(p => !featured.has(p.board))
     .filter(p => !q.trim() || `${p.board} ${p.vendor} ${p.mcu} ${p.what}`.toLowerCase().includes(q.trim().toLowerCase()))

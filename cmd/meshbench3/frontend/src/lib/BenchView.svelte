@@ -4,7 +4,7 @@
   import BoardShelf from './BoardShelf.svelte';
   import { dismiss } from './dismiss';
   import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
-  import { loadEmu, runOn, settle, images, profileOf } from './emu.svelte';
+  import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
@@ -155,7 +155,7 @@
     // published build for, and its screen opened where it has one.
     if (k.startsWith(BOARD_DEV)) {
       const board = k.slice(BOARD_DEV.length), kind = ['r', 'c', 's'].find(r => images(board, r).length) ?? 'r';
-      const base = board.replace(/_/g, ' '), count = MB.nodes.filter(n => n.dev === k).length;
+      const base = boardLabel(board), count = MB.nodes.filter(n => n.dev === k).length;
       MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, build: buildFor(kind), dev: k, devOpen: !!profileOf(board)?.screen, ox: 0, oy: -150 });
       MB.sel = MB.nodes.length - 1; runOn(MB.nodes[MB.sel], board); return;
     }

@@ -19,11 +19,14 @@
   let role = $state('');
   let flash = $state(false);
   let pick = $state('');
-  const k = (b: Build) => b.source + '|' + b.file;
+  // The file alone repeats: meshcore-native names its binaries the same in every release.
+  const k = (b: Build) => `${b.source}|${b.version}|${b.file}|${b.url || b.path}`;
   let adding = $state(false), where = $state(''), named = $state('');
 
   async function read() {
-    const [s, b] = await Promise.all([B.Ask('firmware.sources', {}), B.Ask('firmware.builds', { flash_only: 'true' })]);
+    const [s, b] = await Promise.all([B.Ask('firmware.sources', {}), B.Ask('firmware.builds', { flash_only: true })]);
+    // A refusal is said, not shown as an empty list that looks like nothing published.
+    for (const r of [s, b]) if (!r.ok) toast(r.said);
     srcs = ((s.value as any)?.sources ?? []) as Src[];
     every = ((b.value as any)?.builds ?? []) as Build[];
   }
@@ -99,7 +102,7 @@
     </div>
     <p class="dim count">{shown.length} {shown.length === 1 ? 'build' : 'builds'}{device ? ` for ${device}` : ''} · {here} run here{!every.length ? '. Nothing read yet: press Check every source.' : ''}</p>
     <div class="list">
-      {#each shown.slice(0, 200) as b (b.source + b.file)}
+      {#each shown.slice(0, 200) as b (k(b))}
         <button type="button" class="b" aria-expanded={pick === k(b)} onclick={() => (pick = pick === k(b) ? '' : k(b))}>
           <code>{b.version}</code>
           <span>{nameOf(b.source)} · {b.role.replace(/_/g, ' ')}{b.variant ? ` · ${b.variant.replace(/_/g, ' ')}` : ''}{b.pre ? ' · pre-release' : ''}</span>
@@ -136,6 +139,7 @@
   .filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .filters label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
   .tick input{width:auto}
+  select{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;color:var(--ink);font-size:13px}
   .count{margin:8px 0 6px;font-size:12.5px}
   .list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .b{display:grid;grid-template-columns:minmax(120px,0.9fr) minmax(160px,1.6fr) minmax(130px,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 12px;font-size:13px}
