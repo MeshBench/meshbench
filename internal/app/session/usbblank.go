@@ -20,6 +20,7 @@ import (
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -152,7 +153,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.blank.boards", func(_ *state.World, _ any) (any, error) {
 		var out []string
 		for _, b := range hw.Boards() {
-			if canBlank(b) == nil {
+			if canBlank(b) == nil && s.mayEmulate(b) == nil {
 				out = append(out, b.Name)
 			}
 		}
@@ -165,6 +166,9 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		if err := canBlank(b); err != nil {
+			return nil, err
+		}
+		if err := s.mayEmulate(b); err != nil {
 			return nil, err
 		}
 		if s.eng == nil || len(s.nodes) == 0 {
@@ -193,6 +197,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		s.eng.PinBlank(name, b.Name)
 		s.eng.SetBootloader(name, true)
 		if err := s.startNode(context.Background(), name, s.seed); err != nil {
+			s.unplace(w, name)
 			return nil, err
 		}
 		srv, err := s.usb().server()
@@ -305,4 +310,26 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		w.Say(fmt.Sprintf("what was flashed onto %s is in the library as %s %s for %s", b.name, role, version, b.board))
 		return map[string]any{"kept": true, "board": b.board, "role": role, "version": version, "bytes": len(img)}, nil
 	})
+}
+
+// mayEmulate refuses a board the engine would refuse to start, in its words,
+// before anything is put on the mesh for it.
+func (s *Sim) mayEmulate(b hw.Board) error {
+	if s.unverifiedWiring || hw.EmulationSupported(b.Name) {
+		return nil
+	}
+	return engine.UnwatchedWiring(b.Name)
+}
+
+// unplace takes a blank board that would not start back off the mesh, so a
+// failed power-up leaves nothing behind.
+func (s *Sim) unplace(w *state.World, name string) {
+	var keep []scenario.Node
+	for _, n := range s.nodes {
+		if n.Name != name {
+			keep = append(keep, n)
+		}
+	}
+	s.buildSeeded(keep, s.freqMHz, s.seed)
+	w.Nodes = stateNodes(keep)
 }

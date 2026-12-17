@@ -23,6 +23,14 @@ import (
 // controller while its firmware used another looked exactly like a board with
 // no radio fitted.
 
+// UnwatchedWiring is the refusal for a board nobody has watched boot here.
+func UnwatchedWiring(board string) error {
+	return fmt.Errorf("%s has no verified emulation wiring: nobody has "+
+		"watched its own image boot here yet. Run the board probe for it "+
+		"from the Bench view, or switch on unwatched wiring to run it "+
+		"anyway and be the one who finds out", board)
+}
+
 // emulatedBackend builds the emulator side for a node that names a board.
 //
 // Everything it needs is already recorded: the board catalogue says where the
@@ -47,10 +55,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		// anybody watched this board's own image boot - and an operator who
 		// wants to be the one doing the watching had no way to say so from
 		// the refusal alone.
-		return nil, fmt.Errorf("%s has no verified emulation wiring: nobody has "+
-			"watched its own image boot here yet. Run the board probe for it "+
-			"from the Bench view, or switch on unwatched wiring to run it "+
-			"anyway and be the one who finds out", board.Name)
+		return nil, UnwatchedWiring(board.Name)
 	}
 	if board.QEMU == nil && board.Renode == nil {
 		return nil, fmt.Errorf("%s names no emulator", board.Name)
