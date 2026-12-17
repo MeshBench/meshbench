@@ -7,6 +7,7 @@
 package session
 
 import (
+	"bytes"
 	"encoding/hex"
 	"fmt"
 	"sort"
@@ -93,14 +94,25 @@ func (c *compSession) view() state.Companion {
 		})
 	}
 	for i := range c.messages {
-		v.Messages = append(v.Messages, messageView(c.messages[i]))
+		v.Messages = append(v.Messages, messageView(c.messages[i], c.contacts))
 	}
 	return v
 }
 
-// messageView is one message, as a line of conversation.
-func messageView(m proto.Message) state.CompanionMessage {
+// messageView is one message, as a line of conversation. A direct message
+// names its sender only by a key prefix, so the contact holding that key
+// supplies the name a person would recognise; the prefix stands only when no
+// contact matches.
+func messageView(m proto.Message, contacts []proto.Contact) state.CompanionMessage {
 	from := m.SenderName
+	if from == "" && len(m.SenderKey) > 0 {
+		for _, c := range contacts {
+			if bytes.HasPrefix(c.PublicKey, m.SenderKey) {
+				from = c.Name
+				break
+			}
+		}
+	}
 	if from == "" {
 		from = shortKey(m.SenderKey)
 	}
