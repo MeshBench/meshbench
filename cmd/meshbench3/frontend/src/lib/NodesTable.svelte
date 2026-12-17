@@ -13,6 +13,9 @@
   const kindName = (k: string) => KIND[k]?.[0] ?? k;
   // why says what not running means for this node, in words, since an
   // observer that never runs firmware is not the same as a missing build.
+  // The counters move every tick, and the shared node list is replaced only
+  // when a fact changes; the view itself is fresh each time.
+  const live = $derived(D.view?.nodes ?? D.nodes);
   function why(n: (typeof D.nodes)[number]) {
     if (n.state === 'running') return 'running';
     if (n.kind === 'sdr-observer') return 'listening';
@@ -29,7 +32,7 @@
   ];
   const rows = $derived.by(() => {
     const f = PILLS.find(p => p[0] === pill)![2], t = q.trim().toLowerCase();
-    const out = D.nodes.map((n, i) => ({ n, i })).filter(x => f(x.n) && (!t || x.n.name.toLowerCase().includes(t)));
+    const out = live.map((n, i) => ({ n, i })).filter(x => f(x.n) && (!t || x.n.name.toLowerCase().includes(t)));
     const val = (x: (typeof out)[number]) => by === 'kind' ? kindName(x.n.kind) : by === 'state' ? why(x.n) : (x.n as any)[by];
     out.sort((a, b) => { const p = val(a), r = val(b); const c = typeof p === 'number' ? p - r : String(p).localeCompare(String(r)); return down ? -c : c; });
     return out;
@@ -45,7 +48,7 @@
 
 <div class="top">
   <input bind:value={q} placeholder="Filter by name" aria-label="Filter nodes by name" />
-  {#each PILLS as [k, label, f]}<button type="button" class="pill" aria-pressed={pill === k} onclick={() => (pill = k)}>{label} <b>{D.nodes.filter(f).length}</b></button>{/each}
+  {#each PILLS as [k, label, f]}<button type="button" class="pill" aria-pressed={pill === k} onclick={() => (pill = k)}>{label} <b>{live.filter(f).length}</b></button>{/each}
 </div>
 <table>
   <thead><tr>{#each COLS as [k, label, num]}<th class:num aria-sort={by === k ? (down ? 'descending' : 'ascending') : 'none'}><button type="button" onclick={() => sortBy(k)}>{label}{by === k ? (down ? ' ↓' : ' ↑') : ''}</button></th>{/each}</tr></thead>

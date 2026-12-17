@@ -23,6 +23,18 @@
   });
   const SUGGEST = ['ver', 'get name', 'get radio', 'get repeat', 'get advert.interval', 'clock', 'neighbors'];
 
+  // Regions and the any-region flood switch, for every node at once: the
+  // verbs answer the whole network when no node is named.
+  let regions = $state('#sco #ioi #wls');
+  async function setRegions(e: Event) {
+    e.preventDefault();
+    const rs = regions.split(/[\s,]+/).filter(Boolean);
+    if (!rs.length) return;
+    const r = await B.Do('nodes.regions', { regions: JSON.stringify(rs) });
+    toast(r.said);
+  }
+  async function anyFlood(on: boolean) { const r = await B.Do('nodes.allow_flood', { on: String(on) }); toast(r.said); }
+
   async function send(e: Event) {
     e.preventDefault();
     if (!command.trim()) return;
@@ -48,6 +60,15 @@
   <button type="submit" class="btn pri" disabled={sending || !command.trim()}>Send</button>
 </form>
 <p class="note">Typed at each node's console exactly as you would type it at one. Only nodes running firmware answer.</p>
+<h4>Regions on every node</h4>
+<form class="row" onsubmit={setRegions}>
+  <input bind:value={regions} aria-label="Regions every node holds" />
+  <button type="submit" class="btn" disabled={!regions.trim()}>Give every node these</button>
+</form>
+<p class="note">A running node is told its regions straight away.</p>
+<h4>Floods with no region</h4>
+<div class="row"><button type="button" class="btn ghost" onclick={() => anyFlood(true)}>Every node relays them</button><button type="button" class="btn ghost" onclick={() => anyFlood(false)}>Every node refuses them</button></div>
+<p class="note">Only a flood sent with no region is affected; one sent under a region is relayed by the nodes that hold it. Takes effect as each node next starts.</p>
 {#if last}
   <h4>“{last}”: {replies.length} {replies.length === 1 ? 'answer' : 'answers'}{groups.length > 1 ? `, ${groups.length} different` : ''}</h4>
   {#each groups as [reply, nodes]}

@@ -38,13 +38,17 @@ export async function load() {
 }
 
 const drawn = new Set<string>();
+const facts = (n: any) => n ? [n.name, n.kind, n.lat, n.lon, n.state, n.board, n.version, n.height, n.tx, n.scope, n.backend, n.hardware, (n.regions ?? []).join(' ')].join('|') : '';
 // apply takes the session's latest picture. Nodes and links are replaced only
 // when their shape changes, so a selection held by index survives a tick.
 function apply(v: View) {
   if (!v) return;
   D.view = v;
   const nodes = v.nodes ?? [];
-  if (nodes.length !== D.nodes.length || nodes.some((n, i) => n.name !== D.nodes[i]?.name || n.lat !== D.nodes[i]?.lat || n.state !== D.nodes[i]?.state)) D.nodes = nodes;
+  // Everything a panel shows about a node, not only where it is: comparing
+  // name, place and state alone kept a changed build, regions or height on
+  // screen as they were. The counters are left out; they move every tick.
+  if (nodes.length !== D.nodes.length || nodes.some((n, i) => facts(n) !== facts(D.nodes[i]))) D.nodes = nodes;
   const links = (v.links ?? []) as number[][];
   if (JSON.stringify(links) !== JSON.stringify(D.links)) D.links = links;
   D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.console = v.console ?? []; D.events = v.events ?? [];
