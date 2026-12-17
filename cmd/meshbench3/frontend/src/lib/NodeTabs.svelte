@@ -66,6 +66,12 @@
   let text = $state('');
   let to = $state('0');
   let last = $state('');
+  // Direct messages sit under their own pill, sent to whichever contact is
+  // picked; channel numbers never go below zero, so 'dm' cannot collide.
+  let dmTo = $state('');
+  const names = $derived((comp?.contacts ?? []).map(c => c.name));
+  $effect(() => { if (!names.includes(dmTo)) dmTo = names[0] ?? ''; });
+  const dms = $derived((comp?.msgs ?? []).filter(m => m.ch < 0));
   // A result belongs to the node it was sent from.
   $effect(() => { n.name; last = ''; });
   const holds = $derived(n.k === 'c' || n.k === 's');
@@ -77,7 +83,7 @@
     const t = text.trim();
     if (!t) return;
     text = ''; last = 'Sending…';
-    last = await onsend(t, to);
+    last = to === 'dm' ? (await api.Do('companion.dm', { node: n.name, to: dmTo, text: t })).said : await onsend(t, to);
   }
   const label = (v: string) => v.replace(/^[a-z]+\./, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 </script>
@@ -117,13 +123,13 @@
     {:else if gear}
       <CompanionSettings node={n.name} tx={txOf} {api} onclose={() => (gear = false)} />
     {:else}
-      <div class="chans">{#each chans as x}<button type="button" aria-pressed={to === String(x.i)} onclick={() => (to = String(x.i))}>{x.c}</button>{/each}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button><button type="button" class="gear" aria-label="Settings, as the phone sets them" title="Settings, as the phone sets them" onclick={() => (gear = true)}>⚙</button></div>
+      <div class="chans">{#each chans as x}<button type="button" aria-pressed={to === String(x.i)} onclick={() => (to = String(x.i))}>{x.c}</button>{/each}{#if dms.length || names.length}<button type="button" aria-pressed={to === 'dm'} onclick={() => (to = 'dm')}>Direct</button>{/if}<button type="button" onclick={() => more('companion.add_channel', { node: n.name })}>+ channel</button><button type="button" class="gear" aria-label="Settings, as the phone sets them" title="Settings, as the phone sets them" onclick={() => (gear = true)}>⚙</button></div>
       <div class="inbox">
-        {#each (comp.msgs ?? []).filter(m => m.ch === Number(to)) as m}
-          <div class="m" class:out={m.mine}><small>{m.mine ? 'You' : m.from} · {m.at}{!m.mine && m.hops > 0 ? ` · ${m.hops} ${m.hops === 1 ? 'hop' : 'hops'}` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
-        {:else}<p class="note">Nothing on this channel yet.</p>{/each}
+        {#each to === 'dm' ? dms : (comp.msgs ?? []).filter(m => m.ch === Number(to)) as m}
+          <div class="m" class:out={m.mine}><small>{m.mine ? (to === 'dm' ? `You to ${m.to}` : 'You') : m.from} · {m.at}{m.mine && to === 'dm' ? (m.delivered ? ' · delivered ✓' : ' · sent') : ''}{!m.mine && m.hops > 0 ? ` · ${m.hops} ${m.hops === 1 ? 'hop' : 'hops'}` : ''}{!m.mine && m.snr ? ` · ${m.snr} dB SNR` : ''}</small><span>{m.text}</span></div>
+        {:else}<p class="note">{to === 'dm' ? 'No direct messages yet.' : 'Nothing on this channel yet.'}</p>{/each}
       </div>
-      <form class="send" onsubmit={send}><div class="row"><input bind:value={text} placeholder="Message {chans.find(x => String(x.i) === to)?.c ?? 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim()}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
+      <form class="send" onsubmit={send}>{#if to === 'dm'}<label class="to">To<select bind:value={dmTo} aria-label="Send to">{#each names as c}<option>{c}</option>{:else}<option value="">no contacts yet</option>{/each}</select></label>{/if}<div class="row"><input bind:value={text} placeholder="Message {to === 'dm' ? dmTo || 'a contact' : chans.find(x => String(x.i) === to)?.c ?? 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim() || (to === 'dm' && !dmTo)}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
       <div class="row2"><label>Scope<select value={comp.scope} onchange={e => doit('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
         <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
@@ -209,4 +215,5 @@
   .scr b{color:var(--crest);font-weight:400}
   .gear{margin-left:auto}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
+.to{display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:6px}.to select{flex:1}
 </style>
