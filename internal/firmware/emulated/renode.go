@@ -99,6 +99,7 @@ i @%[1]s/peripherals/NRF52840_TimerCounter.cs
 i @%[1]s/peripherals/NRF52840_Interconnect.cs
 i @%[1]s/peripherals/NRF52840_RadioPacket.cs
 i @%[1]s/peripherals/NRF52840_BluetoothRadio.cs
+i @%[1]s/peripherals/NRF52840_CCM.cs
 i @%[1]s/peripherals/MeshBenchBleAir.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs

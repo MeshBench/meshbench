@@ -96,6 +96,9 @@ internal/firmware/  running real firmware against the radio, native or emulated;
     renode/             the Renode script fragments for the nRF52 boards
     peripheral/         the models a board wires - display, buttons, keyboard,
                         GPS, serial - each addressed by pin
+    bluetooth/          the other end of an nRF52 board's Bluetooth: a central's
+                        link layer, L2CAP, ATT, GATT and passkey pairing, over
+                        the radio model's loopback air
   console/            the operator's terminal onto a running node
   sources/            where firmware comes from - MeshCore's releases, the
                       forks, web-flasher manifests, a folder of builds - read
@@ -237,8 +240,8 @@ tools/              what builds, generates and drives it, none of it shipped
     peripherals/        the C# models Renode's own nRF52840 platform is missing:
                         clock calibration, CryptoCell, SAADC, TWIM, the memory
                         watch unit, the USB device controller and the host at
-                        the other end of it, the radio, and the RTC, TIMER and
-                        PPI the SoftDevice's Bluetooth timing needs
+                        the other end of it, the radio, AES-CCM, and the RTC, TIMER
+                        and PPI the SoftDevice's Bluetooth timing needs
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
   platformio/         a post-build hook, copied into a MeshCore checkout, that

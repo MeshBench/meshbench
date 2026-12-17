@@ -9,6 +9,7 @@ i @tools/renode/peripherals/NRF52840_TimerCounter.cs
 i @tools/renode/peripherals/NRF52840_Interconnect.cs
 i @tools/renode/peripherals/NRF52840_RadioPacket.cs
 i @tools/renode/peripherals/NRF52840_BluetoothRadio.cs
+i @tools/renode/peripherals/NRF52840_CCM.cs
 i @tools/renode/peripherals/NRF52840_Temp.cs
 mach create "rak"
 machine LoadPlatformDescription @platforms/cpus/nrf52840.repl

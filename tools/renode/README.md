@@ -301,6 +301,21 @@ runs the central's link layer; with a CONNECT_IND from it, the board holds a
 connection at the interval it asked for, hops channels by CSA #1, and answers
 an ATT Read By Group Type with its primary services.
 
+`NRF52840_CCM.cs` is the AES-CCM block the SoftDevice encrypts a paired link
+through, and the address resolver that shares its address. Renode has
+neither. It encrypts or decrypts a whole packet when CRYPT starts, which the
+radio model allows: a received packet is in RAM by ADDRESS, and a packet to
+send is read at START, after READY. The address resolver answers every
+address as unresolved, because the workbench's central uses a static one.
+
+The central itself is `internal/firmware/emulated/bluetooth`: link layer,
+L2CAP, ATT, GATT discovery, LE legacy passkey pairing and link encryption.
+A MeshCore companion requires an encrypted, authenticated link before its
+serial service answers, and its PIN is the one on the board's screen: random
+each boot when a display is fitted, which the RAK4631 profile has, otherwise
+the build's `BLE_PIN_CODE`. With the PIN typed in, the board reports pairing
+successful and answers CMD_APP_START with its SELF_INFO.
+
 One more fault sits in the CPU rather than a peripheral. tlib decoded
 `mov.w r0, sp` (`ea4f 000d`) as an MVE long shift on every M-profile core,
 where it is one only on v8.1-M, so the SoftDevice took a usage fault the moment
