@@ -15,6 +15,8 @@
 package firmwarelib
 
 import (
+	"time"
+
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -46,7 +48,14 @@ type catalogue struct {
 	// than "nothing is there". Two, because the halves are served from
 	// different places and one can answer while the other does not.
 	nativeDown, boardsDown bool
+	// answered is when the last fetch landed. A half that could not be
+	// reached is asked again once retryDown has passed: GitHub's allowance
+	// comes back within the hour, and a session left open all day should not
+	// carry one refusal from its first minute.
+	answered time.Time
 }
+
+const retryDown = 2 * time.Minute
 
 // catalogueOf is the one catalogue a Sim has, made on first use.
 func catalogueOf(s *session.Sim) *catalogue {

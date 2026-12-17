@@ -52,6 +52,7 @@ func registerFirmwareScan(st *state.Store, s *session.Sim) {
 		}
 		catalogueOf(s).published = list
 		catalogueOf(s).nativeDown, catalogueOf(s).boardsDown = ans.nativeDown, ans.boardsDown
+		catalogueOf(s).answered = time.Now()
 		catalogueOf(s).fetching = false
 		// Rebuild the rows here, or the fetch lands in a field nobody reads
 		// again: the panel asks for the library once, the network answers a
@@ -69,7 +70,9 @@ func registerFirmwareScan(st *state.Store, s *session.Sim) {
 // Called from the store's goroutine, which is what makes the two flags a
 // single-flight guard rather than a race.
 func startPublishedFetch(s *session.Sim, st *state.Store) {
-	if catalogueOf(s).published != nil || catalogueOf(s).fetching {
+	c := catalogueOf(s)
+	down := c.nativeDown || c.boardsDown
+	if c.fetching || (c.published != nil && !(down && time.Since(c.answered) > retryDown)) {
 		return
 	}
 	catalogueOf(s).fetching = true

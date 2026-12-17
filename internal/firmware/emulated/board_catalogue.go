@@ -178,7 +178,38 @@ func (c *BoardCatalogue) List(ctx context.Context, tag string) ([]BoardImage, er
 // whole catalogue. Asking per tag meant guessing which tags were worth asking
 // about, and the guess was wrong - someone wanting a version from a year ago
 // wants it precisely because it is not the newest.
+//
+// The last list that arrived is kept on disk and answered when GitHub will
+// not answer. Sixty unauthenticated requests an hour run out after a few
+// restarts, and a published image's address does not change, so yesterday's
+// list still fetches today. Without it a refused walk left the library with no
+// board images at all, and every template that names a board ran on this
+// computer instead.
 func (c *BoardCatalogue) ListAll(ctx context.Context) ([]BoardImage, error) {
+	imgs, err := c.walkReleases(ctx)
+	kept := filepath.Join(c.CacheDir, firmware.BoardDir, "published.json")
+	if err == nil {
+		if b, jerr := json.Marshal(imgs); jerr == nil && c.CacheDir != "" {
+			_ = os.MkdirAll(filepath.Dir(kept), 0o755)
+			if werr := os.WriteFile(kept+".part", b, 0o644); werr == nil {
+				_ = os.Rename(kept+".part", kept)
+			}
+		}
+		return imgs, nil
+	}
+	if c.CacheDir != "" {
+		if b, rerr := os.ReadFile(kept); rerr == nil {
+			var old []BoardImage
+			if json.Unmarshal(b, &old) == nil && len(old) > 0 {
+				return old, nil
+			}
+		}
+	}
+	return nil, err
+}
+
+// walkReleases is the whole catalogue as GitHub has it now.
+func (c *BoardCatalogue) walkReleases(ctx context.Context) ([]BoardImage, error) {
 	var out []BoardImage
 	for page := 1; page <= maxReleasePages; page++ {
 		var releases []struct {
