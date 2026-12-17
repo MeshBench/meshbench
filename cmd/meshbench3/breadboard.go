@@ -167,6 +167,16 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 			// with "there is already a node called" until the board closed.
 			have, ok = BoardNode{Name: n.Name, Kind: n.Kind}, true
 			bb.nodes[n.Name] = have
+			// A part put on a bench is a board fresh from the box. Node
+			// storage is kept by name, so every bench's "Companion A" used to
+			// share one, and a new bench booted holding contacts, routes and
+			// advert times from an old one. Each run starts the clock at the
+			// same instant, so the remembered adverts read as newer than any
+			// sent now: MeshCore drops those as replays, contacts never
+			// refreshed, and messages went by routes from another bench.
+			if r := bb.call("node.wipe", map[string]any{"node": inward(n.Name)}); !r.OK {
+				return r
+			}
 		}
 		// An observer listens and runs no MeshCore, so it has no build.
 		if n.Build != "" && (have.Build != n.Build || have.Board != n.Board) {
