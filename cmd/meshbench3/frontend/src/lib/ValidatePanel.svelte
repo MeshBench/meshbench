@@ -6,6 +6,7 @@
   import { B } from './api';
   import { S, toast } from './store.svelte';
   import { poll } from './parts.svelte';
+  import HeardTable from './HeardTable.svelte';
 
   type Res = { Matched: number; Unmatched: number; OffScenario: number; NoLink: number; Censored: number; MedianDB: number; IQRdB: number };
   type Job = { id: string; done: number; total: number; finished: boolean; failed: boolean };
@@ -15,11 +16,12 @@
   let excess = $state(0);
   let calibrated = $state(false);
   let observed = $state(0);
+  let heard = $state<any[]>([]);
   let job = $state<Job | undefined>();
   type Feed = { URL: string; Following: boolean; Last: string; Next: string; History: { At: string; Matched: number; MedianDB: number }[] | null };
   let feed = $state<Feed | null>(null);
   $effect(() => poll('study', 1500, v => {
-    res = v?.residuals ?? null; excess = v?.excessDb ?? 0; calibrated = !!v?.calibrated; observed = v?.observed ?? 0;
+    res = v?.residuals ?? null; excess = v?.excessDb ?? 0; calibrated = !!v?.calibrated; observed = v?.observed ?? 0; heard = v?.heard ?? [];
     job = (v?.jobs ?? []).find((j: Job) => j.id === 'validate');
     if (!url && v?.import?.URL) url = v.import.URL;
     feed = v?.feed ?? null;
@@ -110,6 +112,7 @@
     </div>
     <p class="n">Left of the line the model was too harsh, right of it too kind. Steady bars are worth a correction; ones that jump about are not yet.</p>
   {/if}
+  <HeardTable rows={heard} total={observed} />
 </section>
 
 <style>

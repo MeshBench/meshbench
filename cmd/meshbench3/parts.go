@@ -53,7 +53,7 @@ func (b *Bridge) Part(name string) any {
 		return waterfall(s)
 	case "study":
 		return map[string]any{"import": s.Import, "excessDb": s.ExcessLossDB, "calibrated": s.Calibrated,
-			"observed": len(s.Observed), "residuals": s.Residuals, "jobs": jobs(s.Jobs), "feed": s.Feed}
+			"observed": len(s.Observed), "heard": heard(s.Observed), "residuals": s.Residuals, "jobs": jobs(s.Jobs), "feed": s.Feed}
 	case "fleet":
 		return map[string]any{"command": s.FleetCommand, "replies": s.FleetReplies}
 	case "jobs":
@@ -156,4 +156,21 @@ func waterfall(s *state.Snapshot) map[string]any {
 	}
 	return map[string]any{"node": w.Node, "note": s.WaterfallNote,
 		"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())}
+}
+
+// heard is the newest receptions the real network reported, a row each, for
+// the window's table of them. Two hundred is more than a person reads; the
+// count beside it says how many there are in all. An SNR the feed did not
+// give is absent, never a zero.
+func heard(obs []state.Observed) []map[string]any {
+	from := max(0, len(obs)-200)
+	out := make([]map[string]any, 0, len(obs)-from)
+	for _, o := range obs[from:] {
+		r := map[string]any{"at": o.At.UnixMilli(), "by": o.Receiver, "from": o.Origin, "via": o.Transmitter, "hops": o.HopCount, "packet": o.PacketID}
+		if o.HasSNR {
+			r["snr"] = o.SNRdB
+		}
+		out = append(out, r)
+	}
+	return out
 }
