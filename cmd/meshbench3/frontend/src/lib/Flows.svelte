@@ -83,7 +83,7 @@
   async function startCompare() {
     busy = true; err = '';
     const sender = comps[0] ?? D.nodes[0]?.name;
-    const arms = JSON.stringify([{ label: 'A', repeater_version: bA }, { label: 'B', repeater_version: bB }]);
+    const arms = JSON.stringify([{ label: bA, repeater_version: bA }, { label: bB, repeater_version: bB }]);
     const r = await call('experiment.define', { arms, seeds: '1, 2, 3', senders: sender, run_for_ms: '90000', send_at_ms: '30000' });
     if (r.ok) { const s = await call('experiment.start'); if (s.ok) S.step = 2; }
     busy = false;
