@@ -333,13 +333,14 @@
       {#each W.list as w (w.id)}<Widget {w} {now} />{/each}
       {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} {now} />{/if}{#if n.phone}<Device {n} {i} phone />{/if}{/each}
       {#each MB.nodes as n, i}
-        <g data-b={i} style="cursor:grab" opacity={isFlat(i) ? 0.45 : 1}>
+        {@const off = isFlat(i) || stateOf(n.name) === 'stopped'}
+        <g data-b={i} style="cursor:grab" opacity={off ? 0.45 : 1}>
           {#if MB.sel === i}<circle cx={n.x} cy={n.y} r="29" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
           <circle cx={n.x} cy={n.y} r="23" fill="#13111D" stroke="#3a3456" stroke-width="1.5" />
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
-          {#if isFlat(i)}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" fill="#E23D4E">{supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
         </g>
+        {#if off}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" font-weight="600" fill="#FF5C6C">{!isFlat(i) ? 'off: stopped, or out of power' : supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
         <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
       {/each}
       {#if wiring}{@const w = W.list.find(x => x.id === wiring!.id)}{#if w}<line x1={w.x} y1={w.y} x2={wiring.x} y2={wiring.y} stroke="#F2B705" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}{/if}

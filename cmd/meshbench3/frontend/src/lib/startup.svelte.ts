@@ -6,7 +6,6 @@
 import { BB } from './api';
 import { MB, type BNode } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
-import { P } from './power.svelte';
 import { toast } from './store.svelte';
 
 // A reply that says a line was not taken. MeshCore answers a good setting
@@ -57,7 +56,9 @@ async function keepUp() {
   const t = performance.now();
   for (const n of MB.nodes) {
     const s = stateOf(n.name);
-    if (s === 'running' || !(n.bbuild ?? n.build) || n.k === 'o' || P.by[n.name]?.off_flat || BV.syncing) { delete down[n.name]; continue; }
+    // 'stopped' is down on purpose - by hand, or out of power - and the
+    // session starts it again itself once it has power.
+    if (s === 'running' || s === 'stopped' || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
     down[n.name] ??= t;
     if (t - down[n.name] < 15000) continue;
     down[n.name] = t;
