@@ -6,6 +6,7 @@
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
+  import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
   import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay, useCapture, setWindow, fmtRun } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
@@ -45,6 +46,8 @@
     zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
   }
   const fitView = () => (vb = { x: 0, y: 0, w: BW, h: BH });
+  // phoneOn is the companion whose phone is open: a click on its phone, not a drag.
+  let phoneOn = $state('');
   let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
   let linking = $state<null | { from: number; x: number; y: number }>(null);
   let wiring = $state<null | { id: number; side: any; x: number; y: number }>(null);
@@ -114,7 +117,7 @@
     if (wdrag && !wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; if (['traffic', 'battery', 'solar', 'usb', 'graph', 'compare'].includes(w.type)) { const r = svg.parentElement!.getBoundingClientRect(); gpop = { id: w.id, x: e.clientX - r.left, y: e.clientY - r.top }; } wdrag = null; return; }
     if (wdrag) { wdrag = null; return; }
     if (wiring) { const p = pt(e), w = W.list.find(w => w.id === wiring!.id), wireSide = wiring.side; wiring = null; if (w) wireTo(w, nearestNode(p.x, p.y, 34), wireSide); return; }
-    if (ddrag) { ddrag = null; return; }
+    if (ddrag) { const p = pt(e); if (ddrag.phone && Math.hypot(p.x - ddrag.sx, p.y - ddrag.sy) < 4) phoneOn = MB.nodes[ddrag.i]?.name ?? ''; ddrag = null; return; }
     if (drag) drag = null;
     if (linking) {
       const p = pt(e); const from = linking.from; linking = null;
@@ -242,7 +245,7 @@
 </script>
 
 <!-- Escape closes whatever the board has open, as it closes every other dialog. -->
-<svelte:window onkeydown={e => { if (e.key === 'Escape') { pop = null; gpop = null; tplOpen = false; linking = null; wiring = null; } }} />
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { phoneOn = ''; pop = null; gpop = null; tplOpen = false; linking = null; wiring = null; } }} />
 <div class="bench">
   <aside class="tray" aria-label="Parts">
     <h4>Parts</h4>
@@ -369,6 +372,7 @@
         </div>
       </div>
     {/if}
+    {#if phoneOn && MB.nodes.some(n => n.name === phoneOn && n.phone)}<PhoneApp node={phoneOn} onclose={() => (phoneOn = '')} />{/if}
   </div>
   {#if gpop && pw && pw.type !== 'traffic'}
     <div class="pop gpop" class:wide={pw.type === 'graph'} use:floating style:left="{pw.type === 'graph' ? 12 : Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{pw.type === 'graph' ? 12 : gpop.y > 330 ? Math.max(8, gpop.y - 330) : gpop.y + 14}px">
