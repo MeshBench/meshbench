@@ -129,6 +129,11 @@ type EmulatedNode struct {
 	LampPins []int
 	Buttons  *peripheral.ButtonSender
 
+	// AirPort is where an nRF52 board's 2.4 GHz radio dials the workbench
+	// on loopback, which plays the other Bluetooth device. Zero leaves the
+	// radio with nobody to hear it.
+	AirPort int
+
 	// KbdAddr and TouchAddr are where a keyboard and a touch panel answer on
 	// the board's I2C bus, or zero where it carries neither.
 	KbdAddr, TouchAddr uint8

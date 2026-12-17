@@ -61,6 +61,7 @@ lora: Radio.VirtualSX1262 @ radiospi
 		wiring += renode.Oled(e.PanelPort, e.PanelAddr, e.PanelWidth, e.PanelHgt, e.PanelOffset)
 	}
 	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.LampPins)
+	wiring += renode.Air(e.AirPort)
 	wiring += qspiWiring(e.QSPI)
 	if err := os.WriteFile(repl, []byte(wiring), 0o644); err != nil {
 		return "", err
@@ -96,6 +97,9 @@ i @%[1]s/peripherals/NRF52840_Clock.cs
 i @%[1]s/peripherals/NRF52840_RealTimeCounter.cs
 i @%[1]s/peripherals/NRF52840_TimerCounter.cs
 i @%[1]s/peripherals/NRF52840_Interconnect.cs
+i @%[1]s/peripherals/NRF52840_RadioPacket.cs
+i @%[1]s/peripherals/NRF52840_BluetoothRadio.cs
+i @%[1]s/peripherals/MeshBenchBleAir.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
@@ -114,6 +118,8 @@ machine LoadPlatformDescription @%[1]s/temp.repl
 machine LoadPlatformDescription @%[1]s/mwu.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @%[1]s/clock.repl
+sysbus Unregister sysbus.radio
+machine LoadPlatformDescription @%[1]s/bluetooth.repl
 sysbus Unregister sysbus.rtc0
 sysbus Unregister sysbus.rtc1
 sysbus Unregister sysbus.rtc2

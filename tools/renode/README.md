@@ -280,6 +280,27 @@ access, which is Renode's own `RiscVMachineTimer` pattern. The third writes
 the task straight away. With all three a RAK4631 Bluetooth companion advertises
 on channels 37, 38 and 39 under lockstep at the normal quantum.
 
+Connecting needs the radio itself on the same timeline, and
+`NRF52840_BluetoothRadio.cs` (loaded by `bluetooth.repl`) replaces Renode's:
+
+| Renode's radio | The SoftDevice |
+|---|---|
+| ramps up at once and raises ADDRESS at START | times each packet from its ADDRESS capture, so a CONNECT_IND arriving at RXREADY is early |
+| schedules END and DISABLED for the next synchronisation point | its receive windows are 99 us; it accepts a connection and loses it two events later |
+| writes the first payload byte into the in-RAM S1 byte | reads a header with a reserved byte set |
+| has no device-address match | |
+
+Every step runs off one clock-source timer, which fires at its exact instant
+inside a quantum. A frame from the other device waits for a receive START
+whose logical addresses include its access address, and survives the POWER
+off-and-on the SoftDevice does at the start of each radio event.
+
+`MeshBenchBleAir.cs` carries frames between that radio and the workbench over
+loopback, when the node has an `AirPort`. The workbench plays the phone and
+runs the central's link layer; with a CONNECT_IND from it, the board holds a
+connection at the interval it asked for, hops channels by CSA #1, and answers
+an ATT Read By Group Type with its primary services.
+
 One more fault sits in the CPU rather than a peripheral. tlib decoded
 `mov.w r0, sp` (`ea4f 000d`) as an MVE long shift on every M-profile core,
 where it is one only on v8.1-M, so the SoftDevice took a usage fault the moment
