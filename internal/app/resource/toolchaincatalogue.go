@@ -22,7 +22,7 @@ package resource
 // not the other.
 const (
 	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-17/"
-	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20260904-e7196ef/"
+	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
 	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.7.0-rc.1/"
 )
 
@@ -112,16 +112,18 @@ var toolReleases = []toolRelease{{
 	},
 }, {
 	Name:    "renode",
-	Version: "meshbench-20260904-e7196ef",
+	Version: "meshbench-20261217-a4d3ba3",
 	MCU:     "nRF52",
 	Why: "the emulator for the nRF52 boards, carrying the SEVONPEND fix without " +
-		"which the firmware sleeps for ever with its wake condition already true",
+		"which the firmware sleeps for ever with its wake condition already true, " +
+		"and the GPIO fix without which a Bluetooth companion boots into its " +
+		"rescue console",
 	Terms: renodeTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    renodeBase + "renode-1.16.1.linux-portable-meshbench.tar.gz",
-			SHA256: "acf9e4703ec44e1561961779152806bfe0884b401f06bb3cc8e81b57819bacea",
-			Bytes:  61635919, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "882f029bb7744ecfd6bcc6da1e4417e4fbcafe387e236902e0a4c9162f14fec5",
+			Bytes:  62307735, Kind: tarGzip, Magic: elfAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode",
 		},
 		// The one app bundle in the catalogue, and the reason its Root and
@@ -135,8 +137,8 @@ var toolReleases = []toolRelease{{
 		// this is offered rather than asserted, and the bring-up is still owed.
 		"darwin/arm64": {
 			URL:    renodeBase + "renode-meshbench-macos-arm64-portable.tar.gz",
-			SHA256: "219669baba21ae833b53e0521bcb3614f0243d21ce1d09534bc8be0524f349da",
-			Bytes:  56118484, Kind: tarGzip, Magic: machARM64,
+			SHA256: "fbca568e1d8f754ccfe09e09e7b3a055e67261e404dfdc71c43b5dbec785e552",
+			Bytes:  56567268, Kind: tarGzip, Magic: machARM64,
 			Root: "Renode.app", Binary: "Renode.app/Contents/MacOS/renode",
 		},
 		// The one zip in the catalogue. Renode publishes its Windows build that
@@ -144,8 +146,8 @@ var toolReleases = []toolRelease{{
 		// Windows fetch impossible.
 		"windows/amd64": {
 			URL:    renodeBase + "meshbench-renode-1.16.1.windows-portable.zip",
-			SHA256: "a132c360c23ad20c7e5d367bd819c7a26c0001457aadc6bd8a17c3ff2e8a3834",
-			Bytes:  104045080, Kind: zipArchive, Magic: peAMD64,
+			SHA256: "4e3405e21335297cef84110baff13e72f8985c99ceb341b5fe1347be20cc303e",
+			Bytes:  104733916, Kind: zipArchive, Magic: peAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode.exe",
 		},
 	},
