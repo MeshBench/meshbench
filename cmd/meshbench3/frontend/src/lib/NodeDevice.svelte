@@ -64,6 +64,8 @@
     {#if card.fitted}<p class="row"><code>{card.file.split('/').pop()}</code>{card.bytes ? ` · ${kb(card.bytes)}` : ''}<button type="button" class="btn ghost" onclick={() => setCard({ wipe: 'true' })}>Wipe</button></p>{/if}
     {#if card.required_by_firmware && !card.fitted}<p class="warn">This build needs a card to start.</p>{/if}
   </section>
+{:else if card}
+  <section><h4>Card in the slot</h4><p class="note">This board has no card slot, so there is nothing to fit or wipe.</p></section>
 {/if}
 {#if emulated}
   <section>
