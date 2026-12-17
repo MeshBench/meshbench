@@ -59,7 +59,9 @@ func Decode(frame []byte) (Frame, error) {
 			ci.Secret = body[33:]
 		}
 		f.Channel = ci
-	case RespContact:
+	// A new advert with auto-add off carries the whole contact record, laid
+	// out as the contact list's, rather than a key to look up.
+	case RespContact, Response(PushNewAdvert):
 		c, err := decodeContact(body)
 		if err != nil {
 			return f, err

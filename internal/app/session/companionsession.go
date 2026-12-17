@@ -45,6 +45,11 @@ type compSession struct {
 	// waiting is set when the node says a message is ready to collect, and
 	// cleared once the sync command has been sent for it.
 	waiting bool
+	// stale is set when the node says it has stored a contact from an advert
+	// (PUSH_CODE_ADVERT, which carries only the key); the next tick reads the
+	// list again, as the app does. Without it a contact appeared only after
+	// somebody pressed Refresh.
+	stale bool
 	// rev counts decoded frames. Frames arrive on the bridge's goroutine and
 	// the world is only written on the store's, so the tick needs some way to
 	// ask "has anything happened" that is cheaper than rebuilding the view
@@ -131,6 +136,9 @@ func (c *compSession) apply(f proto.Frame) {
 	if f.Push == proto.PushMsgWaiting {
 		c.waiting = true
 	}
+	if f.Push == proto.PushAdvert {
+		c.stale = true
+	}
 	if c.receipt(f) {
 		return
 	}
@@ -151,6 +159,14 @@ func (c *compSession) apply(f proto.Frame) {
 		c.channels[f.Channel.Index] = *f.Channel
 		c.note(fmt.Sprintf("channel %d: %s", f.Channel.Index, f.Channel.Name))
 	case f.Contact != nil:
+		// Once per key: a pushed new advert and the list read after it name
+		// the same node.
+		for i := range c.contacts {
+			if string(c.contacts[i].PublicKey) == string(f.Contact.PublicKey) {
+				c.contacts = append(c.contacts[:i], c.contacts[i+1:]...)
+				break
+			}
+		}
 		c.contacts = append(c.contacts, *f.Contact)
 		c.note("contact: " + f.Contact.Name)
 	case f.Message != nil:

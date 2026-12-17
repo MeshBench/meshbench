@@ -313,3 +313,37 @@ func TestARemoteCommandIsMarkedAsOne(t *testing.T) {
 		t.Errorf("a plain message decoded as CLI: %+v", fr.Message)
 	}
 }
+
+// A new advert heard with auto-add off is pushed as the whole contact record,
+// in the contact list's layout, and decodes as a contact; the plain advert
+// push, which carries only a key, decodes as the push alone.
+func TestANewAdvertPushDecodesAsAContact(t *testing.T) {
+	b := []byte{byte(proto.PushNewAdvert)}
+	b = append(b, bytes.Repeat([]byte{0xAB}, 32)...)
+	b = append(b, 1, 0, 0)
+	b = append(b, make([]byte, 64)...)
+	name := make([]byte, 32)
+	copy(name, "Relay")
+	b = append(b, name...)
+	b = append(b, make([]byte, 16)...)
+	f, err := proto.Decode(b)
+	if err != nil || f.Contact == nil || f.Contact.Name != "Relay" {
+		t.Fatalf("new advert decoded as %+v, %v", f.Contact, err)
+	}
+	g, err := proto.Decode(append([]byte{byte(proto.PushAdvert)}, bytes.Repeat([]byte{0xAB}, 32)...))
+	if err != nil || g.Push != proto.PushAdvert || g.Contact != nil {
+		t.Fatalf("advert push decoded as %+v, %v", g, err)
+	}
+}
+
+// The companion firmware floods an advert only when the byte after the
+// command is exactly 1 (examples/companion_radio/MyMesh.cpp, 1 = flood,
+// 0 = zero hop); any other value goes out zero hop.
+func TestSelfAdvertBytesMatchTheFirmware(t *testing.T) {
+	if got := proto.SendSelfAdvert(true); len(got) != 2 || got[1] != 1 {
+		t.Errorf("flood advert = %v, want second byte 1", got)
+	}
+	if got := proto.SendSelfAdvert(false); len(got) != 2 || got[1] != 0 {
+		t.Errorf("zero-hop advert = %v, want second byte 0", got)
+	}
+}

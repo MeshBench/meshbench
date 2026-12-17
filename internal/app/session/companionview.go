@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
@@ -167,14 +168,24 @@ func (s *Sim) refreshCompanions(w *state.World) {
 func (s *Sim) collectWaiting() {
 	for node, c := range s.comps {
 		c.mu.Lock()
-		want := c.waiting
-		c.waiting = false
+		want, stale := c.waiting, c.stale
+		c.waiting, c.stale = false, false
+		if stale {
+			c.contacts = nil
+		}
 		c.mu.Unlock()
-		if !want {
+		if !want && !stale {
 			continue
 		}
-		if en, ok := s.eng.NodeByName(node); ok && en.Firmware != nil {
+		en, ok := s.eng.NodeByName(node)
+		if !ok || en.Firmware == nil {
+			continue
+		}
+		if want {
 			_ = en.Firmware.Bridge.Type(compFrame(proto.SyncNextMessage()))
+		}
+		if stale {
+			_ = en.Firmware.Bridge.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 		}
 	}
 }

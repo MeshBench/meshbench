@@ -153,11 +153,13 @@ func GetContacts(since time.Time) []byte {
 }
 
 // SendSelfAdvert advertises this node. flood true sends it to the whole
-// mesh rather than only to neighbours.
+// mesh rather than only to neighbours. The firmware reads the second byte as
+// 1 for a flood and anything else as zero hop, so the old 1/2 pair sent every
+// flood as a zero-hop advert that no repeater relays.
 func SendSelfAdvert(flood bool) []byte {
-	kind := byte(1) // zero-hop
+	kind := byte(0)
 	if flood {
-		kind = 2
+		kind = 1
 	}
 	return []byte{byte(CmdSendSelfAdvert), kind}
 }
