@@ -328,7 +328,15 @@ func (b *Bridge) refresh(force bool) bool {
 			if m.Channel {
 				ch = int(m.ChannelIdx)
 			}
-			cp.Msgs = append(cp.Msgs, Msg{m.From, m.Text, m.Mine, ch, m.Hops, round1(m.SNRdB), m.At.Format("15:04")})
+			cp.Msgs = append(cp.Msgs, Msg{From: m.From, Text: m.Text, Mine: m.Mine, Ch: ch, Hops: m.Hops,
+				SNR: round1(m.SNRdB), At: m.At.Format("15:04"), To: m.To, Delivered: m.Delivered})
+		}
+		for _, ct := range c.Contacts {
+			seen := ""
+			if !ct.LastSeen.IsZero() {
+				seen = ct.LastSeen.Format("15:04")
+			}
+			cp.Contacts = append(cp.Contacts, Contact{Name: ct.Name, Hops: ct.Hops, Seen: seen})
 		}
 		v.Comps = append(v.Comps, cp)
 	}

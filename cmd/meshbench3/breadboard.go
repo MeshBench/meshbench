@@ -66,8 +66,12 @@ func stripNames(v *View) {
 	}
 	for i := range v.Comps {
 		v.Comps[i].Node = outwardName(v.Comps[i].Node)
+		for j := range v.Comps[i].Contacts {
+			v.Comps[i].Contacts[j].Name = outwardName(v.Comps[i].Contacts[j].Name)
+		}
 		for j := range v.Comps[i].Msgs {
 			v.Comps[i].Msgs[j].From = outwardName(v.Comps[i].Msgs[j].From)
+			v.Comps[i].Msgs[j].To = outwardName(v.Comps[i].Msgs[j].To)
 		}
 	}
 	for i := range v.Events {

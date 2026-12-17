@@ -128,6 +128,15 @@ type Comp struct {
 	Scope    string   `json:"scope"`
 	Msgs     []Msg    `json:"msgs"`
 	Serving  string   `json:"serving"`
+	// Contacts are who the node holds, as a phone lists them: a direct
+	// message can only go to one of these.
+	Contacts []Contact `json:"contacts"`
+}
+
+type Contact struct {
+	Name string `json:"name"`
+	Hops int    `json:"hops"`
+	Seen string `json:"seen"`
 }
 
 type Msg struct {
@@ -138,6 +147,10 @@ type Msg struct {
 	Hops int     `json:"hops"`
 	SNR  float64 `json:"snr"`
 	At   string  `json:"at"`
+	// To is a sent direct message's recipient; a received one is From its
+	// sender with Ch -1. Delivered is its ack having come back.
+	To        string `json:"to,omitempty"`
+	Delivered bool   `json:"delivered,omitempty"`
 }
 
 // Pin is a link running on a measured path loss, and where the figure came from.
