@@ -34,6 +34,9 @@ type Sim struct {
 	assertKinds map[string]AssertionCheck
 	// ui is whatever is drawing this session, if anything.
 	ui UI
+	// radioAsked is where each repeater's console stood when node.radio last
+	// asked it, keyed by name, until the answer is read; store goroutine only.
+	radioAsked map[string]int
 	// consoles is one scrollback per node, keyed by name.
 	consoles map[string]*console.Buf
 	// sendClock is when each scheduled send last fired, so a repeating one

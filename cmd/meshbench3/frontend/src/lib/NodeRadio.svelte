@@ -1,0 +1,67 @@
+<script lang="ts">
+  // A node's radio twice over: what the model transmits with, and what the
+  // firmware itself says when asked over its console. The node answers when
+  // the engine steps, so a paused run is told that and offered one step.
+  import { S } from './store.svelte';
+  type Radio = { freq_mhz: number; bandwidth_hz: number; spreading_factor: number; coding_rate: number; tx_dbm: number };
+  type Answer = { node: string; assumed: Radio; reported: Radio | null; note?: string; differences?: string[] };
+  let { node, api, playing }: { node: string; api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string; value?: any }> }; playing: boolean } = $props();
+  let r = $state<Answer | null>(null), said = $state(''), asking = $state(false);
+
+  async function ask() {
+    asking = true; said = '';
+    for (let i = 0; i < 8; i++) {
+      const x = await api.Do('node.radio', { node });
+      if (!x.ok) { said = x.said; break; }
+      r = x.value as Answer;
+      if (r.reported || !playing) break;
+      await new Promise(res => setTimeout(res, 700));
+    }
+    asking = false;
+  }
+  async function stepThenAsk() {
+    const x = await api.Do('sim.step', {});
+    if (!x.ok) { said = x.said; return; }
+    await ask();
+  }
+  let asked = '';
+  $effect(() => { if (node !== asked) { asked = node; r = null; ask(); } });
+
+  // The model keeps the coding rate as LoRa's 1-4 index; the CLI gives the
+  // denominator. Both are shown as the 4/x a person recognises.
+  const cr = (c: number) => `4/${c <= 4 ? c + 4 : c}`;
+  const rows = $derived(r ? [
+    ['Frequency', `${r.assumed.freq_mhz.toFixed(3)} MHz`, r.reported ? `${r.reported.freq_mhz.toFixed(3)} MHz` : ''],
+    ['Bandwidth', `${(r.assumed.bandwidth_hz / 1000).toFixed(1)} kHz`, r.reported ? `${(r.reported.bandwidth_hz / 1000).toFixed(1)} kHz` : ''],
+    ['Spreading factor', `SF${r.assumed.spreading_factor}`, r.reported ? `SF${r.reported.spreading_factor}` : ''],
+    ['Coding rate', cr(r.assumed.coding_rate), r.reported ? cr(r.reported.coding_rate) : ''],
+    ['Transmit power', `${r.assumed.tx_dbm} dBm`, r.reported ? `${r.reported.tx_dbm} dBm` : ''],
+  ] : []);
+</script>
+
+{#if said}<p class="err" role="alert">{said}</p>{/if}
+{#if r}
+  <table>
+    <thead><tr><th></th><th>The model</th><th>The node says</th></tr></thead>
+    <tbody>{#each rows as [k, m, n]}<tr class:off={n && n !== m}><th scope="row">{k}</th><td>{m}</td><td>{n || '—'}</td></tr>{/each}</tbody>
+  </table>
+  {#if r.reported}
+    <p class="note">{r.differences?.length ? `The node disagrees with the model: ${r.differences.join('; ')}.` : 'The node agrees with the model.'}</p>
+  {:else if asking}
+    <p class="note">Asking the node over its console…</p>
+  {:else if !playing}
+    <p class="note">The node answers over its console when the run moves. It is paused, so only the model's settings are shown.</p>
+    <button type="button" class="btn" onclick={stepThenAsk}>Step once and ask the node</button>
+  {:else}
+    <p class="note">The node has not answered yet.</p>
+  {/if}
+{:else if asking}<p class="note">Asking the node…</p>{/if}
+{#if r?.reported || (r && playing && !asking)}<button type="button" class="btn ghost" onclick={ask}>Ask again</button>{/if}
+
+<style>
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 6px; }
+  th, td { text-align: right; padding: 3px 0; } th:first-child { text-align: left; color: #9A93B8; font-weight: 400; }
+  thead th { color: #9A93B8; font-weight: 500; font-size: 12px; }
+  tr.off td:last-child { color: #F2B705; }
+  .err { color: #E5566A; font-size: 12.5px; }
+</style>

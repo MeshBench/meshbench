@@ -12,6 +12,7 @@
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
   import PowerYear from './PowerYear.svelte';
+  import NodeRadio from './NodeRadio.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
   let { n, onsend, bench = false, children, power }: {
@@ -52,21 +53,10 @@
   }
   function more(verb: string, params: Record<string, string>) { if (bench) doit(verb, params); else act(verb, params); }
 
-  let answer = $state<Record<string, any>>({});
-  async function ask(tab: string, verb: string, params: Record<string, string>) {
-    const r = await api.Do(verb, params);
-    answer = { ...answer, [tab + n.name]: r.ok ? r.value : r.said };
-  }
   $effect(() => {
     const t = S.ntab, name = n.name, a = api;
     a.WatchConsole(t === 'Console' ? name : '');
-    if (t === 'Radio' && !answer['Radio' + name]) ask('Radio', 'node.radio', { node: name });
   });
-  function rows(x: any): [string, string][] {
-    if (x == null) return [];
-    if (typeof x !== 'object') return [['', String(x)]];
-    return Object.entries(x).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => [k.replace(/_/g, ' '), String(v)]);
-  }
 
   let gear = $state(false);
   let out = $state(false);
@@ -138,9 +128,8 @@
         <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
   {:else if S.ntab === 'Radio'}
-    {@const r = rows(answer['Radio' + n.name])}
-    {#if r.length}<dl class="kv">{#each r as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{:else}<p class="note">Asking the node…</p>{/if}
-    <div class="btns"><button type="button" class="btn" onclick={() => ask('Radio', 'node.radio', { node: n.name })}>Ask again</button><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
+    <NodeRadio node={n.name} {api} playing={bench ? !!BV.view?.playing : S.playing} />
+    <div class="btns"><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
     {#if !bench}
       <button type="button" class="link" onclick={strongest}>Its strongest link, in decibels</button>
       {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
@@ -174,7 +163,7 @@
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
     <NodeDevice node={n.name} {api} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
   {:else}
-    <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.card', 'node.debug', 'sdr.serve', 'waterfall.capture', 'node.provisioning', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}</div>
+    <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
 
