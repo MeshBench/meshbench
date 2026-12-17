@@ -129,6 +129,15 @@ type BuildingPoly struct {
 	Material string
 }
 
+// RouteSearch is the planner's search in hand: which pair it is for, whether
+// it is still going, and why it stopped if it failed. A reader waits on this,
+// not on the status line, which any other verb may overwrite meanwhile.
+type RouteSearch struct {
+	From, To string
+	Busy     bool
+	Failed   string
+}
+
 // Route is one way to connect two points, from the planner.
 type Route struct {
 	NewSites     int

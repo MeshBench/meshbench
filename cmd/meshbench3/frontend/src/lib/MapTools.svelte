@@ -4,6 +4,7 @@
   // two selected nodes.
   import { D, S, run } from './store.svelte';
   import { B } from './api';
+  import { findRoutes, type Route } from './routes';
   import { MT, GROUPS, type Tool } from './maptool.svelte';
 
   let { P, w, h }: { P: (lat: number, lon: number) => [number, number]; w: number; h: number } = $props();
@@ -35,8 +36,8 @@
 
   // Routes, whenever exactly two nodes are selected: the session plans
   // between the two it has selected, so it is told which two first.
-  const pair = $derived(S.sel.kind === 'node' && S.multi.length === 1 ? [D.nodes[S.sel.i]?.name, D.nodes[S.multi[0]]?.name] : null);
-  let routes = $state<{ NewSites: number; Hops: number; LongestHopKm: number; Through: string }[]>([]);
+  const pair = $derived(S.sel.kind === 'node' && S.multi.length === 1 ? [D.nodes[S.sel.i]?.name, D.nodes[S.multi[0]]?.name] : S.routePair);
+  let routes = $state<Route[]>([]);
   let routesFor = $state('');
   let routing = $state(false);
   let hover = $state(-1);
@@ -45,10 +46,9 @@
     if (!p || !p[0] || !p[1] || k === routesFor) return;
     routesFor = k; routes = []; routing = true;
     (async () => {
-      await B.Do('nodes.select_many', { names: JSON.stringify(p) });
-      const r = await B.Do('plan.routes', {});
-      routes = r.ok ? ((await B.Part('routes')) ?? []) : [];
-      routing = false;
+      const r = await findRoutes(p[0], p[1]);
+      if (routesFor !== k) return;
+      routes = r.routes; routing = false;
     })();
   });
   const hops = (t: string) => t.split(' -> ');
@@ -94,7 +94,7 @@
       {/each}</ol>
       <p class="note">Best first. Hover one to draw it.</p>
     {:else}<p class="note">No route between them, even with new masts.</p>{/if}
-    <button type="button" class="btn ghost" onclick={() => { S.multi = []; }}>Close</button>
+    <button type="button" class="btn ghost" onclick={() => { S.multi = []; S.routePair = null; }}>Close</button>
   </div>
 {/if}
 

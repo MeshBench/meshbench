@@ -105,8 +105,10 @@ type Snapshot struct {
 	// RealtimeX is how fast the run is moving against the wall clock: 1 is
 	// realtime, 0 means not playing or not yet measured.
 	RealtimeX float64
-	// Routes are the planner's last answer.
-	Routes []Route
+	// Routes are the planner's last answer, and RouteSearch the search that
+	// produced them, or is producing the next.
+	Routes      []Route
+	RouteSearch RouteSearch
 	// Import is the last fetch's description, or nil.
 	Import *Import
 	// ExcessLossDB is the calibration term the model is running with, and

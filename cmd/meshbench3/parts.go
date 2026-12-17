@@ -39,7 +39,8 @@ func (b *Bridge) Part(name string) any {
 	case "endpoints":
 		return map[string]any{"apps": s.Endpoints, "sdr": s.SDRSources}
 	case "routes":
-		return s.Routes
+		rs := s.RouteSearch
+		return map[string]any{"routes": s.Routes, "from": rs.From, "to": rs.To, "busy": rs.Busy, "failed": rs.Failed}
 	case "plan":
 		return map[string]any{"sends": s.Sends, "asserts": s.Assertions}
 	case "matrix":

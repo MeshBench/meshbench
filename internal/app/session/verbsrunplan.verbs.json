@@ -1,26 +1,37 @@
 {
-  "plan.failed": {
-    "what": "put a route search's error in the status line, which is the only place it can go: the search runs on a worker, long after the verb that started it answered",
-    "answers": "Nothing. It exists to say something to the operator."
-  },
   "plan.routes": {
-    "what": "search for the paths a message could take between the first and last selected nodes, on a worker, and answer with only the pair it has gone off to search between",
+    "what": "search for the paths a message could take between two nodes - the two named, or else the first and last selected - on a worker, and answer with only the pair it has gone off to search between",
     "returns": [
       "from",
       "to"
     ],
-    "answers": "It takes its ends from the selection rather than from parameters, and refuses where fewer than two nodes are selected. The routes themselves arrive later through an internal callback and land on the world; nothing here waits for them, and a search that fails says so in the status line rather than in this answer.",
+    "answers": "Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said.",
     "example": {
-      "params": {},
+      "params": {
+        "from": "Pole",
+        "to": "Lucklaw"
+      },
       "what": "why a message gets from one end to the other"
-    }
+    },
+    "params": [
+      {
+        "name": "from",
+        "type": "string",
+        "what": "the node the message starts at; name it with to, or name neither to plan between the selection"
+      },
+      {
+        "name": "to",
+        "type": "string",
+        "what": "the node it is for"
+      }
+    ]
   },
   "plan.set": {
-    "what": "take a finished route search onto the world, which is the only place the paths become something the map can draw",
+    "what": "take a finished route search onto the world, which is the only place the paths become something the map can draw; a search overtaken by a newer one for another pair is dropped",
     "returns": [
       "routes"
     ],
-    "answers": "Anything that is not a []state.Route leaves the world holding no routes rather than being refused, so a caller from outside the process would silently erase them - which is why the socket is not allowed to reach it."
+    "answers": "Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it."
   },
   "run.save": {
     "what": "file the counters as they stand as a named run, so two configurations measured an hour apart can still be put side by side",

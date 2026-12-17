@@ -1,10 +1,9 @@
 <script lang="ts">
   // Paths a message could take between two nodes, picked from lists rather
   // than by clicking two dots on a crowded map. The map draws them too.
-  import { B } from './api';
   import { D, S, toast } from './store.svelte';
+  import { findRoutes, type Route } from './routes';
 
-  type Route = { NewSites: number; Hops: number; LongestHopKm: number; Through: string };
   const names = $derived(D.nodes.map(n => n.name));
   let from = $state(''), to = $state('');
   let routes = $state<Route[]>([]), asked = $state(''), busy = $state(false);
@@ -24,24 +23,14 @@
 
   async function plan() {
     busy = true; routes = []; asked = `${from}|${to}`;
-    const s = await B.Do('nodes.select_many', { names: JSON.stringify([from, to]) });
-    if (!s.ok) { busy = false; return toast(s.said); }
-    const r = await B.Do('plan.routes', {});
-    if (!r.ok) { busy = false; routes = []; return toast(r.said); }
-    // The search runs on a worker and says on the status line when it is
-    // done, found or failed; the routes are read once it has.
-    let said = '';
-    for (let t = 0; t < 120; t++) {
-      said = String(((await B.Ask('session.status', {})).value as any)?.status ?? '');
-      if (/route\(s\) found$|^planning: /.test(said)) break;
-      await new Promise(f => setTimeout(f, 250));
-    }
-    if (said.startsWith('planning: ')) toast(said.slice(10));
-    routes = (await B.Part('routes')) ?? [];
+    const r = await findRoutes(from, to);
+    if (r.said) toast(r.said);
+    if (asked === `${from}|${to}`) routes = r.routes;
     busy = false;
   }
-  // The map's own route drawing follows the selection of exactly two.
-  function draw() { const a = names.indexOf(from), b = names.indexOf(to); S.sel = { kind: 'node', i: a }; S.multi = [b]; }
+  // The map draws the pair's routes as it does for two selected nodes, but
+  // without selecting them, which would take the inspector off this panel.
+  function draw() { S.routePair = [from, to]; }
 </script>
 
 {#if names.length < 2}

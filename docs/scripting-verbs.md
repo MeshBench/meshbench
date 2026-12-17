@@ -2,7 +2,7 @@
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
 **241**<!--verbdoc:public--> public verbs a script can call and
-**40**<!--verbdoc:internal--> internal callbacks it cannot, **281**<!--verbdoc:total-->
+**39**<!--verbdoc:internal--> internal callbacks it cannot, **280**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **241**<!--verbdoc:public--> public verbs, plus **40**<!--verbdoc:internal-->
-  the workbench keeps to itself, **281**<!--verbdoc:total--> registered in
+- **241**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
+  the workbench keeps to itself, **280**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -318,9 +318,8 @@ Two verbs are **not** in this table:
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.enable` | *a bare string*, `on` bool | `on` | `wb.study.energy_enable(on)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
-| `plan.failed` | — | — | *none* — the planner reporting a failure |
-| `plan.routes` | — | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
-| `plan.set` | — | `routes` | *none* — the planner publishing its answer |
+| `plan.routes` | `from` string, `to` string | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
+| `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
 | `power.weather` | — | — | *none* — the weather fetch handing its year back |
 | `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year` | `node.power_year(duty_pct)` |
 

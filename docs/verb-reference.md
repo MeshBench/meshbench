@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 281 verbs: 241 a script may call and
-40 the workbench calls on itself, which the socket refuses. Of those,
-281 say what they are for and 0 do not yet; the ones that
+The store registers 280 verbs: 241 a script may call and
+39 the workbench calls on itself, which the socket refuses. Of those,
+280 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3486,30 +3486,23 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
 
-### `plan.failed`
-
-**The workbench's own callback. The socket refuses it.**
-
-Put a route search's error in the status line, which is the only place it can go: the search runs on a worker, long after the verb that started it answered.
-
-**Takes** nothing.
-
-**Answers** Nothing. It exists to say something to the operator.
-
-**Client** none: the planner reporting a failure
-
 ### `plan.routes`
 
-Search for the paths a message could take between the first and last selected nodes, on a worker, and answer with only the pair it has gone off to search between.
+Search for the paths a message could take between two nodes - the two named, or else the first and last selected - on a worker, and answer with only the pair it has gone off to search between.
 
-**Takes** nothing.
+**Takes**
 
-**Answers** `from`, `to`. It takes its ends from the selection rather than from parameters, and refuses where fewer than two nodes are selected. The routes themselves arrive later through an internal callback and land on the world; nothing here waits for them, and a search that fails says so in the status line rather than in this answer.
+| parameter | type | | what |
+|---|---|---|---|
+| `from` | string | optional | the node the message starts at; name it with to, or name neither to plan between the selection |
+| `to` | string | optional | the node it is for |
+
+**Answers** `from`, `to`. Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said.
 
 **Example** - why a message gets from one end to the other
 
 ```json
-{"id":1,"method":"plan.routes","params":{}}
+{"id":1,"method":"plan.routes","params":{"from":"Pole","to":"Lucklaw"}}
 ```
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
@@ -3522,13 +3515,13 @@ Planned, not written: no client defines `wb.study` yet - coverage, planning and 
 
 **The workbench's own callback. The socket refuses it.**
 
-Take a finished route search onto the world, which is the only place the paths become something the map can draw.
+Take a finished route search onto the world, which is the only place the paths become something the map can draw; a search overtaken by a newer one for another pair is dropped.
 
 **Takes** nothing.
 
-**Answers** `routes`. Anything that is not a []state.Route leaves the world holding no routes rather than being refused, so a caller from outside the process would silently erase them - which is why the socket is not allowed to reach it.
+**Answers** `routes`. Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it.
 
-**Client** none: the planner publishing its answer
+**Client** none: the planner publishing its answer, or why it failed
 
 ### `power.weather`
 

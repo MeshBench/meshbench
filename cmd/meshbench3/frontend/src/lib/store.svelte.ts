@@ -22,6 +22,9 @@ export const S = $state({
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
   lastNode: '',
+  // A pair whose routes the map draws without them being selected, so the
+  // Routes panel can show them without the inspector leaving it.
+  routePair: null as null | [string, string],
   playing: false, t: 0, speed: 1, said: 'Opening the network…',
   flow: '' as string, step: 0, ghost: null as null | [number, number], kit: 1, test: 0,
   finder: false, query: '', form: '' as string, flash: '' as string,

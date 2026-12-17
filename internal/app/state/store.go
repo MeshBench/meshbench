@@ -337,6 +337,7 @@ func (s *Store) publish() {
 		CoverageCells:      s.world.CoverageCells,
 		RealtimeX:          s.world.RealtimeX,
 		Routes:             s.world.Routes,
+		RouteSearch:        s.world.RouteSearch,
 		Import:             s.world.Import,
 		ExcessLossDB:       s.world.ExcessLossDB,
 		CapturePath:        s.world.CapturePath,
