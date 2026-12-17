@@ -1297,7 +1297,7 @@ Connect the workbench to a running board's Bluetooth the way a phone would, pair
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth or its board's Bluetooth is not modelled (the nRF52 boards' is) |
+| `node` | string | required, primary | the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth, or (on an ESP32 board) its build's Bluetooth controller is not one the workbench can find |
 | `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
 
 **Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.

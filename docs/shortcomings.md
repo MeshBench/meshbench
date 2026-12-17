@@ -620,7 +620,7 @@ No fixture shipping today contains a node with a front end at all: every node in
 the Scotland and Fife fixtures is a RAK4631, which has none. The front-end path
 is exercised by the board check and by no scenario a user runs.
 
-### 3.5 The board's other radio: Wi-Fi reaches the workbench only, and Bluetooth is stubbed
+### 3.5 The board's other radios: Wi-Fi and Bluetooth reach the workbench only
 
 Every ESP32 part carries Wi-Fi and Bluetooth. The simulator's radio, the one
 the mesh runs on, is the LoRa transceiver on the board's SPI bus; neither of
@@ -647,16 +647,29 @@ would do taken as done, so a fault in a firmware's own encryption path would
 not show here.
 
 The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
-workbench's network only (wifi.state); Bluetooth - stubbed, never on the air*.
-It is derived from the MCU rather than declared per board, so it cannot go
-stale as boards are added.
+workbench's network only (wifi.state); Bluetooth - the workbench as the phone
+only (bluetooth.state)*. It is derived from the MCU rather than declared per
+board, so it cannot go stale as boards are added.
 
-**Treat an ESP32 node's Bluetooth as absent.** Anything a firmware reports
-about it here is the stub talking, not a measurement.
+**Bluetooth is modelled as far as the workbench, playing the phone.**
+Espressif's controller is a closed blob driving radio hardware nobody has
+documented, so it is not run. The firmware's calls into it are sent instead to
+a small controller in the emulator, which carries the host's HCI packets to the
+workbench, and the workbench answers as the controller would. Its entry points
+are found in a published image by signature, taken from symbol builds of the
+same framework (arduino-esp32 2.0.17, which MeshCore's ESP32 builds use); a
+build on a framework with no signatures is refused before it boots, with the
+reason. MeshCore's BLE companions on the Heltec V3 and the T-Beam pair with the
+PIN on their screen and answer the companion protocol over it.
 
-A firmware gets *past* the Wi-Fi PHY, but Bluetooth has a harder wall
-behind it, and a firmware that brings BLE up at boot can stop there. A LilyGo
-T-Deck running the Rust `mesh-rs` build is the measured case: it boots through
+What it is not: there is no air, so no signal strength, interference or range;
+the one central is the workbench, so the board never sees a scan request from
+anything else; and the link's encryption is done where the controller would do
+it, so a fault in the hardware's own path would not show.
+
+A firmware on another Bluetooth stack can still stop at the controller.
+A LilyGo T-Deck running the Rust `mesh-rs` build, NimBLE on a framework with
+no signatures here, is the measured case: it boots through
 ESP-IDF, emits one companion advert, issues the display's `SWRESET` — and then,
 about a second in, the whole executor freezes. Measured over ninety seconds:
 the console emits its single advert and never another byte, the panel's chip
@@ -677,14 +690,10 @@ alive is as far as it gets. A companion build that talks over USB instead of
 BLE, MeshCore's own among them, never enters this path and boots to its
 interface.
 
-There is no BLE-controller emulation to borrow for this. Espressif's own
-`esp-emulator` does carry a virtual BLE controller that runs unmodified NimBLE
-firmware (Apache-2.0, so its licence would allow it), but it emulates only the
-RISC-V parts — C3, C6, H2, P4 — not the Xtensa S3, and it intercepts HCI by
-firmware symbol, which a stripped closed binary like `mesh-rs` does not carry.
-So closing this would mean writing an S3 BLE controller from nothing, which is a
-radio on the air by another name and out of scope here. It is recorded, not
-attempted.
+Closing it means signatures for that framework's controller entry points,
+taken from a symbol build of it, the way the arduino-esp32 ones were. Without a
+symbol build of the same framework there is nothing to take them from, so it is
+recorded, not attempted.
 
 ### 3.5a Which wire an application's console is on, and what happens when it is the wrong one
 

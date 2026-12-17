@@ -96,9 +96,9 @@ internal/firmware/  running real firmware against the radio, native or emulated;
     renode/             the Renode script fragments for the nRF52 boards
     peripheral/         the models a board wires - display, buttons, keyboard,
                         GPS, serial - each addressed by pin
-    bluetooth/          the other end of an nRF52 board's Bluetooth: a central's
+    bluetooth/          the other end of a board's Bluetooth: a central's
                         link layer, L2CAP, ATT, GATT and passkey pairing, over
-                        the radio model's loopback air
+                        an nRF52's loopback air or an ESP32's HCI
   console/            the operator's terminal onto a running node
   sources/            where firmware comes from - MeshCore's releases, the
                       forks, web-flasher manifests, a folder of builds - read
@@ -250,6 +250,8 @@ tools/              what builds, generates and drives it, none of it shipped
                         and PPI the SoftDevice's Bluetooth timing needs
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
+    btsig/              the signatures that find Espressif's Bluetooth
+                        controller in a published image, from symbol builds
   platformio/         a post-build hook, copied into a MeshCore checkout, that
                       hands a fresh image to a running workbench
   firmware-ab/        two firmware builds against the same traffic

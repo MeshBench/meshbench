@@ -5,28 +5,54 @@ import (
 	"time"
 )
 
+// Radio is a board's Bluetooth as the workbench reaches it: an nRF52's radio
+// on the air (Air), or an ESP32's controller played at HCI (Controller).
+type Radio interface {
+	// Dial waits for a connectable advertisement and connects to it.
+	Dial(wait time.Duration) (*Central, error)
+}
+
+// Carrier is the link under L2CAP: the link layer the workbench runs as a
+// central over an nRF52's radio, or the HCI connection an ESP32's host sees.
+type Carrier interface {
+	// Queue sends one data PDU: LLID 2 starts an L2CAP frame, 1 continues it.
+	Queue(llid byte, payload []byte)
+	// Encrypt encrypts the link with a key the pairing produced.
+	Encrypt(key [16]byte) error
+	// Done is closed when the link ends; Err says why.
+	Done() <-chan struct{}
+	Err() error
+	// Close ends the link from the workbench's side.
+	Close()
+	setOnData(fn func(llid byte, payload []byte))
+}
+
 // Central is one connection from the workbench to a board, with the
 // protocols above the link set up on it.
 type Central struct {
-	Link *Link
+	Link Carrier
 	ATT  *ATT
 	adv  Advert
 	smp  *smp
 }
 
+func newCentral(link Carrier, adv Advert, bond bool) *Central {
+	ch := newChannels(link)
+	return &Central{Link: link, ATT: newATT(ch), adv: adv, smp: newSMP(ch, adv, bond)}
+}
+
 // Dial waits for the board's radio, then for a connectable advertisement,
 // and connects to it.
-func Dial(air *Air, wait time.Duration) (*Central, error) {
-	adv, err := waitForAdvert(air, wait)
+func (a *Air) Dial(wait time.Duration) (*Central, error) {
+	adv, err := waitForAdvert(a, wait)
 	if err != nil {
 		return nil, err
 	}
-	link, err := Connect(air, adv)
+	link, err := Connect(a, adv)
 	if err != nil {
 		return nil, err
 	}
-	ch := newChannels(link)
-	return &Central{Link: link, ATT: newATT(ch), adv: adv, smp: newSMP(ch, adv)}, nil
+	return newCentral(link, adv, false), nil
 }
 
 // Advert is the advertisement the central connected to.
@@ -39,7 +65,10 @@ func (c *Central) Secure(pin uint32) error {
 	if err != nil {
 		return err
 	}
-	return c.Link.Encrypt(stk)
+	if err := c.Link.Encrypt(stk); err != nil {
+		return err
+	}
+	return c.smp.keys()
 }
 
 func waitForAdvert(air *Air, wait time.Duration) (Advert, error) {

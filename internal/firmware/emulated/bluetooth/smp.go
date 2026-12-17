@@ -14,6 +14,7 @@ const (
 	smpPairingConfirm = 0x03
 	smpPairingRandom  = 0x04
 	smpPairingFailed  = 0x05
+	smpMasterIdent    = 0x07
 )
 
 // pairingTimeout is SMP's 30 s, doubled for an emulated board's pace.
@@ -25,15 +26,22 @@ const pairingTimeout = 60 * time.Second
 // produces encrypts this connection and is forgotten with it.
 var pairingRequest = []byte{smpPairingReq, 0x02, 0x00, 0x04, 16, 0x00, 0x00}
 
+// bondingRequest is the same, bonding, with the board to hand over its key
+// once the link is encrypted, as a phone's is. Bluedroid counts a link as
+// protected against a man in the middle only once its pairing has left a key
+// behind, and MeshCore's serial service on an ESP32 refuses anything less.
+var bondingRequest = []byte{smpPairingReq, 0x02, 0x00, 0x05, 16, 0x00, 0x01}
+
 // smp runs one pairing on the link's SMP channel.
 type smp struct {
-	ch  *channels
-	in  chan []byte
-	adv Advert
+	ch   *channels
+	in   chan []byte
+	adv  Advert
+	bond bool
 }
 
-func newSMP(ch *channels, adv Advert) *smp {
-	s := &smp{ch: ch, in: make(chan []byte, 4), adv: adv}
+func newSMP(ch *channels, adv Advert, bond bool) *smp {
+	s := &smp{ch: ch, in: make(chan []byte, 4), adv: adv, bond: bond}
 	ch.handle(cidSMP, func(p []byte) {
 		select {
 		case s.in <- append([]byte(nil), p...):
@@ -47,7 +55,11 @@ func newSMP(ch *channels, adv Advert) *smp {
 // the short-term key that encrypts the link.
 func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 	var stk [16]byte
-	s.ch.send(cidSMP, pairingRequest)
+	req := pairingRequest
+	if s.bond {
+		req = bondingRequest
+	}
+	s.ch.send(cidSMP, req)
 	pres, err := s.expect(smpPairingRsp)
 	if err != nil {
 		return stk, err
@@ -58,7 +70,7 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 		return stk, err
 	}
 	confirm := func(r [16]byte) [16]byte {
-		return c1(tk, r, pairingRequest, pres, 1, boolByte(s.adv.Random), centralAddress, s.adv.Address)
+		return c1(tk, r, req, pres, 1, boolByte(s.adv.Random), centralAddress, s.adv.Address)
 	}
 	mconfirm := confirm(mrand)
 	s.ch.send(cidSMP, append([]byte{smpPairingConfirm}, mconfirm[:]...))
@@ -78,6 +90,26 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 		return stk, errors.New("bluetooth: the board's confirm value does not match - wrong PIN")
 	}
 	return s1(tk, srand, mrand), nil
+}
+
+// keys waits for the board to finish handing over its key: its Master
+// Identification is the last of what a bonding asked of it.
+func (s *smp) keys() error {
+	if !s.bond {
+		return nil
+	}
+	for {
+		select {
+		case p := <-s.in:
+			if p[0] == smpMasterIdent {
+				return nil
+			}
+		case <-s.ch.link.Done():
+			return ErrLinkLost
+		case <-time.After(pairingTimeout):
+			return errors.New("bluetooth: the board never handed over its key")
+		}
+	}
 }
 
 func (s *smp) expect(op byte) ([]byte, error) {

@@ -63,8 +63,8 @@ func (c *connection) view() map[string]any {
 // service as the node's companion stream, so that every way the bench
 // serves a companion - TCP, a serial port, USB, the companion tab - reaches
 // this one over Bluetooth.
-func (c *connection) run(air *ble.Air, pin uint32, havePIN bool, say func(string)) {
-	central, err := ble.Dial(air, advertWait)
+func (c *connection) run(air ble.Radio, pin uint32, havePIN bool, say func(string)) {
+	central, err := air.Dial(advertWait)
 	if err != nil {
 		c.set(stateFailed, err.Error())
 		say(fmt.Sprintf("%s: Bluetooth connect failed: %v", c.node, err))

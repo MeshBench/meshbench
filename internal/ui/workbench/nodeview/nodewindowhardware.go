@@ -379,16 +379,16 @@ func (p *WindowPanel) hardwareFacts(t *theme.Theme, gtx layout.Context,
 	// The radio the board has and the simulation has not.
 	//
 	// Every ESP32 part carries Wi-Fi and Bluetooth. Wi-Fi is modelled as far
-	// as the workbench's own network inside the emulator, and Bluetooth is not
-	// modelled at all. Said on the tab because the alternative is a firmware
-	// that appears to bring Bluetooth up and an operator with no way to know
-	// nothing could ever hear it. Derived from the MCU rather than declared
-	// per board, so it cannot drift.
+	// as the workbench's own network inside the emulator, and Bluetooth as far
+	// as the workbench itself, playing the controller to the firmware's host.
+	// Said on the tab because the alternative is an operator assuming either
+	// is on an air something else could hear. Derived from the MCU rather than
+	// declared per board, so it cannot drift.
 	if st != nil {
 		if b, err := hw.BoardByName(st.Board); err == nil &&
 			strings.HasPrefix(strings.ToUpper(b.MCU), "ESP32") {
 			rows = append(rows, row{"wireless",
-				"Wi-Fi - the workbench's network only (wifi.state); Bluetooth - stubbed, never on the air"})
+				"Wi-Fi - the workbench's network only (wifi.state); Bluetooth - the workbench as the phone only (bluetooth.state)"})
 		}
 	}
 	// Said once, on the tab rather than in a tooltip: this is what the

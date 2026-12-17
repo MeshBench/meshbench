@@ -100,10 +100,17 @@ func (e *EmulatedNode) Lamps() (lit map[int]bool, changes map[int]int, watched b
 	return lit, changes, true
 }
 
-// BluetoothAir is the board's Bluetooth, for the workbench to connect to as
-// a phone would; nil where the board's build has none.
-func (e *EmulatedNode) BluetoothAir() *bluetooth.Air {
+// BluetoothRadio is the board's Bluetooth, for the workbench to connect to
+// as a phone would; nil where the board's build has none. An nRF52's is its
+// radio on the air, an ESP32's its controller at HCI.
+func (e *EmulatedNode) BluetoothRadio() bluetooth.Radio {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return e.Air
+	switch {
+	case e.Air != nil:
+		return e.Air
+	case e.HCI != nil:
+		return e.HCI
+	}
+	return nil
 }

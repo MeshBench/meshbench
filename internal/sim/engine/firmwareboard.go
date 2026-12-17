@@ -368,23 +368,8 @@ func BoardImageSpec(spec scenario.Node, board hw.Board) (emulated.BoardImage, er
 	// them together so a node written the old way (role companion_radio_usb)
 	// and one written the new way (role companion_radio, transport usb) name
 	// the same image. A companion with no transport of its own is run as the
-	// USB one, whose client arrives over the serial port every emulator has;
-	// the Bluetooth one runs only where the board's Bluetooth is modelled.
+	// USB one, whose client arrives over the serial port every emulator has.
 	role, transport := spec.Firmware.Companion()
-	// A BLE companion waits for a phone over Bluetooth. On a board whose
-	// radio is not modelled there is none, and left to the image lookup it
-	// would fail with "no image in the cache", which sends the operator
-	// downloading a build that could never run; say what is actually wrong
-	// and what to use instead. Checked on the resolved transport so a node
-	// written either way - the composite role, or the transport field - is
-	// caught.
-	if role == scenario.RoleCompanionRadio && transport == "ble" && board.Renode == nil {
-		return emulated.BoardImage{}, fmt.Errorf(
-			"%s is a Bluetooth companion (companion_radio_ble) on %s; Bluetooth is "+
-				"modelled on the nRF52 boards so far, so nothing could reach it here - "+
-				"use companion_radio_usb instead",
-			spec.Name, board.Name)
-	}
 	if role == scenario.RoleCompanionRadio && transport == "" {
 		transport = "usb"
 	}

@@ -42,6 +42,10 @@ func (e *EmulatedNode) stopLocked() error {
 		_ = e.Air.Close()
 		e.Air = nil
 	}
+	if e.HCI != nil {
+		_ = e.HCI.Close()
+		e.HCI = nil
+	}
 	// Reaped with the lock released: a process killed while blocked on a
 	// stalled disk or network write does not die the instant it is killed, it
 	// dies when that write returns, and waiting for it here - as this used to -

@@ -118,6 +118,12 @@ func (l *Link) Err() error {
 	return l.err
 }
 
+func (l *Link) setOnData(fn func(llid byte, payload []byte)) {
+	l.mu.Lock()
+	l.onData = fn
+	l.mu.Unlock()
+}
+
 // Queue adds a data PDU - LLID and payload - for a coming connection event.
 func (l *Link) Queue(llid byte, payload []byte) {
 	l.mu.Lock()

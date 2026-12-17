@@ -142,9 +142,9 @@ func TestCompanionTransportsDoNotShareACachePath(t *testing.T) {
 	}
 }
 
-// A BLE companion boots and then waits for a phone. There is no Bluetooth here,
-// so offering it produces a node that looks hung rather than one that failed.
-func TestRunnableDropsBluetoothCompanions(t *testing.T) {
+// A BLE companion runs on an ESP32 board as on an nRF52 one: the workbench
+// plays its controller, so offering it is offering something that works.
+func TestRunnableKeepsBluetoothCompanions(t *testing.T) {
 	all := []emulated.BoardImage{}
 	for _, n := range []string{
 		"Heltec_v3_companion_radio_usb-v1.17.0-727fc05-merged.bin",
@@ -157,8 +157,8 @@ func TestRunnableDropsBluetoothCompanions(t *testing.T) {
 		all = append(all, img)
 	}
 	got := emulated.Runnable(all, nil)
-	if len(got) != 1 || got[0].Transport != "usb" {
-		t.Errorf("Runnable kept %+v; only the usb companion can run here", got)
+	if len(got) != 2 {
+		t.Errorf("Runnable kept %+v; both companions run here", got)
 	}
 }
 

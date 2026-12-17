@@ -20,7 +20,7 @@ const linkPayload = 27
 // to the handler for its channel; it splits what the central sends to the
 // link's payload size.
 type channels struct {
-	link *Link
+	link Carrier
 
 	mu       sync.Mutex
 	partial  []byte
@@ -28,12 +28,10 @@ type channels struct {
 	handlers map[uint16]func([]byte)
 }
 
-func newChannels(l *Link) *channels {
+func newChannels(l Carrier) *channels {
 	c := &channels{link: l, handlers: map[uint16]func([]byte){}}
 	c.handlers[cidSignaling] = c.signaling
-	l.mu.Lock()
-	l.onData = c.receive
-	l.mu.Unlock()
+	l.setOnData(c.receive)
 	return c
 }
 

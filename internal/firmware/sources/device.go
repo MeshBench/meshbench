@@ -60,8 +60,6 @@ func judge(b *Build) {
 	p, _ := board.BoardByName(b.Device)
 	nrf := strings.HasPrefix(p.MCU, "nRF52")
 	switch {
-	case b.Variant == "ble" && !nrf:
-		b.Why = "a Bluetooth companion, and Bluetooth is modelled on the nRF52 boards so far"
 	case strings.HasPrefix(b.Variant, "ota"):
 		b.Why = "an over-the-air update package, not a whole image"
 	case nrf && b.Format != "uf2":

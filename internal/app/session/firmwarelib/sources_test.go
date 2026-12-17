@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -41,25 +40,17 @@ func TestAFolderSourcesBuildGoesIntoTheLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Both RAK builds run: the nRF52 boards' Bluetooth is modelled.
+	// Both RAK builds run, the Bluetooth companion among them.
 	rows := v.(map[string]any)["builds"].([]map[string]any)
 	if len(rows) != 2 || rows[0]["label"] != id+"-v1.19.0-r2" || rows[1]["label"] != id+"-v1.19.0-r2" || rows[0]["device"] != "RAK_4631" {
 		t.Fatalf("RAK builds that run here: %v", rows)
 	}
 
-	// An ESP32 board's Bluetooth is not, so its Bluetooth companion is
-	// listed only with flash-only builds, and refused a fetch.
+	// An ESP32 board's Bluetooth companion runs too: the workbench plays its
+	// controller.
 	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "Heltec_v3"})
-	if n := v.(map[string]any)["count"]; n != 0 {
-		t.Errorf("Heltec V3 builds that run here: %v, want 0", n)
-	}
-	v, _ = st.Do(ctx, "firmware.builds", map[string]any{"device": "Heltec_v3", "flash_only": true})
 	if n := v.(map[string]any)["count"]; n != 1 {
-		t.Errorf("with flash-only: %v builds, want 1", n)
-	}
-	_, err = st.Do(ctx, "firmware.source.fetch", map[string]any{"source": id, "file": "Heltec_v3_companion_radio_ble-v1.19.0-r2-merged.bin"})
-	if err == nil || !strings.Contains(err.Error(), "runs only on real hardware") {
-		t.Errorf("an ESP32 Bluetooth companion was fetched: %v", err)
+		t.Errorf("Heltec V3 builds that run here: %v, want 1", n)
 	}
 	if _, err := st.Do(ctx, "firmware.source.fetch", map[string]any{"source": id, "file": "RAK_4631_repeater-v1.19.0-r2.uf2"}); err != nil {
 		t.Fatal(err)

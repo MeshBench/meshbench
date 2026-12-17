@@ -7,7 +7,7 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth or its board's Bluetooth is not modelled (the nRF52 boards' is)"
+        "what": "the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth, or (on an ESP32 board) its build's Bluetooth controller is not one the workbench can find"
       },
       {
         "name": "pin",

@@ -39,8 +39,7 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		air := airOf(n)
 		if air == nil {
 			return nil, fmt.Errorf("%s has no Bluetooth to connect to: it runs a build "+
-				"without it, or a board whose Bluetooth is not modelled (the nRF52 "+
-				"boards' is)", name)
+				"without it", name)
 		}
 		conns.mu.Lock()
 		if old, ok := conns.links[name]; ok && old.active() && old.eng == eng {
@@ -102,9 +101,9 @@ func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
 }
 
 // airOf is the Bluetooth a running node's board offers, or nil.
-func airOf(n *engine.Node) *ble.Air {
-	if b, ok := n.Firmware.Backend.(interface{ BluetoothAir() *ble.Air }); ok {
-		return b.BluetoothAir()
+func airOf(n *engine.Node) ble.Radio {
+	if b, ok := n.Firmware.Backend.(interface{ BluetoothRadio() ble.Radio }); ok {
+		return b.BluetoothRadio()
 	}
 	return nil
 }

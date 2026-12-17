@@ -8,6 +8,7 @@
 package engine
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -90,14 +91,23 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 		}
 	}
 
-	// The board's Bluetooth, where the build has it and the board's radio is
-	// modelled: the workbench connects to it the way a phone would.
-	if _, transport := spec.Firmware.Companion(); transport == "ble" && board.Renode != nil {
-		air, err := bluetooth.Listen()
-		if err != nil {
-			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+	// The board's Bluetooth, where the build has it: the workbench connects to
+	// it the way a phone would. An nRF52's radio is modelled on the air; an
+	// ESP32's controller is played at HCI.
+	if _, transport := spec.Firmware.Companion(); transport == "ble" {
+		if board.Renode != nil {
+			air, err := bluetooth.Listen()
+			if err != nil {
+				return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+			}
+			node.Air, node.AirPort = air, air.Port()
+		} else {
+			hci, err := bluetooth.ListenHCI(filepath.Join(node.Dir, "hci.sock"), bluetoothAddress(spec.Name))
+			if err != nil {
+				return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+			}
+			node.HCI = hci
 		}
-		node.Air, node.AirPort = air, air.Port()
 	}
 
 	// The board's Wi-Fi, on every ESP32: the emulator decides whether it has
@@ -240,4 +250,13 @@ func onSamePort(pin int, name string) bool {
 		return pin >= 32
 	}
 	return pin < 32
+}
+
+// bluetoothAddress is a board's public Bluetooth address, the same each run
+// for one node so a phone that paired with it knows it again. Under
+// Espressif's own OUI, as the chip's would be.
+func bluetoothAddress(name string) [6]byte {
+	h := sha256.Sum256([]byte(name))
+	// Least significant byte first, as HCI carries it.
+	return [6]byte{h[0], h[1], h[2], 0x5d, 0x8b, 0x24}
 }

@@ -104,7 +104,7 @@ func TestALinkCarriesAnATTRequestAndItsAnswer(t *testing.T) {
 			board.send(connectionAccess, reply)
 		}
 	}()
-	c, err := Dial(air, 5*time.Second)
+	c, err := air.Dial(5 * time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

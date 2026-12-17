@@ -24,7 +24,7 @@
   {#if boards.length}
     {#each boards as node (node)}<BoardBluetooth {node} {api} named />{/each}
   {:else}
-    <p class="plain">No running board has Bluetooth to connect to. A board needs a Bluetooth companion build (companion_radio_ble) and a radio the workbench models, which today means the nRF52 boards such as the RAK4631. Put one on the bench, give it that build and press Play.</p>
+    <p class="plain">No running board has Bluetooth to connect to. A board needs a Bluetooth companion build (companion_radio_ble) on a board with Bluetooth: the nRF52 boards such as the RAK4631, or the ESP32 ones such as the Heltec V3. Put one on the bench, give it that build and press Play.</p>
   {/if}
   <h3>Wi-Fi</h3>
   {#if wifi.length}

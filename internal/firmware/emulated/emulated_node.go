@@ -135,6 +135,10 @@ type EmulatedNode struct {
 	// device. Nil leaves the radio with nobody to hear it.
 	Air     *bluetooth.Air
 	AirPort int
+	// HCI is an ESP32 board's Bluetooth controller, played at HCI: the
+	// emulator sends the board's calls into Espressif's controller there.
+	// Nil leaves a Bluetooth build with no controller at all.
+	HCI *bluetooth.Controller
 
 	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
 	WiFi *WiFi
@@ -441,6 +445,11 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		args = append(args, downloadStrap(e.Machine)...)
 	}
 	args = append(args, e.WiFi.qemuArgs(ctx, qemuBin, e.Machine, flash, e.Dir)...)
+	bt, err := e.bluetoothArgs(flash)
+	if err != nil {
+		return err
+	}
+	args = append(args, bt...)
 	args = append(args, qemuLockstep(&e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
