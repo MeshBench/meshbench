@@ -519,8 +519,9 @@ The emulator counts instructions; the current each costs is the maker's
 figure. The nRF52840's comes from Nordic. The ESP32-S3's comes from Espressif's
 table: 65.9 mA running and 47.6 mA idle in WAITI at 240 MHz with peripheral
 clocks on. The original ESP32's datasheet gives only a range, 30 to 68 mA, and
-its ends are used. Wi-Fi and Bluetooth are not modelled and draw nothing, so a
-build that uses them, such as a Bluetooth companion, reads low. **RAM used** is a high-water mark: data RAM is
+its ends are used. The other radios draw nothing: an ESP32's Wi-Fi is modelled
+as a network but not as a current, and Bluetooth not at all, so a build that
+uses them, such as a Wi-Fi or Bluetooth companion, reads low. **RAM used** is a high-water mark: data RAM is
 filled with a marker before boot, and every byte the firmware has written since
 counts, including heap it later freed.
 
@@ -619,33 +620,41 @@ No fixture shipping today contains a node with a front end at all: every node in
 the Scotland and Fife fixtures is a RAK4631, which has none. The front-end path
 is exercised by the board check and by no scenario a user runs.
 
-### 3.5 The board's other radio is stubbed, and firmware that uses it will not work
+### 3.5 The board's other radio: Wi-Fi reaches the workbench only, and Bluetooth is stubbed
 
-Every ESP32 part carries Wi-Fi and Bluetooth. Neither is simulated: this
-simulator has one radio and it is the LoRa transceiver on the board's SPI bus.
+Every ESP32 part carries Wi-Fi and Bluetooth. The simulator's radio, the one
+the mesh runs on, is the LoRa transceiver on the board's SPI bus; neither of
+the others is on that air.
 
-That would be unremarkable if an absent peripheral were simply absent. It is
-not. `esp_wifi_init` runs Espressif's PHY blob, which reaches the analog blocks
-through a register bridge at `0x6000E000` and waits for each transfer to
-complete. With nothing answering, it waits for ever: measured on a LilyGo
-T-Deck running wadamesh, **15,523,974 reads of one register**, and the
-application never reaching its interface — a handheld frozen on its boot logo
-with no clue as to why.
+**Wi-Fi is modelled as far as one network inside the emulator.** The MAC is
+lcgamboa's model, and Espressif's PHY blob is answered at the analog bridge
+(`0x6000E000` on the S3) and the other blocks it waits on, so calibration
+returns. Without that it waits for ever: measured on a LilyGo T-Deck running
+wadamesh, **15,523,974 reads of one register**, the handheld frozen on its boot
+logo. On that network the board sees one access point, the workbench's, which
+answers to whatever name the board asks for, runs WPA2 with the password it
+finds in the build, and hands out an address. A board that runs an access
+point of its own, as MeshCore's `start ota` does, is reached the other way.
+Either way, what the board offers is forwarded to a loopback port on this
+computer, and `wifi.state` says where.
 
-So the bridge is stubbed. It answers "the transfer finished", the calibration
-returns, and firmware that brings Wi-Fi up at boot gets past it and goes on to
-build its interface. What it does *not* get is a radio. Nothing is on the air,
-no network can be joined, and a firmware that waits for an association will
-wait for ever with the emulator saying nothing about why.
+What it is not: there is no air between the board and the access point, so no
+signal strength, interference, retries or range; there is one access point,
+not a scan of a neighbourhood; the board reaches nothing beyond the workbench,
+not the internet; and two boards do not see each other over Wi-Fi. Data frames
+pass in plain text behind the handshake, with the encryption the hardware
+would do taken as done, so a fault in a firmware's own encryption path would
+not show here.
 
-The Hardware tab says so, on every board whose MCU is an ESP32: *Wi-Fi and
-Bluetooth — stubbed, never on the air*. It is derived from the MCU rather than
-declared per board, so it cannot go stale as boards are added.
+The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
+workbench's network only (wifi.state); Bluetooth - stubbed, never on the air*.
+It is derived from the MCU rather than declared per board, so it cannot go
+stale as boards are added.
 
-**Treat a node's Wi-Fi and Bluetooth as absent.** Anything a firmware reports
-about them here is the stub talking, not a measurement.
+**Treat an ESP32 node's Bluetooth as absent.** Anything a firmware reports
+about it here is the stub talking, not a measurement.
 
-The stub gets a firmware *past* the Wi-Fi PHY, but Bluetooth has a harder wall
+A firmware gets *past* the Wi-Fi PHY, but Bluetooth has a harder wall
 behind it, and a firmware that brings BLE up at boot can stop there. A LilyGo
 T-Deck running the Rust `mesh-rs` build is the measured case: it boots through
 ESP-IDF, emits one companion advert, issues the display's `SWRESET` — and then,

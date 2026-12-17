@@ -14,6 +14,7 @@
   import PowerYear from './PowerYear.svelte';
   import UsbPlug from './UsbPlug.svelte';
   import BoardBluetooth from './BoardBluetooth.svelte';
+  import BoardWiFi from './BoardWiFi.svelte';
   import NodeRadio from './NodeRadio.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
@@ -168,6 +169,7 @@
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>
     </div>
     <BoardBluetooth node={n.name} {api} />
+    <BoardWiFi node={n.name} {api} />
     <UsbPlug node={n.name} {api} />
   {:else if S.ntab === 'Device'}
     <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>

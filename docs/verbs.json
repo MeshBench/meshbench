@@ -6874,6 +6874,26 @@
         "runnable": true
       }
     },
+    "wifi.state": {
+      "what": "list the running ESP32 boards whose own Wi-Fi the workbench reaches, and what each is doing: its own access point and the web page behind it, or the bench's network and its companion port",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "primary": true,
+          "what": "one board only; absent lists them all"
+        }
+      ],
+      "returns": [
+        "count",
+        "boards"
+      ],
+      "answers": "One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board's build looks for, and reads the password out of the build, so nothing has to be typed in.",
+      "example": {
+        "params": {},
+        "what": "see every board's Wi-Fi"
+      }
+    },
     "window.close": {
       "what": "close a panel's own window, which returns the panel to the main layout rather than losing it",
       "params": [

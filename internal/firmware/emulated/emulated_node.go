@@ -136,6 +136,9 @@ type EmulatedNode struct {
 	Air     *bluetooth.Air
 	AirPort int
 
+	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
+	WiFi *WiFi
+
 	// KbdAddr and TouchAddr are where a keyboard and a touch panel answer on
 	// the board's I2C bus, or zero where it carries neither.
 	KbdAddr, TouchAddr uint8
@@ -178,6 +181,8 @@ type EmulatedNode struct {
 
 	// PSRAMOctal selects an octal (OPI) part rather than a quad one.
 	PSRAMOctal bool
+	// PMU is the I2C address of the board's AXP192, or zero.
+	PMU uint8
 
 	// CoprocAtReset brings the coprocessors up enabled, which the part does
 	// not do. A property of the build rather than of the board, so it arrives
@@ -435,6 +440,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.Bootloader {
 		args = append(args, downloadStrap(e.Machine)...)
 	}
+	args = append(args, e.WiFi.qemuArgs(ctx, qemuBin, e.Machine, flash, e.Dir)...)
 	args = append(args, qemuLockstep(&e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)

@@ -100,6 +100,16 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 		node.Air, node.AirPort = air, air.Port()
 	}
 
+	// The board's Wi-Fi, on every ESP32: the emulator decides whether it has
+	// a model of this one's MAC, and leaves it unreached where it has not.
+	if board.Renode == nil {
+		w, err := emulated.NewWiFi()
+		if err != nil {
+			return nil, fmt.Errorf("engine: %s's Wi-Fi: %w", spec.Name, err)
+		}
+		node.WiFi = w
+	}
+
 	// The card slot, where the board has one and the node has a card in it.
 	//
 	// A slot is not a fitted card: the board can only say the slot exists, and

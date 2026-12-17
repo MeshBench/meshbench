@@ -77,6 +77,12 @@ export class Device {
     await this._wb.call("bluetooth.disconnect", { node: this.name });
   }
 
+  /** What the board's own Wi-Fi is doing; empty when it has none. */
+  async wifiState() {
+    const got = (await this._wb.call("wifi.state", { node: this.name })) ?? {};
+    return (got.boards ?? [])[0] ?? {};
+  }
+
   async press(pin, down = true) {
     await this._wb.call("board.press", { node: this.name, pin, down });
   }

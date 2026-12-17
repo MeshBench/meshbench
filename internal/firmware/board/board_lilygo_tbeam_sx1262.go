@@ -19,6 +19,9 @@ var tbeamSX1262Board = Board{
 		// USB socket to UART0 through a CH9102: LilyGo-LoRa-Series
 		// docs/en/t_beam/t_beam_hw.md, "Install the CH9102 USB bridge driver".
 		USBBridge: "CH9102",
+		// The AXP192 at 0x34 on the board's I2C bus: LilyGo-LoRa-Series
+		// schematics, T-Beam V1.1, and XPowersLib's AXP192_SLAVE_ADDRESS.
+		PMU: 0x34,
 	},
 	Hardware: &Panel{
 		Screen: &Screen{

@@ -71,6 +71,15 @@ class Device:
         """End the board's Bluetooth connection."""
         self._wb.call("bluetooth.disconnect", {"node": self.name})
 
+    def wifi_state(self) -> dict:
+        """What the board's own Wi-Fi is doing: its "state" is off,
+        access_point (with "page", its web page on this computer), joining,
+        joined (with "companion", the address an app connects to) or refused
+        (with "why"). Empty when the board has none the workbench reaches."""
+        got = self._wb.call("wifi.state", {"node": self.name}) or {}
+        boards = got.get("boards") or []
+        return boards[0] if boards else {}
+
     # ---- prodding --------------------------------------------------------
 
     def press(self, pin: int, down: bool = True) -> None:

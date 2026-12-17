@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 306 verbs: 260 a script may call and
+The store registers 307 verbs: 261 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-306 say what they are for and 0 do not yet; the ones that
+307 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1576,6 +1576,28 @@ Put a finger on the board's panel at a point, or take it off, in the panel's own
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
+
+### `wifi.state`
+
+List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what each is doing: its own access point and the web page behind it, or the bench's network and its companion port.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | optional, primary | one board only; absent lists them all |
+
+**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board's build looks for, and reads the password out of the build, so nothing has to be typed in.
+
+**Example** - see every board's Wi-Fi
+
+```json
+{"id":1,"method":"wifi.state","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.wifi_state()`
 
 ## Simulation
 

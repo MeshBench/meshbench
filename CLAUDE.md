@@ -139,6 +139,9 @@ internal/app/       orchestration, no toolkit
     bluetooth/          connecting the workbench to an emulated board's
                         Bluetooth as a phone would, and carrying its companion
                         over that link, wired in by init
+    wifi/               what each ESP32 board's own Wi-Fi is doing - its own
+                        access point and web page, or the bench's network
+                        and its companion port - wired in by init
     boundary/           the study-area verbs, wired in by init
     capture/            the frame-capture verbs and Wireshark launch, wired in by init
     environ/            the environ.fetch verb, wired in by init

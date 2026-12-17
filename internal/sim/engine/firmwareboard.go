@@ -143,6 +143,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		NSS:        board.QEMU.NSS,
 		PSRAMMB:    board.QEMU.PSRAMMB,
 		PSRAMOctal: board.QEMU.PSRAMOctal,
+		PMU:        board.QEMU.PMU,
 		FEM:        board.QEMU.FEM,
 		Busy:       board.QEMU.Busy,
 		DIO1:       board.QEMU.DIO1,
