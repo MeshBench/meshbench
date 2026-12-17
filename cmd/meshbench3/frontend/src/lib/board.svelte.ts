@@ -76,19 +76,20 @@ async function waitFor(ok: () => boolean, ms: number) {
   return ok();
 }
 
-// send puts a message on the air from a board companion, bringing the board
-// up first if it is not running: on a breadboard, sending is the whole point.
-export async function send(name: string, text: string, channel = '0') {
-  if (stateOf(name) !== 'running') {
-    if (!BV.view?.playing) {
-      if (!(await ensureReady(BB))) return 'Not started: it needs a download first.';
-      await BB.Do('sim.play', {});
-    }
-    if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
+// bringUp gets a node ready to put something on the air: the run playing,
+// whether or not the node is up yet, since anything sent on a paused clock
+// sits in the firmware; its firmware running; and, for a companion, every
+// companion on the board connected and answering, so what it sends lands in
+// each chat it reaches. It answers why not, or nothing.
+export async function bringUp(name: string): Promise<string> {
+  if (!BV.view?.playing) {
+    if (!(await ensureReady(BB))) return 'Not started: it needs a download first.';
+    await BB.Do('sim.play', {});
   }
+  if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
+  const k = MB.nodes.find(n => n.name === name)?.k;
+  if (k !== 'c' && k !== 's') return '';
   const comp = () => BV.comps.find(c => c.node === name);
-  // Every companion on the board is listening before anything is sent, so a
-  // message lands in each chat it reaches rather than only in the sender's.
   for (const n of MB.nodes) {
     if ((n.k === 'c' || n.k === 's') && stateOf(n.name) === 'running' && !BV.comps.find(c => c.node === n.name)?.connected) {
       const r = await BB.Do('companion.connect', { node: n.name });
@@ -96,6 +97,14 @@ export async function send(name: string, text: string, channel = '0') {
     }
   }
   if (!(await waitFor(() => !!comp()?.ready, 20000))) { await BB.Do('companion.refresh', { node: name }); if (!(await waitFor(() => !!comp()?.ready, 10000))) return `${name} has not answered since it was connected.`; }
+  return '';
+}
+
+// send puts a message on the air from a board companion, bringing the board
+// up first if it is not running: on a breadboard, sending is the whole point.
+export async function send(name: string, text: string, channel = '0') {
+  const why = await bringUp(name);
+  if (why) return why;
   const r = await BB.Do('companion.send', { node: name, text, channel });
   return r.ok ? 'Sent. Relays light up on the board; replies land in Messages.' : r.said;
 }

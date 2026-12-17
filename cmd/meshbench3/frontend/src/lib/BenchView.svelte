@@ -3,7 +3,7 @@
   import { dismiss } from './dismiss';
   import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle } from './emu.svelte';
-  import { BV, listen, sync, stateOf } from './board.svelte';
+  import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
@@ -228,10 +228,8 @@
     const n = MB.nodes[MB.sel >= 0 ? MB.sel : 0];
     if (!n) return;
     sending = true;
-    if (stateOf(n.name) !== 'running') {
-      if (!BV.view?.playing) { if (!(await ensureReady(BB))) { sending = false; return; } await BB.Do('sim.play', {}); }
-      for (let t = 0; t < 90000 && stateOf(n.name) !== 'running'; t += 400) await new Promise(r => setTimeout(r, 400));
-    }
+    const why = await bringUp(n.name);
+    if (why) { sending = false; return toast(why); }
     const r = n.k === 'r' ? await BB.Do('console.type', { node: n.name, command: 'advert' }) : await BB.Do('companion.advert', { node: n.name, flood: 'true' });
     sending = false;
     toast(r.ok ? `${n.name} sent a flood advert. Watch the wires light up.` : r.said);

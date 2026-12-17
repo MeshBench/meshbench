@@ -63,7 +63,8 @@ async function keepUp() {
     down[n.name] = t;
     const r = await BB.Do('node.start', { node: n.name });
     // A start already under way is not a failure: the next look tries again.
-    if (!r.ok && !/while the firmware is starting/.test(r.said)) toast(`${n.name} would not start: ${r.said}`);
+    // Nor is a node the session says is running while the view still lagged.
+    if (!r.ok && !/while the firmware is starting|is already running/.test(r.said)) toast(`${n.name} would not start: ${r.said}`);
   }
 }
 
