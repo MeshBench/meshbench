@@ -56,9 +56,11 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		return nil, fmt.Errorf("%s names no emulator", board.Name)
 	}
 
-	src, err := BoardImageFor(spec, board)
-	if err != nil {
-		return nil, err
+	src := ""
+	if !spec.Firmware.Blank {
+		if src, err = BoardImageFor(spec, board); err != nil {
+			return nil, err
+		}
 	}
 
 	dir := firmware.NodeWorkDir(spec.Name)
@@ -120,7 +122,11 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 	set := firmware.LoadBuildSettings(src)
 
 	padded := filepath.Join(dir, "flash.bin")
-	if _, err := emulated.PadImageKeeping(src, padded); err != nil {
+	if spec.Firmware.Blank {
+		if err := emulated.EraseKeeping(padded); err != nil {
+			return nil, err
+		}
+	} else if _, err := emulated.PadImageKeeping(src, padded); err != nil {
 		return nil, err
 	}
 

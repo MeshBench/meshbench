@@ -46,6 +46,7 @@ func boardProfile(b hw.Board) map[string]any {
 	}
 	p["lamps"], p["buttons"], p["button_pins"] = lamps, buttons, pins
 	p["what"] = boardWhat(b, lamps)
+	p["wiring"] = boardWiring(b)
 	if s := b.Supply; s != nil {
 		p["supply"] = map[string]any{"slots": s.Slots, "holder": s.Holder,
 			"parallel": s.Parallel, "solar": s.Solar, "solar_max_v": s.SolarMaxV}

@@ -6,7 +6,7 @@
   import { toast } from './store.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
-  type St = { powered: boolean; name?: string; board?: string; booted?: boolean };
+  type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; usb_chip?: string };
   let boards = $state<string[]>([]);
   let board = $state('');
   let st = $state<St>({ powered: false });
@@ -22,27 +22,30 @@
   }
   $effect(() => { read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function power() { const r = await B.Ask('usb.blank', { board }); toast(r.said); await read(); }
+  async function reset() { const r = await B.Ask('board.reset', { node: st.name ?? '' }); toast(r.said); await read(); }
   async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); await read(); }
 </script>
 
 <div class="blank">
-  <p class="dim">A board as it comes out of the box: an empty flash, held in its bootloader, plugged into this computer as a USB device. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
+  <p class="dim">A board as it comes out of the box: on the mesh with an empty flash, held in its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
   {#if !st.powered}
     {#if boards.length}
       <div class="row">
         <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{b.replace(/_/g, ' ')}</option>{/each}</select></label>
         <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
       </div>
-      <p class="dim">Only ESP32-S3 boards whose USB socket is the chip's own port are offered. A board with a USB-to-serial chip, such as the Heltec V3, and the original ESP32 cannot be flashed from blank here.</p>
+      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge.</p>
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
       <li>Plug it in.<UsbPlug node={st.name ?? ''} {api} /></li>
       <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
-      <li>When the flasher says it is done, it resets the board and the board starts what was written.{#if st.booted}<span class="ok"><i></i>Started from its flash</span>{/if} Keep what it wrote.
+      <li>{#if st.bridge}When the flasher says it is done, press the board's reset button. This board's USB goes through a {st.usb_chip}, and the web flasher's closing reset pulses RTS with DTR still high, which the board's reset circuit ignores, as it would on the real board.{:else}When the flasher says it is done, it resets the board and the board starts what was written.{/if}
+        {#if st.booted}<span class="ok"><i></i>Started from its flash</span>{:else}<div class="row"><button type="button" class="btn" onclick={reset}>Press its reset button</button></div>{/if}
+        Then keep what it wrote.
         <div class="row">
           <label>What was flashed <select bind:value={role}>{#each roles as [v, l] (v)}<option value={v}>{l}</option>{/each}</select></label>
-          <button type="button" class="btn pri" onclick={keep}>Keep it and power off</button>
+          <button type="button" class="btn pri" onclick={keep}>Keep it in the library</button>
         </div>
       </li>
     </ol>
@@ -56,7 +59,7 @@
   label{display:flex;gap:8px;align-items:center}
   select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font-size:13px}
   ol{display:flex;flex-direction:column;gap:14px;margin:0;padding-left:20px}
-  li{display:flex;flex-direction:column;gap:6px}
+  li{line-height:1.5}li::marker{color:var(--dim)}li :global(> div),li .row{margin-top:8px}
   a{color:var(--accent)}
   .ok{display:inline-flex;align-items:center;gap:6px;color:var(--pass);margin-left:6px}.ok i{width:8px;height:8px;border-radius:50%;background:var(--pass)}
 </style>

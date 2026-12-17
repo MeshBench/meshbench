@@ -361,6 +361,10 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 	for i, n := range nodes {
 		slot := boardHasCardSlot(n.Board)
 		required := need[n.Firmware.Board+"\x00"+n.Firmware.Version] && slot
+		build := n.Firmware.Version
+		if n.Firmware.Blank {
+			build = "what was flashed onto it"
+		}
 		out = append(out, state.Node{
 			CardSlot: slot, CardRequired: required,
 			CardFitted: n.HasCard(slot, required), CardFile: cardFileFor(n),
@@ -369,7 +373,7 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 			Lat: n.Position.Lat, Lon: n.Position.Lon,
 			HeightM: n.HeightAGLm, TxDBm: n.TxPowerDBm,
 			Regions: n.Regions, DefaultScope: n.DefaultScope,
-			Firmware: n.Firmware.Version, Board: n.Firmware.Board,
+			Firmware: build, Board: n.Firmware.Board,
 			Hardware: n.Board,
 			TrueRF:   n.TrueRF,
 			Selected: i == 0,

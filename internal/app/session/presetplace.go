@@ -49,83 +49,87 @@ func registerPresetsAndPlace(st *state.Store, s *Sim) {
 		return map[string]any{"preset": label, "nodes": n}, nil
 	})
 
-	st.Handle("nodes.place", func(w *state.World, p any) (any, error) {
-		name, _ := stringField(p, "name")
-		kind, _ := namedField(p, "kind")
-		lat, okLat := namedNum(p, "lat")
-		lon, okLon := namedNum(p, "lon")
-		if name == "" || !okLat || !okLon {
-			return nil, fmt.Errorf("nodes.place needs a name, a lat and a lon")
+	st.Handle("nodes.place", func(w *state.World, p any) (any, error) { return s.placeNode(st, w, p) })
+}
+
+// placeNode is nodes.place, callable from another verb already running on
+// the store, which asking the store again would wait on for ever.
+func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
+	name, _ := stringField(p, "name")
+	kind, _ := namedField(p, "kind")
+	lat, okLat := namedNum(p, "lat")
+	lon, okLon := namedNum(p, "lon")
+	if name == "" || !okLat || !okLon {
+		return nil, fmt.Errorf("nodes.place needs a name, a lat and a lon")
+	}
+	if kind == "" {
+		kind = string(scenario.SimpleRepeater)
+	}
+	for _, n := range s.nodes {
+		if n.Name == name {
+			return nil, fmt.Errorf("there is already a node called %q", name)
 		}
-		if kind == "" {
-			kind = string(scenario.SimpleRepeater)
+	}
+	node := scenario.Node{
+		Name:     name,
+		Kind:     scenario.Kind(kind),
+		Position: scenario.LatLon{Lat: lat, Lon: lon},
+	}
+	node.HeightAGLm = 10
+	node.TxPowerDBm = 22
+	node.Radio = placedRadio(s.nodes, lat, lon)
+	if v, ok := namedNum(p, "height_m"); ok {
+		node.HeightAGLm = v
+	}
+	if v, ok := namedNum(p, "tx_dbm"); ok {
+		node.TxPowerDBm = v
+	}
+	// The hardware it is, if it was said.
+	//
+	// Missing until now, which meant a node could be placed and could not
+	// be made a T-Deck without going through the interface - so a script
+	// could build a mesh and not build the one it wanted. The board is
+	// what decides the transmit ceiling, the receive chain's noise figure
+	// and the battery the energy model needs, so a wrong name has to
+	// refuse rather than fall back to a plausible default.
+	// And the antenna it stands under. A placed node had none at all, which
+	// is not "an omni": the engine credited it zero gain, the map drew no
+	// pattern beside it, and the coverage raster dereferenced it. The board's
+	// own answer, the same one an imported node on that board gets, so a
+	// mesh built by hand and a mesh built by import are priced alike.
+	profile := hw.Board{}
+	if b, ok := namedField(p, "board"); ok && b != "" {
+		board, err := hw.BoardByName(b)
+		if err != nil {
+			return nil, control.WithCode(control.BadParams, err)
 		}
-		for _, n := range s.nodes {
-			if n.Name == name {
-				return nil, fmt.Errorf("there is already a node called %q", name)
-			}
-		}
-		node := scenario.Node{
-			Name:     name,
-			Kind:     scenario.Kind(kind),
-			Position: scenario.LatLon{Lat: lat, Lon: lon},
-		}
-		node.HeightAGLm = 10
-		node.TxPowerDBm = 22
-		node.Radio = placedRadio(s.nodes, lat, lon)
-		if v, ok := namedNum(p, "height_m"); ok {
-			node.HeightAGLm = v
-		}
-		if v, ok := namedNum(p, "tx_dbm"); ok {
-			node.TxPowerDBm = v
-		}
-		// The hardware it is, if it was said.
-		//
-		// Missing until now, which meant a node could be placed and could not
-		// be made a T-Deck without going through the interface - so a script
-		// could build a mesh and not build the one it wanted. The board is
-		// what decides the transmit ceiling, the receive chain's noise figure
-		// and the battery the energy model needs, so a wrong name has to
-		// refuse rather than fall back to a plausible default.
-		// And the antenna it stands under. A placed node had none at all, which
-		// is not "an omni": the engine credited it zero gain, the map drew no
-		// pattern beside it, and the coverage raster dereferenced it. The board's
-		// own answer, the same one an imported node on that board gets, so a
-		// mesh built by hand and a mesh built by import are priced alike.
-		profile := hw.Board{}
-		if b, ok := namedField(p, "board"); ok && b != "" {
-			board, err := hw.BoardByName(b)
-			if err != nil {
-				return nil, control.WithCode(control.BadParams, err)
-			}
-			node.Board, profile = board.Name, board
-		}
-		node.Antenna = scenario.BoardAntenna(profile)
-		// A placed node holds what its neighbours hold. Not the busiest
-		// region in the fixture: on a mesh spanning two islands that would
-		// give a repeater in Edinburgh the region held in Wicklow, and a node
-		// holding a region its neighbours do not is as silent as one holding
-		// none.
-		node.Regions = regionsOfNeighbours(s.nodes, lat, lon)
-		// And it runs what its mesh runs. A placed repeater with no build
-		// pinned refused the whole real-firmware run - correctly, but the
-		// operator who just dropped a node on the map was not choosing a
-		// firmware strategy, they were adding a repeater to this network.
-		node.Firmware = firmwareOfNeighbours(s.nodes, node.Kind)
-		nodes := append(append([]scenario.Node(nil), s.nodes...), node)
-		s.buildSeeded(nodes, s.freqMHz, s.seed)
-		w.Nodes = stateNodes(nodes)
-		// Not s.links() here: that measures every pair, inline, on the
-		// store's goroutine - 48,000 terrain profiles on a national network,
-		// with the whole application waiting on it. The warm publishes them
-		// when it has them.
-		s.warm(st, len(nodes))
-		w.Say("placed " + name)
-		return map[string]any{
-			"placed": name, "kind": kind, "regions": node.Regions,
-			"board": node.Board, "nodes": len(nodes),
-		}, nil
-	})
+		node.Board, profile = board.Name, board
+	}
+	node.Antenna = scenario.BoardAntenna(profile)
+	// A placed node holds what its neighbours hold. Not the busiest
+	// region in the fixture: on a mesh spanning two islands that would
+	// give a repeater in Edinburgh the region held in Wicklow, and a node
+	// holding a region its neighbours do not is as silent as one holding
+	// none.
+	node.Regions = regionsOfNeighbours(s.nodes, lat, lon)
+	// And it runs what its mesh runs. A placed repeater with no build
+	// pinned refused the whole real-firmware run - correctly, but the
+	// operator who just dropped a node on the map was not choosing a
+	// firmware strategy, they were adding a repeater to this network.
+	node.Firmware = firmwareOfNeighbours(s.nodes, node.Kind)
+	nodes := append(append([]scenario.Node(nil), s.nodes...), node)
+	s.buildSeeded(nodes, s.freqMHz, s.seed)
+	w.Nodes = stateNodes(nodes)
+	// Not s.links() here: that measures every pair, inline, on the
+	// store's goroutine - 48,000 terrain profiles on a national network,
+	// with the whole application waiting on it. The warm publishes them
+	// when it has them.
+	s.warm(st, len(nodes))
+	w.Say("placed " + name)
+	return map[string]any{
+		"placed": name, "kind": kind, "regions": node.Regions,
+		"board": node.Board, "nodes": len(nodes),
+	}, nil
 }
 
 // firmwareOfNeighbours is the build most nodes of the same application

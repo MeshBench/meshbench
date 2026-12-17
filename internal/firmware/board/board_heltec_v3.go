@@ -19,7 +19,10 @@ var heltecV3Board = Board{
 	// ESP32. No PSRAM on this board, so nothing to declare.
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 8, Busy: 13, DIO1: 14,
-		Verified: true,
+		// USB socket to UART0 through a CP2102: heltec.org/project/wifi-lora-32-v3,
+		// "USB to Serial Chip | CP2102".
+		USBBridge: "CP2102",
+		Verified:  true,
 	},
 	// A 128x64 OLED on the bus the firmware brings up, a transmit lamp, and
 	// the program button - the pin whose stuck-low reading used to power this

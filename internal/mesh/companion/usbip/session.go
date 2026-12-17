@@ -94,7 +94,7 @@ func (s *session) submit(h header) bool {
 		out := reply(retSubmit, h.Seq, 0, nil, h.D)
 		putLen(out, len(data))
 		return s.send(out) == nil
-	case h.EP == 2:
+	case h.EP == s.d.dataIn():
 		s.mu.Lock()
 		s.ins = append(s.ins, h)
 		s.mu.Unlock()

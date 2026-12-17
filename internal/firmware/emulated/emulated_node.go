@@ -191,6 +191,10 @@ type EmulatedNode struct {
 	GDBPort int
 	GDBWait bool
 
+	// Bootloader starts the chip in its ROM's download mode, its strap held
+	// as BOOT held down while it powers up, so a flasher can write it.
+	Bootloader bool
+
 	// Renode wiring. Platform is its base description; the rest is where the
 	// radio hangs off and which pins carry chip select and DIO1. Chip select
 	// matters more than it looks: Renode's SPI model never ends a transmission,
@@ -420,6 +424,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	}
 	if e.PSRAMMB > 0 {
 		args = append(args, "-m", fmt.Sprintf("%dM", e.PSRAMMB))
+	}
+	if e.Bootloader {
+		args = append(args, downloadStrap(e.Machine)...)
 	}
 	args = append(args, qemuLockstep(&e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)

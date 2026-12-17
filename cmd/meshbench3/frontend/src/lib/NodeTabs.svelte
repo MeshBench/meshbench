@@ -170,7 +170,7 @@
   {:else if S.ntab === 'Device'}
     <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
-    <NodeDevice node={n.name} {api} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
+    <NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
   {:else}
     <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}

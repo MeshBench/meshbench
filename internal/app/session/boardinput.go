@@ -180,6 +180,11 @@ func registerBoardReset(st *state.Store, s *Sim) {
 		if err := s.startNode(context.Background(), name, w.Seed); err != nil {
 			return nil, err
 		}
+		// A cable plugged into it stays plugged into it: the new firmware
+		// speaks on the same USB port.
+		if l, ok := s.servedLink(name); ok {
+			l.Reattach()
+		}
 		w.Stats = s.nodeStats(w.Events)
 		// Said, because a board that comes back in two seconds looks like a
 		// board that did nothing.

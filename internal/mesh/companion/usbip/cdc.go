@@ -18,6 +18,9 @@ type Device struct {
 	Maker    string
 	Product  string
 	Serial   string
+	// Chip is the USB serial chip presented: empty for a CDC-ACM device -
+	// the chip's own USB port - or CP210x for the bridge some boards carry.
+	Chip string
 
 	// ToNode carries what the host sent. Required.
 	ToNode func([]byte) error
@@ -29,8 +32,11 @@ type Device struct {
 	mu     sync.Mutex
 	out    []byte // the node's output, waiting for the host to ask
 	coding [7]byte
-	wake   chan struct{}
-	closed bool
+	// dtr and rts are the lines as a CP210x host last set them: it changes
+	// them one at a time under a mask, where CDC sends both every time.
+	dtr, rts bool
+	wake     chan struct{}
+	closed   bool
 }
 
 // Write is the node's serial output, held until the host reads it.
@@ -52,6 +58,15 @@ func (d *Device) Write(p []byte) (int, error) {
 		}
 	}
 	return len(p), nil
+}
+
+// dataIn is the endpoint the node's output goes out on: CDC's data
+// interface puts it on 2, the CP210x's single interface on 1.
+func (d *Device) dataIn() uint32 {
+	if d.Chip == CP210x {
+		return 1
+	}
+	return 2
 }
 
 // take hands the host up to n bytes of the node's output.
@@ -116,12 +131,25 @@ func (d *Device) control(setup [8]byte, data []byte) (reply []byte, ok bool) {
 		}
 		return b, true
 	}
+	if d.Chip == CP210x && reqType&0x60 == 0x40 {
+		r, ok := d.cp210xControl(reqType, req, value, length, data)
+		if !ok {
+			return nil, false
+		}
+		return clip(r)
+	}
 	switch {
 	case reqType == 0x80 && req == 6: // GET_DESCRIPTOR
 		switch value >> 8 {
 		case 1:
+			if d.Chip == CP210x {
+				return clip(d.cp210xDeviceDescriptor())
+			}
 			return clip(d.deviceDescriptor())
 		case 2:
+			if d.Chip == CP210x {
+				return clip(cp210xConfig)
+			}
 			return clip(configDescriptor)
 		case 3:
 			switch value & 0xff {

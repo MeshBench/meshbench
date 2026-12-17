@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 302 verbs: 257 a script may call and
-45 the workbench calls on itself, which the socket refuses. Of those,
-302 say what they are for and 0 do not yet; the ones that
+The store registers 303 verbs: 257 a script may call and
+46 the workbench calls on itself, which the socket refuses. Of those,
+303 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1406,7 +1406,7 @@ The boards a node can run on under emulation, each with what it shows, what can 
 
 **Takes** nothing.
 
-**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead.
+**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it.
 
 **Example** - list the boards to choose from
 
@@ -3188,7 +3188,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `usb.blank`
 
-Power a board up out of the box: an empty flash, held in its bootloader, offered as a USB device a flasher can write.
+Put a board out of the box on the mesh: its flash erased, held in its bootloader, plugged in as the USB serial chip it carries.
 
 **Takes**
 
@@ -3196,7 +3196,7 @@ Power a board up out of the box: an empty flash, held in its bootloader, offered
 |---|---|---|---|
 | `board` | string | required, primary | a board from usb.blank.boards |
 
-**Answers** `name`, `board`. The board's own ROM answers the flasher, as on real hardware, under Espressif's USB ids so the flasher resets it as the chip it is. The name it answers with is what usb.state and usb.plug take. One blank board at a time: refused while one is powered up, and for a board usb.blank.boards does not list. The control lines work as the S3's own USB port does: RTS high with DTR low holds the chip in reset, DTR high asks for the bootloader, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, and its Serial comes out of the same port.
+**Answers** `name`, `board`. The board is a node of that hardware on the open mesh, with its radio, beside the first node. What answers the flasher is the chip's own ROM, as on real hardware, through the board's USB serial chip under that chip's ids, so a flasher and a driver treat it as the board it is. The control lines work as the board wires them: RTS high with DTR low holds the chip in reset, DTR high holds GPIO0 low, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, on the mesh, with its Serial on the same port. The name it answers with is what usb.state and usb.plug take. Refused with no mesh open, and for a board usb.blank.boards does not list.
 
 **Example** - power up a blank Heltec V4 for the MeshCore web flasher
 
@@ -3214,7 +3214,7 @@ List the boards that can be powered up blank for a flasher.
 
 **Takes** nothing.
 
-**Answers** `boards`. The ESP32-S3 boards whose USB socket is the chip's own port, where its ROM listens and a byte arrives as a byte. Boards with a USB-to-serial bridge, such as the Heltec V3's CP2102, are left out: their socket is the bridge's, under its ids, so offering the chip's own port would be a different board. The original ESP32 is left out because its ROM measures the line's baud rate before it listens, which the emulator does not model.
+**Answers** `boards`. The ESP32 boards whose USB serial chip is known: an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
 
 **Example** - see which boards can be flashed from blank
 
@@ -3228,7 +3228,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `usb.blank.finish`
 
-Power the blank board off and keep what was flashed onto it in the firmware library.
+Keep what was flashed onto the blank board in the firmware library.
 
 **Takes**
 
@@ -3237,7 +3237,7 @@ Power the blank board off and keep what was flashed onto it in the firmware libr
 | `role` | string | optional, primary | what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out |
 | `version` | string | optional | the name the build is kept under; flashed- and the date when left out |
 
-**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. Unplugs the device and stops the chip. When the flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0, ready to run on a node; when nothing was written, kept is false and nothing is added. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - kept is false and why says to tick Erase device and flash it again. Refused when no blank board is powered up.
+**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up.
 
 **Example** - keep the repeater the web flasher wrote
 
@@ -3248,6 +3248,18 @@ Power the blank board off and keep what was flashed onto it in the firmware libr
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.firmware.keep_blank(role, version)`
+
+### `usb.blank.reset`
+
+**The workbench's own callback. The socket refuses it.**
+
+Restart a blank board as its USB control lines ask.
+
+**Takes** nothing.
+
+**Answers** Handed the node and whether GPIO0 was held, by the board's control lines when a flasher lets its reset go. It answers nothing; the board starts into its bootloader or from its flash, and the status line says which.
+
+**Client** none: a blank board's control lines restarting it, through the store
 
 ### `usb.blank.state`
 

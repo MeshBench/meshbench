@@ -277,6 +277,13 @@ type QEMUWiring struct {
 	// board started at all.
 	ConsoleOnUSB bool
 
+	// USBBridge is the USB-to-serial chip between the board's USB socket and
+	// UART0, when it has one: "CP2102" or "CH9102". What a host sees on such
+	// a board is that chip, and its DTR and RTS reach EN and GPIO0 through
+	// the usual pair of transistors. Empty means the socket is the chip's own
+	// USB port, or that the board's documentation has not been read for it.
+	USBBridge string
+
 	// Verified records that firmware for this board has actually been booted
 	// with this wiring and driven the radio, rather than the numbers having
 	// been read off a config file and assumed.

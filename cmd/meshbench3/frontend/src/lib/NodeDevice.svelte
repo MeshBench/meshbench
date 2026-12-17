@@ -7,7 +7,18 @@
   import { B } from './api';
   import { pickSave } from './parts.svelte';
 
-  let { node, api, full = false, emulated = false, running = false }: { node: string; api: any; full?: boolean; emulated?: boolean; running?: boolean } = $props();
+  let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
+  // How the board is put together, as its profile records it: the session's
+  // answer, so the window shows what a blank board is plugged in as.
+  let wiring = $state<Record<string, string> | null>(null);
+  $effect(() => {
+    const b = board;
+    if (!b) { wiring = null; return; }
+    untrack(() => api.Do('board.profiles', {}).then((r: any) => {
+      if (r.ok) wiring = ((r.value?.boards ?? []) as any[]).find(x => x.board === b)?.wiring ?? null;
+    }));
+  });
+  const WIRED: [string, string][] = [['usb_chip', 'USB chip'], ['usb_id', 'USB id'], ['reset', 'Reset'], ['serial', 'Serial goes to'], ['radio', 'Radio'], ['psram', 'PSRAM'], ['emulator', 'Emulated by']];
   // The emulated board's own display, read from its framebuffer a few times
   // a second while this tab is open and the board runs; a read still in
   // flight is not doubled up, and a hidden window reads nothing.
@@ -74,6 +85,13 @@
     <p class="row">{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></p>
   </section>
 {/if}
+{#if wiring && Object.keys(wiring).length}
+  <section>
+    <h4>How it is wired</h4>
+    <dl>{#each WIRED.filter(([k]) => wiring?.[k]) as [k, label]}<dt>{label}</dt><dd>{wiring[k]}</dd>{/each}</dl>
+    <p class="note">From the board's profile, read off the vendor's documentation.</p>
+  </section>
+{/if}
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}
@@ -99,5 +117,6 @@
   .warn{margin:0;color:var(--warn);font-size:12.5px}.note{margin:0}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font:inherit}
   .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
   .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
 </style>

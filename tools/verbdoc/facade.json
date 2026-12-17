@@ -139,6 +139,7 @@
     "usb.blank": "wb.firmware.blank(board)",
     "usb.blank.state": "wb.firmware.blank_state()",
     "usb.blank.finish": "wb.firmware.keep_blank(role, version)",
+    "usb.blank.reset": "",
     "bench.drop": "node.unserve()",
     "bench.refresh": "wb.endpoints",
     "bench.stray": "wb.endpoints.stray()",
@@ -368,7 +369,8 @@
     "power.weather": "the weather fetch handing its year back",
     "firmware.sources.read": "a source check reporting back to the store",
     "firmware.source.fetched": "a source fetch reporting back to the store",
-    "usb.plugged": "the attach command reporting back once the system's prompt has been answered"
+    "usb.plugged": "the attach command reporting back once the system's prompt has been answered",
+    "usb.blank.reset": "a blank board's control lines restarting it, through the store"
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",

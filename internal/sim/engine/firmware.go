@@ -195,6 +195,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 			if d, ok := e.Debugging(n.specRef().Name); ok {
 				em.GDBPort, em.GDBWait = d.GDBPort, d.Wait
 			}
+			em.Bootloader = e.takeBootloader(n.specRef().Name)
 			backend = em
 		} else {
 			key := string(role) + "@" + n.specRef().Firmware.Version
@@ -254,7 +255,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// because a stagger smaller than the period being staggered only moves
 		// the pile-up.
 		off := uint32(0)
-		if e.StaggerBoot {
+		if e.StaggerBoot && only == "" {
 			off = bootOffsetMs(seed, i)
 		}
 		// Bounded, like the attach before it. This wait is why a Scotland-sized

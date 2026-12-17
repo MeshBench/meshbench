@@ -80,6 +80,14 @@ func deviceRecord(busid string, busnum, devnum uint32, d *Device, withIfaces boo
 	be.PutUint16(b[300:], d.VID)
 	be.PutUint16(b[302:], d.PID)
 	be.PutUint16(b[304:], 0x0100)
+	if d.Chip == CP210x {
+		b[306], b[307], b[308] = 0, 0, 0 // classed by its interface
+		b[309], b[310], b[311] = 1, 1, 1 // configuration 1 of 1, one interface
+		if withIfaces {
+			b = append(b, 0xFF, 0x00, 0x00, 0)
+		}
+		return b
+	}
 	b[306], b[307], b[308] = 0x02, 0, 0 // a CDC device
 	b[309], b[310], b[311] = 1, 1, 2    // configuration 1 of 1, two interfaces
 	if withIfaces {

@@ -3,6 +3,7 @@ package session
 import (
 	"bytes"
 	"testing"
+	"time"
 )
 
 func TestWhatWasFlashedIsCutAtItsLastSector(t *testing.T) {
@@ -28,29 +29,67 @@ func TestTheRoleIsReadFromTheImage(t *testing.T) {
 	}
 }
 
-// The two sequences esptool drives an S3's own USB port with: into the
-// bootloader to connect, and the hard reset after writing, which starts
-// what was written.
+// The sequences esptool drives a board with: the S3's own USB reset and the
+// classic reset through a bridge's transistors, both into the bootloader,
+// and the hard reset after writing, which starts what was written.
 func TestTheResetLinesStartTheChipAsAFlasherAsks(t *testing.T) {
 	got := make(chan bool, 4)
-	r := &resetLines{restart: func(dl bool) { got <- dl }}
-	for _, l := range [][2]bool{{false, false}, {true, false}, {false, true}, {false, false}} { // usb_reset
-		r.set(l[0], l[1])
+	r := &resetLines{restart: func(dl bool) { got <- dl }, settle: time.Millisecond}
+	drive := func(seq ...[2]bool) bool {
+		for _, l := range seq {
+			r.set(l[0], l[1])
+		}
+		select {
+		case dl := <-got:
+			return dl
+		case <-time.After(time.Second):
+			t.Fatal("the chip was not started again")
+			return false
+		}
 	}
-	if dl := <-got; !dl {
-		t.Fatal("connecting started the chip from flash, not into its bootloader")
+	if !drive([2]bool{false, false}, [2]bool{true, false}, [2]bool{false, true}, [2]bool{false, false}) {
+		t.Error("the USB reset started the chip from flash, not into its bootloader")
 	}
-	for _, l := range [][2]bool{{false, true}, {false, false}} { // hard_reset
-		r.set(l[0], l[1])
+	// Classic: RTS up, then DTR up and RTS down - through both high.
+	if !drive([2]bool{false, true}, [2]bool{true, true}, [2]bool{true, false}) {
+		t.Error("the classic reset started the chip from flash: GPIO0 was low when EN rose")
 	}
-	if dl := <-got; dl {
-		t.Fatal("the hard reset after writing went back into the bootloader")
+	r.set(false, false)
+	if drive([2]bool{false, true}, [2]bool{false, false}) {
+		t.Error("the hard reset after writing went back into the bootloader")
 	}
 	r.set(true, true) // a port opened with both lines up holds nothing
 	r.set(false, false)
 	select {
 	case <-got:
 		t.Fatal("opening and closing the port reset the chip")
-	default:
+	case <-time.After(20 * time.Millisecond):
+	}
+}
+
+// A port being opened sets its lines one at a time, and can pass through
+// DTR high with RTS low on the way. Through a bridge's transistors that
+// means nothing unless it is still so when EN rises: the hard reset after
+// writing has to start what was written.
+func TestABridgeBoardChoosesItsBootOnlyAsTheResetIsLetGo(t *testing.T) {
+	got := make(chan bool, 4)
+	r := &resetLines{bridge: true, restart: func(dl bool) { got <- dl }, settle: time.Millisecond}
+	r.set(true, false) // the glitch
+	r.set(false, false)
+	r.set(false, true) // the hard reset
+	r.set(false, false)
+	select {
+	case dl := <-got:
+		if dl {
+			t.Error("the hard reset went into the bootloader: the glitch before it was remembered")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("the chip was not started again")
+	}
+	r.set(false, true) // and the classic reset still reaches the bootloader
+	r.set(true, true)
+	r.set(true, false)
+	if dl := <-got; !dl {
+		t.Error("the classic reset started the chip from flash")
 	}
 }

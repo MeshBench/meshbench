@@ -16,7 +16,10 @@ var heltecWSL3Board = Board{
 	// extends the same base, so the radio is on the same pins.
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 8, Busy: 13, DIO1: 14,
-		Verified: true,
+		// USB socket to UART0 through a CP2102, as Heltec's HTIT-WSL_V3
+		// schematic names it.
+		USBBridge: "CP2102",
+		Verified:  true,
 	},
 	// The Stick Lite has no screen - that is what Lite means here, and its
 	// repeater build declares none.

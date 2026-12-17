@@ -38,6 +38,10 @@ func (e *Engine) IsKeptDown(name string) bool {
 // through the whole-mesh attach also started every other node that was down
 // at that moment - in the middle of its own change of build, a reflash of two
 // boards at once booted the second on the build it was leaving.
+//
+// It starts now, without the boot stagger: one node has no cold-start pile-up
+// to spread, and a chip held in its ROM bootloader never acknowledges an
+// offset, so a board reset waited on one for minutes.
 func (e *Engine) AttachOne(ctx context.Context, seed uint64, name string) error {
 	return e.attach(ctx, seed, nil, name)
 }

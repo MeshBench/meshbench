@@ -214,7 +214,12 @@ type Engine struct {
 	announced map[uint64]bool
 	// debug is which nodes are being debugged, and held which of them a
 	// debugger is holding, at the tick they did not answer. See debug.go.
-	debug             map[string]Debug
+	debug map[string]Debug
+	// bootloader is which boards start in their bootloader rather than
+	// from flash the next time their firmware starts. See bootloader.go.
+	bootloader map[string]bool
+	// inBootloader is which boards did, the last time they started.
+	inBootloader      map[string]bool
 	held              map[string]heldTick
 	firmwareNewlyDown []FirmwareFailure
 	// classCounts is events by class, kept as they are recorded so the cards
@@ -404,6 +409,20 @@ func (e *Engine) PinBoard(name, board string, role scenario.Role) int {
 		n++
 	}
 	return n
+}
+
+// PinBlank makes a node a blank board of the named hardware: its flash
+// erased, so it runs what a flasher writes onto it.
+func (e *Engine) PinBlank(name, board string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, nd := range e.nodes {
+		if nd.specRef().Name == name {
+			nd.changeSpec(func(s *scenario.Node) {
+				s.Firmware = scenario.FirmwareRef{Board: board, Blank: true}
+			})
+		}
+	}
 }
 
 // NowMs is the simulated clock.

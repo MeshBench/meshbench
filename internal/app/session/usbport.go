@@ -98,18 +98,10 @@ func attachCommand(server, busid string) ([]string, error) {
 	return nil, fmt.Errorf("%s has no USB/IP client, so a node cannot be plugged in as a USB device here; serve it over TCP or as a virtual serial port instead", runtime.GOOS)
 }
 
-// usbTarget is a USB device the session offers by name: a node served over
-// USB, or the blank board waiting for a flasher.
+// usbTarget is a node the session offers as a USB device, by name.
 func (s *Sim) usbTarget(name string) (addr string, attached func() bool, ok bool) {
 	if l, ok := s.servedLink(name); ok && l.Kind == "usb" {
 		return l.Addr, l.Attached, true
-	}
-	h := s.usb()
-	h.mu.Lock()
-	b := h.blank
-	h.mu.Unlock()
-	if b != nil && b.name == name {
-		return b.addr, func() bool { return b.srv.Attached(b.id) }, true
 	}
 	return "", nil, false
 }

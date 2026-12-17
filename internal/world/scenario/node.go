@@ -156,6 +156,11 @@ type FirmwareRef struct {
 	// confusion this field exists to end (#256). Empty on an older scenario
 	// whose role still carries the suffix, which Companion reads back out.
 	Transport string `json:"transport,omitempty"`
+
+	// Blank is a board out of the box: its flash erased, so what it runs is
+	// whatever a flasher writes onto it. Role and Version say nothing then;
+	// the chip keeps what was written between starts, as a board does.
+	Blank bool `json:"blank,omitempty"`
 }
 
 // Companion resolves a firmware reference to its plain role and transport,
