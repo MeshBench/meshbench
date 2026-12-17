@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**253**<!--verbdoc:public--> public verbs a script can call and
-**45**<!--verbdoc:internal--> internal callbacks it cannot, **298**<!--verbdoc:total-->
+**257**<!--verbdoc:public--> public verbs a script can call and
+**45**<!--verbdoc:internal--> internal callbacks it cannot, **302**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **253**<!--verbdoc:public--> public verbs, plus **45**<!--verbdoc:internal-->
-  the workbench keeps to itself, **298**<!--verbdoc:total--> registered in
+- **257**<!--verbdoc:public--> public verbs, plus **45**<!--verbdoc:internal-->
+  the workbench keeps to itself, **302**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -289,6 +289,10 @@ Two verbs are **not** in this table:
 | `radio.preset` | *a bare string*, `preset` string, `node` string | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
+| `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
+| `usb.blank.boards` | — | `boards` | `wb.firmware.blank_boards()` |
+| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
+| `usb.blank.state` | — | `powered`, `name`, `board` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
 | `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
 | `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |

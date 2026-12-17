@@ -6495,6 +6495,80 @@
         "runnable": true
       }
     },
+    "usb.blank": {
+      "what": "power a board up out of the box: an empty flash, held in its bootloader, offered as a USB device a flasher can write",
+      "params": [
+        {
+          "name": "board",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "a board from usb.blank.boards"
+        }
+      ],
+      "returns": [
+        "name",
+        "board"
+      ],
+      "answers": "The board's own ROM answers the flasher, as on real hardware, under Espressif's USB ids so the flasher resets it as the chip it is. The name it answers with is what usb.state and usb.plug take. One blank board at a time: refused while one is powered up, and for a board usb.blank.boards does not list.",
+      "example": {
+        "params": "Heltec_v3",
+        "what": "power up a blank Heltec V3 for the MeshCore web flasher"
+      }
+    },
+    "usb.blank.boards": {
+      "what": "list the boards that can be powered up blank for a flasher",
+      "returns": [
+        "boards"
+      ],
+      "answers": "The ESP32-S3 boards. Their ROM listens on the chip's own USB port, where a byte arrives as a byte; the original ESP32's listens on a UART that measures the baud rate from the line first, which the emulator does not model, so those boards are not offered.",
+      "example": {
+        "params": {},
+        "what": "see which boards can be flashed from blank"
+      }
+    },
+    "usb.blank.finish": {
+      "what": "power the blank board off and keep what was flashed onto it in the firmware library",
+      "params": [
+        {
+          "name": "role",
+          "type": "string",
+          "primary": true,
+          "what": "what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out"
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "what": "the name the build is kept under; flashed- and the date when left out"
+        }
+      ],
+      "returns": [
+        "kept",
+        "why",
+        "board",
+        "role",
+        "version",
+        "bytes"
+      ],
+      "answers": "Unplugs the device and stops the chip. When the flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0, ready to run on a node; when nothing was written, kept is false and nothing is added. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - kept is false and why says to tick Erase device and flash it again. Refused when no blank board is powered up.",
+      "example": {
+        "params": "simple_repeater",
+        "what": "keep the repeater the web flasher wrote"
+      }
+    },
+    "usb.blank.state": {
+      "what": "say whether a blank board is powered up, and which",
+      "returns": [
+        "powered",
+        "name",
+        "board"
+      ],
+      "answers": "powered false when none is.",
+      "example": {
+        "params": {},
+        "what": "see whether a blank board is waiting"
+      }
+    },
     "usb.plug": {
       "what": "plug a node served over USB into this computer, as a USB serial device the operating system attaches",
       "params": [

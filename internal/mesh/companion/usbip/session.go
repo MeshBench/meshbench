@@ -21,6 +21,14 @@ type session struct {
 	mu   sync.Mutex
 	ins  []header // bulk IN requests waiting for the node's output
 	held map[uint32]bool
+
+	// fm makes filling a request one step: taking the oldest request, the
+	// bytes for it and sending its reply. Both the read loop and the pump
+	// fill, and interleaved they put the second chunk in the first request
+	// or answer the second before the first; a host that keeps several
+	// reads open - Linux's cdc-acm keeps sixteen - then sees the stream
+	// scrambled.
+	fm sync.Mutex
 }
 
 func (s *session) send(b []byte) error {
@@ -119,6 +127,8 @@ func (s *session) unlink(seq uint32) int32 {
 
 // flush completes waiting bulk INs with whatever the node has said.
 func (s *session) flush() {
+	s.fm.Lock()
+	defer s.fm.Unlock()
 	for s.d.pending() {
 		s.mu.Lock()
 		if len(s.ins) == 0 {

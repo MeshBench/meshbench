@@ -111,6 +111,14 @@ export class Firmware {
   async addSource(where, name = "") { return (await this._wb.call("firmware.source.add", { where, name }))?.id ?? ""; }
   /** Take away a source that was added. A listed one stays. */
   async removeSource(source) { await this._wb.call("firmware.source.remove", { source }); }
+  /** The boards that can be powered up blank for a flasher. */
+  async blankBoards() { return (await this._wb.call("usb.blank.boards"))?.boards ?? []; }
+  /** Power a board up empty, in its bootloader, as a USB device; resolves to its name. */
+  async blank(board) { return (await this._wb.call("usb.blank", { board }))?.name ?? ""; }
+  /** Whether a blank board is powered up, and which. */
+  async blankState() { return (await this._wb.call("usb.blank.state")) ?? {}; }
+  /** Power the blank board off and put what was flashed in the library. */
+  async keepBlank(role = "", version = "") { return (await this._wb.call("usb.blank.finish", { role, version })) ?? {}; }
   /** The builds the sources offer for a device and role; flash-only ones
    *  are left out unless asked for. */
   async sourceBuilds({ device = "", role = "", flashOnly = false } = {}) {

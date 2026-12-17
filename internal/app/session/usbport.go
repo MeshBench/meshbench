@@ -24,6 +24,9 @@ type usbHub struct {
 	// system's password prompt.
 	plugging map[string]bool
 	failed   map[string]string
+	// blank is the board powered up empty for a flasher, if there is one:
+	// one at a time, because it is an emulated board like any other.
+	blank *blankBoard
 }
 
 func (s *Sim) usb() *usbHub {
@@ -95,20 +98,36 @@ func attachCommand(server, busid string) ([]string, error) {
 	return nil, fmt.Errorf("%s has no USB/IP client, so a node cannot be plugged in as a USB device here; serve it over TCP or as a virtual serial port instead", runtime.GOOS)
 }
 
+// usbTarget is a USB device the session offers by name: a node served over
+// USB, or the blank board waiting for a flasher.
+func (s *Sim) usbTarget(name string) (addr string, attached func() bool, ok bool) {
+	if l, ok := s.servedLink(name); ok && l.Kind == "usb" {
+		return l.Addr, l.Attached, true
+	}
+	h := s.usb()
+	h.mu.Lock()
+	b := h.blank
+	h.mu.Unlock()
+	if b != nil && b.name == name {
+		return b.addr, func() bool { return b.srv.Attached(b.id) }, true
+	}
+	return "", nil, false
+}
+
 func registerUSBVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.state", func(_ *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		l, ok := s.servedLink(name)
-		if !ok || l.Kind != "usb" {
+		addr, attached, ok := s.usbTarget(name)
+		if !ok {
 			return map[string]any{"node": name, "served": false}, nil
 		}
-		server, busid := usbAddr(l.Addr)
+		server, busid := usbAddr(addr)
 		h := s.usb()
 		h.mu.Lock()
 		plugging, failed := h.plugging[name], h.failed[name]
 		h.mu.Unlock()
 		out := map[string]any{"node": name, "served": true, "server": server, "busid": busid,
-			"attached": l.Attached(), "plugging": plugging, "failed": failed}
+			"attached": attached(), "plugging": plugging, "failed": failed}
 		if cmd, err := attachCommand(server, busid); err != nil {
 			out["cannot"] = err.Error()
 		} else {
@@ -118,14 +137,14 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 	})
 	st.Handle("usb.plug", func(w *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		l, ok := s.servedLink(name)
-		if !ok || l.Kind != "usb" {
+		addr, attached, ok := s.usbTarget(name)
+		if !ok {
 			return nil, fmt.Errorf("%s is not served over USB: serve it with bench.serve kind=usb first", name)
 		}
-		if l.Attached() {
+		if attached() {
 			return nil, fmt.Errorf("%s is already plugged in", name)
 		}
-		cmd, err := attachCommand(usbAddr(l.Addr))
+		cmd, err := attachCommand(usbAddr(addr))
 		if err != nil {
 			return nil, err
 		}

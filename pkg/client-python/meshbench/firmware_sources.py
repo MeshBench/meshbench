@@ -37,3 +37,20 @@ class FirmwareSources:
         """Put one source's build in the library. Returns once it has
         started: wait on the job."""
         self._wb.call("firmware.source.fetch", {"source": source, "file": file})
+
+    def blank_boards(self) -> list[str]:
+        """The boards that can be powered up blank for a flasher."""
+        return list((self._wb.call("usb.blank.boards") or {}).get("boards") or [])
+
+    def blank(self, board: str) -> str:
+        """Power a board up empty, in its bootloader, as a USB device a
+        flasher can write. Returns the device's name: wb.node(name).plug()."""
+        return (self._wb.call("usb.blank", {"board": board}) or {}).get("name", "")
+
+    def blank_state(self) -> dict:
+        """Whether a blank board is powered up, and which."""
+        return self._wb.call("usb.blank.state") or {}
+
+    def keep_blank(self, role: str = "", version: str = "") -> dict:
+        """Power the blank board off and put what was flashed in the library."""
+        return self._wb.call("usb.blank.finish", {"role": role, "version": version}) or {}

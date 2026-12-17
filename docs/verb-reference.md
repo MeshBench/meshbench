@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 298 verbs: 253 a script may call and
+The store registers 302 verbs: 257 a script may call and
 45 the workbench calls on itself, which the socket refuses. Of those,
-298 say what they are for and 0 do not yet; the ones that
+302 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3185,6 +3185,87 @@ Close a node's rtl_tcp listener and stop rendering its IQ, which is work a run k
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.unserve_sdr()`
+
+### `usb.blank`
+
+Power a board up out of the box: an empty flash, held in its bootloader, offered as a USB device a flasher can write.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `board` | string | required, primary | a board from usb.blank.boards |
+
+**Answers** `name`, `board`. The board's own ROM answers the flasher, as on real hardware, under Espressif's USB ids so the flasher resets it as the chip it is. The name it answers with is what usb.state and usb.plug take. One blank board at a time: refused while one is powered up, and for a board usb.blank.boards does not list.
+
+**Example** - power up a blank Heltec V3 for the MeshCore web flasher
+
+```json
+{"id":1,"method":"usb.blank","params":"Heltec_v3"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.blank(board)`
+
+### `usb.blank.boards`
+
+List the boards that can be powered up blank for a flasher.
+
+**Takes** nothing.
+
+**Answers** `boards`. The ESP32-S3 boards. Their ROM listens on the chip's own USB port, where a byte arrives as a byte; the original ESP32's listens on a UART that measures the baud rate from the line first, which the emulator does not model, so those boards are not offered.
+
+**Example** - see which boards can be flashed from blank
+
+```json
+{"id":1,"method":"usb.blank.boards","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.blank_boards()`
+
+### `usb.blank.finish`
+
+Power the blank board off and keep what was flashed onto it in the firmware library.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `role` | string | optional, primary | what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out |
+| `version` | string | optional | the name the build is kept under; flashed- and the date when left out |
+
+**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. Unplugs the device and stops the chip. When the flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0, ready to run on a node; when nothing was written, kept is false and nothing is added. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - kept is false and why says to tick Erase device and flash it again. Refused when no blank board is powered up.
+
+**Example** - keep the repeater the web flasher wrote
+
+```json
+{"id":1,"method":"usb.blank.finish","params":"simple_repeater"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.keep_blank(role, version)`
+
+### `usb.blank.state`
+
+Say whether a blank board is powered up, and which.
+
+**Takes** nothing.
+
+**Answers** `powered`, `name`, `board`. powered false when none is.
+
+**Example** - see whether a blank board is waiting
+
+```json
+{"id":1,"method":"usb.blank.state","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.blank_state()`
 
 ### `usb.plug`
 

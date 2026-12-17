@@ -24,3 +24,5 @@ happen. Tick it per platform, with the build it was tried on.
 | 16 | With it plugged in, open the port from Chrome's Web Serial (e.g. a MeshCore web app) | The port is listed as MeshBench and the companion answers | yes (Chromium, Web Serial) | | |
 | 17 | macOS: Connect tab, plugged in over USB | Served, with the reason it cannot be plugged in here: macOS has no USB/IP client | | | |
 | 18 | Unplug from the panel | The port disappears without a password prompt | yes | | |
+| 19 | Firmware > Blank board: power up a blank Heltec V3, plug it in, flash it from flasher.meshcore.io in Chrome with Erase device ticked, then Keep it | The flasher writes the whole image from 0x0; Keep puts it in the library, byte-identical to MeshCore's published image. Needs a QEMU with the reserved S3 data-bus range mapped (fork branch fix/s3-reserved-dbus-reads): -17 and older panic the ROM when esptool-js reads 0x3FF5A00C | yes (Chromium, live flasher, local QEMU build) | | |
+| 20 | Same, with Erase device left unticked | Not kept, saying only the application was written, with no bootloader | yes | | |

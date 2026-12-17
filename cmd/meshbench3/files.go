@@ -210,6 +210,12 @@ var asks = map[string]bool{
 	"experiment.state": true, "firmware.sources": true, "firmware.sources.check": true,
 	"firmware.source.add": true, "firmware.source.remove": true, "firmware.builds": true,
 	"firmware.source.fetch": true,
+	"usb.state":             true,
+	"usb.plug":              true,
+	"usb.blank.boards":      true,
+	"usb.blank":             true,
+	"usb.blank.state":       true,
+	"usb.blank.finish":      true,
 }
 
 func (b *Bridge) say(s string) {
