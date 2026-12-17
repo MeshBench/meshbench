@@ -84,7 +84,7 @@ func (s *smp) expect(op byte) ([]byte, error) {
 	select {
 	case p := <-s.in:
 		if p[0] == smpPairingFailed && len(p) > 1 {
-			return nil, fmt.Errorf("bluetooth: the board refused pairing (reason 0x%02X)", p[1])
+			return nil, pairingRefused(p[1])
 		}
 		if p[0] != op || (op != smpPairingRsp && len(p) < 17) || len(p) < 7 {
 			return nil, fmt.Errorf("bluetooth: expected SMP 0x%02X, got 0x%02X", op, p[0])
@@ -132,4 +132,16 @@ func boolByte(b bool) byte {
 		return 1
 	}
 	return 0
+}
+
+// pairingRefused says why a board refused pairing, in the words of the
+// reasons a person can act on (Core Vol 3, Part H, 3.5.5).
+func pairingRefused(reason byte) error {
+	switch reason {
+	case 0x04:
+		return errors.New("bluetooth: wrong PIN - it does not match the one on the board's screen")
+	case 0x09:
+		return errors.New("bluetooth: the board refused pairing because it was asked too often - wait a moment and connect again")
+	}
+	return fmt.Errorf("bluetooth: the board refused pairing (reason 0x%02X)", reason)
 }

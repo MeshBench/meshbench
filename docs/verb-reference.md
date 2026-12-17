@@ -1336,17 +1336,17 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `bluetooth.state`
 
-List the workbench's Bluetooth connections and what each is doing.
+List the running boards with Bluetooth to connect to, and the workbench's link to each.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | optional, primary | only this board's connection; absent lists every one |
+| `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`. Each connection has `node`, `state` (connecting, pairing, open, failed or closed), `why` when it failed, the board's `address` once it advertised, and whether it is `paired`. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no connections answers a count of zero.
+**Answers** `count`, `connections`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed), `why` when it failed, the board's `address` once it advertised, and whether it is `paired`. Only running boards whose build has Bluetooth and whose radio is modelled are listed - today the nRF52 boards running companion_radio_ble. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero.
 
-**Example** - see every Bluetooth connection
+**Example** - see which boards can be connected over Bluetooth, and how each is
 
 ```json
 {"id":1,"method":"bluetooth.state","params":{}}

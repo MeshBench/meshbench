@@ -9,6 +9,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	ble "github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
 // connections are the workbench's Bluetooth links, by node.
@@ -35,11 +36,7 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		if !found || n.Firmware == nil {
 			return nil, fmt.Errorf("%s is not running", name)
 		}
-		b, ok := n.Firmware.Backend.(interface{ BluetoothAir() *ble.Air })
-		var air *ble.Air
-		if ok {
-			air = b.BluetoothAir()
-		}
+		air := airOf(n)
 		if air == nil {
 			return nil, fmt.Errorf("%s has no Bluetooth to connect to: it runs a build "+
 				"without it, or a board whose Bluetooth is not modelled (the nRF52 "+
@@ -61,20 +58,7 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 
 	st.Handle("bluetooth.state", func(_ *state.World, p any) (any, error) {
 		name, _ := session.StringField(p, "node")
-		conns.mu.Lock()
-		defer conns.mu.Unlock()
-		names := make([]string, 0, len(conns.links))
-		for n := range conns.links {
-			if name == "" || n == name {
-				names = append(names, n)
-			}
-		}
-		sort.Strings(names)
-		out := make([]map[string]any, 0, len(names))
-		for _, n := range names {
-			out = append(out, conns.links[n].view())
-		}
-		return map[string]any{"count": len(out), "connections": out}, nil
+		return conns.boards(s.LiveEngine(), name), nil
 	})
 
 	st.Handle("bluetooth.disconnect", func(w *state.World, p any) (any, error) {
@@ -92,6 +76,37 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		w.Say(fmt.Sprintf("%s: Bluetooth disconnected", name))
 		return map[string]any{"node": name, "state": stateClosed}, nil
 	})
+}
+
+// boards is every running node with Bluetooth to connect to, and the link
+// to each: "none" where the workbench has not connected.
+func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	out := []map[string]any{}
+	if eng != nil {
+		for _, n := range eng.Nodes() {
+			name := n.Spec().Name
+			if (only != "" && name != only) || n.Firmware == nil || airOf(n) == nil {
+				continue
+			}
+			view := map[string]any{"node": name, "state": "none", "paired": false, "address": "", "why": ""}
+			if c, ok := cs.links[name]; ok && c.eng == eng {
+				view = c.view()
+			}
+			out = append(out, view)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return fmt.Sprint(out[i]["node"]) < fmt.Sprint(out[j]["node"]) })
+	return map[string]any{"count": len(out), "connections": out}
+}
+
+// airOf is the Bluetooth a running node's board offers, or nil.
+func airOf(n *engine.Node) *ble.Air {
+	if b, ok := n.Firmware.Backend.(interface{ BluetoothAir() *ble.Air }); ok {
+		return b.BluetoothAir()
+	}
+	return nil
 }
 
 // pinField reads the PIN, which a person types as six digits and a script

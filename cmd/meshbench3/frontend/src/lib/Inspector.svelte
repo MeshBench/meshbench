@@ -27,6 +27,7 @@
   import LinkPanel from './LinkPanel.svelte';
   import CoveragePanel from './CoveragePanel.svelte';
   import CapturePanel from './CapturePanel.svelte';
+  import NetworkPanel from './NetworkPanel.svelte';
   import PacketHere from './PacketHere.svelte';
   import Scoreboard from './Scoreboard.svelte';
   import TransportPanel from './TransportPanel.svelte';
@@ -53,7 +54,7 @@
     validate: ValidatePanel, feed: ValidatePanel, ground: GroundPanel, jobs: JobsPanel, ckpt: CheckpointsPanel,
     faults: FaultsPanel, routes: RoutesPanel, linkb: LinkPanel, coverage: CoveragePanel, capture: CapturePanel,
     packet: PacketHere, stats: Scoreboard, transport: TransportPanel, project: ProjectPanel, canvas: CanvasPanel,
-    workspace: WorkspacePanel,
+    workspace: WorkspacePanel, network: NetworkPanel,
   };
   // Items whose settings are a section of System.
   const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' }> = {

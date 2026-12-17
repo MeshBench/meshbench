@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
-// A BLE companion has no transport an emulator can offer - its client arrives
-// over Bluetooth, which is not modelled. Rather than fail later with "no image
+// A BLE companion on a board whose Bluetooth is not modelled - an ESP32 one -
+// has no transport an emulator can offer. Rather than fail later with "no image
 // in the cache", which sends the operator downloading a build that could never
 // run, the backend refuses up front and says to use the USB companion (#256).
 func TestEmulatedBackendRefusesBLECompanionClearly(t *testing.T) {
@@ -44,5 +45,24 @@ func TestEmulatedBackendRefusesBLECompanionClearly(t *testing.T) {
 				t.Fatalf("refusal did not name the cause and the fix: %q", msg)
 			}
 		})
+	}
+}
+
+// On an nRF52 board the radio is modelled, Bluetooth included, so the same
+// build is the one a workbench connects to as a phone would: it resolves to
+// the board's Bluetooth image rather than a refusal.
+func TestNRF52BoardRunsTheBLECompanion(t *testing.T) {
+	board, err := hw.BoardByName("RAK_4631")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := scenario.Node{Name: "phone-side"}
+	n.Firmware = scenario.FirmwareRef{Role: scenario.RoleCompanionRadioBLE, Board: "RAK_4631", Version: "v1.17.0"}
+	img, err := BoardImageSpec(n, board)
+	if err != nil {
+		t.Fatalf("a BLE companion on a RAK4631 was refused: %v", err)
+	}
+	if img.Transport != "ble" || img.Format != "uf2" {
+		t.Fatalf("resolved to %+v, want the ble transport as a uf2", img)
 	}
 }
