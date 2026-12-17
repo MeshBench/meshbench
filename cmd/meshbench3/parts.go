@@ -48,7 +48,9 @@ func (b *Bridge) Part(name string) any {
 		return map[string]any{"areas": areaNames(s.Areas), "marginKm": s.MarginKm, "outside": outside(s)}
 	case "experiment":
 		// The arms are in the view already, made safe for JSON there.
-		return map[string]any{"runs": s.ExperimentRuns, "verdict": s.ExperimentVerdict}
+		// What an arm can be crossed on is the session's list, with the values
+		// worth trying first, so the window offers exactly what vary accepts.
+		return map[string]any{"runs": s.ExperimentRuns, "verdict": s.ExperimentVerdict, "vary": session.VaryParams}
 	case "waterfall":
 		return waterfall(s)
 	case "study":

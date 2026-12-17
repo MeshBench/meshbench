@@ -1,0 +1,116 @@
+<script lang="ts">
+  // Setting up an experiment: what changes between runs, who sends, how many
+  // times each is repeated, then run it. Everything shown is read back from
+  // experiment.state, so what is listed here is what will run, not what was
+  // typed; each control is one experiment verb.
+  import { B } from './api';
+  import { D, toast } from './store.svelte';
+  import { poll, pickSave } from './parts.svelte';
+
+  type St = { arm_labels: string[]; seed_list: number[]; sender_list: string[]; runs: number; done: number; running: boolean; status: string;
+    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string };
+  type Vary = { Name: string; Label: string; Defaults: string };
+  let st = $state<St | null>(null);
+  let vary = $state<Vary[]>([]);
+  let builds = $state<string[]>([]);
+  $effect(() => { const t = setInterval(read, 1500); read(); return () => clearInterval(t); });
+  $effect(() => poll('experiment', 4000, v => { vary = v?.vary ?? []; }));
+  // Every native repeater build on disk: an experiment's cells run native,
+  // so a build made for one board is not one an arm can use.
+  $effect(() => { B.Ask('firmware.library', {}).then(r => { builds = ((r.value as any)?.builds ?? []).filter((b: any) => b.role === 'simple_repeater' && !b.board).map((b: any) => b.version as string); }); });
+  async function read() {
+    const r = await B.Ask('experiment.state', {});
+    if (r.ok) { const v = r.value as St; st = { ...v, arm_labels: v.arm_labels ?? [], seed_list: v.seed_list ?? [], sender_list: v.sender_list ?? [] }; }
+  }
+
+  async function go(verb: string, p: Record<string, unknown> = {}, quiet = false) {
+    const r = await B.Do(verb, p);
+    if (!r.ok || !quiet) toast(r.said || (r.ok ? 'Done' : 'Refused'));
+    await read();
+    return r.ok;
+  }
+  const companions = $derived(D.nodes.filter(n => n.kind === 'companion').map(n => n.name));
+
+  // What changes between runs.
+  let picked = $state<string[]>([]);
+  let param = $state('');
+  let values = $state('');
+  $effect(() => { const v = vary.find(x => x.Name === param); if (v) values = v.Defaults; });
+  // One arm per build, in one call: adding them one at a time crosses each
+  // into the last and leaves a single arm claiming every build at once.
+  const useBuilds = () => go('experiment.define', { arms: JSON.stringify(picked.map(b => ({ label: b.replace(/^repeater-/, ''), repeater_version: b }))) });
+  const pick = (b: string) => (picked = picked.includes(b) ? picked.filter(x => x !== b) : [...picked, b]);
+  const addValues = () => go('experiment.vary', { parameter: param, values: JSON.stringify(values.split(',').map(x => x.trim()).filter(Boolean)) });
+  const dropArm = (label: string) => go('experiment.define', { arms: JSON.stringify((st?.arm_labels ?? []).filter(l => l !== label).map(l => ({ label: l }))) });
+
+  // Who sends.
+  let who = $state('');
+  const setSenders = (list: string[]) => go('experiment.senders', { senders: JSON.stringify(list) });
+
+  // Repeats and timing.
+  let seeds = $state('');
+  let runFor = $state('');
+  let sendAt = $state('');
+  let spread = $state(''), bytes = $state(''), scope = $state('');
+  $effect(() => { if (st && !seeds) seeds = st.seed_list.join(' '); if (st && !runFor) runFor = String(st.run_for_ms / 1000); });
+  async function saveTiming() {
+    const ss = seeds.split(/[\s,]+/).map(Number).filter(n => Number.isFinite(n));
+    if (ss.length) await go('experiment.seeds', { seeds: JSON.stringify(ss) }, true);
+    if (+runFor > 0 || +sendAt > 0) await go('experiment.base', { ...(+runFor > 0 ? { run_for_ms: +runFor * 1000 } : {}), ...(+sendAt > 0 ? { send_at_ms: +sendAt * 1000 } : {}) }, true);
+    const more: Record<string, unknown> = { scope: scope.trim() };
+    if (spread !== '') more.spread_ms = +spread * 1000;
+    if (+bytes > 0) more.bytes = +bytes;
+    await go('experiment.define', more, true);
+    toast(`Each arm runs on ${ss.length || st?.seed_list.length} seeds for ${runFor} s`);
+  }
+  async function exportIt() {
+    const p = await pickSave('Export the experiment', `experiment-${new Date().toISOString().slice(0, 10)}.json`, '*.json');
+    if (p) go('experiment.export', { path: p });
+  }
+</script>
+
+<section>
+  <h4>What changes between runs</h4>
+  <div class="chips">{#each st?.arm_labels ?? [] as a}<span class="chip">{a}<button type="button" aria-label="Remove arm {a}" onclick={() => dropArm(a)}>×</button></span>{:else}<span class="dim">No arms yet.</span>{/each}</div>
+  <div class="row" role="group" aria-label="Repeater builds to compare">{#each builds as b}<label class="pick"><input type="checkbox" checked={picked.includes(b)} onchange={() => pick(b)} />{b.replace(/^repeater-/, '')}</label>{:else}<span class="dim">No repeater build on disk: System, Firmware has them.</span>{/each}
+    <button type="button" class="btn" disabled={!picked.length} onclick={useBuilds}>{picked.length > 1 ? `Compare these ${picked.length}` : 'Use this build'}</button></div>
+  <div class="row"><select bind:value={param} aria-label="Setting to try at several values"><option value="">Try a setting at several values…</option>{#each vary.filter(v => !v.Name.endsWith('_version')) as v}<option value={v.Name}>{v.Label}</option>{/each}</select>
+    {#if param}<input bind:value={values} aria-label="Values, comma separated" /><button type="button" class="btn" onclick={addValues}>Cross</button>{/if}</div>
+  <p class="note">Builds start the list afresh. A setting then multiplies it: every arm here is tried at each value.</p>
+
+  <h4>Who sends</h4>
+  <div class="chips">{#each st?.sender_list ?? [] as n}<span class="chip">{n}<button type="button" aria-label="Remove sender {n}" onclick={() => setSenders((st?.sender_list ?? []).filter(x => x !== n))}>×</button></span>{:else}<span class="warn">Nobody sends yet, so a run would measure nothing.</span>{/each}</div>
+  <div class="row"><select bind:value={who} aria-label="Companion to add as a sender"><option value="">Add a companion…</option>{#each companions.filter(c => !st?.sender_list.includes(c)) as c}<option>{c}</option>{/each}</select>
+    <button type="button" class="btn" disabled={!who} onclick={() => { setSenders([...(st?.sender_list ?? []), who]); who = ''; }}>Add</button>
+    <button type="button" class="btn" disabled={!companions.length} onclick={() => setSenders(companions)}>All {companions.length}</button></div>
+
+  <h4>Repeats</h4>
+  <div class="row"><label>Seeds <input bind:value={seeds} aria-label="Seeds" placeholder="1 2 3 4" /></label><label>each run <input type="number" min="1" bind:value={runFor} aria-label="Each run, seconds" class="n" /> s</label></div>
+  <details><summary>The message itself</summary>
+    <div class="row"><label>sent <input type="number" min="1" bind:value={sendAt} aria-label="Sent at, seconds" class="n" placeholder={String((st?.send_at_ms ?? 0) / 1000)} /> s into each run</label><label>Senders fire <input type="number" min="0" bind:value={spread} aria-label="Seconds apart" class="n" placeholder={String((st?.spread_ms ?? 0) / 1000)} /> s apart</label>
+      <label>at least <input type="number" min="0" bind:value={bytes} aria-label="Message size, bytes" class="n" placeholder={String(st?.bytes ?? 0)} /> bytes</label>
+      <label>region <input bind:value={scope} aria-label="Region scope" placeholder={st?.scope || 'none'} class="n" /></label></div></details>
+  <button type="button" class="btn" onclick={saveTiming}>Use these</button>
+  {#if st && st.send_at_ms >= st.run_for_ms}<p class="warn">Each run stops at {st.run_for_ms / 1000} s, before the message is sent at {st.send_at_ms / 1000} s, so nothing would be sent.</p>{/if}
+
+  <div class="go">
+    {#if st?.running}<span>Running {st.done} of {st.runs}{st.status ? `: ${st.status}` : ''}</span><button type="button" class="btn" onclick={() => go('experiment.stop')}>Stop</button>
+    {:else}<button type="button" class="btn pri" disabled={!st?.arm_labels.length || !st?.sender_list.length} onclick={() => go('experiment.start')}>Run {st?.runs ?? 0} runs</button>{/if}
+    <button type="button" class="btn" disabled={!st?.done} onclick={exportIt}>Export…</button>
+  </div>
+</section>
+
+<style>
+  section{display:flex;flex-direction:column;gap:6px}
+  h4{margin:6px 0 0;font-size:13px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}
+  .chip button{border:0;background:none;color:var(--dim);padding:0 4px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+  .row select,.row input:not([type=checkbox]){background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--ink);font-size:13px}
+  .row input.n{width:64px}
+  .pick{display:inline-flex;gap:4px;align-items:center;font-family:var(--mono);font-size:12.5px}
+  .dim,.note{color:var(--faint);font-size:12.5px;margin:0}.warn{color:var(--warn);font-size:12.5px}
+  summary{cursor:pointer;color:var(--dim);font-size:13px}
+  .go{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+</style>

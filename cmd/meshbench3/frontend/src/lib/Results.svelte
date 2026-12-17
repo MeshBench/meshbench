@@ -5,10 +5,12 @@
   // or is it the seed.
   import { D } from './store.svelte';
   import { poll } from './parts.svelte';
+  import ExperimentSetup from './ExperimentSetup.svelte';
 
   type Mx = { metric: string; arms: string[]; seeds: number[]; values: (number | null)[] };
   type Run = { name: string; at: string; seed: number; build: string; metrics: Record<string, number> };
-  let tab = $state<'results' | 'runs'>('results');
+  // Set up first when nothing has run, so the panel opens on what to do next.
+  let tab = $state<'setup' | 'results' | 'runs'>((D.view?.exp?.arms ?? []).length ? 'results' : 'setup');
   let mx = $state<Mx | null>(null);
   let runs = $state<Run[]>([]);
   let picked = $state<string[]>([]);
@@ -40,13 +42,15 @@
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 </script>
 
-<div class="seg" role="group" aria-label="Results"><button type="button" aria-pressed={tab === 'results'} onclick={() => (tab = 'results')}>Results</button><button type="button" aria-pressed={tab === 'runs'} onclick={() => (tab = 'runs')}>Runs</button></div>
-{#if tab === 'results'}
+<div class="seg" role="group" aria-label="Results"><button type="button" aria-pressed={tab === 'setup'} onclick={() => (tab = 'setup')}>Set up</button><button type="button" aria-pressed={tab === 'results'} onclick={() => (tab = 'results')}>Results</button><button type="button" aria-pressed={tab === 'runs'} onclick={() => (tab = 'runs')}>Runs</button></div>
+{#if tab === 'setup'}
+  <ExperimentSetup />
+{:else if tab === 'results'}
   {#if arms.length}
     <table><thead><tr><th>Arm</th><th class="n">Runs</th><th class="n">Delivered</th><th class="n">Sent</th><th class="n">Airtime</th></tr></thead>
       <tbody>{#each arms as a}<tr><td>{a.Arm}</td><td class="n">{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td class="n">{a.Delivered?.toFixed?.(1) ?? '-'}</td><td class="n">{a.TX?.toFixed?.(0) ?? '-'}</td><td class="n">{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
     {#if D.view?.exp?.verdict}<p class="say">{D.view.exp.verdict}</p>{/if}
-  {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet. Compare two builds, or run a sweep.'}</p>{/if}
+  {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet. Set one up, or compare two builds from the start screen.'}</p>{/if}
   {#if mx && mx.seeds.length > 1}
     <h4>{mx.metric}, for each arm against each seed</h4>
     {#if verdict}<p class="say">{verdict}</p>{/if}

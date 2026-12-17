@@ -74,8 +74,9 @@
   let builds = $state<{ value: string; label: string }[]>([]);
   let bA = $state(''), bB = $state('');
   $effect(() => {
-    if (S.flow === 'compare' && !builds.length) B.Suggest('node.set_firmware', 'version', '', { selected: [], mode: '' }).then(x => {
-      builds = x.filter(b => !b.value.includes('companion') && !b.value.includes('room'));
+    // Every native repeater build on disk, which is what a compare's cells run.
+    if (S.flow === 'compare' && !builds.length) B.Ask('firmware.library', {}).then(r => {
+      builds = ((r.value as any)?.builds ?? []).filter((b: any) => b.role === 'simple_repeater' && !b.board).map((b: any) => ({ value: b.version as string, label: b.version as string }));
       bA = builds[0]?.value ?? ''; bB = builds[1]?.value ?? bA;
     });
   });
@@ -152,7 +153,7 @@
       {#if S.step === 0}
         <label class="fld">Build A<select bind:value={bA}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
         <label class="fld">Build B<select bind:value={bB}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
-        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p>{/if}
+        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p>{:else if bA === bB}<p class="note">Pick two different builds: one build against itself has no difference to find.</p>{/if}
       {:else if S.step === 1}
         <div class="ask">One flood from {comps[0] ?? 'the first node'}, 90 seconds a run, three seeds each. Each run is its own engine, so nothing else on the map changes.</div>
       {:else}
@@ -169,7 +170,7 @@
     <div class="btns nav">
       {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
       {#if S.step < goal.steps.length - 1}
-        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length)} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : 'Next'}</button>
+        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length) || (S.flow === 'compare' && S.step === 0 && (!bA || bA === bB))} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : 'Next'}</button>
       {:else}<button type="button" class="btn pri" onclick={home}>Done</button>{/if}
       <button type="button" class="btn ghost" onclick={home}>Start over</button>
     </div>

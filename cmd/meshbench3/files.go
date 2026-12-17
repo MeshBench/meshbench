@@ -207,6 +207,7 @@ var asks = map[string]bool{
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
 	"firmware.details": true, "firmware.update": true, "board.matrix": true, "board.probe": true,
+	"experiment.state": true,
 }
 
 func (b *Bridge) say(s string) {
