@@ -24,9 +24,9 @@
     <button type="button" role="menuitem" onclick={() => pick(() => (F.open = true))}>Open…<kbd>Ctrl O</kbd></button>
     {#if front}
       <h5>{front}</h5>
-      <button type="button" role="menuitem" disabled={onBoard} title={onBoard ? 'A breadboard is made of its links, which a network file does not keep yet' : ''} onclick={() => save()}>Save<kbd>Ctrl S</kbd></button>
-      <button type="button" role="menuitem" disabled={onBoard} onclick={() => save(true)}>Save as…<kbd>Ctrl Shift S</kbd></button>
-      <button type="button" role="menuitem" disabled={onBoard} onclick={saveRun}>Save this run's numbers</button>
+      <button type="button" role="menuitem" title={onBoard ? 'Keeps the parts, their builds, every link and instrument; it opens again from New bench or Open' : ''} onclick={() => save()}>Save<kbd>Ctrl S</kbd></button>
+      <button type="button" role="menuitem" onclick={() => save(true)}>Save as…<kbd>Ctrl Shift S</kbd></button>
+      <button type="button" role="menuitem" disabled={onBoard} title={onBoard ? "A breadboard's numbers are in its data recorder: Save CSV there" : ''} onclick={saveRun}>Save this run's numbers</button>
     {/if}
     {#if F.mine.length}
       <h5>Recent</h5>
