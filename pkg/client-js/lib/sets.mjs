@@ -273,5 +273,10 @@ export const Transport = Object.freeze({
   TCP: "tcp",
   /** a pseudo-terminal, for a client that wants a serial port */
   SERIAL: "serial",
+  /**
+   * a USB serial device this computer attaches over USB/IP, which a
+   * browser's Web Serial and a flasher see as a board on a cable
+   */
+  USB: "usb",
 });
 

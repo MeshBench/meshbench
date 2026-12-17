@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
@@ -38,9 +39,15 @@ func (s *Sim) serve(name, kind string) (state.Endpoint, string, error) {
 		moved string
 		err   error
 	)
-	if kind == "serial" {
+	switch kind {
+	case "serial":
 		link, err = s.eng.ServeCompanionSerial(name)
-	} else {
+	case "usb":
+		var srv *usbip.Server
+		if srv, err = s.usb().server(); err == nil {
+			link, err = s.eng.ServeCompanionUSB(name, srv, pidCodesVID, pidCodesPID)
+		}
+	default:
 		link, moved, err = s.serveTCP(name)
 	}
 	if err != nil {

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**251**<!--verbdoc:public--> public verbs a script can call and
-**44**<!--verbdoc:internal--> internal callbacks it cannot, **295**<!--verbdoc:total-->
+**253**<!--verbdoc:public--> public verbs a script can call and
+**45**<!--verbdoc:internal--> internal callbacks it cannot, **298**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **251**<!--verbdoc:public--> public verbs, plus **44**<!--verbdoc:internal-->
-  the workbench keeps to itself, **295**<!--verbdoc:total--> registered in
+- **253**<!--verbdoc:public--> public verbs, plus **45**<!--verbdoc:internal-->
+  the workbench keeps to itself, **298**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -283,12 +283,15 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `bench.drop` | `node` string | `dropped` | `node.unserve()` |
 | `bench.refresh` | — | — | `wb.endpoints` |
-| `bench.serve` | `node` string, `kind` string, `name` string | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'ble', name=)` |
+| `bench.serve` | `node` string, `kind` string, `name` string | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'usb'\|'ble', name=)` |
 | `bench.stray` | — | `at` | `wb.endpoints.stray()` - *planned*, no client defines `wb.endpoints` yet; call the verb |
 | `radio.deliver` | `node` string, `hex` string, `as` string | `node`, `as`, `bytes`, `delivered` | `node.deliver(frame_hex, as_='ok')` |
 | `radio.preset` | *a bare string*, `preset` string, `node` string | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
+| `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
+| `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
+| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |
 
 ### Events, packets and capture
 

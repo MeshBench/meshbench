@@ -460,6 +460,16 @@ class Node:
     def unserve(self) -> None:
         self._wb.call("bench.drop", {"node": self.name})
 
+    def usb(self) -> dict:
+        """Served over USB: the bus id, whether a host has it attached, and
+        the command that plugs it in here, or why this computer cannot."""
+        return self._wb.call("usb.state", {"node": self.name}) or {}
+
+    def plug(self) -> None:
+        """Plug the served USB device in on this computer, behind the system's
+        password prompt. Returns once the prompt is up; watch usb()."""
+        self._wb.call("usb.plug", {"node": self.name})
+
     @property
     def console(self) -> Console:
         from .parts import Console

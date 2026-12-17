@@ -338,6 +338,14 @@ export class Node {
   /** Take it back. */
   async unserve() { await this._wb.call("bench.drop", { node: this.name }); }
 
+  /** Served over USB: the bus id, whether a host has it attached, and the
+   *  command that plugs it in here, or why this computer cannot. */
+  async usb() { return (await this._wb.call("usb.state", { node: this.name })) || {}; }
+
+  /** Plug the served USB device in on this computer, behind the system's
+   *  password prompt. Resolves once the prompt is up; watch usb(). */
+  async plug() { await this._wb.call("usb.plug", { node: this.name }); }
+
   // ---- looking at it ---------------------------------------------------
 
   /** What this node printed, from one of four voices - the lines, not a count

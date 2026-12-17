@@ -75,6 +75,9 @@ internal/mesh/      MeshCore itself: what a node is and what it says
     repeater/           the C headers a host build of simple_repeater would
                         need, paused: nothing compiles or links them today
   companion/          TCP and PTY companion transports
+    usbip/              a node as a USB serial device the operating system
+                        attaches over USB/IP, so browsers and flashers see a
+                        board on a cable
   proto/              the companion protocol codec
   packet/             the MeshCore frame: what the bytes on the air mean
   energy/             battery, load, solar

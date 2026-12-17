@@ -20,3 +20,7 @@ happen. Tick it per platform, with the build it was tried on.
 | 12 | Sources: + Add a source…, Choose a folder… holding a PlatformIO checkout with a build in `.pio/build` | The folder is added and its build is listed by device; the path reads correctly (backslashes on Windows) | | | |
 | 13 | Sources: fetch a build that runs emulated, then quit and start MeshBench again | The source and the build are still there, marked "In the library" (the sources file sits in the platform's own settings folder) | | | |
 | 14 | Breadboard, Devices > Every board: drag a board other than the three pictured onto the bench, press Play | It runs on that board, emulated; a board with a screen shows it | | | |
+| 15 | Connect tab: Computer, plugged in over USB, then Plug it in | The system's password prompt; then the panel reads Plugged in and a new serial port appears (`/dev/ttyACM*` on Linux, a COM port on Windows with usbip-win2) | yes (via a USB/IP client in a container) | | |
+| 16 | With it plugged in, open the port from Chrome's Web Serial (e.g. a MeshCore web app) | The port is listed as MeshBench and the companion answers | yes (Chromium, Web Serial) | | |
+| 17 | macOS: Connect tab, plugged in over USB | Served, with the reason it cannot be plugged in here: macOS has no USB/IP client | | | |
+| 18 | Unplug from the panel | The port disappears without a password prompt | yes | | |

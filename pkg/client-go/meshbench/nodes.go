@@ -439,6 +439,19 @@ func (n Node) Unserve(ctx context.Context) error {
 	return n.w.Do(ctx, "bench.drop", map[string]any{"node": n.name})
 }
 
+// USB is a node served over USB: its bus id, whether a host has it attached,
+// and the command that plugs it in here, or why this computer cannot.
+func (n Node) USB(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	return out, n.w.CallInto(ctx, "usb.state", map[string]any{"node": n.name}, &out)
+}
+
+// Plug plugs the served USB device in on this computer, behind the system's
+// password prompt. It returns once the prompt is up: watch USB.
+func (n Node) Plug(ctx context.Context) error {
+	return n.w.Do(ctx, "usb.plug", map[string]any{"node": n.name})
+}
+
 // Running reports whether its firmware process is up.
 func (n Node) Running(ctx context.Context) (bool, error) {
 	stats, err := n.w.NodeStats(ctx)

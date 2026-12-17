@@ -131,7 +131,10 @@
     "companion.raw": "node.companion.raw(bytes)",
     "companion.cli": "node.companion.remote(to, command)",
     "companion.dm": "node.companion.dm(to, text)",
-    "bench.serve": "node.serve(kind='tcp'|'serial'|'ble', name=)",
+    "bench.serve": "node.serve(kind='tcp'|'serial'|'usb'|'ble', name=)",
+    "usb.state": "node.usb()",
+    "usb.plug": "node.plug()",
+    "usb.plugged": "",
     "bench.drop": "node.unserve()",
     "bench.refresh": "wb.endpoints",
     "bench.stray": "wb.endpoints.stray()",
@@ -360,7 +363,8 @@
     "session.detach": "the store taking the engine off the Sim so Close can shut it down off its goroutine",
     "power.weather": "the weather fetch handing its year back",
     "firmware.sources.read": "a source check reporting back to the store",
-    "firmware.source.fetched": "a source fetch reporting back to the store"
+    "firmware.source.fetched": "a source fetch reporting back to the store",
+    "usb.plugged": "the attach command reporting back once the system's prompt has been answered"
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",
@@ -449,7 +453,7 @@
       "prefixes": [
         "bench",
         "radio",
-        "sdr"
+        "sdr", "usb"
       ]
     },
     {

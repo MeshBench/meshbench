@@ -1,0 +1,24 @@
+{
+  "usb.state": {
+    "what": "say whether a node is served as a USB device, whether this computer has it attached, and how to attach it",
+    "params": [
+      {"name": "node", "type": "string", "what": "the node served with bench.serve kind=usb", "required": true, "primary": true}
+    ],
+    "returns": ["node", "served", "server", "busid", "attached", "plugging", "failed", "command", "cannot"],
+    "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.",
+    "example": {"params": "Companion A", "what": "see whether the companion is plugged in"}
+  },
+  "usb.plug": {
+    "what": "plug a node served over USB into this computer, as a USB serial device the operating system attaches",
+    "params": [
+      {"name": "node", "type": "string", "what": "the node served with bench.serve kind=usb", "required": true, "primary": true}
+    ],
+    "returns": ["node", "plugging"],
+    "answers": "Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
+    "example": {"params": "Companion A", "what": "plug the companion in, then open it from a browser's Web Serial"}
+  },
+  "usb.plugged": {
+    "what": "record the end of an attach command",
+    "answers": "Handed the node and any error by the command usb.plug started. It answers nothing; the outcome goes to the status line and to usb.state."
+  }
+}

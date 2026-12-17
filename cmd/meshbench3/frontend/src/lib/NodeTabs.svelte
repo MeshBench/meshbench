@@ -12,6 +12,7 @@
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
   import PowerYear from './PowerYear.svelte';
+  import UsbPlug from './UsbPlug.svelte';
   import NodeRadio from './NodeRadio.svelte';
 
   type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
@@ -162,8 +163,10 @@
     <div class="kits">
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>Appears as MSIM-{n.name} in the app's device list</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving || 'A TCP port on this machine'}</span></button>
-      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over USB serial</b><span>A virtual serial port</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>
     </div>
+    <UsbPlug node={n.name} {api} />
   {:else if S.ntab === 'Device'}
     <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}

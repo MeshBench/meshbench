@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 295 verbs: 251 a script may call and
-44 the workbench calls on itself, which the socket refuses. Of those,
-295 say what they are for and 0 do not yet; the ones that
+The store registers 298 verbs: 253 a script may call and
+45 the workbench calls on itself, which the socket refuses. Of those,
+298 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3058,7 +3058,7 @@ Open a real endpoint onto one simulated node, so an unmodified companion client 
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | optional | the node to serve; absent takes the first companion in the scenario, because an endpoint is what is wanted before a node has been chosen |
-| `kind` | string | optional | "serial" for a pseudo-terminal a serial client opens; "ble" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux with BlueZ, and python3 with dbus and gi); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served |
+| `kind` | string | optional | "serial" for a pseudo-terminal a serial client opens; "usb" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); "ble" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux with BlueZ, and python3 with dbus and gi); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served |
 | `name` | string | optional | for "ble", the name to advertise; absent is MSIM- and the node's name |
 
 **Answers** `node`, `addr`. Serving takes the port off the workbench, so a companion session on that node is released rather than shared. A second call for the same node replaces the listener rather than adding one, and keeps the address: the port is drawn once per node and asked for again on every serve after, including after a drop, because a client already pointed at the first address cannot be told about a second. A port taken by something else in the meantime moves the endpoint and says so. Over BLE, `addr` is the advertised name. The node still runs its USB build: the peripheral turns each frame into one notification and each write into a frame, so this tests a client against a simulated mesh rather than MeshCore's own BLE transport. It goes when the endpoint is dropped.
@@ -3071,7 +3071,7 @@ Open a real endpoint onto one simulated node, so an unmodified companion client 
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `node.serve(kind='tcp'|'serial'|'ble', name=)`
+**Client** `node.serve(kind='tcp'|'serial'|'usb'|'ble', name=)`
 
 ### `bench.stray`
 
@@ -3185,6 +3185,62 @@ Close a node's rtl_tcp listener and stop rendering its IQ, which is work a run k
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.unserve_sdr()`
+
+### `usb.plug`
+
+Plug a node served over USB into this computer, as a USB serial device the operating system attaches.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node served with bench.serve kind=usb |
+
+**Answers** `node`, `plugging`. Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.
+
+**Example** - plug the companion in, then open it from a browser's Web Serial
+
+```json
+{"id":1,"method":"usb.plug","params":"Companion A"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.plug()`
+
+### `usb.plugged`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record the end of an attach command.
+
+**Takes** nothing.
+
+**Answers** Handed the node and any error by the command usb.plug started. It answers nothing; the outcome goes to the status line and to usb.state.
+
+**Client** none: the attach command reporting back once the system's prompt has been answered
+
+### `usb.state`
+
+Say whether a node is served as a USB device, whether this computer has it attached, and how to attach it.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node served with bench.serve kind=usb |
+
+**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.
+
+**Example** - see whether the companion is plugged in
+
+```json
+{"id":1,"method":"usb.state","params":"Companion A"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.usb()`
 
 ## Events, packets and capture
 
