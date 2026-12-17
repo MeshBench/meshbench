@@ -16,7 +16,7 @@ var tickRE = regexp.MustCompile("`([^`]{1,24})`")
 
 func nodeParam(n string) bool {
 	switch n {
-	case "node", "a", "b", "to", "from", "names", "nodes", "senders", "aim_at", "target":
+	case "node", "a", "b", "to", "from", "names", "nodes", "senders", "aim_at", "target", "at":
 		return true
 	}
 	return false
@@ -47,15 +47,27 @@ func (b *Bridge) Form(verb string, ctx Context) []Field {
 		case p.Name == "url" || (p.Name == "source" && strings.Contains(p.What, "URL")):
 			f.Value, f.Source = "https://corescope.scotmesh.net", "remembered"
 		}
+		f.Options = b.Suggest(verb, p.Name, "", ctx)
+		// The manual's example names nodes of the network it was written
+		// on; offered as a node here it was a name this network has not got,
+		// and Run was refused. A node field takes one only if it is here.
 		if f.Value == "" && p.Required {
-			if ex, ok := v.Example[p.Name]; ok {
+			if ex, ok := v.Example[p.Name]; ok && (!nodeParam(p.Name) || offered(f.Options, fmtVal(ex))) {
 				f.Value, f.Source = fmtVal(ex), "example"
 			}
 		}
-		f.Options = b.Suggest(verb, p.Name, "", ctx)
 		out = append(out, f)
 	}
 	return out
+}
+
+func offered(opts []Suggestion, v string) bool {
+	for _, o := range opts {
+		if o.Value == v {
+			return true
+		}
+	}
+	return false
 }
 
 func fmtVal(x any) string {
@@ -142,7 +154,8 @@ func (b *Bridge) Suggest(verb, param, typed string, ctx Context) []Suggestion {
 			}
 		}
 	}
-	if v != nil {
+	// A node from the manual's example is not a node of this network.
+	if v != nil && !nodeParam(param) {
 		if ex, ok := v.Example[param]; ok {
 			add(Suggestion{fmtVal(ex), fmtVal(ex), "example"})
 		}

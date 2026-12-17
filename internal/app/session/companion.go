@@ -255,6 +255,11 @@ func registerCompanion(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		c.note("advert sent")
+		if flood {
+			w.Say(node + " sent an advert, flooded")
+		} else {
+			w.Say(node + " sent an advert to its neighbours")
+		}
 		return map[string]any{"advert": node, "flood": flood}, nil
 	})
 

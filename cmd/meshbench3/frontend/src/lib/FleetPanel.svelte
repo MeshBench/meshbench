@@ -33,7 +33,7 @@
     sending = false;
     if (!r.ok) return toast(r.said);
     const v = r.value as any;
-    toast(v?.warning ? v.warning : `Sent to ${(v?.sent_to ?? []).length} nodes; their answers arrive as they run`);
+    toast(v?.warning ? v.warning : `Sent to ${v?.sent_to ?? 0} ${v?.sent_to === 1 ? "node" : "nodes"}; their answers arrive as they run`);
   }
 </script>
 

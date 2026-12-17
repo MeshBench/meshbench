@@ -9,6 +9,7 @@
   let open = $state('');
   let opts = $state<Suggestion[]>([]);
   let missing = $state<string[]>([]);
+  let refused = $state('');
   let showAll = $state(false);
 
   let verb = $derived(D.verbs.find(v => v.name === S.form));
@@ -19,7 +20,7 @@
 
   $effect(() => {
     const v = S.form; if (!v) return;
-    missing = []; open = ''; showAll = false;
+    missing = []; refused = ''; open = ''; showAll = false;
     B.Form(v, { selected: selectedNames(), mode: S.mode }).then(fs => {
       fields = fs;
       vals = Object.fromEntries(fs.map(f => [f.name, f.value]));
@@ -35,8 +36,11 @@
   }
   function choose(f: Field, s: Suggestion) { vals[f.name] = s.value; src[f.name] = 'you picked'; open = ''; }
   async function go() {
+    // A refusal that is not about a missing field has no list of them; it
+    // was read as one and the form threw, so the reason never showed.
+    refused = '';
     const r = await run(S.form, vals);
-    if (!r.ok) { missing = r.missing; return; }
+    if (!r.ok) { missing = r.missing ?? []; refused = r.said; return; }
     S.form = '';
   }
   const human = (n: string) => n.replace(/_/g, ' ').replace(/\bms\b/, '(ms)').replace(/\bdb\b/, '(dB)').replace(/\bkm\b/, '(km)').replace(/^./, c => c.toUpperCase());
@@ -80,6 +84,7 @@
       {/each}
       {#if hidden > 0}<button type="button" class="lnk more" onclick={() => (showAll = true)}>{hidden} more optional {hidden === 1 ? 'setting' : 'settings'}</button>{/if}
     </div>
+    {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
     <footer>
       <code class="prev" title="What this sends">{preview}</code>
       <div class="btns">
@@ -115,4 +120,5 @@
   .prev{flex:1;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font-size:inherit}
   .more{align-self:flex-start}
+  .refused{margin:0 20px 8px;color:var(--bad, #E5566A);font-size:12.5px}
 </style>
