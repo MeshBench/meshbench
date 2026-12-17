@@ -81,12 +81,44 @@ async function waitFor(ok: () => boolean, ms: number) {
 // sits in the firmware; its firmware running; and, for a companion, every
 // companion on the board connected and answering, so what it sends lands in
 // each chat it reaches. It answers why not, or nothing.
-export async function bringUp(name: string): Promise<string> {
+// One bring-up per node at a time: the phone opening and a send pressed
+// beside it used to race, and the second connect came back "already
+// connected" and was shown as the failure.
+const rising = new Map<string, Promise<string>>();
+export function bringUp(name: string): Promise<string> {
+  let p = rising.get(name);
+  if (!p) { p = rise(name).finally(() => rising.delete(name)); rising.set(name, p); }
+  return p;
+}
+
+// play starts the bench's clock and says why when it will not. Its answer
+// used to be dropped, so a refused play left every board "running" at time
+// zero, never stepped, and a companion that could not answer anything.
+async function play(): Promise<string> {
+  const r = await BB.Do('sim.play', {});
+  return r.ok ? '' : r.said;
+}
+
+// started waits for the clock to run. Play holds the clock until every board
+// has booted, which for an emulated one is a minute or more, so it waits for
+// as long as the bench says it is still starting rather than a fixed few
+// seconds that would call a slow boot a refusal.
+async function started(): Promise<boolean> {
+  if (await waitFor(() => !!BV.view?.playing, 3000)) return true;
+  await waitFor(() => !!BV.view?.playing || !BV.view?.starting, 180000);
+  return !!BV.view?.playing;
+}
+
+async function rise(name: string): Promise<string> {
   if (!BV.view?.playing) {
     if (!(await ensureReady(BB))) return 'Not started: it needs a download first.';
-    await BB.Do('sim.play', {});
+    await play();
   }
   if (!(await waitFor(() => stateOf(name) === 'running', 90000))) return `${name}'s firmware did not come up.`;
+  if (!(await started())) {
+    const why = await play();
+    if (why || !(await started())) return `The bench would not play${why ? `: ${why}` : ''}.`;
+  }
   const k = MB.nodes.find(n => n.name === name)?.k;
   if (k !== 'c' && k !== 's') return '';
   const comp = () => BV.comps.find(c => c.node === name);
