@@ -25,3 +25,18 @@ func TestPickPrefersDiskThenTheNewestRelease(t *testing.T) {
 		t.Error("picked a build for a board with none")
 	}
 }
+
+// A board's Bluetooth companion sorts first by name and boots to wait for a
+// phone no emulator has, so the pick is its usb twin.
+func TestPickPassesOverTheBluetoothCompanion(t *testing.T) {
+	rows := []state.FirmwareRow{
+		{Role: "companion_radio_ble", Version: "v1.19.0", Board: "LilyGo_TDeck"},
+		{Role: "companion_radio_usb", Version: "v1.19.0", Board: "LilyGo_TDeck"},
+	}
+	if r, _ := pickImage(rows, "LilyGo_TDeck", "companion"); r.Role != "companion_radio_usb" {
+		t.Errorf("picked %s, want the usb companion", r.Role)
+	}
+	if _, ok := pickImage(rows[:1], "LilyGo_TDeck", "companion"); ok {
+		t.Error("picked a Bluetooth companion when it was the only one")
+	}
+}

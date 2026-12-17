@@ -23,6 +23,12 @@ func pickImage(rows []state.FirmwareRow, board, role string) (state.FirmwareRow,
 		if r.Board != board || !strings.Contains(r.Role, role) || r.Unavailable {
 			continue
 		}
+		// A Bluetooth companion waits for a phone no emulator can give it,
+		// and the download refuses it for that reason; picking it offered a
+		// download that could only fail. Its usb twin is the same firmware.
+		if strings.HasSuffix(r.Role, "_ble") {
+			continue
+		}
 		newer := func(b *state.FirmwareRow) bool { return b == nil || newerVersion(r.Version, b.Version) }
 		if newer(best) {
 			best = r
@@ -55,7 +61,18 @@ func registerFirmwarePick(st *state.Store, s *session.Sim) {
 		fillLibrary(s, w)
 		r, ok := pickImage(w.Library, board, role)
 		if !ok {
-			return nil, fmt.Errorf("no published %s build for %s yet", role, strings.ReplaceAll(board, "_", " "))
+			// Nothing to pick is three different answers, and only one of
+			// them is that MeshCore has not published the build.
+			name := strings.ReplaceAll(board, "_", " ")
+			c := catalogueOf(s)
+			startPublishedFetch(s, st)
+			switch {
+			case c.published == nil || c.fetching:
+				return nil, fmt.Errorf("still asking what is published for %s; try again in a few seconds", name)
+			case c.boardsDown:
+				return nil, fmt.Errorf("the list of published board images could not be fetched (GitHub refused or did not answer), so no %s build for %s is known; it is asked again in two minutes", role, name)
+			}
+			return nil, fmt.Errorf("no published %s build for %s yet", role, name)
 		}
 		out := map[string]any{"board": board, "role": r.Role, "version": r.Version, "on_disk": r.OnDisk}
 		if !r.OnDisk {
