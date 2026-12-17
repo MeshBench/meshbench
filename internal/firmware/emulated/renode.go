@@ -93,6 +93,9 @@ i @%[1]s/peripherals/MeshBenchOled.cs
 i @%[1]s/peripherals/NRF52840_Temp.cs
 i @%[1]s/peripherals/NRF52840_MWU.cs
 i @%[1]s/peripherals/NRF52840_Clock.cs
+i @%[1]s/peripherals/NRF52840_RealTimeCounter.cs
+i @%[1]s/peripherals/NRF52840_TimerCounter.cs
+i @%[1]s/peripherals/NRF52840_Interconnect.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
@@ -111,6 +114,16 @@ machine LoadPlatformDescription @%[1]s/temp.repl
 machine LoadPlatformDescription @%[1]s/mwu.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @%[1]s/clock.repl
+sysbus Unregister sysbus.rtc0
+sysbus Unregister sysbus.rtc1
+sysbus Unregister sysbus.rtc2
+sysbus Unregister sysbus.timer0
+sysbus Unregister sysbus.timer1
+sysbus Unregister sysbus.timer2
+sysbus Unregister sysbus.timer3
+sysbus Unregister sysbus.timer4
+sysbus Unregister sysbus.ppi
+machine LoadPlatformDescription @%[1]s/timekeeping.repl
 machine LoadPlatformDescription @%[1]s/saadc.repl
 sysbus Unregister sysbus.twi0
 sysbus Unregister sysbus.twi1

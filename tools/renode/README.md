@@ -258,3 +258,30 @@ like from outside is a device answering a control transfer on endpoint 1, which
 reads as a stack fault rather than as an address being wrong. The other half of
 the same trap: each endpoint's `PTR`, `MAXCNT` and `AMOUNT` sit in a five-word
 slot, so the stride is `0x14` and not the `0x10` the shape invites.
+
+## Bluetooth: the SoftDevice keeps time to the microsecond
+
+A Bluetooth build boots the SoftDevice, and the SoftDevice runs the radio from
+hardware: RTC0 starts TIMER0 through PPI, TIMER0 enables the radio through
+PPI, and the radio's own events capture TIMER0 so the interrupt that follows
+can schedule the next window 150 us after the last packet. Every link of that
+chain has to land in the cycle the datasheet says, and three of Renode's
+models do not. `timekeeping.repl` replaces all three and reloads PPI after
+them:
+
+| Model | What Renode's does | What the SoftDevice does about it |
+|---|---|---|
+| `NRF52840_RealTimeCounter.cs` | counts in whole quanta, so a read part-way through one is up to 32 ticks stale at MeshBench's 1 ms | sets `CC[0] = COUNTER + 7`, which is already behind the real counter; the compare waits for the 24-bit wrap, 512 s away, and Bluetooth never starts |
+| `NRF52840_TimerCounter.cs` | the same, and ignores `TASKS_SHUTDOWN`, `SHORTS` and `BITMODE` | shuts TIMER0 down between radio events and expects it back at zero; it is not, the compare is 2^32 ticks away, and the first flash erase never completes |
+| `NRF52840_Interconnect.cs` | fires a task at the next synchronisation point | radio DISABLED captures TIMER0 through PPI; the interrupt reads the capture before it has happened, times the receive window from zero and asserts (`nrf_error_cb`, id 1, pc 0x16e5a, then `SYSRESETREQ`) |
+
+The first two bring the CPU's elapsed time into the clock on every register
+access, which is Renode's own `RiscVMachineTimer` pattern. The third writes
+the task straight away. With all three a RAK4631 Bluetooth companion advertises
+on channels 37, 38 and 39 under lockstep at the normal quantum.
+
+One more fault sits in the CPU rather than a peripheral. tlib decoded
+`mov.w r0, sp` (`ea4f 000d`) as an MVE long shift on every M-profile core,
+where it is one only on v8.1-M, so the SoftDevice took a usage fault the moment
+it configured Bluetooth. The fix is in the MeshBench tlib fork, and a Renode
+older than the release carrying it still faults there.

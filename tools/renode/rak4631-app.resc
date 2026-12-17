@@ -1,4 +1,7 @@
 i @tools/renode/peripherals/NRF52840_Clock.cs
+i @tools/renode/peripherals/NRF52840_RealTimeCounter.cs
+i @tools/renode/peripherals/NRF52840_TimerCounter.cs
+i @tools/renode/peripherals/NRF52840_Interconnect.cs
 i @tools/renode/peripherals/NRF52840_Temp.cs
 mach create "rak"
 machine LoadPlatformDescription @platforms/cpus/nrf52840.repl
@@ -7,6 +10,16 @@ machine LoadPlatformDescription @tools/renode/uicr.repl
 machine LoadPlatformDescription @tools/renode/temp.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @tools/renode/clock.repl
+sysbus Unregister sysbus.rtc0
+sysbus Unregister sysbus.rtc1
+sysbus Unregister sysbus.rtc2
+sysbus Unregister sysbus.timer0
+sysbus Unregister sysbus.timer1
+sysbus Unregister sysbus.timer2
+sysbus Unregister sysbus.timer3
+sysbus Unregister sysbus.timer4
+sysbus Unregister sysbus.ppi
+machine LoadPlatformDescription @tools/renode/timekeeping.repl
 
 : Erased flash, then every real region in flash order. Erased matters: the MBR
 : decides whether a bootloader exists by testing words against 0xFFFFFFFF, and

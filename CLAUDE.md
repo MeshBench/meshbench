@@ -237,7 +237,8 @@ tools/              what builds, generates and drives it, none of it shipped
     peripherals/        the C# models Renode's own nRF52840 platform is missing:
                         clock calibration, CryptoCell, SAADC, TWIM, the memory
                         watch unit, the USB device controller and the host at
-                        the other end of it, the radio
+                        the other end of it, the radio, and the RTC, TIMER and
+                        PPI the SoftDevice's Bluetooth timing needs
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
   platformio/         a post-build hook, copied into a MeshCore checkout, that
