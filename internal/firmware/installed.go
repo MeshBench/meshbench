@@ -110,8 +110,11 @@ func listNative(cacheDir string) []Installed {
 			// it parses to the same role and the same version as the build. The
 			// library keys rows on exactly that, and ReadDir hands the sidecar
 			// over second, so it replaced the build it describes: every row read
-			// as 65 bytes of hex.
-			if f.IsDir() || !strings.HasPrefix(f.Name(), "meshcore-") || isChecksumFile(f.Name()) {
+			// as 65 bytes of hex. The settings file beside it did the same
+			// once a build had any: notes were read from a settings file's own
+			// settings, and so never came back.
+			if f.IsDir() || !strings.HasPrefix(f.Name(), "meshcore-") ||
+				isChecksumFile(f.Name()) || isSettingsFile(f.Name()) {
 				continue
 			}
 			role := roleFromBinary(f.Name())
