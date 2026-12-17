@@ -44,6 +44,10 @@ func (e *Engine) AttachNative(ctx context.Context, seed uint64) error {
 // progress is called from the calling goroutine's perspective at each
 // completion, with the count done and the total to do. It may be nil.
 func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress func(done, total int)) error {
+	return e.attach(ctx, seed, progress, "")
+}
+
+func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, total int), only string) error {
 	// One whole-mesh attach at a time. The second caller waits here, and by
 	// the time it runs the first has set Firmware on every node it started, so
 	// the filter below finds them running and leaves them alone rather than
@@ -66,7 +70,8 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 	down := maps.Clone(e.keptDown)
 	e.mu.Unlock()
 	idle := func(n *Node) bool {
-		return n.specRef().Kind.RunsFirmware() && n.Firmware == nil && !down[n.specRef().Name]
+		return n.specRef().Kind.RunsFirmware() && n.Firmware == nil && !down[n.specRef().Name] &&
+			(only == "" || n.specRef().Name == only)
 	}
 
 	// Resolving is per distinct build and hits the network on a cache miss, so

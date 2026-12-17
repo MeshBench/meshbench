@@ -270,12 +270,12 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	if s.starting.Load() {
 		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
 	}
-	// The whole-mesh attach, which skips every node that is already running
-	// or kept down. Reusing it means one start path rather than two, and the
-	// one that gets reused is the one with the resolution, concurrency and
-	// error handling already in it. Asked for by name, so no longer kept down.
+	// The whole-mesh attach's own path, narrowed to this node: the same
+	// resolution and error handling, without starting anything else that
+	// happens to be down - another node halfway through its own change of
+	// build. Asked for by name, so no longer kept down.
 	s.eng.KeepDown(name, false)
-	return s.eng.AttachNativeProgress(ctx, seed, nil)
+	return s.eng.AttachOne(ctx, seed, name)
 }
 
 // setFirmware changes which build a node will run next time it starts.
