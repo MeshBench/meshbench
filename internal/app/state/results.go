@@ -138,6 +138,28 @@ type RouteSearch struct {
 	Failed   string
 }
 
+// ReplaySource is a CoreScope deployment being read for a recorded day: its
+// observers once listed, and the day last fetched from one of them onto disk,
+// where replay.frames reads it like any other capture.
+type ReplaySource struct {
+	URL       string
+	Observers []ReplayObserver
+	// Busy names what is being fetched, "observers" or "day", and Failed why
+	// the last fetch stopped short.
+	Busy, Failed string
+	// Observer, Day, Path and Frames are the last day fetched, and Read of
+	// Of how far a fetch still going has got, in transmissions.
+	Observer, Day, Path string
+	Frames, Read, Of    int
+}
+
+// ReplayObserver is one of the deployment's observers.
+type ReplayObserver struct {
+	ID, Name string
+	Packets  int
+	LastSeen string
+}
+
 // Route is one way to connect two points, from the planner.
 type Route struct {
 	NewSites     int

@@ -250,3 +250,20 @@ export const supply = (node: number) => ({
 export const flat: Record<string, boolean> = $state({});
 export const isFlat = (node: number) => !!flat[MB.nodes[node]?.name];
 export const fmtHour = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+
+// useCapture puts a recorded day on a generator, from a file or CoreScope.
+export function useCapture(g: Gen, p: string) {
+  g.file = p; g.loaded = false; g.said = '';
+  const w = W.list.find(x => W.gen[x.id] === g);
+  if (w) w.cfg = { ...w.cfg, file: p };
+}
+// setWindow keeps the part of the day a generator flies, with the board.
+// 00:00 to the end of the day is the whole day, and saved as nothing.
+export function setWindow(g: Gen, k: 'from' | 'to', v: string) {
+  const whole = k === 'from' ? v === '00:00' : v === '23:59' || v === '00:00';
+  g[k] = whole || !v ? undefined : v;
+  g.loaded = false; g.said = '';
+  const w = W.list.find(x => W.gen[x.id] === g);
+  if (w) w.cfg = { ...w.cfg, from: g.from, to: g.to };
+}
+export const fmtRun = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };

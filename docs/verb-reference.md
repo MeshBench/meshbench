@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 280 verbs: 241 a script may call and
-39 the workbench calls on itself, which the socket refuses. Of those,
-280 say what they are for and 0 do not yet; the ones that
+The store registers 286 verbs: 244 a script may call and
+42 the workbench calls on itself, which the socket refuses. Of those,
+286 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1534,6 +1534,43 @@ Choose whether emulated boards are held to the run's clock or run free of it: he
 
 **Client** `wb.sim.lockstep = bool`
 
+### `replay.fetch`
+
+Fetch every frame one observer heard on one UTC day from the CoreScope deployment last listed, on a worker, and keep it on disk in the CSV shape replay.frames flies.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `observer` | string | optional | the observer, by name or id, from the list replay.observers fetched |
+| `day` | string | optional | the UTC day, YYYY-MM-DD |
+
+**Answers** `path`, `fetching`, `frames`, `kept`. Each copy the observer heard is its own frame, at the moment it heard it, on the path it heard it by: a repeater fed the day answers to the path, so another copy's path would change what it does. A past day already on disk answers at once with kept and frames, because a finished day does not change; today's is fetched again. Otherwise it answers with the path the day will be written to and fetching, and replay.source says when it is done, how many frames, and why it failed if it did. Refuses before any observers are listed, an observer the list does not have, a day that is not YYYY-MM-DD or has not happened yet, and while another fetch is still going.
+
+**Example** - a real day of traffic for the breadboard's repeater
+
+```json
+{"id":1,"method":"replay.fetch","params":{"day":"2026-12-16","observer":"Aberdour OH"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.fetch(observer, day)`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
+
+### `replay.fetched`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take a fetched day onto the world, or why it failed.
+
+**Takes** nothing.
+
+**Answers** `frames`. Internal: the socket cannot reach it, since a caller from outside could point the replay at any file.
+
+**Client** none: a recorded day arriving from CoreScope
+
 ### `replay.frames`
 
 Fly a recorded day of traffic again from a feeder node: each frame's bytes, unaltered, on the air at the moment it was heard, counted from midnight UTC of its day.
@@ -1559,6 +1596,74 @@ Fly a recorded day of traffic again from a feeder node: each frame's bytes, unal
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.replay.frames(node, file, start=, end=)`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
+
+### `replay.listed`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take the observer list a worker fetched onto the world.
+
+**Takes** nothing.
+
+**Answers** `observers`. Internal: the socket cannot reach it, since a caller from outside could replace the list with anything.
+
+**Client** none: the observer list arriving from CoreScope
+
+### `replay.observers`
+
+List a CoreScope deployment's observers, busiest first, on a worker, so one can be picked to fetch a recorded day from.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `url` | string | optional, primary | the CoreScope deployment, like https://corescope.example.net |
+
+**Answers** `url`, `fetching`. Answers at once; the list arrives through an internal callback and is read with replay.source, which says busy while it is being fetched and why it failed if it did. Refuses while another fetch for the recorded day is still going.
+
+**Example** - who could the day be heard from
+
+```json
+{"id":1,"method":"replay.observers","params":{"url":"https://corescope.scotmesh.net"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.observers(url)`
+
+Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
+
+### `replay.reading`
+
+**The workbench's own callback. The socket refuses it.**
+
+Note how far a day fetch has read.
+
+**Takes** nothing.
+
+**Answers** Internal: progress from the worker, which only it knows.
+
+**Client** none: a day fetch reporting how far it has read
+
+### `replay.source`
+
+What is known of the CoreScope deployment a recorded day is read from: its observers, what is being fetched, and the day last fetched.
+
+**Takes** nothing.
+
+**Answers** `url`, `observers`, `busy`, `failed`, `observer`, `day`, `path`, `frames`, `read`, `of`. busy is "observers" or "day" while a fetch is going and empty otherwise; failed is why the last fetch stopped short. path is the file to hand replay.frames once the day is fetched. read and of are how many of the day's transmissions a day fetch has read so far, of how many CoreScope holds; a busy observer's day can take a minute or more.
+
+**Example** - is the day ready to fly
+
+```json
+{"id":1,"method":"replay.source","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.replay.source()`
 
 Planned, not written: no client defines `wb.replay` yet - flying a recorded day of traffic from a feeder node. Call the verb itself in the meantime.
 

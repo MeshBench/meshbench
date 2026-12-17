@@ -109,6 +109,8 @@ type Snapshot struct {
 	// produced them, or is producing the next.
 	Routes      []Route
 	RouteSearch RouteSearch
+	// ReplaySource is where a recorded day of traffic is being read from.
+	ReplaySource ReplaySource
 	// Import is the last fetch's description, or nil.
 	Import *Import
 	// ExcessLossDB is the calibration term the model is running with, and

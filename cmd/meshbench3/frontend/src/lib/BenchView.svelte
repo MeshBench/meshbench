@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CoreScopeDay from './CoreScopeDay.svelte';
   import { dismiss } from './dismiss';
   import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle } from './emu.svelte';
@@ -6,7 +7,7 @@
   import { BB } from './api';
   import Device from './Device.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay, useCapture, setWindow, fmtRun } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
@@ -203,23 +204,6 @@
     }
   }
   // chooseCapture picks the recorded day a generator flies.
-  async function chooseCapture(g: Gen) {
-    const p = await pickOpen('A recorded day of frames', '*.csv');
-    if (p) {
-      g.file = p; g.loaded = false; g.said = '';
-      const w = W.list.find(x => W.gen[x.id] === g);
-      if (w) w.cfg = { ...w.cfg, file: p };
-    }
-  }
-  // setWindow keeps the part of the day a generator flies, with the board.
-  // 00:00 to the end of the day is the whole day, and saved as nothing.
-  function setWindow(g: Gen, k: 'from' | 'to', v: string) {
-    const whole = k === 'from' ? v === '00:00' : v === '23:59' || v === '00:00';
-    g[k] = whole || !v ? undefined : v;
-    g.loaded = false; g.said = '';
-    const w = W.list.find(x => W.gen[x.id] === g);
-    if (w) w.cfg = { ...w.cfg, from: g.from, to: g.to };
-  }
   // playDay loads the capture onto the feeder once the board has it, and plays.
   async function playDay(g: Gen) {
     g.said = '';
@@ -232,7 +216,6 @@
     if (!BV.view?.playing) { if (!(await ensureReady(BB))) return; await BB.Do('sim.play', {}); }
     g.on = true;
   }
-  const fmtRun = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
   function setBand(b: string) {
     const L = { Strong: 120, OK: 131, Weak: 137 }[b];
     if (b === 'None') { delete MB.pins[MB.link]; MB.link = ''; pop = null; return; }
@@ -429,7 +412,8 @@
     {@const gw = W.list.find(w => w.id === gpop!.id)}
     <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
       <h5>Traffic generator</h5>
-      <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? g.file.split('/').pop() : 'None chosen'}</span><button type="button" class="btn" onclick={() => chooseCapture(g)}>Choose a CSV…</button></div></div>
+      <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? g.file.split('/').pop() : 'None chosen'}</span><button type="button" class="btn" onclick={async () => { const p = await pickOpen('A recorded day of frames', '*.csv'); if (p) useCapture(g, p); }}>Choose a CSV…</button></div></div>
+      <CoreScopeDay picked={p => useCapture(g, p)} />
       <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
       {#if g.file}
         <div class="win">

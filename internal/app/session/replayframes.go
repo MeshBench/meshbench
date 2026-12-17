@@ -186,6 +186,7 @@ func (s *Sim) replayStatus() map[string]any {
 }
 
 func registerReplayVerbs(st *state.Store, s *Sim) {
+	registerReplayFetchVerbs(st)
 	st.Handle("replay.frames", func(w *state.World, p any) (any, error) {
 		node, _ := stringField(p, "node")
 		path, _ := namedField(p, "file")

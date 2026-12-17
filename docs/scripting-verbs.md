@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**241**<!--verbdoc:public--> public verbs a script can call and
-**39**<!--verbdoc:internal--> internal callbacks it cannot, **280**<!--verbdoc:total-->
+**244**<!--verbdoc:public--> public verbs a script can call and
+**42**<!--verbdoc:internal--> internal callbacks it cannot, **286**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **241**<!--verbdoc:public--> public verbs, plus **39**<!--verbdoc:internal-->
-  the workbench keeps to itself, **280**<!--verbdoc:total--> registered in
+- **244**<!--verbdoc:public--> public verbs, plus **42**<!--verbdoc:internal-->
+  the workbench keeps to itself, **286**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -188,7 +188,13 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `emu.lockstep` | *a bare string*, `on` bool | `on` | `wb.sim.lockstep = bool` |
+| `replay.fetch` | `observer` string, `day` string | `path`, `fetching`, `frames`, `kept` | `wb.replay.fetch(observer, day)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.fetched` | — | `frames` | *none* — a recorded day arriving from CoreScope |
 | `replay.frames` | *a bare string*, `node` string, `file` string, `day` string, `start` string, `end` string | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.frames(node, file, start=, end=)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.listed` | — | `observers` | *none* — the observer list arriving from CoreScope |
+| `replay.observers` | *a bare string*, `url` string | `url`, `fetching` | `wb.replay.observers(url)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.reading` | — | — | *none* — a day fetch reporting how far it has read |
+| `replay.source` | — | `url`, `observers`, `busy`, `failed`, `observer`, `day`, `path`, `frames`, `read`, `of` | `wb.replay.source()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.stop` | — | `node`, `total`, `sent` | `wb.replay.stop()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `sim.faster` | — | `step_ms` | `wb.sim.faster()` |

@@ -338,6 +338,7 @@ func (s *Store) publish() {
 		RealtimeX:          s.world.RealtimeX,
 		Routes:             s.world.Routes,
 		RouteSearch:        s.world.RouteSearch,
+		ReplaySource:       s.world.ReplaySource,
 		Import:             s.world.Import,
 		ExcessLossDB:       s.world.ExcessLossDB,
 		CapturePath:        s.world.CapturePath,

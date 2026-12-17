@@ -1,0 +1,92 @@
+{
+  "replay.observers": {
+    "what": "list a CoreScope deployment's observers, busiest first, on a worker, so one can be picked to fetch a recorded day from",
+    "params": [
+      {
+        "name": "url",
+        "type": "string",
+        "primary": true,
+        "what": "the CoreScope deployment, like https://corescope.example.net"
+      }
+    ],
+    "returns": [
+      "url",
+      "fetching"
+    ],
+    "answers": "Answers at once; the list arrives through an internal callback and is read with replay.source, which says busy while it is being fetched and why it failed if it did. Refuses while another fetch for the recorded day is still going.",
+    "example": {
+      "params": {
+        "url": "https://corescope.scotmesh.net"
+      },
+      "what": "who could the day be heard from"
+    }
+  },
+  "replay.listed": {
+    "what": "take the observer list a worker fetched onto the world",
+    "returns": [
+      "observers"
+    ],
+    "answers": "Internal: the socket cannot reach it, since a caller from outside could replace the list with anything."
+  },
+  "replay.fetch": {
+    "what": "fetch every frame one observer heard on one UTC day from the CoreScope deployment last listed, on a worker, and keep it on disk in the CSV shape replay.frames flies",
+    "params": [
+      {
+        "name": "observer",
+        "type": "string",
+        "what": "the observer, by name or id, from the list replay.observers fetched"
+      },
+      {
+        "name": "day",
+        "type": "string",
+        "what": "the UTC day, YYYY-MM-DD"
+      }
+    ],
+    "returns": [
+      "path",
+      "fetching",
+      "frames",
+      "kept"
+    ],
+    "answers": "Each copy the observer heard is its own frame, at the moment it heard it, on the path it heard it by: a repeater fed the day answers to the path, so another copy's path would change what it does. A past day already on disk answers at once with kept and frames, because a finished day does not change; today's is fetched again. Otherwise it answers with the path the day will be written to and fetching, and replay.source says when it is done, how many frames, and why it failed if it did. Refuses before any observers are listed, an observer the list does not have, a day that is not YYYY-MM-DD or has not happened yet, and while another fetch is still going.",
+    "example": {
+      "params": {
+        "observer": "Aberdour OH",
+        "day": "2026-12-16"
+      },
+      "what": "a real day of traffic for the breadboard's repeater"
+    }
+  },
+  "replay.fetched": {
+    "what": "take a fetched day onto the world, or why it failed",
+    "returns": [
+      "frames"
+    ],
+    "answers": "Internal: the socket cannot reach it, since a caller from outside could point the replay at any file."
+  },
+  "replay.source": {
+    "what": "what is known of the CoreScope deployment a recorded day is read from: its observers, what is being fetched, and the day last fetched",
+    "params": [],
+    "returns": [
+      "url",
+      "observers",
+      "busy",
+      "failed",
+      "observer",
+      "day",
+      "path",
+      "frames",
+      "read",
+      "of"
+    ],
+    "answers": "busy is \"observers\" or \"day\" while a fetch is going and empty otherwise; failed is why the last fetch stopped short. path is the file to hand replay.frames once the day is fetched. read and of are how many of the day's transmissions a day fetch has read so far, of how many CoreScope holds; a busy observer's day can take a minute or more.",
+    "example": {
+      "params": {},
+      "what": "is the day ready to fly"
+    }
+  },
+  "replay.reading": {
+    "what": "note how far a day fetch has read",
+    "answers": "Internal: progress from the worker, which only it knows."
+  }
+}
