@@ -73,7 +73,7 @@
                 onfocus={e => suggest(f, '')}
                 oninput={e => { vals[f.name] = (e.currentTarget as HTMLInputElement).value; src[f.name] = 'you picked'; suggest(f, vals[f.name]); }}
                 onblur={() => setTimeout(() => { if (open === f.name) open = ''; }, 150)}
-                onkeydown={e => { if (e.key === 'Enter' && open === f.name && opts[0]) { choose(f, opts[0]); e.preventDefault(); } if (e.key === 'Escape') open = ''; }} />
+                onkeydown={e => { if (e.key === 'Enter' && open === f.name && opts[0]) { choose(f, opts[0]); e.preventDefault(); } if (e.key === 'Escape' && open) { open = ''; e.stopPropagation(); } }} />
               {#if open === f.name && opts.length}
                 <div class="opts">{#each opts as o}<button type="button" onmousedown={e => { e.preventDefault(); choose(f, o); }}><span>{o.label}</span>{#if o.why}<small>{o.why}</small>{/if}</button>{/each}</div>
               {/if}
