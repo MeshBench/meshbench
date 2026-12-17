@@ -855,7 +855,7 @@ Record the build a node will run at its next start without touching the node now
 
 ### `node.start`
 
-Bring a stopped node's firmware back up, which goes through the whole-mesh attach and so starts every other stopped node with it.
+Bring a stopped node's firmware back up through the whole-mesh attach; nodes stopped on purpose - by node.stop, or out of power - stay down until each is asked for by name.
 
 **Takes**
 
@@ -863,7 +863,7 @@ Bring a stopped node's firmware back up, which goes through the whole-mesh attac
 |---|---|---|---|
 | `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running |
 
-**Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it skips only the nodes already running.
+**Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
 
 **Example** - put a stopped node back on the air
 
@@ -877,7 +877,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `node.stop`
 
-Take one node's firmware down while leaving the node in the scenario, so it reports its final counters on the way out - which are usually the only evidence about a node that was misbehaving.
+Take one node's firmware down while leaving the node in the scenario, so it reports its final counters on the way out - which are usually the only evidence about a node that was misbehaving. It stays down, radio off, through play and firmware.start until node.start asks for it.
 
 **Takes**
 
@@ -2342,7 +2342,7 @@ Ask how far along bringing the mesh up is, which is what every wait for firmware
 
 **Takes** nothing.
 
-**Answers** `running`, `nodes`, `total`, `starting`, `failed`. `running` counts the processes that are up and `nodes` the nodes that run firmware at all, so a wait compares those two and never `total`, which counts every node in the scenario including the SDR observers and emitters that never boot one. `starting` is how many attaches are still in flight. `failed` is why the last start gave up, empty while one is under way or once it came up; a wait stops on it rather than on its timeout.
+**Answers** `running`, `nodes`, `total`, `starting`, `failed`. `running` counts the processes that are up and `nodes` the nodes that run firmware at all, so a wait compares those two, less `held`, and never `total`, which counts every node in the scenario including the SDR observers and emitters that never boot one. `held` is how many are down on purpose - stopped by hand, or out of power - which a start of every node leaves down until node.start or their power brings them back. `starting` is how many attaches are still in flight. `failed` is why the last start gave up, empty while one is under way or once it came up; a wait stops on it rather than on its timeout.
 
 **Example** - ask whether the mesh is up yet
 

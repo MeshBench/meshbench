@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -60,7 +61,13 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 	e.mu.Lock()
 	nodes := make([]*Node, len(e.nodes))
 	copy(nodes, e.nodes)
+	// A node held down - stopped, or out of power - stays down: starting
+	// "every node" is not a reason for a flat battery to come back.
+	down := maps.Clone(e.keptDown)
 	e.mu.Unlock()
+	idle := func(n *Node) bool {
+		return n.specRef().Kind.RunsFirmware() && n.Firmware == nil && !down[n.specRef().Name]
+	}
 
 	// Resolving is per distinct build and hits the network on a cache miss, so
 	// it happens once, up front, rather than racing inside the workers.
@@ -68,7 +75,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 	var resolveErr error
 	todo := 0
 	for _, n := range nodes {
-		if !n.specRef().Kind.RunsFirmware() || n.Firmware != nil {
+		if !idle(n) {
 			continue
 		}
 		todo++
@@ -298,7 +305,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 		}()
 	}
 	for i, n := range nodes {
-		if !n.specRef().Kind.RunsFirmware() || n.Firmware != nil {
+		if !idle(n) {
 			continue
 		}
 		jobs <- job{i, n}

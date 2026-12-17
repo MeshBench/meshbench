@@ -89,7 +89,10 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 			"running": s.firmwareCount(), "nodes": s.firmwareNodeCount(),
 			// Every node, for a caller that wants the scenario's size rather
 			// than the part of it that boots.
-			"total":    len(w.Nodes),
+			"total": len(w.Nodes),
+			// Stopped or out of power on purpose: these stay down, and a
+			// start of every node is finished without them.
+			"held":     s.firmwareHeld(),
 			"starting": s.starting.Load(),
 			// Why the last start gave up, so a wait ends on it at once.
 			"failed": s.startFailed,

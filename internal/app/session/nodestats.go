@@ -146,6 +146,12 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 		sc := counted[n.Spec().Name]
 		st := state.NodeStat{Name: n.Spec().Name, Sent: sc.Sent, Heard: sc.Heard}
 		st.State = s.stateOf(n.Spec().Name)
+		// Down on purpose - stopped, or out of power - and staying down, which
+		// a window has to know so it does not start it again behind the
+		// reason it stopped.
+		if st.State == "" && n.Firmware == nil && eng.IsKeptDown(n.Spec().Name) {
+			st.State = "stopped"
+		}
 		// By name, not by position. The engine keeps its own list and there
 		// is nothing holding the two in the same order, so indexing one with
 		// the other's subscript reads some other node's build - and a board
@@ -242,6 +248,7 @@ func (s *Sim) stopNode(name string) error {
 	}
 	err := n.Firmware.Close()
 	n.Firmware = nil
+	s.eng.KeepDown(name, true)
 	return err
 }
 
@@ -263,10 +270,11 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	if s.starting.Load() {
 		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
 	}
-	// The whole-mesh attach, which skips every node that is already running.
-	// Reusing it means one start path rather than two, and the one that gets
-	// reused is the one with the resolution, concurrency and error handling
-	// already in it.
+	// The whole-mesh attach, which skips every node that is already running
+	// or kept down. Reusing it means one start path rather than two, and the
+	// one that gets reused is the one with the resolution, concurrency and
+	// error handling already in it. Asked for by name, so no longer kept down.
+	s.eng.KeepDown(name, false)
 	return s.eng.AttachNativeProgress(ctx, seed, nil)
 }
 

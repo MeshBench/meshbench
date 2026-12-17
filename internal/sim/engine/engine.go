@@ -204,6 +204,8 @@ type Engine struct {
 	// every tick. firmwareNewlyDown is the subset a caller has not yet been
 	// told about; FirmwareFailures drains it.
 	firmwareDown map[string]bool
+	// keptDown is which nodes' firmware is down on purpose; see keepdown.go.
+	keptDown map[string]bool
 	// firmwareAt is the instant the firmware was last advanced to, so each
 	// frame's start is announced once.
 	firmwareAt uint32

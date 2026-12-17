@@ -116,6 +116,16 @@ func (s *Sim) firmwareNodeCount() int {
 	return n
 }
 
+// firmwareHeld is how many of those are down on purpose - stopped, or out of
+// power - which a start of every node leaves down and a wait for it to finish
+// must not count on.
+func (s *Sim) firmwareHeld() int {
+	if s.eng == nil {
+		return 0
+	}
+	return s.eng.KeptDown()
+}
+
 // Close shuts the simulation down, firmware included.
 //
 // Safe on a Sim that never built an engine, because the common shutdown path

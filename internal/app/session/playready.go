@@ -65,7 +65,7 @@ func (s *Sim) PlayWhenReady(ctx context.Context, st *state.Store, warm, firmware
 		if err := s.firmwareStartBlocker(); err != nil {
 			return err
 		}
-		if s.firmwareCount() < s.firmwareNodeCount() {
+		if s.firmwareCount() < s.firmwareNodeCount()-s.firmwareHeld() {
 			if _, err := st.Do(ctx, "firmware.start", nil); err != nil {
 				return err
 			}
@@ -138,5 +138,6 @@ func firmwareUp(v any) (bool, error) {
 	if failed, _ := m["failed"].(string); !starting && failed != "" {
 		return false, fmt.Errorf("firmware did not start: %s", failed)
 	}
-	return !starting && running >= nodes, nil
+	held, _ := m["held"].(int)
+	return !starting && running >= nodes-held, nil
 }
