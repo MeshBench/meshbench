@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -288,6 +289,12 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 func stripValue(v any) any {
 	switch x := v.(type) {
 	case string:
+		// A file the session wrote is where it is: the node's directory
+		// carries the prefixed name, and a path with it taken out names a
+		// file nobody wrote - which is how a board's screen never arrived.
+		if filepath.IsAbs(x) {
+			return x
+		}
 		return strings.ReplaceAll(x, boardPrefix, "")
 	case map[string]any:
 		for k, e := range x {
