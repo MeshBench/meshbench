@@ -27,3 +27,30 @@ func TestTheRoleIsReadFromTheImage(t *testing.T) {
 		}
 	}
 }
+
+// The two sequences esptool drives an S3's own USB port with: into the
+// bootloader to connect, and the hard reset after writing, which starts
+// what was written.
+func TestTheResetLinesStartTheChipAsAFlasherAsks(t *testing.T) {
+	got := make(chan bool, 4)
+	r := &resetLines{restart: func(dl bool) { got <- dl }}
+	for _, l := range [][2]bool{{false, false}, {true, false}, {false, true}, {false, false}} { // usb_reset
+		r.set(l[0], l[1])
+	}
+	if dl := <-got; !dl {
+		t.Fatal("connecting started the chip from flash, not into its bootloader")
+	}
+	for _, l := range [][2]bool{{false, true}, {false, false}} { // hard_reset
+		r.set(l[0], l[1])
+	}
+	if dl := <-got; dl {
+		t.Fatal("the hard reset after writing went back into the bootloader")
+	}
+	r.set(true, true) // a port opened with both lines up holds nothing
+	r.set(false, false)
+	select {
+	case <-got:
+		t.Fatal("opening and closing the port reset the chip")
+	default:
+	}
+}

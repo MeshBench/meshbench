@@ -292,7 +292,7 @@ Two verbs are **not** in this table:
 | `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
 | `usb.blank.boards` | — | `boards` | `wb.firmware.blank_boards()` |
 | `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
-| `usb.blank.state` | — | `powered`, `name`, `board` | `wb.firmware.blank_state()` |
+| `usb.blank.state` | — | `powered`, `name`, `board`, `booted` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
 | `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
 | `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |

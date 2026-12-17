@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -72,11 +73,54 @@ func machineOf(b hw.Board) string {
 	return b.QEMU.Machine
 }
 
+// canBlank says whether a board can be offered blank: an ESP32-S3 whose USB
+// socket is the chip's own port. On a board with a USB-to-serial bridge -
+// the Heltec V3's CP2102 - the socket is the bridge's, under the bridge's
+// ids, with the ROM on a UART behind it that the emulator cannot reach the
+// same way, so offering it as the chip's own port would be a different board.
+func canBlank(b hw.Board) error {
+	if err := emulated.CanDownload(machineOf(b)); err != nil {
+		return err
+	}
+	if !b.QEMU.ConsoleOnUSB {
+		return fmt.Errorf("%s's USB socket is a USB-to-serial bridge, not the chip's own port, and only boards flashed over the chip's own USB can be powered up blank here", b.Name)
+	}
+	return nil
+}
+
+// resetLines is the ESP32-S3's USB Serial/JTAG reset logic, as a flasher
+// drives it: RTS high with DTR low holds the chip in reset, DTR high with
+// RTS low asks for the bootloader, and the chip starts again when the reset
+// is let go - into the bootloader if it was asked for, from flash if not.
+type resetLines struct {
+	mu       sync.Mutex
+	held, dl bool
+	restart  func(download bool)
+}
+
+func (r *resetLines) set(dtr, rts bool) {
+	r.mu.Lock()
+	if dtr && !rts {
+		r.dl = true
+	}
+	hold := rts && !dtr
+	release := r.held && !hold
+	r.held = hold
+	dl := r.dl
+	if release {
+		r.dl = false
+	}
+	r.mu.Unlock()
+	if release {
+		go r.restart(dl)
+	}
+}
+
 func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.blank.boards", func(_ *state.World, _ any) (any, error) {
 		var out []string
 		for _, b := range hw.Boards() {
-			if emulated.CanDownload(machineOf(b)) == nil {
+			if canBlank(b) == nil {
 				out = append(out, b.Name)
 			}
 		}
@@ -88,7 +132,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if err != nil {
 			return nil, err
 		}
-		if err := emulated.CanDownload(machineOf(b)); err != nil {
+		if err := canBlank(b); err != nil {
 			return nil, err
 		}
 		h := s.usb()
@@ -117,6 +161,8 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		dev.ToNode = dl.Write
+		lines := &resetLines{restart: func(download bool) { _ = dl.Reset(download) }}
+		dev.Lines = lines.set
 		id := srv.Add(dev)
 		bb := &blankBoard{name: label, board: b.Name, dir: dir, srv: srv, id: id, dl: dl, cancel: cancel,
 			addr: "usbip://" + srv.Addr() + "/" + id}
@@ -134,7 +180,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if b == nil {
 			return map[string]any{"powered": false}, nil
 		}
-		return map[string]any{"powered": true, "name": b.name, "board": b.board}, nil
+		return map[string]any{"powered": true, "name": b.name, "board": b.board, "booted": b.dl.Booted() > 0}, nil
 	})
 	st.Handle("usb.blank.finish", func(w *state.World, p any) (any, error) {
 		role, _ := stringField(p, "role")

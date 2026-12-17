@@ -6,7 +6,7 @@
   import { toast } from './store.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
-  type St = { powered: boolean; name?: string; board?: string };
+  type St = { powered: boolean; name?: string; board?: string; booted?: boolean };
   let boards = $state<string[]>([]);
   let board = $state('');
   let st = $state<St>({ powered: false });
@@ -20,7 +20,7 @@
     if (!board && boards.length) board = boards[0];
     st = (s.value ?? { powered: false }) as St;
   }
-  $effect(() => { read(); });
+  $effect(() => { read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function power() { const r = await B.Ask('usb.blank', { board }); toast(r.said); await read(); }
   async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); await read(); }
 </script>
@@ -33,13 +33,13 @@
         <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{b.replace(/_/g, ' ')}</option>{/each}</select></label>
         <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
       </div>
-      <p class="dim">Only ESP32-S3 boards are offered: the original ESP32's bootloader measures the line's speed first, which the emulator does not model.</p>
+      <p class="dim">Only ESP32-S3 boards whose USB socket is the chip's own port are offered. A board with a USB-to-serial chip, such as the Heltec V3, and the original ESP32 cannot be flashed from blank here.</p>
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
       <li>Plug it in.<UsbPlug node={st.name ?? ''} {api} /></li>
       <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
-      <li>When the flasher says it is done, keep what it wrote.
+      <li>When the flasher says it is done, it resets the board and the board starts what was written.{#if st.booted}<span class="ok"><i></i>Started from its flash</span>{/if} Keep what it wrote.
         <div class="row">
           <label>What was flashed <select bind:value={role}>{#each roles as [v, l] (v)}<option value={v}>{l}</option>{/each}</select></label>
           <button type="button" class="btn pri" onclick={keep}>Keep it and power off</button>
@@ -58,4 +58,5 @@
   ol{display:flex;flex-direction:column;gap:14px;margin:0;padding-left:20px}
   li{display:flex;flex-direction:column;gap:6px}
   a{color:var(--accent)}
+  .ok{display:inline-flex;align-items:center;gap:6px;color:var(--pass);margin-left:6px}.ok i{width:8px;height:8px;border-radius:50%;background:var(--pass)}
 </style>

@@ -3196,12 +3196,12 @@ Power a board up out of the box: an empty flash, held in its bootloader, offered
 |---|---|---|---|
 | `board` | string | required, primary | a board from usb.blank.boards |
 
-**Answers** `name`, `board`. The board's own ROM answers the flasher, as on real hardware, under Espressif's USB ids so the flasher resets it as the chip it is. The name it answers with is what usb.state and usb.plug take. One blank board at a time: refused while one is powered up, and for a board usb.blank.boards does not list.
+**Answers** `name`, `board`. The board's own ROM answers the flasher, as on real hardware, under Espressif's USB ids so the flasher resets it as the chip it is. The name it answers with is what usb.state and usb.plug take. One blank board at a time: refused while one is powered up, and for a board usb.blank.boards does not list. The control lines work as the S3's own USB port does: RTS high with DTR low holds the chip in reset, DTR high asks for the bootloader, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, and its Serial comes out of the same port.
 
-**Example** - power up a blank Heltec V3 for the MeshCore web flasher
+**Example** - power up a blank Heltec V4 for the MeshCore web flasher
 
 ```json
-{"id":1,"method":"usb.blank","params":"Heltec_v3"}
+{"id":1,"method":"usb.blank","params":"heltec_v4"}
 ```
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
@@ -3214,7 +3214,7 @@ List the boards that can be powered up blank for a flasher.
 
 **Takes** nothing.
 
-**Answers** `boards`. The ESP32-S3 boards. Their ROM listens on the chip's own USB port, where a byte arrives as a byte; the original ESP32's listens on a UART that measures the baud rate from the line first, which the emulator does not model, so those boards are not offered.
+**Answers** `boards`. The ESP32-S3 boards whose USB socket is the chip's own port, where its ROM listens and a byte arrives as a byte. Boards with a USB-to-serial bridge, such as the Heltec V3's CP2102, are left out: their socket is the bridge's, under its ids, so offering the chip's own port would be a different board. The original ESP32 is left out because its ROM measures the line's baud rate before it listens, which the emulator does not model.
 
 **Example** - see which boards can be flashed from blank
 
@@ -3255,7 +3255,7 @@ Say whether a blank board is powered up, and which.
 
 **Takes** nothing.
 
-**Answers** `powered`, `name`, `board`. powered false when none is.
+**Answers** `powered`, `name`, `board`, `booted`. powered false when none is. booted says the chip has started from its flash at least once, as a flasher's hard reset after writing starts it.
 
 **Example** - see whether a blank board is waiting
 

@@ -27,16 +27,33 @@ import (
 type Download struct {
 	// Flash is the chip's flash, as a file: what the flasher wrote is here
 	// once the emulator has stopped.
-	Flash string
-	qemu  *exec.Cmd
-	link  *peripheral.SerialLink
-	once  sync.Once
-	done  chan struct{}
+	Flash   string
+	machine string
+	dir     string
+	out     io.Writer
+	ctx     context.Context
+
+	mu     sync.Mutex
+	qemu   *exec.Cmd
+	link   *peripheral.SerialLink
+	done   chan struct{}
+	booted int
 }
 
-// flashSize is the flash an out-of-the-box board in this family carries;
-// every board MeshCore publishes an S3 image for has at least this.
-const flashSize = 8 << 20
+// Booted counts the starts from flash rather than into the bootloader: a
+// flasher's hard reset after writing is one.
+func (d *Download) Booted() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.booted
+}
+
+// flashSize is the blank chip's flash: the largest any MeshCore S3 image
+// declares in its header. The application stops when the chip is smaller
+// than its header says - a Heltec V4 build asks for 16 MB, and an 8 MB chip
+// asserted at boot - and accepts a larger one, so the largest is the size
+// that starts every board's image.
+const flashSize = 16 << 20
 
 // CanDownload says whether a machine can be held in its bootloader here.
 func CanDownload(machine string) error {
@@ -52,10 +69,6 @@ func StartDownload(ctx context.Context, machine, dir string, out io.Writer) (*Do
 	if err := CanDownload(machine); err != nil {
 		return nil, err
 	}
-	qemuBin, err := lookupTool("qemu-system-xtensa")
-	if err != nil {
-		return nil, err
-	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -63,58 +76,81 @@ func StartDownload(ctx context.Context, machine, dir string, out io.Writer) (*Do
 	if err := os.WriteFile(flash, bytes.Repeat([]byte{0xff}, flashSize), 0o644); err != nil {
 		return nil, err
 	}
-	sock := filepath.Join(dir, "download.sock")
-	_ = os.Remove(sock)
-	log, err := os.Create(filepath.Join(dir, "rom.log"))
+	d := &Download{Flash: flash, machine: machine, dir: dir, out: out, ctx: ctx}
+	return d, d.power(true)
+}
+
+// power starts the chip on its flash, into its bootloader or from flash.
+func (d *Download) power(download bool) error {
+	qemuBin, err := lookupTool("qemu-system-xtensa")
 	if err != nil {
-		return nil, err
+		return err
 	}
-	// UART0 keeps the ROM's banner, which is what says the chip came up in
-	// download mode; the second UART is unused; the third port is the USB
-	// Serial/JTAG the flasher talks to.
-	cmd := exec.CommandContext(ctx, qemuBin,
-		"-machine", machine, "-nographic", "-monitor", "none",
-		"-drive", "file="+flash+",if=mtd,format=raw",
-		"-global", "driver="+machine+".gpio,property=strap_mode,value=0x0",
-		"-serial", "file:"+filepath.Join(dir, "uart0.log"), "-serial", "null",
+	sock := filepath.Join(d.dir, "download.sock")
+	_ = os.Remove(sock)
+	log, err := os.OpenFile(filepath.Join(d.dir, "rom.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	// UART0 keeps the ROM's banner, which is what says how the chip came
+	// up; the second UART is unused; the third port is the USB Serial/JTAG
+	// the flasher talks to and the application's Serial lands on.
+	args := []string{"-machine", d.machine, "-nographic", "-monitor", "none",
+		"-drive", "file=" + d.Flash + ",if=mtd,format=raw"}
+	if download {
+		args = append(args, "-global", "driver="+d.machine+".gpio,property=strap_mode,value=0x0")
+	}
+	args = append(args,
+		"-serial", "file:"+filepath.Join(d.dir, "uart0.log"), "-serial", "null",
 		"-chardev", "socket,id=dl,path="+sock+",server=on,wait=off", "-serial", "chardev:dl")
+	cmd := exec.CommandContext(d.ctx, qemuBin, args...)
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {
 		_ = log.Close()
-		return nil, fmt.Errorf("firmware: starting the blank board: %w", err)
+		return fmt.Errorf("firmware: starting the blank board: %w", err)
 	}
-	d := &Download{Flash: flash, qemu: cmd, done: make(chan struct{})}
-	go func() { _ = cmd.Wait(); _ = log.Close(); close(d.done) }()
-	d.link = peripheral.DialSerial(ctx, sock, out)
-	return d, nil
+	done := make(chan struct{})
+	go func() { _ = cmd.Wait(); _ = log.Close(); close(done) }()
+	d.mu.Lock()
+	d.qemu, d.done = cmd, done
+	d.link = peripheral.DialSerial(d.ctx, sock, d.out)
+	if !download {
+		d.booted++
+	}
+	d.mu.Unlock()
+	return nil
+}
+
+// Reset is the chip's reset line released: it starts again on what its
+// flash holds now, into the bootloader when download is set.
+func (d *Download) Reset(download bool) error {
+	d.off()
+	return d.power(download)
 }
 
 // Write is what the flasher sends.
 func (d *Download) Write(p []byte) error {
-	_, err := d.link.Write(p)
+	d.mu.Lock()
+	l := d.link
+	d.mu.Unlock()
+	_, err := l.Write(p)
 	return err
 }
 
 // Stop powers the chip off; Flash then holds what was written.
-func (d *Download) Stop() {
-	d.once.Do(func() {
-		_ = d.link.Close()
-		if d.qemu.Process != nil {
-			_ = d.qemu.Process.Kill()
-		}
-		<-d.done
-	})
-}
+func (d *Download) Stop() { d.off() }
 
-// Written reports whether the flash holds an application image now: an ESP32
-// image starts with the byte 0xE9.
-func (d *Download) Written() bool {
-	f, err := os.Open(d.Flash)
-	if err != nil {
-		return false
+func (d *Download) off() {
+	d.mu.Lock()
+	cmd, link, done := d.qemu, d.link, d.done
+	d.qemu = nil
+	d.mu.Unlock()
+	if cmd == nil {
+		return
 	}
-	defer f.Close()
-	var b [1]byte
-	_, _ = f.Read(b[:])
-	return b[0] == 0xE9
+	_ = link.Close()
+	if cmd.Process != nil {
+		_ = cmd.Process.Kill()
+	}
+	<-done
 }
