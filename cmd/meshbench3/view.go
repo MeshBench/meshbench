@@ -36,11 +36,13 @@ type View struct {
 	Speed    float64 `json:"speed"`
 	// RFMode is which physics decides reception, so the chip can say which
 	// one is on rather than naming one whatever the run is using.
-	RFMode    string         `json:"rfMode"`
-	Project   string         `json:"project"`
-	Status    string         `json:"status"`
-	Log       []string       `json:"log"`
-	Nodes     []Node         `json:"nodes"`
+	RFMode  string   `json:"rfMode"`
+	Project string   `json:"project"`
+	Status  string   `json:"status"`
+	Log     []string `json:"log"`
+	Nodes   []Node   `json:"nodes"`
+	// Selected is the session's own selection, so a script's shows here.
+	Selected  []string       `json:"selected"`
 	Links     [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a
 	Trails    [][4]int       `json:"trails"` // from, to, delivered, sent at (ms): the last names it, so each is drawn once
 	Jobs      []string       `json:"jobs"`

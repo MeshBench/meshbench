@@ -48,6 +48,7 @@ function apply(v: View) {
   const links = (v.links ?? []) as number[][];
   if (JSON.stringify(links) !== JSON.stringify(D.links)) D.links = links;
   D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.console = v.console ?? []; D.events = v.events ?? [];
+  follow(v.selected ?? []);
   S.t = v.now / 1000; S.playing = v.playing; if (v.status) S.said = v.status;
   // Only transmissions not drawn before start a pulse: the view carries the
   // last several each time, and starting them all again on every new one
@@ -57,6 +58,19 @@ function apply(v: View) {
   // A bound for a flood heard everywhere at once, dropping the oldest, which
   // are the nearest done; low enough caps cut lines off half-way.
   if (S.pulses.length > 600) S.pulses.splice(0, S.pulses.length - 600);
+}
+
+// follow takes up a selection the session changed - a script's, a verb's -
+// and leaves the page's own alone while the session's stays as it was.
+let sessionSel = '';
+function follow(names: string[]) {
+  const k = names.join('\n');
+  if (k === sessionSel) return;
+  sessionSel = k;
+  if (k === selectedNames().join('\n')) return;
+  const idx = names.map(n => D.nodes.findIndex(x => x.name === n)).filter(i => i >= 0);
+  if (!idx.length) { if (S.sel.kind === 'node') { S.sel = { kind: 'none' }; S.multi = []; } return; }
+  S.sel = { kind: 'node', i: idx[0] }; S.multi = idx.slice(1);
 }
 
 export function selectedNames(): string[] {

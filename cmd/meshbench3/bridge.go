@@ -256,6 +256,9 @@ func (b *Bridge) refresh(force bool) bool {
 				st.State = "running"
 			}
 		}
+		if n.Selected {
+			v.Selected = append(v.Selected, n.Name)
+		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
 			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs})
@@ -337,6 +340,7 @@ func (b *Bridge) refresh(force bool) bool {
 	if b.outward != nil {
 		b.outward(&v)
 	}
+	finite(&v)
 	b.view = v
 	return true
 }
