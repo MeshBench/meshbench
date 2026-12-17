@@ -1,7 +1,7 @@
 import { mount } from 'svelte'
 import App from './App.svelte'
 import Solo from './lib/Solo.svelte'
-import { S } from './lib/store.svelte'
+import { S, pin } from './lib/store.svelte'
 
 // A window opened for one node, its log, or one panel carries that in its
 // address.
@@ -12,6 +12,7 @@ const show = q.get('show'), node = q.get('node'), tab = q.get('tab'), mode = q.g
 if (tab) S.ntab = tab
 ;(window as any).mbTab = (t: string) => { S.ntab = t }
 const target = document.getElementById('app')!
+if (show) pin()
 // A panel's window is the inspector held on that one item, in Full, with
 // nothing selected for it to give way to.
 if (show === 'item' && mode && item) {

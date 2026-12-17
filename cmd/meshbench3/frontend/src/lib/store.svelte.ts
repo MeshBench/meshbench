@@ -67,7 +67,13 @@ function apply(v: View) {
 // follow takes up a selection the session changed - a script's, a verb's -
 // and leaves the page's own alone while the session's stays as it was.
 let sessionSel = '';
+// pinned is set in a window opened beside the main one: it shows the node or
+// panel it was opened for, and a selection made elsewhere must not take it.
+let pinned = false;
+export function pin() { pinned = true; }
+
 function follow(names: string[]) {
+  if (pinned) return;
   const k = names.join('\n');
   if (k === sessionSel) return;
   sessionSel = k;
