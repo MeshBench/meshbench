@@ -1,7 +1,7 @@
 <script lang="ts">
   import { B } from './api';
   import type { Hit } from './api';
-  import { D, S, act, goTo, startFlow } from './store.svelte';
+  import { D, S, act, goTo, openForm, startFlow } from './store.svelte';
   import { MT } from './maptool.svelte';
 
   let input: HTMLInputElement;
@@ -35,7 +35,10 @@
     S.finder = false; S.query = '';
     if (h.kind === 'goal') startFlow(h.id);
     else if (h.kind === 'place') goTo(h.mode, h.item);
-    else act(h.id);
+    // An action found by searching opens its form, as the hint promises: the
+    // person came to set something, and running it with what is already
+    // filled in would send the node its current settings back.
+    else openForm(h.id);
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') { S.finder = false; input.blur(); }
