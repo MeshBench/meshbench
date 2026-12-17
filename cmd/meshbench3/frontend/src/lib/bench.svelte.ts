@@ -13,6 +13,9 @@ export const MB = $state({
   link: '' as string,
   pulses: [] as { a: number; b: number; t0: number }[],
   name: 'Breadboard 1',
+  // pairing is a template still choosing its boards' builds; the session
+  // is not told about the board until it has, or it starts a stand-in.
+  pairing: false,
 });
 
 export const PARTS = [
@@ -89,7 +92,8 @@ export function loadTemplate(id: string) {
       addWidget('solar', 590, y + out * 10, i); Object.assign(W.list[W.list.length - 1].cfg, { watts: 1.5, tilt: 0, charger: 'own' });
     }
     addWidget('compare', 830, 310, 0); W.list[W.list.length - 1].also = [1];
-    import('./emu.svelte').then(m => m.pairBoards());
+    MB.pairing = true;
+    import('./emu.svelte').then(m => m.pairBoards()).finally(() => (MB.pairing = false));
   }
   MB.pins = TEMPLATES[id].isolated ? { ...(t.pins ?? {}) } : { ...byDistance(), ...(t.pins ?? {}) };
   MB.sel = 0; MB.link = '';

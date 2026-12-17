@@ -1,8 +1,10 @@
 <script lang="ts">
   import CoreScopeDay from './CoreScopeDay.svelte';
+  import CompareYear from './CompareYear.svelte';
+  import BoardShelf from './BoardShelf.svelte';
   import { dismiss } from './dismiss';
-  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
-  import { loadEmu, runOn, settle } from './emu.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
+  import { loadEmu, runOn, settle, images, profileOf } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
   import Device from './Device.svelte';
@@ -149,6 +151,14 @@
       const at = clickAdd && near ? { x: near.x + 90, y: near.y + 110 } : on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y };
       addWidget(k, at.x, at.y, on); return;
     }
+    // Any board from the shelf's full list: placed in the first role it has a
+    // published build for, and its screen opened where it has one.
+    if (k.startsWith(BOARD_DEV)) {
+      const board = k.slice(BOARD_DEV.length), kind = ['r', 'c', 's'].find(r => images(board, r).length) ?? 'r';
+      const base = board.replace(/_/g, ' '), count = MB.nodes.filter(n => n.dev === k).length;
+      MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, build: buildFor(kind), dev: k, devOpen: !!profileOf(board)?.screen, ox: 0, oy: -150 });
+      MB.sel = MB.nodes.length - 1; runOn(MB.nodes[MB.sel], board); return;
+    }
     const dv = DEVICES.find(d => d.id === k);
     const kind = dv ? dv.k : k;
     const base = dv ? dv.name.replace(/^LilyGO /, '') : PARTS.find(p => p.k === k)!.name;
@@ -257,22 +267,7 @@
         <span><b>{p.name}</b><small>{p.what}</small></span>
       </button>
     {/each}
-    <h4 style="margin-top:14px">Devices</h4>
-    <p class="note">Real boards, emulated, two at a time</p>
-    {#each DEVICES as d}
-      <button type="button" class="part dpart" onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
-        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-          {#if d.screen === 'tft'}<rect x="2" y="5" width="24" height="19" rx="3" fill="#1c1a24" stroke="#3a3456" /><rect x="5" y="7" width="18" height="9" fill="#14324d" /><rect x="5" y="18" width="18" height="4" rx="1" fill="#2b2835" />
-          {:else if d.screen === 'oled'}<rect x="2" y="8" width="24" height="13" rx="2" fill="#0f2a1e" stroke="#2c4a3a" /><rect x="5" y="10" width="14" height="8" fill="#000" /><line x1="7" y1="13" x2="16" y2="13" stroke="#BFE9FF" />
-          {:else}<rect x="3" y="7" width="22" height="15" rx="3" fill="#1d1f24" stroke="#3a3d45" /><circle cx="9" cy="17" r="2" fill="#FF7A3D" /><circle cx="15" cy="17" r="2" fill="#2EBD6B" />{/if}
-        </svg>
-        <span><b>{d.name}</b><small>{d.what}</small></span>
-      </button>
-    {/each}
-    <button type="button" class="part dpart" onpointerdown={e => partDown(e, 'phone')} onpointermove={partMove} onpointerup={partUp}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" /></svg>
-      <span><b>{PHONE.name}</b><small>Drop on a companion: it talks to it over Bluetooth</small></span>
-    </button>
+    <BoardShelf down={partDown} move={partMove} up={partUp} />
     <h4 style="margin-top:14px">Instruments</h4>
     <p class="note">Drop near a node to wire it up</p>
     <div class="insts">
@@ -307,7 +302,7 @@
       <span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
       <span class="sp"></span>
       <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
-      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).length} running real firmware` : ''}</span>
+      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).filter(n => n.kind !== 'sdr-observer').length} running real firmware` : ''}</span>
     </div>
     <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
       onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context} onwheel={wheel}>
@@ -403,6 +398,7 @@
         <h5>Comparison of {fed(pw).map(i => MB.nodes[i].name).join(' and ') || 'nothing yet'}</h5>
         <ol class="steps">{#each st as x}<li class:done={x.done}><span>{x.done ? '✓' : '·'}</span><div>{x.text}{#if !x.done && x.why}<small>{x.why}</small>{/if}</div></li>{/each}</ol>
         <p class="why">Each repeater's average current comes from its emulated hardware: the radio's time in each state and the processor's work. mAh drawn is that average over the run so far, whatever the panel put back. {got ? `${got} readings kept.` : 'Readings start when the run plays.'}</p>
+        <CompareYear names={fed(pw).map(i => MB.nodes[i].name)} />
         <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" disabled={!got} onclick={() => exportCsv(pw!)}>Save as CSV…</button><button type="button" class="btn" disabled={!got} onclick={() => (W.cmp[pw!.id] = [])}>Clear</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else}
         <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
@@ -431,21 +427,21 @@
       <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => (g.on ? (g.on = false) : playDay(g))}>{g.on ? 'Pause the picture' : 'Play the day'}</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
-  {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1]}</div>{/if}
+  {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
 </div>
 
 <style>
   .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:#07060c}
   .tray{border-right:1px solid var(--line);background:var(--s1);padding:12px;overflow:auto}
-  .tray h4{font:600 12.5px var(--body);color:var(--faint);margin:0 0 4px}
-  .part{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px;margin-top:6px;touch-action:none;cursor:grab}
-  .part:hover{border-color:var(--crest)}
-  .dpart{padding:6px 8px}
+  .tray :global(h4){font:600 12.5px var(--body);color:var(--faint);margin:0 0 4px}
+  .tray :global(.part){display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px;margin-top:6px;touch-action:none;cursor:grab}
+  .tray :global(.part:hover){border-color:var(--crest)}
+  .tray :global(.dpart){padding:6px 8px}
   .insts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
   .inst{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:4px 10px;font-size:12.5px;touch-action:none;cursor:grab}
   .inst:hover{border-color:var(--crest)}
   .inst i{width:10px;height:3px;border-radius:2px}
-  .part span{display:flex;flex-direction:column;line-height:1.25}.part b{font-weight:600;font-size:13.5px}.part small{color:var(--dim);font-size:11.5px}
+  .tray :global(.part span){display:flex;flex-direction:column;line-height:1.25}.tray :global(.part b){font-weight:600;font-size:13.5px}.tray :global(.part small){color:var(--dim);font-size:11.5px}
   .legend{list-style:none;margin:6px 0;padding:0;font-size:12.5px;color:var(--dim)}
   .legend li{display:flex;align-items:center;gap:8px;margin:5px 0}
   .legend i{display:inline-block;width:26px}

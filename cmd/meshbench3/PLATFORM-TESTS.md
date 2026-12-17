@@ -16,3 +16,7 @@ happen. Tick it per platform, with the build it was tried on.
 | 8 | Breadboard pop-ups (instrument settings, templates): press Escape | Each closes | yes | | |
 | 9 | File > Save on a Breadboard | Saves; opens again from New bench | yes | | |
 | 10 | Windows beside the main one: pop out the inspector, then "Stay above" | The window stays above the main one; Escape closes pop-ups in it | | | |
+| 11 | System > Firmware > Sources: Check every source | Each GitHub source lists its builds; "meshcore-native" offers only builds for this computer's system and processor | yes | | |
+| 12 | Sources: + Add a source…, Choose a folder… holding a PlatformIO checkout with a build in `.pio/build` | The folder is added and its build is listed by device; the path reads correctly (backslashes on Windows) | | | |
+| 13 | Sources: fetch a build that runs emulated, then quit and start MeshBench again | The source and the build are still there, marked "In the library" (the sources file sits in the platform's own settings folder) | | | |
+| 14 | Breadboard, Devices > Every board: drag a board other than the three pictured onto the bench, press Play | It runs on that board, emulated; a board with a screen shows it | | | |

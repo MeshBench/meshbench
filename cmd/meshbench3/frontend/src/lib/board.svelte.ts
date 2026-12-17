@@ -59,6 +59,9 @@ let pending = '';
 // sync sends the board to its session, after the hand has stopped moving:
 // each changed pair rebuilds the engine, and a slider drag is dozens of them.
 export function sync() {
+  // Sent half-chosen, the session started each board here as a stand-in and
+  // then raced its own restart onto the real one, and play gave up on it.
+  if (MB.pairing) return;
   const s = shape(), k = JSON.stringify(s);
   if (k === pending) return;
   pending = k;
