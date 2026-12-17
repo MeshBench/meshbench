@@ -30,7 +30,11 @@ export const DEVICES: { id: string; name: string; k: string; screen: string; wha
   { id: 'heltec', name: 'Heltec V3', k: 'c', screen: 'oled', what: 'Tiny OLED, one button', board: 'Heltec_v3' },
   { id: 'p1', name: 'SenseCAP Solar', k: 'r', screen: 'led', what: 'Solar repeater, LEDs only', board: 'SenseCap_Solar' },
 ];
-export const devOf = (n: BNode) => DEVICES.find(d => d.id === n.dev);
+// A board outside the parts list still gets a card when it has a screen:
+// a plain bezel round its own framebuffer, named from its profile.
+export const BOARD_DEV = 'board:';
+export const devOf = (n: BNode) => DEVICES.find(d => d.id === n.dev)
+  ?? (n.dev?.startsWith(BOARD_DEV) ? { id: n.dev, name: (n.board ?? '').replace(/_/g, ' '), k: n.k, screen: 'panel', what: '', board: n.board } : undefined);
 // A phone is not on the mesh: the MeshCore app talks to one companion radio
 // over Bluetooth, and that radio is the node. So it attaches to a companion
 // rather than standing on the board itself.

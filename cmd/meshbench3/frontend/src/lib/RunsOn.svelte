@@ -3,7 +3,7 @@
   // computer, or a real board's published image under emulation. Each choice
   // says what it costs before it is made.
   import { BB } from './api';
-  import { DEVICES, type BNode } from './bench.svelte';
+  import { DEVICES, devOf, type BNode } from './bench.svelte';
   import { stateOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
@@ -13,7 +13,7 @@
   const prof = $derived(profileOf(n.board));
   const here = $derived(onDisk(n.board ?? '', n.k));
   const newest = $derived(images(n.board ?? '', n.k).find(r => !r.on_disk && !here.some(h => h.version === r.version)));
-  const pic = $derived(DEVICES.find(d => d.board === n.board));
+  const pic = $derived(n.board ? devOf(n) : undefined);
   let pressed = $state('');
   // Choosing to emulate opens the boards; nothing changes until one is picked.
   let picking = $state(false);

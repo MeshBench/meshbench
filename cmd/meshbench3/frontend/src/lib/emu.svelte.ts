@@ -5,7 +5,7 @@
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
-import { MB, W, DEVICES, HOST, addWidget, supply, type BNode } from './bench.svelte';
+import { MB, W, DEVICES, HOST, addWidget, supply, BOARD_DEV, type BNode } from './bench.svelte';
 
 export type Supply = { slots: number; holder: string; parallel: boolean; solar: boolean; solar_max_v: number };
 export type Profile = {
@@ -32,7 +32,7 @@ export async function loadEmu() {
 export async function loadLibrary(tries = 8) {
   const r = await BB.Do('firmware.library', {});
   if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); hostDefaults(all.filter(b => !b.board)); }
-  settle();
+  settle(tries <= 1);
   if (tries > 1 && !EMU.lib.some(x => !x.on_disk)) setTimeout(() => loadLibrary(tries - 1), 4000);
 }
 
@@ -52,8 +52,24 @@ function hostDefaults(rows: Row[]) {
 
 // settle gives every node put on a board without a build the newest one on
 // disk for it: a template or a saved board names the board, not the image.
-export function settle() {
-  for (const n of MB.nodes) if (n.board && !n.bbuild) n.bbuild = onDisk(n.board, n.k)[0]?.version;
+// With none on disk it is asked for the way a board picked by hand is, once:
+// offered for download, or back on this computer saying so. Left alone, the
+// node ran on this computer under a card that said it was emulated.
+// Asked only once the published list has landed, or on the library's last
+// look, so the session's answer is about the list rather than its absence.
+const asking = new Set<string>();
+let looked = false;
+export function settle(last = false) {
+  looked ||= last;
+  const listed = looked || EMU.lib.some(x => !x.on_disk);
+  for (const n of MB.nodes) {
+    if (!n.board || n.bbuild) { asking.delete(n.name); continue; }
+    const v = onDisk(n.board, n.k)[0]?.version;
+    if (v) { n.bbuild = v; asking.delete(n.name); continue; }
+    if (asking.has(n.name) || !listed) continue;
+    asking.add(n.name);
+    runOn(n, n.board);
+  }
 }
 
 export const profileOf = (board?: string) => EMU.profiles.find(p => p.board === board);
@@ -102,8 +118,9 @@ export function runOn(n: BNode, board: string) {
     });
   });
   const d = DEVICES.find(x => x.board === board);
-  n.dev = d?.id;
-  n.devOpen = !!d && d.screen !== 'led';
+  const lit = !d && !!profileOf(board)?.screen;
+  n.dev = d?.id ?? (lit ? BOARD_DEV + board : undefined);
+  n.devOpen = d ? d.screen !== 'led' : lit;
 }
 
 // pairBoards puts a comparison's two repeaters on the same board with
@@ -118,7 +135,7 @@ export async function pairBoards() {
   const num = (v: string) => v.replace(/^v/, '').split(/[.-]/).map(x => +x || 0);
   const newer = (x: string, y: string) => { const p = num(x), q = num(y); for (let k = 0; k < Math.max(p.length, q.length); k++) if ((p[k] ?? 0) !== (q[k] ?? 0)) return (q[k] ?? 0) - (p[k] ?? 0); return 0; };
   const official = builds.filter(v => /^v\d/.test(v)).sort(newer), other = builds.filter(v => !/^v\d/.test(v)).sort(newer);
-  for (const n of [a, b]) { n.board = board; n.dev = DEVICES.find(d => d.board === board)?.id; n.devOpen = false; }
+  for (const n of [a, b]) { n.board = board; n.dev = DEVICES.find(d => d.board === board)?.id ?? (profileOf(board)?.screen ? BOARD_DEV + board : undefined); n.devOpen = false; }
   a.bbuild = official[0] ?? builds[0];
   // A fork built on the same release is the fairest thing to set against it.
   const base = (a.bbuild ?? '').replace(/^v/, '');
