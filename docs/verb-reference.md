@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 286 verbs: 244 a script may call and
+The store registers 287 verbs: 245 a script may call and
 42 the workbench calls on itself, which the socket refuses. Of those,
-286 say what they are for and 0 do not yet; the ones that
+287 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2686,6 +2686,31 @@ Give a node's port back, which is what lets its text console be used again.
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.companion.disconnect()`
+
+### `companion.dm`
+
+Send a direct message to one contact from a node as a phone's chat sends one, and keep a copy of it in the conversation, ticked delivered when the recipient's ack comes back.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the connected companion to send from; refused when nothing is connected to it, or when it has not answered anything since it was connected |
+| `to` | string | required | the contact to send to, by name or by public key in hex as the companion holds it; refused when the companion holds no such contact and the key is too short to address one |
+| `text` | string | required | the message; refused when absent or blank |
+| `at_ms` | number | optional | an instant of simulated time to run this at instead of now: the call is held and runs when the engine reaches it, so it lands at the same instant on any machine. Refused unless it is after now. Without it, a call made while the clock is playing lands wherever the clock happens to be, and sim.state then says the run cannot be reproduced |
+
+**Answers** `node`, `to`, `sent`, `note`, `queued`, `at_ms`, `now_ms`. It answers once the frame is with the node, before anything is on the air. The firmware then says when it sent the message, direct or by flood, and when the recipient's ack came back; both land in the transcript, and the kept copy is marked delivered on the ack. No ack within the time the firmware said it would wait is said too.
+
+**Example** - send one contact a direct message and watch for its delivered tick
+
+```json
+{"id":1,"method":"companion.dm","params":{"node":"Phone","text":"are you hearing me?","to":"Companion C"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.companion.dm(to, text)`
 
 ### `companion.raw`
 

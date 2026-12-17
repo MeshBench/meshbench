@@ -872,6 +872,53 @@
         "what": "hand the port back to the console"
       }
     },
+    "companion.dm": {
+      "what": "send a direct message to one contact from a node as a phone's chat sends one, and keep a copy of it in the conversation, ticked delivered when the recipient's ack comes back",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the connected companion to send from; refused when nothing is connected to it, or when it has not answered anything since it was connected"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "what": "the contact to send to, by name or by public key in hex as the companion holds it; refused when the companion holds no such contact and the key is too short to address one"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "what": "the message; refused when absent or blank"
+        },
+        {
+          "name": "at_ms",
+          "type": "number",
+          "what": "an instant of simulated time to run this at instead of now: the call is held and runs when the engine reaches it, so it lands at the same instant on any machine. Refused unless it is after now. Without it, a call made while the clock is playing lands wherever the clock happens to be, and sim.state then says the run cannot be reproduced"
+        }
+      ],
+      "returns": [
+        "node",
+        "to",
+        "sent",
+        "note",
+        "queued",
+        "at_ms",
+        "now_ms"
+      ],
+      "answers": "It answers once the frame is with the node, before anything is on the air. The firmware then says when it sent the message, direct or by flood, and when the recipient's ack came back; both land in the transcript, and the kept copy is marked delivered on the ack. No ack within the time the firmware said it would wait is said too.",
+      "example": {
+        "params": {
+          "node": "Phone",
+          "text": "are you hearing me?",
+          "to": "Companion C"
+        },
+        "what": "send one contact a direct message and watch for its delivered tick"
+      }
+    },
     "companion.raw": {
       "what": "put bytes of the caller's own choosing on a node's companion port, for when what the firmware makes of a frame is the thing in question",
       "params": [

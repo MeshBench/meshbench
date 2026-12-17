@@ -281,6 +281,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 
 	registerCompanionConfig(st, s)
 	registerCompanionRaw(st, s)
+	registerCompanionDM(st, s)
 
 	// Unread counts are the channel list's whole job, and a count that does not
 	// clear when you read the conversation is a count nobody trusts.

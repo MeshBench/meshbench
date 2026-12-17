@@ -110,7 +110,7 @@ func messageView(m proto.Message) state.CompanionMessage {
 	return state.CompanionMessage{
 		Channel: m.Channel, ChannelIdx: m.ChannelIdx,
 		From: from, Text: m.Text, At: m.At, Mine: m.Mine,
-		SNRdB: m.SNRdB, Hops: m.PathLen,
+		SNRdB: m.SNRdB, Hops: m.PathLen, To: m.To, Delivered: m.Delivered,
 	}
 }
 

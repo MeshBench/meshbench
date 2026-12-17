@@ -62,6 +62,7 @@ func (c *compSession) receipt(f proto.Frame) bool {
 			return true
 		}
 		delete(c.awaiting, f.Confirmed.Ack)
+		c.delivered(a)
 		c.note(fmt.Sprintf("%sdelivered to %s after %d ms: %s",
 			at, a.to, f.Confirmed.RoundTripMs, a.text))
 	case f.Answer != nil:
@@ -93,6 +94,19 @@ func (c *compSession) expire(at string) {
 		if now > a.sentMs+a.timeoutMs {
 			delete(c.awaiting, ack)
 			c.note(fmt.Sprintf("%sno ack from %s within %d ms: %s", at, a.to, a.timeoutMs, a.text))
+		}
+	}
+}
+
+// delivered ticks the sent direct message an ack answers: the newest of this
+// client's own to that contact with that text. Called with c.mu held.
+func (c *compSession) delivered(a asked) {
+	for i := len(c.messages) - 1; i >= 0; i-- {
+		m := &c.messages[i]
+		if m.Mine && !m.Channel && m.To == a.to && m.Text == a.text && !m.Delivered {
+			m.Delivered = true
+			c.rev++
+			return
 		}
 	}
 }

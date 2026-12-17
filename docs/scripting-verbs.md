@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**244**<!--verbdoc:public--> public verbs a script can call and
-**42**<!--verbdoc:internal--> internal callbacks it cannot, **286**<!--verbdoc:total-->
+**245**<!--verbdoc:public--> public verbs a script can call and
+**42**<!--verbdoc:internal--> internal callbacks it cannot, **287**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **244**<!--verbdoc:public--> public verbs, plus **42**<!--verbdoc:internal-->
-  the workbench keeps to itself, **286**<!--verbdoc:total--> registered in
+- **245**<!--verbdoc:public--> public verbs, plus **42**<!--verbdoc:internal-->
+  the workbench keeps to itself, **287**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -261,6 +261,7 @@ Two verbs are **not** in this table:
 | `companion.configure` | *a bare string*, `node` string, `name` string, `lat` number, `lon` number, `tx_dbm` number, `freq_khz` number, `bw_khz` number, `sf` number, `cr` number, `path_hash` number, `at_ms` number | `set`, `queued`, `at_ms`, `now_ms` | `node.companion.configure(...)` |
 | `companion.connect` | *a bare string*, `node` string, `at_ms` number | `connected`, `took_port`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.connect()` |
 | `companion.disconnect` | *a bare string*, `node` string | `disconnected` | `node.companion.disconnect()` |
+| `companion.dm` | *a bare string*, `node` string, `to` string, `text` string, `at_ms` number | `node`, `to`, `sent`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.dm(to, text)` |
 | `companion.raw` | *a bare string*, `node` string, `bytes` array, `at_ms` number | `sent_bytes`, `queued`, `at_ms`, `now_ms` | `node.companion.raw(bytes)` |
 | `companion.read` | *a bare string*, `node` string, `channel` number | `node`, `channel` | `node.companion.messages(channel=)` |
 | `companion.refresh` | *a bare string*, `node` string, `at_ms` number | `node`, `queued`, `at_ms`, `now_ms` | `node.companion.refresh()` |

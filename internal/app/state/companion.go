@@ -83,6 +83,10 @@ type CompanionMessage struct {
 	SNRdB      float64
 	// Hops is the path length the message arrived over, for a received one.
 	Hops int
+	// To and Delivered are a sent direct message's recipient and whether
+	// its ack came back.
+	To        string
+	Delivered bool
 }
 
 // There is no receipt for a sent message, and the type used to carry one.

@@ -248,6 +248,12 @@ type Message struct {
 	// and the node transmitted it - but nothing comes back to echo it, so
 	// without this the operator sends into a conversation that stays empty.
 	Mine bool
+
+	// To is who a direct message this client sent went to, by the name it
+	// was addressed by; Delivered is its ack having come back. A received
+	// message is from its sender and has neither.
+	To        string
+	Delivered bool
 }
 
 // Frame is a decoded reply or push.
