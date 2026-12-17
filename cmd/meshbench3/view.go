@@ -42,7 +42,11 @@ type View struct {
 	Log     []string `json:"log"`
 	Nodes   []Node   `json:"nodes"`
 	// Selected is the session's own selection, so a script's shows here.
-	Selected  []string       `json:"selected"`
+	Selected []string `json:"selected"`
+	// EventTotal is every event so far, of which Events is the tail.
+	EventTotal int `json:"eventTotal"`
+	// Sends is the transmissions in the session's whole event tail.
+	Sends     []Event        `json:"sends"`
 	Links     [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a
 	Trails    [][4]int       `json:"trails"` // from, to, delivered, sent at (ms): the last names it, so each is drawn once
 	Jobs      []string       `json:"jobs"`

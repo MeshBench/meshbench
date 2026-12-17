@@ -245,7 +245,7 @@ func (b *Bridge) refresh(force bool) bool {
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath,
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
-		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode}
+		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal}
 	for _, n := range s.Nodes {
 		st := stats[n.Name]
 		// The snapshot's rows carry Running on every tick but State only
@@ -295,8 +295,18 @@ func (b *Bridge) refresh(force bool) bool {
 	for _, e := range s.Events[from:] {
 		v.Events = append(v.Events, Event{e.AtMs, e.Kind, e.From, e.To, round1(e.SNRdB), e.Class, e.Detail, e.PacketID})
 	}
-	cj, _ := json.Marshal(s.Counts)
-	_ = json.Unmarshal(cj, &v.Counts)
+	// The timeline's bars come from the whole tail the session keeps, not the
+	// last 200 events: in a busy mesh those are a second of receptions, and a
+	// timeline of a second shows nobody's pattern.
+	for _, e := range s.Events {
+		if e.Class == "sent" {
+			v.Sends = append(v.Sends, Event{e.AtMs, e.Kind, e.From, e.To, 0, e.Class, e.Detail, e.PacketID})
+		}
+	}
+	if len(v.Sends) > 400 {
+		v.Sends = v.Sends[len(v.Sends)-400:]
+	}
+	recode(s.Counts, &v.Counts)
 	if s.Calibrated {
 		v.Calib = fmt.Sprintf("calibrated, %.1f dB excess loss", s.ExcessLossDB)
 	} else {
@@ -326,16 +336,13 @@ func (b *Bridge) refresh(force bool) bool {
 		v.CovKey = fmt.Sprintf("%s %p", c.Node, c.Image)
 	}
 	if s.Packet != nil {
-		pj, _ := json.Marshal(s.Packet)
-		_ = json.Unmarshal(pj, &v.Packet)
+		recode(s.Packet, &v.Packet)
 	}
-	bj, _ := json.Marshal(s.Budgets)
-	_ = json.Unmarshal(bj, &v.Budgets)
+	recode(s.Budgets, &v.Budgets)
 	for _, p := range s.PinnedLinks {
 		v.Pinned = append(v.Pinned, Pin{A: p.A, B: p.B, LossDB: p.LossDB, Note: p.Note})
 	}
-	aj, _ := json.Marshal(s.Experiment)
-	_ = json.Unmarshal(aj, &v.Exp.Arms)
+	recode(s.Experiment, &v.Exp.Arms)
 	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
 	if b.outward != nil {
 		b.outward(&v)

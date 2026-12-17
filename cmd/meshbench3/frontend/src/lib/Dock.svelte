@@ -12,19 +12,36 @@
   const MISSES = new Set(['halfduplex', 'interference', 'collision', 'receiverbusy', 'floor', 'unclassified']);
   const missed = (c: string) => MISSES.has((c ?? '').toLowerCase().replace(/-/g, ''));
   const evs = $derived(D.events ?? []);
-  const t0 = $derived(evs.length ? evs[0].at : 0);
-  const t1 = $derived(evs.length ? Math.max(evs[evs.length - 1].at, t0 + 1) : 1);
+  // Bars are every transmission in the session's tail; receptions come only
+  // with the last couple of hundred events, so their ticks cover the recent
+  // end and the note says from when.
+  const sends = $derived(D.view?.sends ?? []);
+  const starts = $derived([sends[0]?.at, evs[0]?.at].filter((x): x is number => x != null));
+  const t0 = $derived(starts.length ? Math.min(...starts) : 0);
+  const t1 = $derived(Math.max(sends[sends.length - 1]?.at ?? 0, evs[evs.length - 1]?.at ?? 0, t0 + 1));
   // The busiest nodes in the window get a lane; a lane per node would be
   // fifty-eight rows of mostly nothing.
   const lanes = $derived.by(() => {
     const c: Record<string, number> = {};
-    for (const e of evs) if (e.from) c[e.from] = (c[e.from] ?? 0) + 1;
+    for (const e of sends) if (e.from) c[e.from] = (c[e.from] ?? 0) + 1;
     return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
   });
   const x = (at: number) => (((at - t0) / (t1 - t0)) * 100).toFixed(2) + '%';
   const fmt = (ms: number) => { const s = ms / 1000; return `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
   const pk = $derived(D.view?.packet);
   function open(id: number) { if (id) { run('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
+  // Events can be held still to read while the run goes on, and searched by
+  // node, outcome or detail; held, the list says how many have come since.
+  let q = $state('');
+  let held = $state<typeof evs | null>(null);
+  let heldTotal = 0;
+  const shownEvs = $derived.by(() => {
+    const t = q.trim().toLowerCase(), src = held ?? evs;
+    const list = t ? src.filter(e => `${e.from} ${e.to ?? ''} ${e.class} ${e.detail ?? ''}`.toLowerCase().includes(t)) : src;
+    return [...list].reverse().slice(0, 150);
+  });
+  const since = $derived(held ? Math.max(0, (D.view?.eventTotal ?? evs.length) - heldTotal) : 0);
+  function hold() { if (held) { held = null; return; } held = [...evs]; heldTotal = D.view?.eventTotal ?? evs.length; }
   const counts = $derived(Object.entries(D.view?.counts ?? {}).filter(([, n]) => n));
 </script>
 
@@ -37,20 +54,21 @@
   </div>
   <div class="dbody">
     {#if S.dock === 'Timeline'}
-      {#if !evs.length}<p class="note">Nothing has happened yet. Press Play.</p>{/if}
+      {#if !evs.length && !sends.length}<p class="note">Nothing has happened yet. Press Play.</p>{/if}
       {#each lanes as name}
         <div class="lane"><span title={name}>{name}</span><div>
-          {#each evs.filter(e => e.from === name || e.to === name) as e}
+          {#each [...sends.filter(e => e.from === name), ...evs.filter(e => e.to === name && e.class !== 'sent')] as e}
             {#if e.class === 'sent' && e.from === name}<button type="button" class="tx" style:left={x(e.at)} title="{fmt(e.at)} sent" onclick={() => open(e.packet)} aria-label="Sent at {fmt(e.at)}"></button>
             {:else if e.to === name}<button type="button" class="rx" class:miss={missed(e.class)} style:left={x(e.at)} title="{fmt(e.at)} from {e.from}: {e.class}{e.snr ? `, ${e.snr} dB SNR` : ''}" onclick={() => open(e.packet)} aria-label="{e.class} from {e.from}"></button>{/if}
           {/each}
         </div></div>
       {/each}
-      {#if evs.length}<p class="note axis">{fmt(t0)} to {fmt(t1)} · bars are transmissions, ticks receptions, red ticks a reception that failed. Click one to open the packet.</p>{/if}
+      {#if evs.length || sends.length}<p class="note axis">{fmt(t0)} to {fmt(t1)} · bars are transmissions; ticks are receptions{evs.length ? ` from ${fmt(evs[0].at)}` : ''}, red where one failed. Click one to open the packet.</p>{/if}
     {:else if S.dock === 'Events'}
-      {#each [...evs].reverse().slice(0, 150) as e}
+      <div class="evbar"><input bind:value={q} placeholder="Search events: a node, collision, flood…" aria-label="Search events" /><button type="button" class="btn ghost" aria-pressed={!!held} onclick={hold}>{held ? `Paused${since ? ` · ${since} new` : ''} · follow again` : 'Following · pause'}</button></div>
+      {#each shownEvs as e}
         <button type="button" class="ev" class:miss={missed(e.class)} onclick={() => open(e.packet)}><code>{fmt(e.at)}</code><span>{e.from}{e.to ? ` → ${e.to}` : ''}</span><span class="dim">{e.class}{e.snr ? `, ${e.snr} dB` : ''}{e.detail ? ` · ${e.detail}` : ''}</span></button>
-      {:else}<p class="note">No events yet.</p>{/each}
+      {:else}<p class="note">{q.trim() ? 'No event matches.' : 'No events yet.'}</p>{/each}
     {:else if S.dock === 'Packet'}
       {#if pk}
         <div class="pk">
@@ -92,4 +110,6 @@
   .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px;font-size:12px}.fields div{display:flex;flex-direction:column}.fields b{color:var(--dim);font-weight:500}.fields span{font-family:var(--mono);overflow-wrap:anywhere}
   .btns{display:flex;flex-direction:column;gap:4px}
   .log{font:12px/1.5 var(--mono);color:var(--dim)}
+  .evbar{display:flex;gap:6px;position:sticky;top:-6px;background:var(--s1);padding:2px 0 4px;z-index:1}
+  .evbar input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--ink)}
 </style>
