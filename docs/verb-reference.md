@@ -4025,7 +4025,7 @@ State a whole matrix in one call - the arms, the seeds, the senders and the burs
 | `bytes` | number | optional | pad the message to at least this size, since airtime scales with payload and airtime is what collides; it is a floor rather than the width, because every cell of the matrix floods the same number of bytes whatever its label and seed are, and zero leaves that common width to the widest cell; a negative value is ignored |
 | `scope` | string | optional | the region every sender originates under; empty sends unscoped, which is carried by a different set of repeaters and so measures a different network |
 
-**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`. Counts of what is now defined rather than the definition itself, except `arm_labels`, which names every arm: a count cannot tell a cross that produced the six arms wanted from one that produced six others.
+**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`. Counts of what is now defined, and beside them `arm_labels`, which names every arm - a count cannot tell a cross that produced the six arms wanted from one that produced six others - and `seed_list` and `sender_list`, the seeds and senders themselves.
 
 **Example** - a flood from one node, ninety seconds a cell, over two seeds
 
@@ -4159,7 +4159,7 @@ Ask the runner where it has got to without disturbing it, which is what a script
 
 **Takes** nothing.
 
-**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `running`, `done`, `status`, `log`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged.
+**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged.
 
 **Example** - poll a sweep in progress
 

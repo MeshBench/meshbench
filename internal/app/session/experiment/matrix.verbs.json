@@ -89,9 +89,11 @@
       "spread_ms",
       "bytes",
       "scope",
-      "arm_labels"
+      "arm_labels",
+      "seed_list",
+      "sender_list"
     ],
-    "answers": "Counts of what is now defined rather than the definition itself, except `arm_labels`, which names every arm: a count cannot tell a cross that produced the six arms wanted from one that produced six others.",
+    "answers": "Counts of what is now defined, and beside them `arm_labels`, which names every arm - a count cannot tell a cross that produced the six arms wanted from one that produced six others - and `seed_list` and `sender_list`, the seeds and senders themselves.",
     "example": {
       "params": {
         "run_for_ms": 90000,

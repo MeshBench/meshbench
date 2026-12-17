@@ -26,6 +26,8 @@
       "bytes",
       "scope",
       "arm_labels",
+      "seed_list",
+      "sender_list",
       "running",
       "done",
       "status",

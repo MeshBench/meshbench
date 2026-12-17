@@ -124,6 +124,9 @@ type experiment struct {
 	log     []string
 	status  string
 
+	// waveform is whether the cells ran in waveform mode, set as they start,
+	// because what helps identical seeds depends on it.
+	waveform bool
 	// notReproducible is why this matrix's cells cannot be compared with each
 	// other, or "" when they can.
 	//
