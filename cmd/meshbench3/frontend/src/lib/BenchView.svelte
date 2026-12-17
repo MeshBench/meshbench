@@ -243,6 +243,8 @@
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
 
+<!-- Escape closes whatever the board has open, as it closes every other dialog. -->
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { pop = null; gpop = null; tplOpen = false; linking = null; wiring = null; } }} />
 <div class="bench">
   <aside class="tray" aria-label="Parts">
     <h4>Parts</h4>
