@@ -177,3 +177,12 @@ func (e *Engine) CompanionStream(n *Node) CompanionStream {
 	}
 	return n.Firmware.Bridge
 }
+
+// HasCompanionStream says whether a node's companion has been moved off its
+// serial port, to a Bluetooth link somebody opened.
+func (e *Engine) HasCompanionStream(name string) bool {
+	e.streamsMu.Lock()
+	defer e.streamsMu.Unlock()
+	_, ok := e.streams[name]
+	return ok
+}

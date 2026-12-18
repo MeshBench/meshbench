@@ -41,6 +41,11 @@ func (s *Sim) companions() []state.Companion {
 		}
 		v.Serving = state.Endpoint{Node: node, Kind: l.Kind, Addr: l.Addr, Attached: l.Attached()}
 	})
+	for _, v := range byNode {
+		if v.Serving.Node != "" {
+			v.Serving = s.asBLE(v.Serving)
+		}
+	}
 	out := make([]state.Companion, 0, len(byNode))
 	for _, v := range byNode {
 		out = append(out, *v)

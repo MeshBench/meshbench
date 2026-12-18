@@ -13,7 +13,7 @@ import (
 
 // A companion served over BLE is advertised on this machine's adapter, shows
 // as a BLE endpoint, and stops being advertised when it is dropped.
-// Needs an adapter and BlueZ, which the CI runners have not got.
+// Needs an adapter, which the CI runners have not got.
 func TestLiveAServedNodeIsAdvertisedOverBLE(t *testing.T) {
 	if os.Getenv("MESHBENCH_LIVE") == "" {
 		t.Skip("set MESHBENCH_LIVE=1")
@@ -48,8 +48,9 @@ func TestLiveAServedNodeIsAdvertisedOverBLE(t *testing.T) {
 		t.Fatalf("advertised as %v", addr)
 	}
 	eps := s.endpoints()
-	if len(eps) != 1 || eps[0].Kind != "ble" || !eps[0].Attached {
-		t.Fatalf("endpoints %+v, want one BLE endpoint with the peripheral attached", eps)
+	// Attached is a phone, not the peripheral holding the port: none here.
+	if len(eps) != 1 || eps[0].Kind != "ble" || eps[0].Attached {
+		t.Fatalf("endpoints %+v, want one BLE endpoint with no phone attached", eps)
 	}
 
 	if _, err := st.Do(ctx, "bench.drop", map[string]any{"node": "Phone"}); err != nil {

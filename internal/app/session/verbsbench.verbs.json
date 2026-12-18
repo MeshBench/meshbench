@@ -40,7 +40,7 @@
       {
         "name": "kind",
         "type": "string",
-        "what": "\"serial\" for a pseudo-terminal a serial client opens; \"usb\" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); \"ble\" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux with BlueZ, and python3 with dbus and gi); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served"
+        "what": "\"serial\" for a pseudo-terminal a serial client opens; \"usb\" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); \"ble\" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux, Windows and macOS, one node at a time; Windows advertises it under the computer's own name; a board whose companion is on its own Bluetooth needs bluetooth.connect first); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served"
       },
       {
         "name": "name",

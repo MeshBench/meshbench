@@ -115,7 +115,7 @@
         {
           "name": "kind",
           "type": "string",
-          "what": "\"serial\" for a pseudo-terminal a serial client opens; \"usb\" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); \"ble\" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux with BlueZ, and python3 with dbus and gi); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served"
+          "what": "\"serial\" for a pseudo-terminal a serial client opens; \"usb\" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); \"ble\" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux, Windows and macOS, one node at a time; Windows advertises it under the computer's own name; a board whose companion is on its own Bluetooth needs bluetooth.connect first); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served"
         },
         {
           "name": "name",
@@ -2077,7 +2077,7 @@
         "builds",
         "count"
       ],
-      "answers": "Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.",
+      "answers": "Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), filed_as - the role it is filed under in the library, its variant included, so a Bluetooth companion is companion_radio_ble - version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.",
       "example": {
         "params": {
           "device": "tdeck",

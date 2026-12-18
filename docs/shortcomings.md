@@ -992,15 +992,18 @@ forward at all and a flood stops dead at the origin's neighbours — which looks
 exactly like a network with no repeaters configured, so this is not something
 that can simply be left out.
 
-### 3.7 BLE is ours, not the firmware's
+### 3.7 Between the phone and this computer, the Bluetooth is the computer's
 
-The Bluetooth companion is a host-side BlueZ GATT server presenting the Nordic
-UART Service (`internal/app/benchble/nus_peripheral.py`, verified against a real adapter on
-elite). It is genuinely connectable from a real phone — but it is *our*
-implementation of the companion protocol, not MeshCore's BLE code being
-exercised. Removing the SoftDevice removed the firmware's Bluetooth stack along
-with it, and the published images that now boot here are repeater builds, which
-have no companion role to connect to in the first place.
+A phone reaches a node over Bluetooth through this computer's own adapter
+(`internal/app/benchble`): the adapter advertises MeshCore's companion service
+and carries each frame to and from the node's companion port. For a node built
+for this computer that companion is MeshCore's own serial companion; for an
+emulated board running a Bluetooth companion build it is the board's own
+Bluetooth serial service, reached over the workbench's link to the board
+(`bluetooth.connect`) - so the firmware's Bluetooth code is exercised, but the
+radio link the phone itself uses, its pairing and its timing are the
+computer's, not the board's. Windows advertises under the computer's own name.
+One node is on the computer's Bluetooth at a time.
 
 ---
 

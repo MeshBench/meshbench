@@ -175,9 +175,9 @@ internal/app/       orchestration, no toolkit
     domains/            blank-imports the split-out domains so their init runs
   fixture/            the on-disk form of a whole setup
   resource/           what is downloaded at runtime, and what it cost the disk
-  benchble/           a simulated node as a real BLE peripheral, so an
-                      unmodified companion app connects to it; embedded, so a
-                      built workbench carries it
+  benchble/           a node as a peripheral on this computer's own Bluetooth
+                      adapter, so an unmodified phone app connects to it:
+                      BlueZ on Linux, WinRT on Windows, CoreBluetooth on macOS
   update/             whether a newer release exists, and getting it onto the
                       disk beside this build rather than over it
   control/            the unix socket another process drives it by

@@ -165,8 +165,8 @@
     {#if !bench}<NodeApps node={n.name} />{/if}
     <p class="plain">Let a real MeshCore app talk to this node. A phone app is not a node of its own: it attaches to a companion like this one, over Bluetooth, Wi-Fi or USB.</p>
     <div class="kits">
-      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>Appears as MSIM-{n.name} in the app's device list</span></button>
-      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving || 'A TCP port on this machine'}</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>{comp?.serving?.startsWith('ble ') ? `In the app's device list as ${comp.serving.slice(4)}` : "Advertised on this computer's own Bluetooth"}</span></button>
+      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving?.startsWith('tcp ') ? comp.serving.slice(4) : 'A TCP port on this machine'}</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>
     </div>
