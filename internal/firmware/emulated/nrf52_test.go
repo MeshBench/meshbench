@@ -1,6 +1,7 @@
 package emulated
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -146,5 +147,44 @@ func TestKeptStorageComesBackForTheSameBuild(t *testing.T) {
 	}
 	if other.keptStorage() == e.keptStorage() {
 		t.Error("another build would inherit this one's storage")
+	}
+}
+
+// A board's bootloader file carries a SoftDevice of its own. Only its own
+// pages are laid down, with the settings page that tells it the application
+// is valid, so it boots the application rather than waiting for one.
+func TestABoardBootloaderAddsOnlyItsOwnPages(t *testing.T) {
+	dir := t.TempDir()
+	sd := filepath.Join(dir, "s140-6.1.1")
+	if err := os.MkdirAll(sd, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sd, "sd.hex"),
+		[]byte(":04000000DEADBEEFC4\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	boot := filepath.Join(dir, "boot.hex")
+	if err := os.WriteFile(boot, []byte(":020000001122CB\n:02000004000FEB\n"+
+		":04400000AABBCCDDAE\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &EmulatedNode{Image: writeUF2(t, 0x26000), SoftDeviceDir: dir, BoardBootloader: boot}
+	plan, err := e.flashRegions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var at []uint32
+	for _, p := range plan.parts {
+		at = append(at, p.addr)
+	}
+	want := []uint32{0, 0x26000, 0xF4000, nrf52BootSettings}
+	if fmt.Sprint(at) != fmt.Sprint(want) {
+		t.Fatalf("regions at %X, want %X", at, want)
+	}
+	if plan.parts[0].data[0] != 0xDE {
+		t.Error("the bootloader file's own SoftDevice was laid over Nordic's")
+	}
+	if plan.parts[3].data[0] != 0x01 {
+		t.Error("the settings page does not say bank 0 holds a valid application")
 	}
 }

@@ -23,6 +23,7 @@
 // engine owns everything about timing that a result depends on.
 //
 using Antmicro.Renode.Core;
+using Antmicro.Renode.Logging;
 using Antmicro.Renode.Core.Structure.Registers;
 using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Time;
@@ -56,6 +57,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
             DefineRegisters();
             Reset();
+            booted = true;
         }
 
         public long Size => 0x1000;
@@ -203,6 +205,33 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                                 writeCallback: (_, value) => calTimerInterval = (uint)value,
                                 valueProviderCallback: _ => calTimerInterval,
                                 name: "CTIV");
+
+            // POWER shares this block with CLOCK. Its general-purpose
+            // retention registers are how an application tells the
+            // bootloader what to do after the reset it asks for - 0xA8 is
+            // "start Bluetooth DFU" - so, as on silicon, a soft reset keeps
+            // them; they are plain fields rather than registers for that
+            // reason. RESETREAS says the last reset was the one the firmware
+            // asked for, which the bootloader reads before trusting them.
+            Registers.ResetReason.Define(this)
+                .WithValueField(0, 32,
+                                writeCallback: (_, value) => resetReason &= ~(uint)value,
+                                valueProviderCallback: _ => resetReason,
+                                name: "RESETREAS");
+            Registers.GpRegRet.Define(this)
+                .WithValueField(0, 8,
+                                writeCallback: (_, value) =>
+                                {
+                                    gpregret[0] = (byte)value;
+                                    this.Log(LogLevel.Info, "GPREGRET = 0x{0:X2}", gpregret[0]);
+                                },
+                                valueProviderCallback: _ => gpregret[0],
+                                name: "GPREGRET");
+            Registers.GpRegRet2.Define(this)
+                .WithValueField(0, 8,
+                                writeCallback: (_, value) => gpregret[1] = (byte)value,
+                                valueProviderCallback: _ => gpregret[1],
+                                name: "GPREGRET2");
         }
 
         // A reset the firmware asks for resets every peripheral, and the
@@ -213,6 +242,10 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         public override void Reset()
         {
             base.Reset();
+            if(booted)
+            {
+                resetReason |= SoftResetBit;
+            }
             calTimer.Reset();
             hfclkRunning = lfclkRunning = false;
             interruptEnabled = lfclkSource = calTimerInterval = 0;
@@ -253,6 +286,12 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private readonly LimitTimer calTimer;
         private uint interruptEnabled, lfclkSource, calTimerInterval;
 
+        // SREQ: the reset was the firmware's own, by SYSRESETREQ.
+        private const uint SoftResetBit = 1u << 2;
+        private readonly byte[] gpregret = new byte[2];
+        private uint resetReason;
+        private bool booted;
+
         private enum Registers : long
         {
             HfClkStart = 0x000,
@@ -280,6 +319,9 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             LfClkSrcCopy = 0x41C,
             UsbRegStatus = 0x438,
             LfClkSrc = 0x518,
+            ResetReason = 0x400,
+            GpRegRet = 0x51C,
+            GpRegRet2 = 0x520,
             CalTimerInterval = 0x538,
         }
     }

@@ -3,8 +3,11 @@ package bluetooth
 import (
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/diag"
 )
 
 // AdvertisingAccess is the access address every advertising PDU is sent on.
@@ -25,8 +28,11 @@ const (
 var centralAddress = [6]byte{0x11, 0x22, 0x33, 0x44, 0x55, 0xC6}
 
 // ErrLinkLost is what a link ends with when the board stops answering it -
-// it advertised again, or sent LL_TERMINATE_IND.
+// it advertised again, under any address, or sent LL_TERMINATE_IND.
 var ErrLinkLost = errors.New("bluetooth: the board dropped the connection")
+
+// errTerminated is the board ending the link itself, with LL_TERMINATE_IND.
+var errTerminated = fmt.Errorf("bluetooth: the board ended the connection: %w", ErrLinkLost)
 
 // Advert is one connectable advertisement heard from the board.
 type Advert struct {
@@ -148,9 +154,15 @@ func (l *Link) run() {
 			continue
 		}
 		l.mu.Lock()
+		if !l.established {
+			diag.Printf("bluetooth", "link: the board answered the connection to % X", l.adv.Address)
+		}
 		l.established = true
 		l.mu.Unlock()
 		if err := l.receive(f.PDU); err != nil {
+			if errors.Is(err, errTerminated) {
+				l.acknowledge()
+			}
 			l.end(err)
 			return
 		}
@@ -170,15 +182,21 @@ const resendAfter = 12
 // running.
 func (l *Link) answerAdvert(f Frame) bool {
 	adv, ok := ParseAdvert(f)
-	if !ok || adv.Address != l.adv.Address {
+	if !ok {
 		return true
 	}
 	l.mu.Lock()
 	established := l.established
 	l.mu.Unlock()
+	// One board's air carries one connection, so once it is up the board
+	// advertising at all means it has let it go - under another address too,
+	// as an application that has jumped into its bootloader does.
 	if established {
 		l.end(ErrLinkLost)
 		return false
+	}
+	if adv.Address != l.adv.Address {
+		return true
 	}
 	l.mu.Lock()
 	l.ignored++
@@ -245,11 +263,30 @@ func (l *Link) sendNext() {
 	if l.pending != nil {
 		pdu = append([]byte(nil), l.pending...)
 	}
-	pdu[0] = pdu[0]&0x03 | l.nesn<<2 | l.sn<<3
+	// More data: with more queued the board keeps the event open and the
+	// next PDU follows its reply, as a phone sending an image does, rather
+	// than one PDU waiting a whole connection interval.
+	var more byte
+	if len(l.queue) > 0 {
+		more = 1
+	}
+	pdu[0] = pdu[0]&0x03 | l.nesn<<2 | l.sn<<3 | more<<4
 	l.mu.Unlock()
 	if err := l.air.Send(connectionAccess, pdu); err != nil {
 		l.end(err)
 	}
+}
+
+// acknowledge answers the board's last PDU with an empty one and nothing
+// after it, as a central acknowledges LL_TERMINATE_IND. Unacknowledged, the
+// board keeps resending it until the supervision timeout, and a SoftDevice
+// holds the radio that long: a bootloader saving its settings as it hangs up
+// has its flash operation time out, and resets without them.
+func (l *Link) acknowledge() {
+	l.mu.Lock()
+	l.pending, l.queue = nil, nil
+	l.mu.Unlock()
+	l.sendNext()
 }
 
 func (l *Link) end(err error) {

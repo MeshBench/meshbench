@@ -101,6 +101,8 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 			tools = append(tools, toolRow(r, found))
 		case resource.SoftDeviceKind:
 			softdevices = append(softdevices, softDeviceRow(r))
+		case resource.BootloaderKind:
+			softdevices = append(softdevices, bootloaderRow(r))
 		}
 	}
 	return state.SetupGroup{
@@ -170,6 +172,26 @@ func toolPurpose(tool string) string {
 	default:
 		return "the emulator the ESP32 family is started under"
 	}
+}
+
+// bootloaderRow is a board's own bootloader: never needed to boot, so never
+// more than missing, and fetched only for an update over Bluetooth.
+func bootloaderRow(r state.ResourceRow) state.SetupRow {
+	row := state.SetupRow{
+		Name: r.Name + " bootloader " + r.Version, What: r.Why, Cost: costWords(r),
+		Where: r.Path,
+	}
+	switch resource.State(r.State) {
+	case resource.OnDisk, resource.InUse:
+		row.State = string(state.SetupReady)
+		row.Do = "nothing to do; " + r.Name + " boards boot through it."
+	default:
+		row.State = string(state.SetupMissing)
+		row.Do = "only for an update over Bluetooth: fetch it, then restart the board."
+		row.Verb = "resource.fetch"
+		row.Params = map[string]any{"name": r.Name, "version": r.Version, "kind": r.Kind}
+	}
+	return row
 }
 
 func softDeviceRow(r state.ResourceRow) state.SetupRow {

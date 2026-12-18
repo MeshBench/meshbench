@@ -70,6 +70,7 @@
     "bluetooth.connect": "node.device.connect_bluetooth(pin=None)",
     "bluetooth.state": "node.device.bluetooth_state()",
     "bluetooth.disconnect": "node.device.disconnect_bluetooth()",
+    "bluetooth.update": "node.device.update_over_bluetooth(path)",
     "wifi.state": "node.device.wifi_state()",
     "wifi.set": "node.device.set_wifi_access(on)",
     "board.key": "node.device.type(text)",

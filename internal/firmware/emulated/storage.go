@@ -70,6 +70,10 @@ func (e *EmulatedNode) storeRegions() []region {
 	} else {
 		rs = append(rs, region{key: "fs", label: "Files", path: e.keptStorage(), size: 0x7000,
 			note: "The firmware's own filesystem in the chip's flash: its identity, preferences, contacts and channels"})
+		if e.BoardBootloader != "" {
+			rs = append(rs, region{key: "flash", label: "Whole flash", path: e.keptFlash(), size: nrf52FlashBytes,
+				note: "The chip's flash as its bootloader last left it, with any build it took over the air"})
+		}
 		if e.QSPI != nil {
 			rs = append(rs, region{key: "ext_flash", label: "External flash", path: e.keptQSPI(), size: int64(e.QSPI.SizeBytes),
 				note: "The board's separate flash chip, where the firmware keeps what does not fit inside the processor"})

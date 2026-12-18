@@ -2,6 +2,7 @@ package emulated
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"hash/fnv"
 	"os"
@@ -87,6 +88,13 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 			}
 		}
 		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", path, r.addr)
+	}
+
+	// The whole flash as a bootloader last left it, over the image: an
+	// application it took over the air stays the board's application until
+	// the board is pinned to another build. See NRF52840_NVMC.KeepWhole.
+	if kept := e.keptFlash(); e.BoardBootloader != "" && fileExists(kept) {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", kept)
 	}
 
 	// What the firmware stored last time, over the erased pages, when it was
@@ -177,8 +185,43 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 	for _, r := range sd {
 		under = append(under, flashRegion{addr: r.Addr, data: r.Data})
 	}
+	last := plan.parts[len(plan.parts)-1]
 	plan.parts = append(under, plan.parts...)
+	if e.BoardBootloader == "" {
+		return plan, nil
+	}
+	boot, err := ReadIntelHex(e.BoardBootloader)
+	if err != nil {
+		return flashPlan{}, err
+	}
+	// Only the bootloader's own pages and the UICR words that point the MBR
+	// at it: the file carries a SoftDevice too, and Nordic's is the one this
+	// was fetched and checked against.
+	for _, r := range boot {
+		if r.Addr >= nrf52BootloaderBase {
+			plan.parts = append(plan.parts, flashRegion{addr: r.Addr, data: r.Data})
+		}
+	}
+	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
 	return plan, nil
+}
+
+// nrf52BootloaderBase is where the Adafruit bootloader and its forks sit on an
+// nRF52840, and nrf52BootSettings the page where it records what it flashed.
+const (
+	nrf52BootloaderBase = 0xF4000
+	nrf52BootSettings   = 0xFF000
+)
+
+// appValid is the bootloader's settings page as it leaves it after flashing
+// an application of size bytes from a .uf2: bank 0 holds a valid
+// application, and a CRC of zero, which says none is checked. Without it the
+// bootloader finds no application it trusts and waits in DFU mode for one.
+func appValid(size uint32) flashRegion {
+	page := make([]byte, 16)
+	page[0] = 0x01 // bank_0: BANK_VALID_APP
+	binary.LittleEndian.PutUint32(page[8:], size)
+	return flashRegion{addr: nrf52BootSettings, data: page}
 }
 
 // ficrWrites fills the factory information registers.
@@ -266,14 +309,36 @@ func SoftDeviceDir() string {
 	return filepath.Join(dir, "meshbench", "softdevice")
 }
 
+// BootloaderHex is the fetched bootloader for a board, or "" when there is
+// none: the directory layout is the downloader's, one folder per board and
+// version.
+func BootloaderHex(board string) string {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	found, err := filepath.Glob(filepath.Join(dir, "meshbench", "bootloader", board+"-*", "*.hex"))
+	if err != nil || len(found) == 0 {
+		return ""
+	}
+	sort.Strings(found)
+	return found[len(found)-1]
+}
+
 // keptStorage is where this node's filesystem is kept between starts, named for
 // the build so another build does not inherit it.
-func (e *EmulatedNode) keptStorage() string {
+func (e *EmulatedNode) keptStorage() string { return e.keptFor("storage") }
+
+// keptFlash is where the whole of this node's flash is kept once a bootloader
+// has written to it, named for the build in the same way.
+func (e *EmulatedNode) keptFlash() string { return e.keptFor("flash") }
+
+func (e *EmulatedNode) keptFor(what string) string {
 	sum := sha256.Sum256([]byte(e.Image))
 	if b, err := os.ReadFile(e.Image); err == nil {
 		sum = sha256.Sum256(b)
 	}
-	return filepath.Join(e.Dir, fmt.Sprintf("storage-%x.bin", sum[:6]))
+	return filepath.Join(e.Dir, fmt.Sprintf("%s-%x.bin", what, sum[:6]))
 }
 
 // SoftDeviceMissing is the s140 version an nRF52 image is linked above when

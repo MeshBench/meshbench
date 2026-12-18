@@ -1,13 +1,18 @@
 <script lang="ts">
   // The workbench connected to a board's Bluetooth, as a phone would be: the
-  // PIN, the button that connects, and how the link stands. Every fact is the
-  // session's bluetooth.state; the card shows nothing for a node it does not
-  // list, so a board without Bluetooth has no card rather than a dead one.
+  // PIN, the button that connects, how the link stands, and an update sent
+  // to the board's bootloader as a phone's DFU app sends one. Every fact is
+  // the session's bluetooth.state; the card shows nothing for a node it does
+  // not list, so a board without Bluetooth has no card rather than a dead one.
   import { toast } from './store.svelte';
+  import { pickOpen } from './parts.svelte';
 
   type Api = { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> };
   let { node, api, named = false }: { node: string; api: Api; named?: boolean } = $props();
-  type Link = { node: string; state: string; why: string; address: string; paired: boolean };
+  type Link = {
+    node: string; state: string; why: string; address: string; paired: boolean;
+    companion: boolean; update: string; board: string; sent?: number; total?: number;
+  };
   let link = $state<Link | null>(null);
   let pin = $state('');
   let busy = $state(false);
@@ -29,31 +34,72 @@
   }
   async function disconnect() { toast((await api.Do('bluetooth.disconnect', { node })).said); await read(); }
 
+  async function update() {
+    const path = await pickOpen('Choose an update package', '*.zip');
+    if (!path) return;
+    const r = await api.Do('bluetooth.update', { node, path });
+    if (!r.ok) toast(r.said);
+    await read();
+  }
+  async function fetchBootloader() {
+    if (!link) return;
+    toast((await api.Do('resource.fetch', { name: link.board, kind: 'bootloader' })).said);
+  }
+
   const working = $derived(link?.state === 'connecting' || link?.state === 'pairing');
-  const headline = $derived(({ open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…', failed: 'Not connected', closed: 'Disconnected' } as Record<string, string>)[link?.state ?? ''] ?? 'Not connected');
+  const updating = $derived(link?.state === 'updating');
+  const headline = $derived(({
+    open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…',
+    updating: 'Updating over Bluetooth…', updated: 'Updated over Bluetooth',
+    failed: link?.total ? 'Update failed' : 'Not connected', closed: 'Disconnected',
+  } as Record<string, string>)[link?.state ?? ''] ?? (link?.companion ? 'Not connected' : 'Bluetooth'));
   const pinOK = $derived(/^\d{6}$/.test(pin));
+  const kb = (n = 0) => `${Math.round(n / 1024)} kB`;
 </script>
 
 {#if link}
   <div class="bt">
-    <p><b><i class:on={link.state === 'open'} class:busy={working}></i>{named ? `${node}: ` : ''}{headline}</b>
+    <p><b><i class:on={link.state === 'open' || link.state === 'updated'} class:busy={working || updating}></i>{named ? `${node}: ` : ''}{headline}</b>
       {#if link.state === 'open'}
         <span>Paired with {link.address}. An app you connect to {node} from its Connect tab now reaches the board over this link, as a phone would.</span>
       {:else if working}
         <span>The board has to advertise, accept the connection and check the PIN. On an emulated board that takes a few seconds.</span>
-      {:else}
+      {:else if updating}
+        <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader.` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
+      {:else if link.state === 'updated'}
+        <span>The bootloader took the whole image, checked it and started the new build. It does that without resetting the board, so the board's USB console stays quiet until a reset.</span>
+      {:else if link.companion}
         <span>The workbench connects to this board as a phone would. Type the six-digit PIN the board shows on its screen; press its button if the screen has gone dark.</span>
       {/if}
     </p>
+    {#if updating}<progress max={link.total} value={link.sent}></progress>{/if}
     {#if link.state === 'failed' && link.why}<p class="err">{link.why}</p>{/if}
-    {#if link.state === 'open' || working}
-      <button type="button" class="btn" onclick={disconnect}>Disconnect</button>
+    {#if link.state === 'open' || working || updating}
+      <button type="button" class="btn" onclick={disconnect}>{updating ? 'Stop the update' : 'Disconnect'}</button>
     {:else}
-      <div class="row">
-        <input class="pin" inputmode="numeric" maxlength="6" placeholder="PIN" aria-label="The PIN on the board's screen" bind:value={pin}
-          onkeydown={e => { if (e.key === 'Enter' && pinOK && !busy) connect(); }} />
-        <button type="button" class="btn pri" disabled={!pinOK || busy} onclick={connect}>Connect</button>
-      </div>
+      {#if link.companion}
+        <div class="row">
+          <input class="pin" inputmode="numeric" maxlength="6" placeholder="PIN" aria-label="The PIN on the board's screen" bind:value={pin}
+            onkeydown={e => { if (e.key === 'Enter' && pinOK && !busy) connect(); }} />
+          <button type="button" class="btn pri" disabled={!pinOK || busy} onclick={connect}>Connect</button>
+        </div>
+      {/if}
+      {#if link.state === 'updated'}
+        <button type="button" class="btn pri" onclick={async () => toast((await api.Do('board.reset', { node })).said)}>Reset the board</button>
+      {/if}
+      {#if link.update === 'ready'}
+        <div class="row">
+          <button type="button" class="btn" onclick={update}>Update over Bluetooth…</button>
+          <span>Sends an update package, the .zip MeshCore publishes beside each nRF52 build, as a phone's DFU app does.</span>
+        </div>
+      {:else if link.update === 'bootloader'}
+        <div class="row">
+          <button type="button" class="btn" onclick={fetchBootloader}>Fetch the bootloader</button>
+          <span>Updates over Bluetooth go to the board's own bootloader, which {node} booted without. Fetch it, then restart the node.</span>
+        </div>
+      {:else if link.update === 'unknown'}
+        <span>MeshBench has no bootloader for a {link.board} yet, so this board does not take updates over Bluetooth.</span>
+      {/if}
     {/if}
   </div>
 {/if}
@@ -68,6 +114,7 @@
   i.busy{background:#E8B04A}
   .row{display:flex;gap:8px;align-items:center}
   .pin{width:7.5em;font:13px var(--mono);letter-spacing:.12em;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);color:inherit}
+  progress{width:100%;height:6px}
   .err{color:#FF5C6C}
-  .btn{align-self:flex-start}
+  .btn{align-self:flex-start;flex:none}
 </style>

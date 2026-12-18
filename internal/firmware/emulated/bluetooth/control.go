@@ -68,7 +68,7 @@ func (l *Link) control(p []byte) error {
 	case llRejectInd, llRejectExtInd:
 		l.finishEncryption(fmt.Errorf("bluetooth: the board refused encryption (error 0x%02X)", p[len(p)-1]))
 	case llTerminateInd:
-		return ErrLinkLost
+		return errTerminated
 	case llUnknownRsp, llFeatureRsp:
 	default:
 		l.queueControl(llUnknownRsp, p[0])

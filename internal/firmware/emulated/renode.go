@@ -92,6 +92,7 @@ i @%[1]s/peripherals/MeshBenchInputs.cs
 i @%[1]s/peripherals/MeshBenchPanel.cs
 i @%[1]s/peripherals/MeshBenchOled.cs
 i @%[1]s/peripherals/NRF52840_Temp.cs
+i @%[1]s/peripherals/NRF52840_PWM.cs
 i @%[1]s/peripherals/NRF52840_MWU.cs
 i @%[1]s/peripherals/NRF52840_Clock.cs
 i @%[1]s/peripherals/NRF52840_RealTimeCounter.cs
@@ -116,6 +117,7 @@ machine LoadPlatformDescription @%[3]s
 machine LoadPlatformDescription @%[1]s/ficr.repl
 machine LoadPlatformDescription @%[1]s/uicr.repl
 machine LoadPlatformDescription @%[1]s/temp.repl
+machine LoadPlatformDescription @%[1]s/pwm.repl
 machine LoadPlatformDescription @%[1]s/mwu.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @%[1]s/clock.repl

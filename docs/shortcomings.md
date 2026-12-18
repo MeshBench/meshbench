@@ -418,9 +418,15 @@ them relay somebody else's packet and are still answering after an idle.
 
 **Consequence, as it actually stands.** Downloading prebuilt firmware is the
 default experience it was meant to be (ADR-0020) rather than a stretch goal.
-What is still not reproduced is anything depending on the BLE stack stealing
-time from the radio ISR: the images that run are repeater builds, and nothing
-here connects to one over Bluetooth.
+What is still not measured is the BLE stack stealing time from the radio ISR
+while LoRa traffic is heavy. The workbench connects to a board's Bluetooth as a
+phone would, and a repeater's only for an update, which it takes through the
+board maker's own bootloader. That bootloader is fetched for the RAK4631 only;
+a board that has it boots MBR, bootloader, then the application, and its
+settings page is written as a `.uf2` flash leaves it, with the application's
+CRC left unchecked. An update over Bluetooth runs at the emulated radio's
+pace, about a kilobyte a second of host time, which is slower than a real
+board.
 
 Three of those five advert once and then report their channel busy for the rest
 of the run. That is tracked separately and is not a SoftDevice problem — a board

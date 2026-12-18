@@ -88,13 +88,14 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			// which is fetched rather than bundled and so may not be here yet.
 			// The refusal names it, because the alternative is a node that
 			// boots into a fill pattern and looks like a broken emulator.
-			SoftDeviceDir: emulated.SoftDeviceDir(),
-			Platform:      board.Renode.Platform,
-			SPIBase:       board.Renode.SPIBase,
-			NssPort:       board.Renode.NssPort,
-			NssPin:        board.Renode.NssPin,
-			IrqPort:       board.Renode.IrqPort,
-			IrqPin:        board.Renode.IrqPin,
+			SoftDeviceDir:   emulated.SoftDeviceDir(),
+			BoardBootloader: emulated.BootloaderHex(board.Name),
+			Platform:        board.Renode.Platform,
+			SPIBase:         board.Renode.SPIBase,
+			NssPort:         board.Renode.NssPort,
+			NssPin:          board.Renode.NssPin,
+			IrqPort:         board.Renode.IrqPort,
+			IrqPin:          board.Renode.IrqPin,
 			// Where this board's firmware puts Serial, as it is for the ESP32
 			// boards below. On this emulator it decides whether the node has a
 			// console at all, because nothing here models a USB device.

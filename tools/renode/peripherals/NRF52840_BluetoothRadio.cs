@@ -212,11 +212,16 @@ namespace Antmicro.Renode.Peripherals.Wireless
         private void Listen()
         {
             state = State.Rx;
-            if(!arriving.TryPeek(out var frame))
+            byte[] frame;
+            var match = -1;
+            while(arriving.TryPeek(out frame) && (match = Match(frame)) < 0 && Stale(frame))
+            {
+                arriving.TryDequeue(out _);
+            }
+            if(frame == null)
             {
                 return;
             }
-            var match = Match(frame);
             this.Log(LogLevel.Noisy, "listening on channel {0}: a {1}-byte frame waiting, address match {2}", Channel, frame.Length, match);
             if(match < 0)
             {
@@ -327,6 +332,34 @@ namespace Antmicro.Renode.Peripherals.Wireless
         }
 
         // Which enabled logical address the frame was sent to, or -1.
+        // A frame is held for the window it was sent into, but one that went
+        // to the other side of the advertising/connection divide was sent
+        // into a window that is gone: a connection's packet still waiting
+        // when the board is advertising again (it dropped the link, or reset
+        // into its bootloader), or a CONNECT_IND resent for an advert the
+        // board had already answered. On the air nobody heard it, so here it
+        // goes, rather than standing in front of everything sent after it.
+        private bool Stale(byte[] frame)
+        {
+            if(frame.Length < 4)
+            {
+                return true;
+            }
+            var advertising = BitConverter.ToUInt32(frame, 0) == AdvertisingAccess;
+            var listening = false;
+            for(uint n = 0; n < 8; n++)
+            {
+                if((regs[RxAddresses / 4] & (1u << (int)n)) != 0 && AddressLength() == 4
+                   && BitConverter.ToUInt32(Address(n), 0) == AdvertisingAccess)
+                {
+                    listening = true;
+                }
+            }
+            return advertising != listening;
+        }
+
+        private const uint AdvertisingAccess = 0x8E89BED6;
+
         private int Match(byte[] frame)
         {
             var length = AddressLength();

@@ -3,6 +3,8 @@ package bluetooth
 import (
 	"errors"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/diag"
 )
 
 // Radio is a board's Bluetooth as the workbench reaches it: an nRF52's radio
@@ -48,6 +50,7 @@ func (a *Air) Dial(wait time.Duration) (*Central, error) {
 	if err != nil {
 		return nil, err
 	}
+	diag.Printf("bluetooth", "dial: advert from % X (random %v): % X", adv.Address, adv.Random, adv.Data)
 	link, err := Connect(a, adv)
 	if err != nil {
 		return nil, err

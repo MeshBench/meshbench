@@ -77,6 +77,15 @@ export class Device {
     await this._wb.call("bluetooth.disconnect", { node: this.name });
   }
 
+  /**
+   * Update an nRF52 board's MeshCore from an update package (the .zip
+   * published beside each nRF52 build), as a phone's DFU app does. Answers
+   * once started; bluetoothState follows `sent` of `total` to "updated".
+   */
+  async updateOverBluetooth(path) {
+    return (await this._wb.call("bluetooth.update", { node: this.name, path: String(path) })) ?? {};
+  }
+
   /** What the board's own Wi-Fi is doing; empty when it has none. */
   async wifiState() {
     const got = (await this._wb.call("wifi.state", { node: this.name })) ?? {};

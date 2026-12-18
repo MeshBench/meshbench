@@ -18,7 +18,6 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/benchble"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
-	ble "github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 )
 
 // serveBLE serves a node over TCP and puts a Bluetooth peripheral in front of
@@ -67,8 +66,7 @@ func (s *Sim) companionReachable(name string) error {
 	if !ok || n.Firmware == nil {
 		return nil
 	}
-	bt, ok := n.Firmware.Backend.(interface{ BluetoothRadio() ble.Radio })
-	if !ok || bt.BluetoothRadio() == nil || s.eng.HasCompanionStream(name) {
+	if _, transport := n.Spec().Firmware.Companion(); transport != "ble" || s.eng.HasCompanionStream(name) {
 		return nil
 	}
 	return fmt.Errorf("%s's companion is on its own Bluetooth, and the workbench is not connected to it: "+

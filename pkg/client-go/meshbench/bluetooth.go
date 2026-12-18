@@ -14,6 +14,13 @@ type BluetoothConnection struct {
 	Why     string `json:"why"`
 	Address string `json:"address"`
 	Paired  bool   `json:"paired"`
+	// Update is ready where the board takes UpdateOverBluetooth, bootloader
+	// where it booted without the bootloader that would, unknown where
+	// MeshBench has none for it, and empty for a board that never will.
+	Update string `json:"update"`
+	// Sent and Total are how far an update has got, in bytes of the image.
+	Sent  int `json:"sent"`
+	Total int `json:"total"`
 }
 
 // ConnectBluetooth connects to the board's Bluetooth as a phone would and
@@ -46,4 +53,13 @@ func (b Device) BluetoothState(ctx context.Context) (BluetoothConnection, error)
 // DisconnectBluetooth ends the board's Bluetooth connection.
 func (b Device) DisconnectBluetooth(ctx context.Context) error {
 	return b.n.w.Do(ctx, "bluetooth.disconnect", map[string]any{"node": b.n.name})
+}
+
+// UpdateOverBluetooth updates an nRF52 board's MeshCore from an update package
+// - the .zip published beside each nRF52 build - as a phone's DFU app does. It
+// answers once the update is started; BluetoothState follows Sent to Total
+// and State to updated, or failed with Why.
+func (b Device) UpdateOverBluetooth(ctx context.Context, path string) (BluetoothConnection, error) {
+	var c BluetoothConnection
+	return c, b.n.w.CallInto(ctx, "bluetooth.update", map[string]any{"node": b.n.name, "path": path}, &c)
 }

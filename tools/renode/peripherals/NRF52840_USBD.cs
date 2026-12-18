@@ -197,7 +197,10 @@ namespace Antmicro.Renode.Peripherals.USB
                 case Usbd.EpInEnable: epInEnabled = value; return;
                 case Usbd.EpOutEnable: epOutEnabled = value; return;
                 case Usbd.Enable: SetEnabled(value != 0); return;
-                case Usbd.PullUp: pullup = value != 0; return;
+                case Usbd.PullUp:
+                    pullup = value != 0;
+                    Detached();
+                    return;
                 default:
                     // Isochronous, stall, toggle and low power, plus the two
                     // undocumented addresses errata 166 asks the driver to
@@ -286,10 +289,26 @@ namespace Antmicro.Renode.Peripherals.USB
             }
         }
 
+        // A device that lets go of D+, or is switched off, has left the bus,
+        // and the host enumerates whatever pulls it up next from the start.
+        // The host only steps while the controller is on, so it would not see
+        // the gap for itself: an application a bootloader jumps into, rather
+        // than one started by a reset, enables the controller it found still
+        // configured and is never asked who it is.
+        private void Detached()
+        {
+            if(!Attached)
+            {
+                this.Log(LogLevel.Info, "detached from the bus");
+                host?.Reset();
+            }
+        }
+
         private void SetEnabled(bool on)
         {
             enabled = on;
             frames.Enabled = on;
+            Detached();
             if(on)
             {
                 // The driver blocks on READY before it will touch anything

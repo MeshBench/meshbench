@@ -229,6 +229,11 @@ type EmulatedNode struct {
 	// 0x26000 pairs with s140 v6.1.1 and one at 0x27000 with v7.x.
 	SoftDeviceDir string
 
+	// BoardBootloader is the board's own bootloader, fetched, or "" to boot
+	// straight into the application as a .uf2 flashed over USB leaves it. It
+	// is what takes an update over Bluetooth.
+	BoardBootloader string
+
 	// Dir is where the socket and logs live for this node.
 	Dir string
 
@@ -348,6 +353,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 
 	if e.Emulator == Renode {
 		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
+		if e.BoardBootloader != "" {
+			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
+		}
 		if e.QSPI != nil {
 			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
 		}

@@ -114,3 +114,9 @@ func (e *EmulatedNode) BluetoothRadio() bluetooth.Radio {
 	}
 	return nil
 }
+
+// BootedThroughBootloader says whether the board boots through its own
+// bootloader, which is what takes an update over Bluetooth.
+func (e *EmulatedNode) BootedThroughBootloader() bool {
+	return e.Emulator == Renode && e.BoardBootloader != ""
+}

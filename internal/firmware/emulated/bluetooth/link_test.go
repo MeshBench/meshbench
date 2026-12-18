@@ -3,6 +3,7 @@ package bluetooth
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"net"
 	"strconv"
 	"testing"
@@ -118,5 +119,70 @@ func TestALinkCarriesAnATTRequestAndItsAnswer(t *testing.T) {
 	req := <-answered
 	if want := []byte{attMTUReq, 247, 0}; !bytes.Equal(req[6:9], want) {
 		t.Errorf("request %x, want %x", req[6:9], want)
+	}
+}
+
+// A board that hangs up waits for the central to acknowledge it, and holds
+// the radio until it does: the central answers LL_TERMINATE_IND with an
+// empty PDU that acknowledges it, and only then lets the link go.
+func TestALinkAcknowledgesTheBoardHangingUp(t *testing.T) {
+	air, err := Listen()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = air.Close() }()
+	board := dialFake(t, air)
+	taken := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-taken:
+				return
+			default:
+			}
+			board.send(AdvertisingAccess, []byte{0x40, 6, 1, 2, 3, 4, 5, 0xC0})
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	acked := make(chan []byte, 1)
+	go func() {
+		if _, _, ok := board.receive(); !ok {
+			return
+		}
+		close(taken)
+		time.Sleep(10 * time.Millisecond)
+		for terminated := false; ; {
+			access, pdu, ok := board.receive()
+			if !ok {
+				return
+			}
+			if access != connectionAccess {
+				continue
+			}
+			if terminated {
+				acked <- pdu
+				return
+			}
+			// SN 0, and NESN 1 for the central's first packet; reason 0x13,
+			// the remote user ending it.
+			board.send(connectionAccess, []byte{0x03 | 1<<2, 2, llTerminateInd, 0x13})
+			terminated = true
+		}
+	}()
+	c, err := air.Dial(5 * time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case pdu := <-acked:
+		if pdu[0]>>2&1 != 1 || pdu[1] != 0 {
+			t.Errorf("the central answered %x, want an empty PDU with NESN 1", pdu)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the central never acknowledged LL_TERMINATE_IND")
+	}
+	<-c.Link.Done()
+	if !errors.Is(c.Link.Err(), ErrLinkLost) {
+		t.Errorf("the link ended with %v, want it lost", c.Link.Err())
 	}
 }

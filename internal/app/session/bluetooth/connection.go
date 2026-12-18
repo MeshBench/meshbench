@@ -37,6 +37,8 @@ type connection struct {
 	address string
 	paired  bool
 	central *ble.Central
+	// sent and total are how far an update has got, in bytes of the image.
+	sent, total int
 }
 
 func (c *connection) set(state, why string) {
@@ -49,14 +51,19 @@ func (c *connection) set(state, why string) {
 func (c *connection) active() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.state == stateConnecting || c.state == statePairing || c.state == stateOpen
+	return c.state == stateConnecting || c.state == statePairing || c.state == stateOpen ||
+		c.state == stateUpdating
 }
 
 func (c *connection) view() map[string]any {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return map[string]any{"node": c.node, "state": c.state, "why": c.why,
+	v := map[string]any{"node": c.node, "state": c.state, "why": c.why,
 		"address": c.address, "paired": c.paired}
+	if c.total > 0 {
+		v["sent"], v["total"] = c.sent, c.total
+	}
+	return v
 }
 
 // run connects, pairs where there is a PIN, and opens the board's serial

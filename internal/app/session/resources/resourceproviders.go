@@ -99,6 +99,7 @@ func resourceProviders(s *session.Sim) []resource.Provider {
 	}
 	return []resource.Provider{
 		softDeviceProvider(s),
+		&resource.Bootloader{CacheDir: root},
 		toolchainProvider(s),
 		dir(resource.Terrain, "terrain tiles", "terrain",
 			"height data under every link budget, fetched for the ground you look at",

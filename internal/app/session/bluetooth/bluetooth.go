@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	ble "github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
@@ -55,6 +56,8 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		return c.view(), nil
 	})
 
+	conns.registerUpdate(st, s.LiveEngine, say)
+
 	st.Handle("bluetooth.state", func(_ *state.World, p any) (any, error) {
 		name, _ := session.StringField(p, "node")
 		return conns.boards(s.LiveEngine(), name), nil
@@ -77,8 +80,9 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 	})
 }
 
-// boards is every running node with Bluetooth to connect to, and the link
-// to each: "none" where the workbench has not connected.
+// boards is every running node with Bluetooth to connect to, the link to
+// each ("none" where the workbench has not connected), and what each can be
+// asked for over it.
 func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -93,11 +97,36 @@ func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
 			if c, ok := cs.links[name]; ok && c.eng == eng {
 				view = c.view()
 			}
+			// What the board can be asked for over it: its companion, where
+			// the build carries one on Bluetooth, and an update, where it
+			// boots through the bootloader that takes one.
+			_, transport := n.Spec().Firmware.Companion()
+			view["companion"] = transport == "ble"
+			view["update"] = updateReadiness(n)
+			view["board"] = n.Spec().Firmware.Board
 			out = append(out, view)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return fmt.Sprint(out[i]["node"]) < fmt.Sprint(out[j]["node"]) })
 	return map[string]any{"count": len(out), "connections": out}
+}
+
+// updateReadiness is whether a board takes an update over Bluetooth: "ready"
+// where it booted through its bootloader, "bootloader" for an nRF52 board
+// that booted without the one Resources can fetch for it, "unknown" for one
+// whose bootloader nothing here fetches yet, and "" for a board that never
+// will.
+func updateReadiness(n *engine.Node) string {
+	if _, nrf := airOf(n).(*ble.Air); !nrf {
+		return ""
+	}
+	if b, ok := n.Firmware.Backend.(interface{ BootedThroughBootloader() bool }); ok && b.BootedThroughBootloader() {
+		return "ready"
+	}
+	if !resource.KnowsBootloader(n.Spec().Firmware.Board) {
+		return "unknown"
+	}
+	return "bootloader"
 }
 
 // airOf is the Bluetooth a running node's board offers, or nil.
