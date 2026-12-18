@@ -210,7 +210,7 @@ func filteredBuilds(device, role, only string, flashOnly bool) ([]sources.Build,
 
 func buildRow(b sources.Build) map[string]any {
 	return map[string]any{"source": b.Source, "board": b.Board, "device": b.Device, "role": b.Role,
-		"variant": b.Variant, "version": b.Version, "label": b.Label(), "released": b.Released, "pre": b.Pre,
+		"variant": b.Variant, "filed_as": b.LibraryRole(), "version": b.Version, "label": b.Label(), "released": b.Released, "pre": b.Pre,
 		"file": b.File, "bytes": b.Bytes, "sha256": b.SHA256, "format": b.Format, "merged": b.Merged,
 		"runs": b.Runs, "why": b.Why, "on_disk": onDisk(b), "path": b.Path, "url": b.URL}
 }

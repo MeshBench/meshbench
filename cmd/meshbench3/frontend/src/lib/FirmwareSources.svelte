@@ -9,7 +9,7 @@
   import { pickOpen } from './parts.svelte';
 
   type Src = { id: string; name: string; kind: string; repo: string; path: string; note: string; listed: boolean; pre: boolean; builds: number; runs_here: number; latest: string; read_at?: string; reading: boolean; failed: string };
-  type Build = { source: string; board: string; device: string; role: string; variant: string; version: string; label: string; released: string; pre: boolean; file: string; bytes: number; sha256: string; format: string; merged: boolean; runs: string; why: string; on_disk: boolean; path: string; url: string };
+  type Build = { source: string; board: string; device: string; role: string; variant: string; filed_as: string; version: string; label: string; released: string; pre: boolean; file: string; bytes: number; sha256: string; format: string; merged: boolean; runs: string; why: string; on_disk: boolean; path: string; url: string };
   const ROLES = [['', 'Any'], ['companion_radio', 'Companion'], ['simple_repeater', 'Repeater'], ['simple_room_server', 'Room server'], ['sensor', 'Sensor']] as const;
 
   let srcs = $state<Src[]>([]);
@@ -113,7 +113,7 @@
           <div class="detail">
             <p><b>{b.file}</b></p>
             <p class="dim">{b.runs === 'emulated' ? `Runs on an emulated ${b.device}: ${b.merged ? 'a whole flash image' : 'its .uf2 image'}, ${mb(b.bytes)}.` : b.runs === 'this computer' ? `Runs on this computer, ${mb(b.bytes)}.` : `Only real hardware can run it: ${b.why}.`}</p>
-            <dl><dt>Board as published</dt><dd>{b.board}</dd><dt>In the library as</dt><dd><code>{b.role}{b.variant && b.variant !== 'ble' ? '_' + b.variant : ''} {b.label}</code></dd><dt>Checksum</dt><dd>{b.sha256 ? `sha256 ${b.sha256.slice(0, 12)}…, checked on download` : b.path ? 'a file on this computer' : 'none published, so it cannot be checked'}</dd><dt>From</dt><dd>{b.path || b.url}</dd></dl>
+            <dl><dt>Board as published</dt><dd>{b.board}</dd><dt>In the library as</dt><dd><code>{b.filed_as} {b.label}</code></dd><dt>Checksum</dt><dd>{b.sha256 ? `sha256 ${b.sha256.slice(0, 12)}…, checked on download` : b.path ? 'a file on this computer' : 'none published, so it cannot be checked'}</dd><dt>From</dt><dd>{b.path || b.url}</dd></dl>
             <div class="row">{#if b.runs !== 'flash only'}<button type="button" class="btn pri" disabled={b.on_disk} onclick={() => fetchIt(b)}>{b.on_disk ? 'In the library' : b.path ? 'Put in the library' : 'Fetch it'}</button>{/if}</div>
             {#if b.on_disk}<p class="dim">Choose it for a node under Runs on, then Build, or on a breadboard part's build list.</p>{/if}
           </div>

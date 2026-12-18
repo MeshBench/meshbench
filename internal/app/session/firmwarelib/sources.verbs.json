@@ -113,7 +113,7 @@
       "builds",
       "count"
     ],
-    "answers": "Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.",
+    "answers": "Each build has source, board as published, device as matched, role, variant (usb, ble, ota, bridge_espnow...), filed_as - the role it is filed under in the library, its variant included, so a Bluetooth companion is companion_radio_ble - version, label - what it is called in the library once fetched, with the source in front for a fork - released, pre, file, bytes, sha256, format, merged, runs (emulated, this computer or flash only), why when it cannot run here, on_disk, and its url or path. A board name that only looks like one MeshBench has is a different board: heltec-v4-tft is not heltec_v4.",
     "example": {
       "params": {
         "device": "tdeck",

@@ -58,10 +58,13 @@ func (b Build) Label() string {
 	return b.Source + "-" + b.Version
 }
 
-// LibraryRole is the role a build is filed under: with its variant where the
-// variant is a different program on the same board.
+// LibraryRole is the role a build is filed under: with its variant, which is
+// either a different program on the same board or, for usb and ble, how the
+// same program reaches its client. The transport has to stay in the name: it
+// is what tells the runner to wire a board's Bluetooth, and the catalogue of
+// MeshCore's own releases files them the same way.
 func (b Build) LibraryRole() string {
-	if b.Variant == "" || b.Variant == "ble" {
+	if b.Variant == "" {
 		return b.Role
 	}
 	return b.Role + "_" + b.Variant

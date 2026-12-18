@@ -57,3 +57,13 @@ func TestABoardIsMatchedByItsNamesNotItsLooks(t *testing.T) {
 		}
 	}
 }
+
+// A Bluetooth companion keeps its transport in the role it is filed under, or
+// a node running it would not have its board's Bluetooth wired.
+func TestABluetoothCompanionIsFiledWithItsTransport(t *testing.T) {
+	for variant, want := range map[string]string{"": "companion_radio", "ble": "companion_radio_ble", "usb": "companion_radio_usb"} {
+		if got := (Build{Role: "companion_radio", Variant: variant}).LibraryRole(); got != want {
+			t.Errorf("%q: %s, want %s", variant, got, want)
+		}
+	}
+}
