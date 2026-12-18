@@ -426,7 +426,10 @@ a board that has it boots MBR, bootloader, then the application, and its
 settings page is written as a `.uf2` flash leaves it, with the application's
 CRC left unchecked. An update over Bluetooth runs at the emulated radio's
 pace, about a kilobyte a second of host time, which is slower than a real
-board.
+board. A blank RAK4631 for a web flasher is that bootloader alone, and the
+1200-baud touch that restarts a board into it restarts the emulator, which
+takes several seconds where a real board takes about one: a flash started
+before it is back fails, and is started again.
 
 Three of those five advert once and then report their channel busy for the rest
 of the run. That is tracked separately and is not a SoftDevice problem — a board

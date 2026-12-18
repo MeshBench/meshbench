@@ -148,6 +148,11 @@ type RenodeWiring struct {
 	IrqPort string
 	IrqPin  int
 
+	// BootloaderVID and BootloaderPID are the USB ids the board's own
+	// bootloader enumerates with, which a flasher looks for when the board
+	// is waiting in it. Zero where nobody has recorded them.
+	BootloaderVID, BootloaderPID uint16
+
 	// IdleHighPins are inputs the board holds high with an external pull-up,
 	// which Renode has no notion of.
 	//

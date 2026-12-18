@@ -6,15 +6,13 @@
 package session
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
@@ -31,33 +29,6 @@ type blankBoard struct{ name, board string }
 // partition table.
 const appOffset = 0x10000
 
-// blankRole is what was flashed, read from the image itself: a companion
-// keeps contacts and, over Bluetooth, a BLE name; anything else MeshCore
-// publishes for these boards is taken as a repeater, and the person flashing
-// it can say otherwise.
-func blankRole(img []byte) string {
-	switch {
-	case bytes.Contains(img, []byte("get ble.name")):
-		return "companion_radio_ble"
-	case bytes.Contains(img, []byte("/contacts3")):
-		return "companion_radio_usb"
-	}
-	return "simple_repeater"
-}
-
-// written is the flash up to its last byte that is not erased, rounded to a
-// sector: a merged image as the flasher wrote it, without megabytes of 0xFF.
-func written(flash []byte) []byte {
-	end := len(bytes.TrimRight(flash, "\xff"))
-	if end == 0 {
-		return nil
-	}
-	if r := end % 4096; r != 0 {
-		end += 4096 - r
-	}
-	return flash[:min(end, len(flash))]
-}
-
 // blankUSB is the USB device a board presents: the bridge chip it carries,
 // or the chip's own USB Serial/JTAG. The ids are the real chips', because a
 // flasher and a driver both choose what to do by them.
@@ -71,20 +42,28 @@ func blankUSB(b hw.Board, name string) *usbip.Device {
 		}, b.Name))}
 	_, vid, pid, _ := usbIdentity(b)
 	d.VID, d.PID = vid, pid
-	if b.QEMU.USBBridge == "CP2102" {
+	if b.QEMU != nil && b.QEMU.USBBridge == "CP2102" {
 		d.Chip = usbip.CP210x
 	}
 	return d
 }
 
 // canBlank says whether a board can be powered up blank here: an ESP32
-// whose USB serial chip is known - the S3's own port, or a recorded bridge.
+// whose USB serial chip is known - the S3's own port, or a recorded bridge -
+// or an nRF52 whose bootloader MeshBench fetches and whose USB ids are
+// recorded.
 func canBlank(b hw.Board) error {
-	if b.QEMU == nil {
-		return fmt.Errorf("%s is not an ESP32 board, and only those can be powered up blank here so far", b.Name)
-	}
-	if err := emulated.CanBlank(b.QEMU.Machine); err != nil {
-		return err
+	switch {
+	case b.Renode != nil:
+		if !resource.KnowsBootloader(b.Name) {
+			return fmt.Errorf("%s has no bootloader MeshBench can fetch yet, and a blank nRF52 board is only its bootloader", b.Name)
+		}
+	case b.QEMU == nil:
+		return fmt.Errorf("%s names no emulator, so it cannot be powered up blank", b.Name)
+	default:
+		if err := emulated.CanBlank(b.QEMU.Machine); err != nil {
+			return err
+		}
 	}
 	if _, _, _, ok := usbIdentity(b); !ok {
 		return fmt.Errorf("which USB serial chip %s carries is not recorded in its profile yet, so it cannot be plugged in as that board", b.Name)
@@ -193,7 +172,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		w.Nodes = stateNodes(s.nodes)
 		// Out of the box: whatever a board of this name was flashed with
 		// before is not on this one. A reset keeps it; a new board does not.
-		_ = os.Remove(filepath.Join(firmware.NodeWorkDir(name), "flash.bin.src"))
+		forgetFlash(firmware.NodeWorkDir(name))
 		s.eng.PinBlank(name, b.Name)
 		s.eng.SetBootloader(name, true)
 		if err := s.startNode(context.Background(), name, s.seed); err != nil {
@@ -205,10 +184,15 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		dev := blankUSB(b, name)
-		lines := &resetLines{bridge: b.QEMU.USBBridge != "", restart: func(download bool) {
+		restart := func(download bool) {
 			_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
-		}}
-		dev.Lines = lines.set
+		}
+		if b.QEMU != nil {
+			dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
+		} else {
+			t := &touch{restart: restart}
+			dev.Lines, dev.Baud = t.lines, t.baud
+		}
 		link, err := s.eng.ServeUSB(name, srv, dev)
 		if err != nil {
 			return nil, err
@@ -256,16 +240,21 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return map[string]any{"powered": false}, nil
 		}
 		booted := s.eng != nil && !s.eng.InBootloader(b.name)
+		if bd, err := hw.BoardByName(b.board); err == nil && bd.Renode != nil {
+			// Its bootloader starts what it wrote without a reset, so
+			// whether it started is whether there is an application to.
+			_, _, booted = emulated.KeptApplication(firmware.NodeWorkDir(b.name))
+		}
 		out := map[string]any{"powered": true, "name": b.name, "board": b.board, "booted": booted}
 		if bd, err := hw.BoardByName(b.board); err == nil {
 			out["usb_chip"], _, _, _ = usbIdentity(bd)
 			out["bridge"] = bd.QEMU != nil && bd.QEMU.USBBridge != ""
+			out["nrf52"] = bd.Renode != nil
 		}
 		return out, nil
 	})
 	st.Handle("usb.blank.finish", func(w *state.World, p any) (any, error) {
 		role, _ := stringField(p, "role")
-		role = firmware.CanonicalRole(role)
 		version, _ := namedField(p, "version")
 		h := s.usb()
 		h.mu.Lock()
@@ -274,42 +263,16 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if b == nil {
 			return nil, fmt.Errorf("no blank board is powered up")
 		}
-		flash, err := os.ReadFile(filepath.Join(firmware.NodeWorkDir(b.name), "flash.bin"))
-		if err != nil {
-			return nil, err
+		dir := firmware.NodeWorkDir(b.name)
+		read := flashedESP32
+		if bd, err := hw.BoardByName(b.board); err == nil && bd.Renode != nil {
+			read = flashedNRF52
 		}
-		img := written(flash)
-		// What a flasher writes without its erase box ticked is only the
-		// application, at 0x10000: an update for a board that already has a
-		// bootloader. A blank one has none, and would not start.
-		if len(flash) > appOffset && flash[appOffset] == 0xE9 && (len(img) == 0 || img[0] != 0xE9) {
-			return map[string]any{"kept": false, "why": "only the application was written, at 0x10000, with no bootloader before it: a blank board needs the whole image, so tick Erase device in the flasher (it then writes the merged image from 0x0) and flash it again"}, nil
+		f, why, err := read(dir)
+		if err != nil || why != "" {
+			return map[string]any{"kept": false, "why": why}, err
 		}
-		if len(img) == 0 || img[0] != 0xE9 {
-			return map[string]any{"kept": false, "why": "nothing has been flashed onto it yet"}, nil
-		}
-		if role == "" {
-			role = blankRole(img)
-		}
-		if version == "" {
-			version = "flashed-" + time.Now().Format("20060102-1504")
-		}
-		dir, err := os.MkdirTemp("", "meshbench-kept-")
-		if err != nil {
-			return nil, err
-		}
-		defer os.RemoveAll(dir)
-		path := filepath.Join(dir, "flashed.bin")
-		if err := os.WriteFile(path, img, 0o644); err != nil {
-			return nil, err
-		}
-		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
-		if _, err := cat.Import(path, b.board, role, version); err != nil {
-			return nil, err
-		}
-		go func() { _, _ = st.Do(context.Background(), "firmware.rescan", nil) }()
-		w.Say(fmt.Sprintf("what was flashed onto %s is in the library as %s %s for %s", b.name, role, version, b.board))
-		return map[string]any{"kept": true, "board": b.board, "role": role, "version": version, "bytes": len(img)}, nil
+		return keepFlashed(st, w, b, f, firmware.CanonicalRole(role), version)
 	})
 }
 

@@ -167,6 +167,7 @@ sysbus LogPeripheralAccess sysbus.twi1 true
 sysbus LogPeripheralAccess sysbus.` + consoleUART + ` true
 sysbus LogPeripheralAccess sysbus.` + consoleUSB + ` true
 sysbus LogPeripheralAccess sysbus.gpiote true
+sysbus LogPeripheralAccess sysbus.clock true
 sysbus LogPeripheralAccess sysbus.gpio0 true
 sysbus LogPeripheralAccess sysbus.gpio1 true
 `

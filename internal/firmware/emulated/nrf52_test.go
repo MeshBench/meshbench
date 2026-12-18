@@ -1,6 +1,7 @@
 package emulated
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -186,5 +187,45 @@ func TestABoardBootloaderAddsOnlyItsOwnPages(t *testing.T) {
 	}
 	if plan.parts[3].data[0] != 0x01 {
 		t.Error("the settings page does not say bank 0 holds a valid application")
+	}
+}
+
+// What a bootloader committed is read back from the kept flash at the base its
+// build was linked at, and only while the settings page says it is valid.
+func TestTheKeptApplicationIsWhatTheBootloaderCommitted(t *testing.T) {
+	dir := t.TempDir()
+	flash := make([]byte, nrf52FlashBytes)
+	app := make([]byte, 0x1000)
+	copy(app, []byte{0x00, 0x00, 0x04, 0x20, 0x01, 0x61, 0x02, 0x00})
+	copy(flash[0x26000:], app)
+	copy(flash[nrf52BootSettings:], appValid(uint32(len(app))).data)
+	path := filepath.Join(dir, "flash-000000000000.bin")
+	if err := os.WriteFile(path, flash, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	base, got, ok := KeptApplication(dir)
+	if !ok || base != 0x26000 || !bytes.Equal(got, app) {
+		t.Fatalf("read back 0x%X, %d bytes, ok %v", base, len(got), ok)
+	}
+	flash[nrf52BootSettings] = 0xFF
+	if err := os.WriteFile(path, flash, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok := KeptApplication(dir); ok {
+		t.Fatal("an application the bootloader marked invalid was kept")
+	}
+}
+
+// A bootloader names the SoftDevice it runs on in its file name, and a blank
+// board needs that one under it.
+func TestABootloaderNamesItsSoftDevice(t *testing.T) {
+	for name, want := range map[string]string{
+		"wiscore_rak4631_board_bootloader-0.4.4_s140_6.1.1.hex": "6.1.1",
+		"some_board_bootloader-0.9.0_s140_7.3.0.hex":            "7.x",
+		"plain.hex": "",
+	} {
+		if got := bootloaderSoftDevice(name); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
 	}
 }

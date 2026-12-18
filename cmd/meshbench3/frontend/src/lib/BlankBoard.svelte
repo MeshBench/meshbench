@@ -6,7 +6,7 @@
   import { toast } from './store.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
-  type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; usb_chip?: string };
+  type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; nrf52?: boolean; usb_chip?: string };
   let boards = $state<string[]>([]);
   let board = $state('');
   let st = $state<St>({ powered: false });
@@ -27,21 +27,28 @@
 </script>
 
 <div class="blank">
-  <p class="dim">A board as it comes out of the box: on the mesh with an empty flash, held in its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
+  <p class="dim">A board as it comes out of the box: on the mesh with nothing but its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
   {#if !st.powered}
     {#if boards.length}
       <div class="row">
         <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{b.replace(/_/g, ' ')}</option>{/each}</select></label>
         <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
       </div>
-      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge.</p>
+      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader, which is fetched in Resources first.</p>
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
       <li>Plug it in.<UsbPlug node={st.name ?? ''} {api} /></li>
+      {#if st.nrf52}
+      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, and pick <b>{st.name}</b> when the browser asks for a port. It asks twice: the first time it restarts the board into its bootloader, the second time it writes.</li>
+      {:else}
       <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
-      <li>{#if st.bridge}When the flasher says it is done, press the board's reset button. This board's USB goes through a {st.usb_chip}, and the web flasher's closing reset pulses RTS with DTR still high, which the board's reset circuit ignores, as it would on the real board.{:else}When the flasher says it is done, it resets the board and the board starts what was written.{/if}
+      {/if}
+      <li>{#if st.nrf52}When the flasher says it is done, the board's bootloader starts what was written.
+        {#if st.booted}<span class="ok"><i></i>MeshCore is on its flash</span>{/if}
+        {:else}{#if st.bridge}When the flasher says it is done, press the board's reset button. This board's USB goes through a {st.usb_chip}, and the web flasher's closing reset pulses RTS with DTR still high, which the board's reset circuit ignores, as it would on the real board.{:else}When the flasher says it is done, it resets the board and the board starts what was written.{/if}
         {#if st.booted}<span class="ok"><i></i>Started from its flash</span>{:else}<div class="row"><button type="button" class="btn" onclick={reset}>Press its reset button</button></div>{/if}
+        {/if}
         Then keep what it wrote.
         <div class="row">
           <label>What was flashed <select bind:value={role}>{#each roles as [v, l] (v)}<option value={v}>{l}</option>{/each}</select></label>

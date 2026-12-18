@@ -49,6 +49,10 @@ var rak4631Board = Board{
 		// The Adafruit nRF52 core builds Serial as a TinyUSB CDC device, so the
 		// firmware's console is on USB and not on this part's UART.
 		ConsoleOnUSB: true,
+		// RAK's bootloader 0.4.4, src/boards/wiscore_rak4631_board/board.h:
+		// USB_DESC_VID 0x239A, USB_DESC_UF2_PID 0x0029.
+		BootloaderVID: 0x239A,
+		BootloaderPID: 0x0029,
 	},
 
 	// What the board shows and what can be pressed on it, from variants/rak4631

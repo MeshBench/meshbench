@@ -18,20 +18,7 @@ func TestManyOpenReadsGetTheStreamInOrder(t *testing.T) {
 	}
 	defer srv.Close()
 	d := &Device{VID: 0x1209, PID: 0x0001, Serial: "O", ToNode: func([]byte) error { return nil }}
-	id := srv.Add(d)
-	c, err := net.Dial("tcp", srv.Addr())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-	var bus [32]byte
-	copy(bus[:], id)
-	_, _ = c.Write(append([]byte{1, 0x11, 0x80, 0x03, 0, 0, 0, 0}, bus[:]...))
-	rep := make([]byte, 8+312)
-	if _, err := io.ReadFull(c, rep); err != nil || binary.BigEndian.Uint32(rep[4:]) != 0 {
-		t.Fatalf("import refused: %v", err)
-	}
-	h := &host{t: t, c: c}
+	h := imported(t, srv, d)
 	for range 16 {
 		h.submit(dirIn, 2, [8]byte{}, 8, nil)
 	}
@@ -58,5 +45,46 @@ func TestManyOpenReadsGetTheStreamInOrder(t *testing.T) {
 	}
 	if !bytes.Equal(got, want) {
 		t.Fatal("the stream arrived out of order")
+	}
+}
+
+// imported is a host that has imported d from srv over USB/IP.
+func imported(t *testing.T, srv *Server, d *Device) *host {
+	t.Helper()
+	id := srv.Add(d)
+	c, err := net.Dial("tcp", srv.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	var bus [32]byte
+	copy(bus[:], id)
+	_, _ = c.Write(append([]byte{1, 0x11, 0x80, 0x03, 0, 0, 0, 0}, bus[:]...))
+	rep := make([]byte, 8+312)
+	if _, err := io.ReadFull(c, rep); err != nil || binary.BigEndian.Uint32(rep[4:]) != 0 {
+		t.Fatalf("import refused: %v", err)
+	}
+	return &host{t: t, c: c}
+}
+
+// A bootloader writes its ack a byte or two at a time, and a browser that is
+// handed the pieces microseconds apart reads the gap as the device gone. What
+// it says within a frame goes out together.
+func TestWritesWithinAFrameReachTheHostAsOneTransfer(t *testing.T) {
+	srv, err := Listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = srv.Close() }()
+	d := &Device{VID: 0x239A, PID: 0x0029, Serial: "A", ToNode: func([]byte) error { return nil }}
+	h := imported(t, srv, d)
+	for range 4 {
+		h.submit(dirIn, 2, [8]byte{}, 64, nil)
+	}
+	_, _ = d.Write([]byte{0xC0})
+	_, _ = d.Write([]byte{0x10, 0, 0, 0xF0})
+	_, _ = d.Write([]byte{0xC0})
+	if _, st, data := h.ret(true); st != 0 || len(data) != 6 {
+		t.Fatalf("the ack came back as %d bytes (status %d), not in one transfer", len(data), st)
 	}
 }

@@ -309,7 +309,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.qemu != nil {
 		return fmt.Errorf("firmware: emulated node already started")
 	}
-	if e.Image == "" {
+	// An nRF52 out of the box has no image: its board's bootloader is the
+	// whole of its flash, waiting for one.
+	if e.Image == "" && (e.Emulator != Renode || e.BoardBootloader == "") {
 		return fmt.Errorf("firmware: an emulated node needs a flash image")
 	}
 	if e.Machine == "" {

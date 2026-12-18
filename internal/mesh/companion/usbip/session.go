@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"time"
 )
 
 // session is one attached host's URBs for one device.
@@ -125,6 +126,9 @@ func (s *session) unlink(seq uint32) int32 {
 	return 0
 }
 
+// usbFrame is a full-speed bus's frame.
+const usbFrame = time.Millisecond
+
 // flush completes waiting bulk INs with whatever the node has said.
 func (s *session) flush() {
 	s.fm.Lock()
@@ -150,6 +154,12 @@ func (s *session) pump(done chan struct{}) {
 		case <-done:
 			return
 		case <-s.d.wake:
+			// What the node says within one frame goes out as one transfer,
+			// as a real device's endpoint packs it. Each write sent on its
+			// own put a firmware's two-byte writes microseconds apart, and
+			// Chrome's Web Serial on Linux reads the second of those as the
+			// device gone: a bootloader's six-byte ack failed every flash.
+			time.Sleep(usbFrame)
 			s.flush()
 		}
 	}

@@ -252,6 +252,17 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             IRQ.Unset();
         }
 
+        // The USB regulator starts whenever the USB controller is switched on
+        // with VBUS present, and says so again with USBPWRRDY. An application
+        // a bootloader jumps into finds the event the bootloader's own start
+        // raised long since cleared, and pulls D+ up only on a fresh one: on
+        // the real chip it gets one from its own enable, so it gets one here.
+        public void UsbRegulatorStarted()
+        {
+            usbPowerReady.Value = true;
+            UpdateInterrupt();
+        }
+
         private void UpdateInterrupt()
         {
             var pending =

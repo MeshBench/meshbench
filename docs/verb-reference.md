@@ -3351,7 +3351,7 @@ Put a board out of the box on the mesh: its flash erased, held in its bootloader
 |---|---|---|---|
 | `board` | string | required, primary | a board from usb.blank.boards |
 
-**Answers** `name`, `board`. The board is a node of that hardware on the open mesh, with its radio, beside the first node. What answers the flasher is the chip's own ROM, as on real hardware, through the board's USB serial chip under that chip's ids, so a flasher and a driver treat it as the board it is. The control lines work as the board wires them: RTS high with DTR low holds the chip in reset, DTR high holds GPIO0 low, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, on the mesh, with its Serial on the same port. The name it answers with is what usb.state and usb.plug take. Refused with no mesh open, and for a board usb.blank.boards does not list.
+**Answers** `name`, `board`. The board is a node of that hardware on the open mesh, with its radio, beside the first node. What answers the flasher is the chip's own ROM, as on real hardware, through the board's USB serial chip under that chip's ids, so a flasher and a driver treat it as the board it is. The control lines work as the board wires them: RTS high with DTR low holds the chip in reset, DTR high holds GPIO0 low, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, on the mesh, with its Serial on the same port. The name it answers with is what usb.state and usb.plug take. Refused with no mesh open, and for a board usb.blank.boards does not list. An nRF52 board is different: its flash holds the board's own bootloader on the SoftDevice it runs on, with no application, and it waits on the chip's own USB port under the bootloader's ids for a flasher's serial DFU. A flasher's 1200-baud touch (the port opened at 1200 baud and closed) restarts it into that bootloader; once an update has finished, the bootloader starts what it wrote. Refused for an nRF52 whose bootloader or SoftDevice has not been fetched, naming what to fetch in Resources.
 
 **Example** - power up a blank Heltec V4 for the MeshCore web flasher
 
@@ -3369,7 +3369,7 @@ List the boards that can be powered up blank for a flasher.
 
 **Takes** nothing.
 
-**Answers** `boards`. The ESP32 boards whose USB serial chip is known: an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
+**Answers** `boards`. The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
 
 **Example** - see which boards can be flashed from blank
 
@@ -3392,7 +3392,7 @@ Keep what was flashed onto the blank board in the firmware library.
 | `role` | string | optional, primary | what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out |
 | `version` | string | optional | the name the build is kept under; flashed- and the date when left out |
 
-**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up.
+**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds.
 
 **Example** - keep the repeater the web flasher wrote
 
@@ -3412,7 +3412,7 @@ Restart a blank board as its USB control lines ask.
 
 **Takes** nothing.
 
-**Answers** Handed the node and whether GPIO0 was held, by the board's control lines when a flasher lets its reset go. It answers nothing; the board starts into its bootloader or from its flash, and the status line says which.
+**Answers** Handed the node and whether GPIO0 was held, by the board's control lines when a flasher lets its reset go. It answers nothing; the board starts into its bootloader or from its flash, and the status line says which. On an nRF52 board it is handed the 1200-baud touch, and the board starts into its bootloader.
 
 **Client** none: a blank board's control lines restarting it, through the store
 
@@ -3422,7 +3422,7 @@ Say whether a blank board is powered up, and which.
 
 **Takes** nothing.
 
-**Answers** `powered`, `name`, `board`, `booted`. powered false when none is. booted says the chip has started from its flash at least once, as a flasher's hard reset after writing starts it.
+**Answers** `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52`. powered false when none is. booted says the chip has started from its flash at least once, as a flasher's hard reset after writing starts it; on an nRF52 (nrf52 true) it says its bootloader has an application to start. usb_chip names the USB side the board presents, and bridge says it is a USB-to-UART bridge.
 
 **Example** - see whether a blank board is waiting
 

@@ -38,6 +38,7 @@ using System.Collections.Generic;
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.Miscellaneous;
 using Antmicro.Renode.Peripherals.Timers;
 using Antmicro.Renode.Peripherals.UART;
 using Antmicro.Renode.Time;
@@ -306,6 +307,7 @@ namespace Antmicro.Renode.Peripherals.USB
 
         private void SetEnabled(bool on)
         {
+            var started = on && !enabled;
             enabled = on;
             frames.Enabled = on;
             Detached();
@@ -314,6 +316,19 @@ namespace Antmicro.Renode.Peripherals.USB
                 // The driver blocks on READY before it will touch anything
                 // else, and this model has no oscillator to wait for.
                 eventCause |= Usbd.EventCauseReady;
+            }
+            if(started)
+            {
+                // Not at once: the regulator settles while the driver goes on
+                // to start the crystal, and a ready event that interrupts it
+                // before then waits for a clock nobody has started.
+                machine.ScheduleAction(TimeInterval.FromMilliseconds(1), _ =>
+                {
+                    foreach(var power in machine.GetPeripheralsOfType<NRF52840_Clock>())
+                    {
+                        power.UsbRegulatorStarted();
+                    }
+                }, "usb regulator");
             }
         }
 

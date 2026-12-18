@@ -2,7 +2,6 @@ package emulated
 
 import (
 	"crypto/sha256"
-	"encoding/binary"
 	"fmt"
 	"hash/fnv"
 	"os"
@@ -120,6 +119,12 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	b.WriteString("cpu SP `sysbus ReadDoubleWord 0x0`\n")
 	b.WriteString("cpu PC `sysbus ReadDoubleWord 0x4`\n")
 	b.WriteString(e.ficrWrites())
+	// Held in the bootloader, as a flasher's 1200-baud touch leaves it: the
+	// Adafruit bootloader reads GPREGRET at reset, and 0x4E is its serial
+	// DFU, where a flasher's packets are taken.
+	if e.Bootloader {
+		fmt.Fprintf(&b, "sysbus WriteDoubleWord 0x%X 0x4E\n", nrf52GPREGRET)
+	}
 	return b.String(), nil
 }
 
@@ -137,6 +142,9 @@ type flashPlan struct {
 // flashRegions is where the image is taken apart, and where a missing
 // SoftDevice is refused by name rather than booted into a fill pattern.
 func (e *EmulatedNode) flashRegions() (flashPlan, error) {
+	if e.Image == "" && e.Emulator == Renode {
+		return e.blankRegions()
+	}
 	switch strings.ToLower(filepath.Ext(e.Image)) {
 	case ".uf2":
 	case ".bin":
@@ -204,24 +212,6 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 	}
 	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
 	return plan, nil
-}
-
-// nrf52BootloaderBase is where the Adafruit bootloader and its forks sit on an
-// nRF52840, and nrf52BootSettings the page where it records what it flashed.
-const (
-	nrf52BootloaderBase = 0xF4000
-	nrf52BootSettings   = 0xFF000
-)
-
-// appValid is the bootloader's settings page as it leaves it after flashing
-// an application of size bytes from a .uf2: bank 0 holds a valid
-// application, and a CRC of zero, which says none is checked. Without it the
-// bootloader finds no application it trusts and waits in DFU mode for one.
-func appValid(size uint32) flashRegion {
-	page := make([]byte, 16)
-	page[0] = 0x01 // bank_0: BANK_VALID_APP
-	binary.LittleEndian.PutUint32(page[8:], size)
-	return flashRegion{addr: nrf52BootSettings, data: page}
 }
 
 // ficrWrites fills the factory information registers.
@@ -307,22 +297,6 @@ func SoftDeviceDir() string {
 		return filepath.Join("meshbench", "softdevice")
 	}
 	return filepath.Join(dir, "meshbench", "softdevice")
-}
-
-// BootloaderHex is the fetched bootloader for a board, or "" when there is
-// none: the directory layout is the downloader's, one folder per board and
-// version.
-func BootloaderHex(board string) string {
-	dir, err := os.UserCacheDir()
-	if err != nil {
-		return ""
-	}
-	found, err := filepath.Glob(filepath.Join(dir, "meshbench", "bootloader", board+"-*", "*.hex"))
-	if err != nil || len(found) == 0 {
-		return ""
-	}
-	sort.Strings(found)
-	return found[len(found)-1]
 }
 
 // keptStorage is where this node's filesystem is kept between starts, named for
