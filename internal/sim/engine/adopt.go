@@ -1,0 +1,30 @@
+package engine
+
+import "github.com/MeshBench/meshbench/internal/firmware"
+
+// adopt hands a node that has finished starting to the engine, and reports
+// whether the engine took it.
+//
+// The check and the assignment are one critical section on purpose. Split, the
+// window between them is exactly where Close walks the node list, finds this
+// node still empty, closes nothing, and leaves the process the assignment is
+// about to store behind for the life of the workbench.
+func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return false
+	}
+	e.nodes[i].Firmware = fw
+	// The node's own clock starts at its boot offset whenever it starts, and
+	// runs on from there with the run's. One started part-way through a run -
+	// restarted, or started on its own - was otherwise asked to catch up the
+	// whole run in its first tick, which a board under an emulator cannot do
+	// inside a tick's deadline once the run is a few minutes old. Wrapping
+	// arithmetic, as the tick's own sum is.
+	e.nodes[i].BootOffsetMs = bootOffsetMs - e.firmwareAt
+	// A new process: whatever the last one did, this one has not stopped
+	// answering, and a mark left from it kept the node from ever being ticked.
+	delete(e.firmwareDown, e.nodes[i].specRef().Name)
+	return true
+}

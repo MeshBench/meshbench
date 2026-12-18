@@ -344,24 +344,6 @@ func (e *Engine) isClosed() bool {
 	return e.closed
 }
 
-// adopt hands a node that has finished starting to the engine, and reports
-// whether the engine took it.
-//
-// The check and the assignment are one critical section on purpose. Split, the
-// window between them is exactly where Close walks the node list, finds this
-// node still empty, closes nothing, and leaves the process the assignment is
-// about to store behind for the life of the workbench.
-func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return false
-	}
-	e.nodes[i].Firmware = fw
-	e.nodes[i].BootOffsetMs = bootOffsetMs
-	return true
-}
-
 // attachBudget is how long a firmware process gets to connect back, scaled by
 // how many are being brought up at once.
 //
