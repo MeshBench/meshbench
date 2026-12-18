@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"testing"
+	"time"
 )
 
 // A host that keeps many reads open gets the node's output in order: each
@@ -76,11 +77,15 @@ func TestWritesWithinAFrameReachTheHostAsOneTransfer(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = srv.Close() }()
+	srv.frame = 100 * time.Millisecond
 	d := &Device{VID: 0x239A, PID: 0x0029, Serial: "A", ToNode: func([]byte) error { return nil }}
 	h := imported(t, srv, d)
 	for range 4 {
 		h.submit(dirIn, 2, [8]byte{}, 64, nil)
 	}
+	// The requests cross a socket: one read after the first write is filled
+	// at once with the byte waiting, as a device's endpoint would fill it.
+	time.Sleep(50 * time.Millisecond)
 	_, _ = d.Write([]byte{0xC0})
 	_, _ = d.Write([]byte{0x10, 0, 0, 0xF0})
 	_, _ = d.Write([]byte{0xC0})

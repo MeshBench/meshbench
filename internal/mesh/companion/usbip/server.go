@@ -8,6 +8,7 @@ import (
 	"net"
 	"sort"
 	"sync"
+	"time"
 )
 
 // Server offers devices to a USB/IP client on this computer.
@@ -24,6 +25,10 @@ type Server struct {
 	// busy is the bus ids a client has imported: one host at a time, as a
 	// cable is plugged into one computer.
 	busy map[string]net.Conn
+	// frame is how long the node's writes are gathered before they go out,
+	// usbFrame but for a test on a loaded machine, which widens it: what such
+	// a test checks is the gathering, not the length.
+	frame time.Duration
 }
 
 // Listen starts a server on addr, which should be a loopback address.
@@ -33,7 +38,7 @@ func Listen(addr string) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("usbip: %w", err)
 	}
-	s := &Server{ln: ln, devs: map[string]*Device{}, busy: map[string]net.Conn{}}
+	s := &Server{ln: ln, devs: map[string]*Device{}, busy: map[string]net.Conn{}, frame: usbFrame}
 	go s.accept()
 	return s, nil
 }
@@ -122,7 +127,7 @@ func (s *Server) serve(c net.Conn) {
 			return
 		}
 		_, _ = c.Write(append(rep, deviceRecord(id, 1, uint32(n), d, false)...))
-		(&session{c: c, d: d}).run()
+		(&session{c: c, d: d, frame: s.frame}).run()
 		s.mu.Lock()
 		if s.busy[id] == c {
 			delete(s.busy, id)

@@ -15,9 +15,10 @@ import (
 // CDC device with nothing to notify does: the host unlinks those when it
 // lets go.
 type session struct {
-	c  net.Conn
-	d  *Device
-	wm sync.Mutex
+	c     net.Conn
+	d     *Device
+	frame time.Duration
+	wm    sync.Mutex
 
 	mu   sync.Mutex
 	ins  []header // bulk IN requests waiting for the node's output
@@ -159,7 +160,7 @@ func (s *session) pump(done chan struct{}) {
 			// own put a firmware's two-byte writes microseconds apart, and
 			// Chrome's Web Serial on Linux reads the second of those as the
 			// device gone: a bootloader's six-byte ack failed every flash.
-			time.Sleep(usbFrame)
+			time.Sleep(s.frame)
 			s.flush()
 		}
 	}
