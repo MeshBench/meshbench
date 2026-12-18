@@ -60,7 +60,7 @@ lora: Radio.VirtualSX1262 @ radiospi
 	} else {
 		wiring += renode.Oled(e.PanelPort, e.PanelAddr, e.PanelWidth, e.PanelHgt, e.PanelOffset)
 	}
-	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.LampPins)
+	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.ConsoleOnUSB, e.LampPins)
 	wiring += renode.Air(e.AirPort)
 	wiring += qspiWiring(e.QSPI)
 	if err := os.WriteFile(repl, []byte(wiring), 0o644); err != nil {

@@ -190,7 +190,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if b.QEMU != nil {
 			dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
 		} else {
-			t := &touch{restart: restart}
+			t := &touch{send: func() { s.touchUSB(name, restart) }}
 			dev.Lines, dev.Baud = t.lines, t.baud
 		}
 		link, err := s.eng.ServeUSB(name, srv, dev)

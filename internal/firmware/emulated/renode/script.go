@@ -193,7 +193,10 @@ const inputsBase = 0x4F000000
 // the same channel as the presses and lands in the converter the firmware
 // reads - which is what makes an nRF52 board report a voltage rather than the
 // one constant the model starts with.
-func Inputs(port int, hasMeter bool, lampPins []int) string {
+//
+// A board whose console is its own USB port has that port named too, so a
+// flasher's 1200-baud touch reaches the firmware the way it does on a cable.
+func Inputs(port int, hasMeter, usbConsole bool, lampPins []int) string {
 	if port == 0 {
 		return ""
 	}
@@ -205,6 +208,9 @@ inputs: Miscellaneous.MeshBenchInputs @ sysbus 0x%X
 `, inputsBase, port)
 	if hasMeter {
 		s += "    meter: saadc\n"
+	}
+	if usbConsole {
+		s += "    usb: usbd\n"
 	}
 	// Each lamp's output, connected back to the same peripheral, which
 	// reports its level to the workbench (#600). Numbered by flat pin, which

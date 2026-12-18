@@ -73,6 +73,14 @@ func (e *EmulatedNode) TouchScreen(x, y int, down bool) error {
 	return e.Buttons.Touch(x, y, down)
 }
 
+// TouchUSB passes a flasher's 1200-baud touch to the board's own USB port.
+func (e *EmulatedNode) TouchUSB() error {
+	if e.Buttons == nil || !e.ConsoleOnUSB {
+		return peripheral.ErrNoButtons()
+	}
+	return e.Buttons.TouchUSB()
+}
+
 // SetMeter is what the board's converter reads on a channel from now on.
 //
 // The number rather than a voltage, because the scale between them is the

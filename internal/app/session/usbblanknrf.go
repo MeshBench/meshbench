@@ -12,14 +12,15 @@ import (
 )
 
 // touch is the 1200-baud touch a flasher sends an nRF52 board: the port
-// opened at 1200 baud and closed again. The Adafruit core answers it by
-// restarting into its bootloader's serial DFU, and so does this, whether the
-// board is running what was flashed or is in the bootloader already.
+// opened at 1200 baud and closed again. It is passed on to the board's own USB
+// port, because answering it is the firmware's business: the Adafruit core
+// restarts into its bootloader's serial DFU at once, as a real board does, and
+// a bootloader already running carries on.
 type touch struct {
-	mu      sync.Mutex
-	rate    uint32
-	dtr     bool
-	restart func(download bool)
+	mu   sync.Mutex
+	rate uint32
+	dtr  bool
+	send func()
 }
 
 func (t *touch) baud(rate uint32) {
@@ -34,8 +35,21 @@ func (t *touch) lines(dtr, _ bool) {
 	t.dtr = dtr
 	t.mu.Unlock()
 	if closed {
-		go t.restart(true)
+		go t.send()
 	}
+}
+
+// touchUSB hands the touch to a running board's USB port. A board without the
+// channel it travels on is restarted into its bootloader instead, which is
+// what the firmware would have done, only as slowly as a whole new machine.
+func (s *Sim) touchUSB(name string, restart func(download bool)) {
+	n, found := s.liveEngine().NodeByName(name)
+	if found && n.Firmware != nil {
+		if p, ok := n.Firmware.Backend.(interface{ TouchUSB() error }); ok && p.TouchUSB() == nil {
+			return
+		}
+	}
+	restart(true)
 }
 
 // flashedNRF52 is the application a blank nRF52's bootloader committed, or

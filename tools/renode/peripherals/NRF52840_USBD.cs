@@ -45,7 +45,7 @@ using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.USB
 {
-    public class NRF52840_USBD : IDoubleWordPeripheral, IUART, IUsbCdcDevice, IKnownSize
+    public class NRF52840_USBD : IDoubleWordPeripheral, IUART, IUsbCdcDevice, IMeshBenchUsbPort, IKnownSize
     {
         public NRF52840_USBD(IMachine machine)
         {
@@ -218,6 +218,12 @@ namespace Antmicro.Renode.Peripherals.USB
         // serve. Attached is the one thing the host cannot see for itself: a
         // device only appears on the bus once it has pulled D+ up.
         public bool Attached => enabled && pullup;
+
+        // The workbench's half of the touch: the host sends it in its own frames.
+        public void Touch()
+        {
+            host.Touch();
+        }
 
         public void HostReset()
         {

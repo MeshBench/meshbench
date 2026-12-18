@@ -421,15 +421,17 @@ default experience it was meant to be (ADR-0020) rather than a stretch goal.
 What is still not measured is the BLE stack stealing time from the radio ISR
 while LoRa traffic is heavy. The workbench connects to a board's Bluetooth as a
 phone would, and a repeater's only for an update, which it takes through the
-board maker's own bootloader. That bootloader is fetched for the RAK4631 only;
-a board that has it boots MBR, bootloader, then the application, and its
+board maker's own bootloader. That bootloader is fetched for the RAK4631, the
+Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1, and not for the
+Heltec T096 or Mesh Solar, whose maker publishes none; a board that has it
+boots MBR, bootloader, then the application, and its
 settings page is written as a `.uf2` flash leaves it, with the application's
 CRC left unchecked. An update over Bluetooth runs at the emulated radio's
 pace, about a kilobyte a second of host time, which is slower than a real
-board. A blank RAK4631 for a web flasher is that bootloader alone, and the
-1200-baud touch that restarts a board into it restarts the emulator, which
-takes several seconds where a real board takes about one: a flash started
-before it is back fails, and is started again.
+board. A blank board for a web flasher is that bootloader alone. The Heltec
+T114's bootloader draws on its display at start-up and the emulated board
+shows nothing there: the transfers complete, but nothing models the panel on
+the bus the bootloader uses.
 
 Three of those five advert once and then report their channel busy for the rest
 of the run. That is tracked separately and is not a SoftDevice problem — a board
