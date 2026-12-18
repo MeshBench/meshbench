@@ -21,8 +21,6 @@ had changed in them - which is the gap this file exists to close.
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-18
-
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
@@ -1240,8 +1238,7 @@ First release: one binary per platform.
 - The radio model reachable over TCP where there is no unix socket.
 - Two data races found by `-race` and fixed.
 
-[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/MeshBench/meshbench/compare/v0.5.0...v0.6.0
+[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.5.0...HEAD
 [0.5.0]: https://github.com/MeshBench/meshbench/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/MeshBench/meshbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/MeshBench/meshbench/compare/v0.3.0...v0.4.0
