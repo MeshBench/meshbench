@@ -21,6 +21,55 @@ had changed in them - which is the gap this file exists to close.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
+MeshBench 3, the redesigned interface, over the same session the workbench and
+headless mode drive; emulated boards treated as hardware, with Bluetooth,
+Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
+the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
+Espressif's QEMU fork at -23.
+
+### Added
+- **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
+  Full modes, the Field map and the Breadboard, node tabs, the System screen,
+  checkpoints and history. Every number it shows comes from a verb, so a
+  script reads what the window shows.
+- **The firmware library reads builds from MeshCore's releases, the forks,
+  web-flasher manifests and a folder of builds**, each knowing its device and
+  whether it runs here. Change build per node,
+  for this computer or an emulated board.
+- **Bluetooth on the emulated nRF52, ESP32 and ESP32-S3 boards.** The
+  workbench connects as a phone would, or this computer's own adapter
+  advertises the board to a real phone (BlueZ, WinRT, CoreBluetooth). A
+  repeater takes a MeshCore update over Bluetooth through its maker's
+  bootloader.
+- **Wi-Fi on the ESP32 boards**: the board's own access point and web page,
+  or the bench's network and its companion port (`wifi.set`).
+- **Virtual USB**: a board plugged in over USB/IP as a serial device, and blank
+  ESP32 and nRF52 boards (RAK4631, Heltec T114, XIAO nRF52840, SenseCAP Solar
+  P1) that flasher.meshcore.io or `adafruit-nrfutil` flashes as it would a
+  real one. **Enter DFU mode** reaches the firmware, which restarts into its
+  bootloader within a second.
+- **Power, RAM and storage from the emulated hardware**: the radio's time in
+  each physical state, the processor's executed instructions, RAM high-water
+  and how full each flash and card is (`node.power`, `node.channels`).
+- **System › Simulation › ESP32 clock › Half speed** (`emu.esp32_half_speed`)
+  runs an in-step ESP32 about twice as fast; power is priced at the rate it
+  ran, and the firmware's own work takes twice as long.
+
+### Changed
+- **Chip model virtual-sx1262 v1.7.0** (ABI 1.10): the part's time in each
+  physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
+  air now rather than the last frame heard.
+- **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
+  record, and a classic ESP32 that comes back from a software reset.
+
+### Known limits
+- Virtual USB and the computer's Bluetooth advertising are tested on Linux;
+  the Windows runs, and the phone side of Bluetooth advertising, are still
+  open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
+  device.
+
 ## [0.5.0] - 2026-12-11
 
 The Seeed SenseCAP Solar P1 under emulation, with its QSPI flash and the
@@ -1191,7 +1240,8 @@ First release: one binary per platform.
 - The radio model reachable over TCP where there is no unix socket.
 - Two data races found by `-race` and fixed.
 
-[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/MeshBench/meshbench/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/MeshBench/meshbench/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/MeshBench/meshbench/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/MeshBench/meshbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/MeshBench/meshbench/compare/v0.3.0...v0.4.0
