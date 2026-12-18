@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**227**<!--verbdoc:public--> public verbs a script can call and
-**38**<!--verbdoc:internal--> internal callbacks it cannot, **265**<!--verbdoc:total-->
+**265**<!--verbdoc:public--> public verbs a script can call and
+**46**<!--verbdoc:internal--> internal callbacks it cannot, **311**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **227**<!--verbdoc:public--> public verbs, plus **38**<!--verbdoc:internal-->
-  the workbench keeps to itself, **265**<!--verbdoc:total--> registered in
+- **265**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
+  the workbench keeps to itself, **311**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -102,7 +102,7 @@ Two verbs are **not** in this table:
 | `log.path` | — | `path` | `wb.log.path` - *planned*, no client defines `wb.log` yet; call the verb |
 | `logs.export` | *a bare string*, `to` string | `path` | `wb.log.export(path)` - *planned*, no client defines `wb.log` yet; call the verb |
 | `session.checkpoint` | *a bare string*, `name` string | `checkpoint`, `path`, `now_ms`, `nodes` | `wb.checkpoint(name)` |
-| `session.checkpoints` | — | `checkpoints` | `wb.checkpoints()` |
+| `session.checkpoints` | — | `checkpoints`, `details` | `wb.checkpoints()` |
 | `session.describe` | — | `nodes`, `seed`, `now_ms`, `playing` | `wb.describe()` |
 | `session.detach` | — | — | *none* — the store taking the engine off the Sim so Close can shut it down off its goroutine |
 | `session.journal` | — | `started_ms`, `count`, `entries` | `wb.journal()` |
@@ -129,12 +129,16 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `node.aim` | *a bare string*, `node` string, `at` string | `node`, `at`, `bearing_deg`, `distance_km`, `gain_dbi` | `node.aim(at)` |
 | `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi` | `node.antenna` |
+| `node.apply_fix` | *a bare string*, `node` string | `node`, `fix`, `restarted` | `node.apply_fix()` |
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
+| `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `note` | `node.debug(wait=, port=, off=)` |
-| `node.energy` | *a bare string*, `node` string | `node` | `node.energy()` |
+| `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc` | `node.energy()` |
+| `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
+| `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat` | `node.power(**supply)` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |
 | `node.radio_adopt` | *a bare string*, `node` string | `node`, `tx_dbm` | `node.adopt_radio()` |
@@ -169,20 +173,38 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
+| `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
+| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections` | `node.device.bluetooth_state()` |
+| `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
 | `board.matrix` | *a bare string*, `version` string | `version`, `boards` | `wb.boards.matrix(version)` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.press` | `node` string, `pin` number, `down` bool | `node`, `pin`, `down` | `node.device.press(pin, down)  /  .tap(pin)` |
 | `board.probe` | *a bare string*, `board` string, `version` string | `probing`, `board`, `version` | `wb.boards.probe(board, version)` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.probe_finished` | *a bare string*, `board` string, `version` string | `board`, `passed`, `failed` | *none* — a probe worker reporting back |
+| `board.profiles` | — | `boards`, `mppt_efficiency` | `wb.boards.profiles()` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.reset` | *a bare string*, `node` string | `reset` | `node.device.reset()` |
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |
 | `board.touch` | `node` string, `x` number, `y` number, `down` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
+| `wifi.set` | *a bare string*, `node` string, `access` bool | `node`, `access`, `restarted` | `node.device.set_wifi_access(on)` |
+| `wifi.state` | *a bare string*, `node` string | `count`, `boards` | `node.device.wifi_state()` |
 
 ### Simulation
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `emu.esp32_half_speed` | *a bare string*, `on` bool | `on` | `wb.sim.esp32_half_speed = bool` |
+| `emu.lockstep` | *a bare string*, `on` bool | `on` | `wb.sim.lockstep = bool` |
+| `replay.fetch` | `observer` string, `day` string | `path`, `fetching`, `frames`, `kept` | `wb.replay.fetch(observer, day)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.fetched` | — | `frames` | *none* — a recorded day arriving from CoreScope |
+| `replay.frames` | *a bare string*, `node` string, `file` string, `day` string, `start` string, `end` string | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.frames(node, file, start=, end=)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.listed` | — | `observers` | *none* — the observer list arriving from CoreScope |
+| `replay.observers` | *a bare string*, `url` string | `url`, `fetching` | `wb.replay.observers(url)` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.reading` | — | — | *none* — a day fetch reporting how far it has read |
+| `replay.source` | — | `url`, `observers`, `busy`, `failed`, `observer`, `day`, `path`, `frames`, `read`, `of` | `wb.replay.source()` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `replay.stop` | — | `node`, `total`, `sent` | `wb.replay.stop()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `sim.faster` | — | `step_ms` | `wb.sim.faster()` |
 | `sim.inject` | *a bare string*, `node` string | `at` | `node.inject(payload=None)` |
 | `sim.kind` | *a bare string*, `real` bool | `real`, `running` | `wb.sim.real_firmware = bool` |
@@ -206,7 +228,9 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
+| `firmware.builds` | `device` string, `role` string, `source` string, `flash_only` bool | `builds`, `count` | `wb.firmware.source_builds(device, role, flash_only)` |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
+| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |
@@ -215,12 +239,20 @@ Two verbs are **not** in this table:
 | `firmware.installed` | — | `cache`, `installed` | `wb.firmware.installed` |
 | `firmware.library` | — | `builds`, `count` | `wb.firmware.library` |
 | `firmware.needed` | — | `roles` | `wb.firmware.needed()` |
+| `firmware.pick` | `board` string, `role` string | `board`, `role`, `version`, `on_disk`, `fetch` | `wb.firmware.pick(board, role)` |
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
 | `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string | `version`, `nodes`, `considered`, `mismatched`, `board` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
+| `firmware.source.fetch` | `source` string, `file` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file)` |
+| `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
+| `firmware.source.remove` | *a bare string*, `source` string | `removed` | `wb.firmware.remove_source(source)` |
+| `firmware.sources` | — | `sources`, `count` | `wb.firmware.sources()` |
+| `firmware.sources.check` | `source` string | `checking` | `wb.firmware.check_sources(source)` |
+| `firmware.sources.read` | — | — | *none* — a source check reporting back to the store |
 | `firmware.start` | — | `starting` | `wb.firmware.start()` |
 | `firmware.started` | — | `running`, `playing` | *none* — the firmware starter reporting back |
-| `firmware.state` | — | `running`, `nodes`, `total`, `starting` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
+| `firmware.state` | — | `running`, `nodes`, `total`, `starting`, `failed` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
 | `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `coproc_at_reset` bool, `dialect` string, `notes` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|coproc_at_reset=\|notes=)` |
 | `firmware.window` 🪟 | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board` | `wb.firmware.window(build)` |
 | `firmware.wipe` | — | `wiped`, `root`, `cards` | `wb.firmware.wipe()` |
@@ -245,6 +277,7 @@ Two verbs are **not** in this table:
 | `companion.configure` | *a bare string*, `node` string, `name` string, `lat` number, `lon` number, `tx_dbm` number, `freq_khz` number, `bw_khz` number, `sf` number, `cr` number, `path_hash` number, `at_ms` number | `set`, `queued`, `at_ms`, `now_ms` | `node.companion.configure(...)` |
 | `companion.connect` | *a bare string*, `node` string, `at_ms` number | `connected`, `took_port`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.connect()` |
 | `companion.disconnect` | *a bare string*, `node` string | `disconnected` | `node.companion.disconnect()` |
+| `companion.dm` | *a bare string*, `node` string, `to` string, `text` string, `at_ms` number | `node`, `to`, `sent`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.dm(to, text)` |
 | `companion.raw` | *a bare string*, `node` string, `bytes` array, `at_ms` number | `sent_bytes`, `queued`, `at_ms`, `now_ms` | `node.companion.raw(bytes)` |
 | `companion.read` | *a bare string*, `node` string, `channel` number | `node`, `channel` | `node.companion.messages(channel=)` |
 | `companion.refresh` | *a bare string*, `node` string, `at_ms` number | `node`, `queued`, `at_ms`, `now_ms` | `node.companion.refresh()` |
@@ -258,12 +291,20 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `bench.drop` | `node` string | `dropped` | `node.unserve()` |
 | `bench.refresh` | — | — | `wb.endpoints` |
-| `bench.serve` | `node` string, `kind` string, `name` string | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'ble', name=)` |
+| `bench.serve` | `node` string, `kind` string, `name` string | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'usb'\|'ble', name=)` |
 | `bench.stray` | — | `at` | `wb.endpoints.stray()` - *planned*, no client defines `wb.endpoints` yet; call the verb |
 | `radio.deliver` | `node` string, `hex` string, `as` string | `node`, `as`, `bytes`, `delivered` | `node.deliver(frame_hex, as_='ok')` |
 | `radio.preset` | *a bare string*, `preset` string, `node` string | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
+| `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
+| `usb.blank.boards` | — | `boards` | `wb.firmware.blank_boards()` |
+| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
+| `usb.blank.reset` | — | — | *none* — a blank board's control lines restarting it, through the store |
+| `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
+| `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
+| `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
+| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |
 
 ### Events, packets and capture
 
@@ -288,7 +329,7 @@ Two verbs are **not** in this table:
 | `link.pin` | *a bare string*, `a` string, `b` string, `loss_db` number, `note` string | `pinned` | `wb.links.pin(a, b, loss_db, note)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile` | — | `from`, `to` | `wb.links.profile(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.profile_set` | — | `from`, `to`, `km`, `edges` | *none* — the profile worker publishing its answer |
-| `link.result` | — | `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note` | `wb.links.result()` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.result` | — | `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`, `cut` | `wb.links.result()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.unpin` | `a` string, `b` string | `pinned` | `wb.links.unpin(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.recompute` | — | `warming` | `wb.links.recompute()` - *planned*, no client defines `wb.links` yet; call the verb |
 | `links.set` | — | `links` | *none* — the warm publishing its matrix |
@@ -306,10 +347,12 @@ Two verbs are **not** in this table:
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
+| `energy.enable` | *a bare string*, `on` bool | `on` | `wb.study.energy_enable(on)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
-| `plan.failed` | — | — | *none* — the planner reporting a failure |
-| `plan.routes` | — | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
-| `plan.set` | — | `routes` | *none* — the planner publishing its answer |
+| `plan.routes` | `from` string, `to` string | `from`, `to` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
+| `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
+| `power.weather` | — | — | *none* — the weather fetch handing its year back |
+| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
 
 ### Boundary, import and feeds
 
@@ -322,6 +365,7 @@ Two verbs are **not** in this table:
 | `boundary.remove` | *a bare string*, `name` string | `removed`, `areas` | `wb.boundary.remove(name)` |
 | `boundary.set` | *a bare string*, `query` string | `found`, `names` | `wb.boundary.search(query)` |
 | `feed.failed` | — | — | *none* — the feed reporting a failure |
+| `feed.next` | — | — | *none* — the feed noting when it pulls again |
 | `feed.pull` | *a bare string*, `url` string | `url` | `wb.feed.pull(url)` - *planned*, no client defines `wb.feed` yet; call the verb |
 | `feed.set` | — | `receptions` | *none* — the feed publishing receptions |
 | `feed.stop` | — | `stopped` | `wb.feed.stop()` - *planned*, no client defines `wb.feed` yet; call the verb |
@@ -342,14 +386,14 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `experiment.base` | `run_for_ms` number, `send_at_ms` number | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.base(...)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.compare` | *a bare string*, `arm_a` string, `arm_b` string | `a`, `b`, `delta`, `note` | `wb.experiment.compare(a, b)` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `experiment.define` | `arms` array, `seeds` array, `senders` array, `run_for_ms` number, `send_at_ms` number, `spread_ms` number, `bytes` number, `scope` string | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.define(...)` - *planned*, no client defines `wb.experiment` yet; call the verb |
+| `experiment.define` | `arms` array, `seeds` array, `senders` array, `run_for_ms` number, `send_at_ms` number, `spread_ms` number, `bytes` number, `scope` string | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list` | `wb.experiment.define(...)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.export` | *a bare string*, `path` string | `path`, `bytes` | `wb.experiment.export(path)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.finished` | — | `runs`, `warning` | *none* — the sweep runner reporting it finished |
 | `experiment.results` | — | `runs`, `arms`, `warning` | `wb.experiment.results(arm=)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.seeds` | `seeds` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.seeds = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.senders` | `senders` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.senders = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.start` | — | `running`, `runs`, `reproducible`, `not_reproducible_why` | `wb.experiment.start()` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `running`, `done`, `status`, `log` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
+| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `sweep.run` | — | `arms`, `seeds` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
@@ -388,6 +432,7 @@ Two verbs are **not** in this table:
 | `provisioning.apply` | — | `nodes` | `wb.provisioning.apply()` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.get` | — | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.settings` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.set` | `set_name` bool, `set_position` bool, `set_clock` bool, `region_from_area` bool, `default_scope` bool, `advert_hops` number, `advert_minutes` number, `stagger_ms` number, `flood_max_advert` number, `path_hash_mode` number, `comp_path_hash_mode` number, `loop_detect` string, `cad` string, `extra` string | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.set(...)` - *planned*, no client defines `wb.provisioning` yet; call the verb |
+| `run.needs` | — | `needs`, `ready` | `wb.setup.needs()` - *planned*, no client defines `wb.setup` yet; call the verb |
 | `run.save` | *a bare string*, `name` string | `path` | `wb.save_run(path)` |
 | `schedule.add` | *a bare string*, `node` string, `at_ms` number, `every_ms` number, `command` string | `sends` | `wb.schedule.add(node, command, at=, every=)` |
 | `schedule.clear` | — | `cleared` | `wb.schedule.clear()` |
@@ -402,7 +447,7 @@ Two verbs are **not** in this table:
 | `job.done` | — | — | *none* — a worker retiring its own progress row |
 | `job.list` | *a bare string*, `all` bool | `jobs`, `running` | `wb.jobs()` |
 | `job.progress` | — | — | *none* — a worker reporting progress; read wb.jobs instead |
-| `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
+| `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version`, `job` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.fetched` | *a bare string*, `name` string, `version` string | `name` | *none* — the downloader reporting it finished |
 | `resource.licence` | *a bare string*, `name` string, `kind` string, `version` string | `name`, `version`, `text` | `wb.resources.licence(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence.hide` | — | `hidden` | *none* — closing a box only a window has |
@@ -414,7 +459,7 @@ Two verbs are **not** in this table:
 | `terrain.cache_dir` | *a bare string*, `path` string | `moving`, `to` | `wb.terrain.cache_dir = path` - *planned*, no client defines `wb.terrain` yet; call the verb |
 | `terrain.cache_moved` | `dir` string, `files` number | `dir` | *none* — the cache mover reporting it finished |
 | `terrain.ground` | — | `state`, `chosen`, `note`, `tiles_sampled`, `tiles_cached` | `wb.terrain.ground()` - *planned*, no client defines `wb.terrain` yet; call the verb |
-| `terrain.prefetch` | — | `tiles`, `to_fetch`, `bytes_rough` | `wb.terrain.prefetch()` - *planned*, no client defines `wb.terrain` yet; call the verb |
+| `terrain.prefetch` | `estimate` bool | `tiles`, `to_fetch`, `bytes_rough`, `allowed` | `wb.terrain.prefetch()` - *planned*, no client defines `wb.terrain` yet; call the verb |
 | `terrain.shade` | *a bare string*, `view` array | `shading` | `wb.ui.map.shade()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `terrain.shade_failed` | — | — | *none* — the hillshade worker reporting a failure |
 | `terrain.shade_set` | — | — | *none* — the hillshade worker publishing its raster |
@@ -439,6 +484,7 @@ Two verbs are **not** in this table:
 | `map.fit` 🪟 | — | `nodes` | `wb.ui.map.fit()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.layer` 🪟 | *a bare string*, `name` string, `on` bool | `layers` | `wb.ui.map.layers[name] = bool` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.layers` 🪟 | — | `layers` | `wb.ui.map.layers` - *planned*, no client defines `wb.ui` yet; call the verb |
+| `map.measure` | `from_lat` number, `from_lon` number, `to_lat` number, `to_lon` number | `km`, `bearing_deg` | `wb.ui.map.measure(from_lat, from_lon, to_lat, to_lon)` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `map.zoom` 🪟 | *a bare string*, `factor` number | `factor` | `wb.ui.map.zoom(factor)` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `panel.close` 🪟 | *a bare string*, `name` string | `panel` | `wb.ui.panel(name).close()` - *planned*, no client defines `wb.ui` yet; call the verb |
 | `panel.dock` 🪟 | *a bare string*, `name` string | `panel`, `where` | `wb.ui.panel(name).dock()` - *planned*, no client defines `wb.ui` yet; call the verb |

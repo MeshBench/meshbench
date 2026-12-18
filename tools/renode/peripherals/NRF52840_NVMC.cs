@@ -36,6 +36,7 @@
 // rather than one worth pretending away.
 //
 using System;
+using System.Linq;
 using System.IO;
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Core.Structure.Registers;
@@ -49,6 +50,7 @@ namespace Antmicro.Renode.Peripherals.MTD
         public NRF52840_NVMC(IMachine machine) : base(machine)
         {
             keepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP");
+            wholeKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_ALL");
             DefineRegisters();
         }
 
@@ -204,6 +206,10 @@ namespace Antmicro.Renode.Peripherals.MTD
         private void BeginProgramming()
         {
             before = sysbus.ReadBytes(FlashStart, (int)FlashSize);
+            if(lastSettings == null)
+            {
+                lastSettings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
+            }
         }
 
         private void EndProgramming()
@@ -244,30 +250,60 @@ namespace Antmicro.Renode.Peripherals.MTD
         // is where every nRF52 MeshCore build keeps its files.
         private void Keep()
         {
+            KeepWhole();
             if(string.IsNullOrEmpty(keepPath))
             {
                 return;
             }
+            WriteKept(keepPath, sysbus.ReadBytes(KeepStart, (int)KeepSize));
+        }
+
+        // KeepWhole writes the whole flash once the bootloader's settings page
+        // has changed. That page is where a bootloader commits an application
+        // it has received, or marks one it is about to replace as invalid, so
+        // an update over the air - or one stopped part way - is there when the
+        // node next starts, as it is on the board, rather than only until then.
+        // Written at that moment and no other, because a whole megabyte for
+        // every filesystem write would be most of what the node did.
+        private void KeepWhole()
+        {
+            if(string.IsNullOrEmpty(wholeKeepPath))
+            {
+                return;
+            }
+            var settings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
+            if(lastSettings == null || settings.SequenceEqual(lastSettings))
+            {
+                return;
+            }
+            lastSettings = settings;
+            WriteKept(wholeKeepPath, sysbus.ReadBytes(FlashStart, (int)FlashSize));
+        }
+
+        private void WriteKept(string path, byte[] bytes)
+        {
             try
             {
-                var bytes = sysbus.ReadBytes(KeepStart, (int)KeepSize);
-                var tmp = keepPath + ".tmp";
+                var tmp = path + ".tmp";
                 File.WriteAllBytes(tmp, bytes);
-                File.Copy(tmp, keepPath, true);
+                File.Copy(tmp, path, true);
                 File.Delete(tmp);
             }
             catch(Exception e)
             {
-                this.Log(LogLevel.Warning, "could not keep the filesystem at {0}: {1}", keepPath, e.Message);
+                this.Log(LogLevel.Warning, "could not keep flash at {0}: {1}", path, e.Message);
             }
         }
 
         private readonly string keepPath;
+        private readonly string wholeKeepPath;
+        private byte[] lastSettings;
         private byte[] before;
         private IEnumRegisterField<ConfigMode> config;
 
         private const ulong KeepStart = 0xED000;
         private const ulong KeepSize = 0x7000;
+        private const ulong SettingsPage = 0xFF000;
 
         private const ulong PageSize = 0x1000;
         private const ulong FlashStart = 0x0;

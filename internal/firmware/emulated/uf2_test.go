@@ -1,6 +1,7 @@
 package emulated
 
 import (
+	"bytes"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -52,5 +53,25 @@ func TestSplitUF2RejectsAFileWithNoBlocks(t *testing.T) {
 	}
 	if _, err := SplitUF2(path); err == nil {
 		t.Fatal("a file with no UF2 blocks was accepted")
+	}
+}
+
+// A build read out of a board's flash is stored as a UF2 and read back the
+// same, at the same address.
+func TestAWrittenUF2ReadsBackTheSame(t *testing.T) {
+	data := make([]byte, 1000)
+	for i := range data {
+		data[i] = byte(i * 7)
+	}
+	path := filepath.Join(t.TempDir(), "app.uf2")
+	if err := WriteUF2(path, 0x26000, data); err != nil {
+		t.Fatal(err)
+	}
+	rs, err := SplitUF2(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rs) != 1 || rs[0].Addr != 0x26000 || !bytes.Equal(rs[0].Data[:len(data)], data) {
+		t.Fatalf("read back %d regions, first at 0x%X", len(rs), rs[0].Addr)
 	}
 }

@@ -1,0 +1,41 @@
+<script lang="ts">
+  // Every running board with Bluetooth to connect to, or Wi-Fi to reach, one
+  // card each: the same cards a node's Connect tab shows, so what is done here
+  // reads the same there. The lists are the session's bluetooth.state and
+  // wifi.state, refreshed while it is open.
+  import { B } from './api';
+  import BoardBluetooth from './BoardBluetooth.svelte';
+  import BoardWiFi from './BoardWiFi.svelte';
+
+  const api = B;
+  let boards = $state<string[]>([]);
+  let wifi = $state<string[]>([]);
+  async function read() {
+    const r = await api.Do('bluetooth.state', {});
+    if (r.ok) boards = (r.value as { connections: { node: string }[] }).connections.map(c => c.node);
+    const w = await api.Do('wifi.state', {});
+    if (w.ok) wifi = (w.value as { boards: { node: string }[] }).boards.map(b => b.node);
+  }
+  $effect(() => { read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
+</script>
+
+<div class="net">
+  <h3>Bluetooth</h3>
+  {#if boards.length}
+    {#each boards as node (node)}<BoardBluetooth {node} {api} named />{/each}
+  {:else}
+    <p class="plain">No running board has Bluetooth to connect to. A board needs a Bluetooth companion build (companion_radio_ble) on a board with Bluetooth: the nRF52 boards such as the RAK4631, or the ESP32 ones such as the Heltec V3. Put one on the bench, give it that build and press Play.</p>
+  {/if}
+  <h3>Wi-Fi</h3>
+  {#if wifi.length}
+    {#each wifi as node (node)}<BoardWiFi {node} {api} named />{/each}
+  {:else}
+    <p class="plain">No running board has Wi-Fi the workbench reaches. The ESP32 boards have it, such as the Heltec V3 and the T-Beam: put one on the bench and press Play. Its own access point's web page, or a Wi-Fi companion on the bench's network, then shows here.</p>
+  {/if}
+</div>
+
+<style>
+  .net{display:flex;flex-direction:column;gap:10px}
+  h3{margin:0;font-size:13px;color:var(--dim);font-weight:600}
+  .plain{margin:0;font-size:13px;color:var(--dim)}
+</style>

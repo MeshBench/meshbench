@@ -45,7 +45,7 @@ func registerFirmwareBuild(st *state.Store, s *session.Sim) {
 		}
 		roles := buildRoles
 		if only, ok := session.NamedField(p, "role"); ok && only != "" {
-			roles = []string{only}
+			roles = []string{firmware.CanonicalRole(only)}
 		}
 		label, _ := session.NamedField(p, "label")
 

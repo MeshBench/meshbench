@@ -23,10 +23,9 @@ import (
 // the raw against that returns the firmware's own answer to the cell voltage it
 // started from.
 //
-// Renode's converter has no per-channel value: our model answers every channel
-// with the same sample. The channel is still worked out and still reported,
-// because it is a fact about the board and the row that shows it should be
-// right on the day the model grows a second input.
+// The channel matters as much as the count: the converter model sets only
+// that input, and every other one reads as an idle pin pulled up to the
+// supply, which is what a second button read through the converter expects.
 func nrf52Meter(board hw.Board) (meterReading, bool) {
 	p := board.Hardware
 	if p == nil {

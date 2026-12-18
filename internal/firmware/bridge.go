@@ -97,7 +97,7 @@ const (
 	// when in the node's own clock. Its chip lands it in the buffer as it
 	// arrives, so a firmware that reads late finds the next frame's header
 	// and bytes behind the last, as on silicon. capFrameStarted says the node
-	// takes it (virtual-sx1262 ABI 1.9).
+	// takes it (virtual-sx1262 ABI 1.9; this tree pins 1.10).
 	kindFrameStarted = 0x0B
 	capFrameStarted  = 0x08
 )
@@ -356,6 +356,7 @@ func (b *Bridge) read(c net.Conn) {
 					st.Lockstep = buf[56] != 0
 					st.ClockReported = true
 				}
+				st.Power = decodePower(buf)
 				b.mu.Lock()
 				b.stats = st
 				b.takesFailed = n >= 48 && buf[47]&capFrameFailed != 0

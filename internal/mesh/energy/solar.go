@@ -112,8 +112,62 @@ func (p Panel) HarvestW(s Sun, cloudCover float64) float64 {
 	// clear day, all of it under total overcast.
 	diffuseFraction := clamp(0.25+0.75*cloud, 0, 1)
 	diffuseHorizontal := ghi * diffuseFraction
-	directHorizontal := ghi - diffuseHorizontal
+	return p.onPlaneW(s, ghi, diffuseHorizontal)
+}
 
+// HarvestFromGHIW is the power a panel delivers under measured sunlight:
+// ghiWM2 is the hour's mean global horizontal irradiance, as a weather
+// archive reports it (Open-Meteo's shortwave_radiation).
+//
+// Measured light replaces the clear-sky and cloud model entirely, which is the
+// point: mean monthly cloud cannot tell a bright December week from a dark
+// one, and a battery only notices the dark one. What the measurement does not
+// say is how much of it was direct, and a tilted panel cares, so the split is
+// the Erbs relation on the hour's clearness index - a published fit to
+// measured beam and diffuse, not a guess.
+func (p Panel) HarvestFromGHIW(s Sun, dayOfYear int, ghiWM2 float64) float64 {
+	return p.fromGHIW(s, dayOfYear, ghiWM2, false)
+}
+
+// fromGHIW is HarvestFromGHIW, or with skyOnly the diffuse light alone, for a
+// panel the sun is behind a hill from.
+func (p Panel) fromGHIW(s Sun, dayOfYear int, ghiWM2 float64, skyOnly bool) float64 {
+	if p.PeakW <= 0 || s.ElevationDeg <= 0 || ghiWM2 <= 0 {
+		return 0
+	}
+	sinElev := math.Sin(s.ElevationDeg * math.Pi / 180)
+	// Sunlight at the top of the atmosphere on a horizontal surface.
+	top := 1361 * (1 + 0.033*math.Cos(2*math.Pi*float64(dayOfYear)/365)) * sinElev
+	kt := 1.0
+	if top > 1 {
+		kt = clamp(ghiWM2/top, 0, 1)
+	}
+	diffuse := ghiWM2 * erbsDiffuseFraction(kt)
+	if skyOnly {
+		return p.onPlaneW(s, diffuse, diffuse)
+	}
+	return p.onPlaneW(s, ghiWM2, diffuse)
+}
+
+// erbsDiffuseFraction is the share of global horizontal light that is diffuse,
+// from the clearness index (Erbs, Klein and Duffie, 1982).
+func erbsDiffuseFraction(kt float64) float64 {
+	switch {
+	case kt <= 0.22:
+		return 1 - 0.09*kt
+	case kt <= 0.8:
+		return 0.9511 - 0.1604*kt + 4.388*kt*kt - 16.638*kt*kt*kt + 12.336*kt*kt*kt*kt
+	default:
+		return 0.165
+	}
+}
+
+// onPlaneW turns horizontal light, split into its diffuse part, into the power
+// a panel at its tilt and compass facing delivers.
+func (p Panel) onPlaneW(s Sun, ghi, diffuseHorizontal float64) float64 {
+	rad := math.Pi / 180
+	sinElev := math.Sin(s.ElevationDeg * rad)
+	directHorizontal := ghi - diffuseHorizontal
 	// Back out the direct normal component that survives.
 	dni := 0.0
 	if sinElev > 0.01 {

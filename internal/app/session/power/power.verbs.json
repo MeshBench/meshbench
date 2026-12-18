@@ -1,0 +1,158 @@
+{
+  "node.power": {
+    "what": "set and read what powers one node - its battery, its solar panel as mounted, a USB source - and where its charge has gone so far in the run, on measured weather for a real day at the node's square",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "what": "the node; a name this network has not got is refused",
+        "required": true,
+        "primary": true
+      },
+      {
+        "name": "battery",
+        "type": "string",
+        "what": "the chemistry: li-ion, lifepo4 or alkaline"
+      },
+      {
+        "name": "capacity_mah",
+        "type": "number",
+        "what": "the pack's capacity at 20 °C; 0 for no battery, so the node runs only while its panel or USB covers its draw"
+      },
+      {
+        "name": "cells",
+        "type": "number",
+        "what": "cells in series, which sets the pack voltage"
+      },
+      {
+        "name": "cutoff_v",
+        "type": "number",
+        "what": "the pack voltage the board stops at; absent, a new chemistry or cell count takes the cells' own empty voltage"
+      },
+      {
+        "name": "panel_w",
+        "type": "number",
+        "what": "the panel's label wattage; 0 means no panel"
+      },
+      {
+        "name": "charge_efficiency",
+        "type": "number",
+        "what": "how much of the panel's output the charger puts into the pack, above 0 and up to 1: the board's own charger is its profile's figure, an added MPPT controller about 0.95; refused outside that range"
+      },
+      {
+        "name": "tilt_deg",
+        "type": "number",
+        "what": "the panel's tilt from flat: 0 lies flat, 90 stands upright"
+      },
+      {
+        "name": "facing_deg",
+        "type": "number",
+        "what": "the compass bearing the panel faces: 180 is south"
+      },
+      {
+        "name": "usb",
+        "type": "string",
+        "what": "none, adapter, computer, bank or bench; an adapter or a computer charges and the node never goes flat, a bank adds its capacity to the pack's, and bench is the bench supply a breadboard node with nothing wired to it runs on"
+      },
+      {
+        "name": "bank_mah",
+        "type": "number",
+        "what": "the power bank's capacity, used when usb is bank"
+      },
+      {
+        "name": "day",
+        "type": "string",
+        "what": "the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole"
+      },
+      {
+        "name": "start",
+        "type": "string",
+        "what": "the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight"
+      },
+      {
+        "name": "lat",
+        "type": "number",
+        "what": "where the panel stands, for a node with no real place such as one on a breadboard; give lon with it. Absent, the node's own position is used"
+      },
+      {
+        "name": "lon",
+        "type": "number",
+        "what": "the longitude to go with lat"
+      }
+    ],
+    "returns": [
+      "node",
+      "battery",
+      "panel",
+      "usb",
+      "bank_mah",
+      "day",
+      "weather",
+      "tx_ms",
+      "rx_ms",
+      "listen_ms",
+      "avg_ma",
+      "mah_per_day",
+      "soc",
+      "volts",
+      "flat",
+      "harvest_w",
+      "lat",
+      "lon",
+      "measured_by",
+      "draw",
+      "off_flat"
+    ],
+    "answers": "Every parameter but node is optional and only what is named changes, so the node alone reads. weather says whether the panel is running on measured light (measured), still waiting for it (fetching) or on the stated Scottish months, and why. The first call with a panel fetches that year's hourly sunlight and temperature for the node's 0.1° square from Open-Meteo's archive in the background - the exact position never leaves the machine - and keeps it on disk. tx_ms is the channel's airtime for the node, rx_ms what it heard at its own mean packet length, and listen_ms the rest; avg_ma is the mean current over the run on the datasheet load the year model uses. soc is the pack from full at the run's start, drained by that current and charged by the panel and USB, volts is the pack's terminal voltage at that charge, what the board's battery ADC reads, and 0 with no pack; flat says it is past its cut-off, or, with no pack (capacity_mah 0), that the panel gives less than it draws right now. The session acts on it on the run's own clock: a flat node's firmware is taken down, as the real board would go, and started again once its pack is back to 20%, or with no pack once it has power; off_flat is true while a node is down for that reason. lat and lon are zero while the node's own position is used; moving the panel drops the fetched year, since its weather was for the old square. measured_by says where avg_ma came from: hardware, once an emulated board has reported half a minute of its radio's time in each physical state and its CPU's executed instructions, or airtime, the datasheet estimate, from any other node. With hardware, draw splits the current into radio receiving (radio_rx_ma), sending (radio_tx_ma) and resting asleep or in standby (radio_rest_ma), the CPU running (cpu_run_ma) and halted (cpu_sleep_ma), and the board's own quiescent draw (board_ma); cpu_share is the fraction of the time the CPU ran, cpu_priced is false for an MCU with no datasheet figures here, and regulator is the radio's, dcdc or ldo, as the firmware chose it.",
+    "example": {
+      "params": {
+        "node": "Lucklaw",
+        "panel_w": 10,
+        "tilt_deg": 60,
+        "facing_deg": 180,
+        "day": "2025-12-21"
+      },
+      "what": "put a small south-facing panel on a repeater and run it through the shortest day"
+    }
+  },
+  "power.weather": {
+    "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the stated months",
+    "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
+  },
+  "power.year": {
+    "what": "run a year of sun and battery at one node on its own battery and panel: at the average current this run measured for it, or at a duty cycle you name, so two firmwares can be run through the same site",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the node whose site, battery and panel are used"
+      },
+      {
+        "name": "duty_pct",
+        "type": "number",
+        "what": "the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent, the year runs at the draw this run measured instead"
+      }
+    ],
+    "returns": [
+      "node",
+      "duty_pct",
+      "soc",
+      "worst_soc",
+      "worst_day",
+      "dead_days",
+      "weather_year",
+      "draw_ma",
+      "measured_by"
+    ],
+    "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+    "example": {
+      "params": {
+        "node": "Lucklaw",
+        "duty_pct": 1.8
+      },
+      "what": "one repeater's year at the filter build's measured duty"
+    }
+  }
+}

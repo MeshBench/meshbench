@@ -46,9 +46,9 @@ func registerResources(st *state.Store, s *session.Sim) {
 		if kind == "" {
 			kind = string(resource.SoftDeviceKind)
 		}
-		prov, row, ok := providerFor(s, kind, name)
+		prov, row, ok := providerFor(s, kind, name, version)
 		if !ok {
-			return nil, fmt.Errorf("nothing here called %s", name)
+			return nil, fmt.Errorf("nothing here called %s", strings.TrimSpace(name+" "+version))
 		}
 		sd, ok := prov.(resource.Fetcher)
 		if !ok {
@@ -84,20 +84,27 @@ func registerResources(st *state.Store, s *session.Sim) {
 			// cancel, so these outlive ctx - but not indefinitely.
 			done, release := session.Finishing(ctx)
 			defer release()
-			_, _ = st.Do(done, "job.done", id)
+			// Finished in place rather than dropped with job.done, so whoever
+			// is watching the job can read how it ended: a job that simply
+			// vanished left the page's bar waiting for an answer that had
+			// already come.
+			end := state.Job{ID: id, What: "fetched " + name + " " + version,
+				Done: 1, Total: 1, Finished: true}
+			switch {
+			case err != nil && ctx.Err() != nil:
+				end.What, end.Failed = "the "+name+" download was stopped", true
+			case err != nil:
+				end.What, end.Failed = "download failed: "+err.Error(), true
+			}
+			_, _ = st.Do(done, "job.progress", end)
 			if err != nil {
-				if ctx.Err() != nil {
-					_, _ = st.Do(done, "ui.said",
-						"the "+name+" download was stopped")
-					return
-				}
-				_, _ = st.Do(done, "ui.said", err.Error())
+				_, _ = st.Do(done, "ui.said", strings.TrimPrefix(end.What, "download failed: "))
 				return
 			}
 			_, _ = st.Do(done, "resource.fetched",
 				map[string]any{"name": name, "version": version})
 		}()
-		return map[string]any{"fetching": name, "version": version}, nil
+		return map[string]any{"fetching": name, "version": version, "job": id}, nil
 	})
 
 	st.HandleInternal("resource.fetched", func(w *state.World, p any) (any, error) {
@@ -130,9 +137,9 @@ func registerResources(st *state.Store, s *session.Sim) {
 		if kind == "" {
 			kind = string(resource.SoftDeviceKind)
 		}
-		prov, row, ok := providerFor(s, kind, name)
+		prov, row, ok := providerFor(s, kind, name, version)
 		if !ok {
-			return nil, fmt.Errorf("nothing here called %s", name)
+			return nil, fmt.Errorf("nothing here called %s", strings.TrimSpace(name+" "+version))
 		}
 		if row.Version != "" {
 			version = row.Version
@@ -174,12 +181,18 @@ func registerResources(st *state.Store, s *session.Sim) {
 		if kind == "" {
 			kind = string(resource.SoftDeviceKind)
 		}
-		prov, row, ok := providerFor(s, kind, name)
+		prov, row, ok := providerFor(s, kind, name, version)
 		if !ok {
-			return nil, fmt.Errorf("nothing here called %s", name)
+			return nil, fmt.Errorf("nothing here called %s", strings.TrimSpace(name+" "+version))
 		}
 		if row.Version == "" {
 			row.Version = version
+		}
+		if !removable(string(row.State), row.Path, resourceCacheDir()) {
+			if row.Path == "" {
+				return nil, fmt.Errorf("%s is not on this computer, so there is nothing to remove", name)
+			}
+			return nil, fmt.Errorf("%s is not MeshBench's copy: it is used from %s, which is left alone; change the setting that names it instead", name, row.Path)
 		}
 		if err := prov.Remove(context.Background(), row); err != nil {
 			return nil, err

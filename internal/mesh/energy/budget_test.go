@@ -133,13 +133,21 @@ func TestColdCostsCapacity(t *testing.T) {
 	}
 }
 
-// The plateau is the point of a Li-ion curve. A pack at 80% and one at 30% read
-// almost the same voltage, which is why voltage-based fuel gauges say "fine"
-// until they very suddenly do not.
+// Li-ion climbs steadily through its middle and falls off a cliff at the
+// bottom; LiFePO4 is the flat one, which is why its voltage says "fine" until
+// it very suddenly does not. A Li-ion model with LiFePO4's plateau read a
+// three-quarters-full pack as nearly full.
 func TestLiIonHasAPlateau(t *testing.T) {
 	b := energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 3000, Cells: 1, CutoffV: 3.0}
-	if d := b.VoltageAt(0.8) - b.VoltageAt(0.3); d > 0.15 {
-		t.Errorf("voltage fell %.3f V across the plateau; that is not a Li-ion curve", d)
+	if d := b.VoltageAt(0.8) - b.VoltageAt(0.3); d < 0.2 || d > 0.35 {
+		t.Errorf("Li-ion rose %.3f V from 30%% to 80%%; a real NMC cell rises about 0.27 V", d)
+	}
+	if bottom, middle := b.VoltageAt(0.1)-b.VoltageAt(0), b.VoltageAt(0.6)-b.VoltageAt(0.5); bottom < 5*middle {
+		t.Errorf("the bottom tenth falls %.3f V against %.3f V mid-pack; there is no cliff", bottom, middle)
+	}
+	lfp := energy.Battery{Chemistry: energy.LiFePO4, Cells: 1}
+	if d := lfp.VoltageAt(0.8) - lfp.VoltageAt(0.3); d > 0.1 {
+		t.Errorf("LiFePO4 rose %.3f V from 30%% to 80%%; its plateau is flat", d)
 	}
 	if b.VoltageAt(0.05) >= b.VoltageAt(0.3) {
 		t.Error("voltage did not collapse at the bottom")
@@ -247,5 +255,46 @@ func TestTerrainHorizonCostsHarvest(t *testing.T) {
 	if blocked.WorstSoC >= clear.WorstSoC {
 		t.Fatalf("hill did not cost anything: clear %.2f, blocked %.2f",
 			clear.WorstSoC, blocked.WorstSoC)
+	}
+}
+
+// A measured draw replaces the typical board's: the same site at twice the
+// current ends the winter lower, and a draw equal to the modelled one changes
+// nothing.
+func TestAMeasuredDrawReplacesTheModelledLoad(t *testing.T) {
+	s := perthshire()
+	base, err := energy.SimulateYear(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modelled := base.Days[0].MeanCurrmMA
+	s.DrawMA = modelled
+	same, _ := energy.SimulateYear(s)
+	if same.WorstSoC != base.WorstSoC {
+		t.Errorf("the modelled draw, measured: worst %v, want %v", same.WorstSoC, base.WorstSoC)
+	}
+	s.DrawMA = modelled * 2
+	more, _ := energy.SimulateYear(s)
+	if more.WorstSoC >= base.WorstSoC || more.Days[0].MeanCurrmMA != modelled*2 {
+		t.Errorf("twice the draw: worst %v against %v, mean %v", more.WorstSoC, base.WorstSoC, more.Days[0].MeanCurrmMA)
+	}
+}
+
+// A site that ends its year short of full starts the next January there, not
+// at 100%: the year reported is that second one, so its darkest weeks are not
+// read off a pack nobody charged.
+func TestTheYearStartsWhereTheLastOneEnded(t *testing.T) {
+	s := perthshire()
+	s.DrawMA = 10
+	res, err := energy.SimulateYear(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := res.Days[len(res.Days)-1].EndSoC
+	if end >= 0.99 {
+		t.Skipf("this site ends its year full (%.2f), so it cannot show the carry", end)
+	}
+	if jan := res.Days[0].MinSoC; jan > end+0.05 {
+		t.Errorf("1 January starts at %.2f after a year that ended at %.2f", jan, end)
 	}
 }

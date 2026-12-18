@@ -4,6 +4,12 @@ i @tools/renode/peripherals/VirtualSX1262Lib.cs
 i @tools/renode/peripherals/VirtualSX1262Engine.cs
 i @tools/renode/peripherals/VirtualSX1262.cs
 i @tools/renode/peripherals/NRF52840_Clock.cs
+i @tools/renode/peripherals/NRF52840_RealTimeCounter.cs
+i @tools/renode/peripherals/NRF52840_TimerCounter.cs
+i @tools/renode/peripherals/NRF52840_Interconnect.cs
+i @tools/renode/peripherals/NRF52840_RadioPacket.cs
+i @tools/renode/peripherals/NRF52840_BluetoothRadio.cs
+i @tools/renode/peripherals/NRF52840_CCM.cs
 i @tools/renode/peripherals/NRF52840_Temp.cs
 mach create "rak"
 machine LoadPlatformDescription @platforms/cpus/nrf52840.repl
@@ -12,6 +18,18 @@ machine LoadPlatformDescription @tools/renode/uicr.repl
 machine LoadPlatformDescription @tools/renode/temp.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @tools/renode/clock.repl
+sysbus Unregister sysbus.radio
+machine LoadPlatformDescription @tools/renode/bluetooth.repl
+sysbus Unregister sysbus.rtc0
+sysbus Unregister sysbus.rtc1
+sysbus Unregister sysbus.rtc2
+sysbus Unregister sysbus.timer0
+sysbus Unregister sysbus.timer1
+sysbus Unregister sysbus.timer2
+sysbus Unregister sysbus.timer3
+sysbus Unregister sysbus.timer4
+sysbus Unregister sysbus.ppi
+machine LoadPlatformDescription @tools/renode/timekeeping.repl
 machine LoadPlatformDescription @tools/renode/saadc.repl
 sysbus Unregister sysbus.spi2
 sysbus Unregister sysbus.twi0

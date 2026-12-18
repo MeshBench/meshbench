@@ -1,0 +1,137 @@
+{
+  "usb.state": {
+    "what": "say whether a node is served as a USB device, whether this computer has it attached, and how to attach it",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "what": "the node served with bench.serve kind=usb",
+        "required": true,
+        "primary": true
+      }
+    ],
+    "returns": [
+      "node",
+      "served",
+      "server",
+      "busid",
+      "attached",
+      "plugging",
+      "failed",
+      "command",
+      "cannot"
+    ],
+    "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.",
+    "example": {
+      "params": "Companion A",
+      "what": "see whether the companion is plugged in"
+    }
+  },
+  "usb.plug": {
+    "what": "plug a node served over USB into this computer, as a USB serial device the operating system attaches",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "what": "the node served with bench.serve kind=usb",
+        "required": true,
+        "primary": true
+      }
+    ],
+    "returns": [
+      "node",
+      "plugging"
+    ],
+    "answers": "Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
+    "example": {
+      "params": "Companion A",
+      "what": "plug the companion in, then open it from a browser's Web Serial"
+    }
+  },
+  "usb.plugged": {
+    "what": "record the end of an attach command",
+    "answers": "Handed the node and any error by the command usb.plug started. It answers nothing; the outcome goes to the status line and to usb.state."
+  },
+  "usb.blank.boards": {
+    "what": "list the boards that can be powered up blank for a flasher",
+    "returns": [
+      "boards"
+    ],
+    "answers": "The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.",
+    "example": {
+      "what": "see which boards can be flashed from blank",
+      "params": {}
+    }
+  },
+  "usb.blank": {
+    "what": "put a board out of the box on the mesh: its flash erased, held in its bootloader, plugged in as the USB serial chip it carries",
+    "params": [
+      {
+        "name": "board",
+        "type": "string",
+        "what": "a board from usb.blank.boards",
+        "required": true,
+        "primary": true
+      }
+    ],
+    "returns": [
+      "name",
+      "board"
+    ],
+    "answers": "The board is a node of that hardware on the open mesh, with its radio, beside the first node. What answers the flasher is the chip's own ROM, as on real hardware, through the board's USB serial chip under that chip's ids, so a flasher and a driver treat it as the board it is. The control lines work as the board wires them: RTS high with DTR low holds the chip in reset, DTR high holds GPIO0 low, and letting the reset go starts the chip again - so a flasher's hard reset after writing boots what it wrote, on the mesh, with its Serial on the same port. The name it answers with is what usb.state and usb.plug take. Refused with no mesh open, and for a board usb.blank.boards does not list. An nRF52 board is different: its flash holds the board's own bootloader on the SoftDevice it runs on, with no application, and it waits on the chip's own USB port under the bootloader's ids for a flasher's serial DFU. A flasher's 1200-baud touch (the port opened at 1200 baud and closed) restarts it into that bootloader; once an update has finished, the bootloader starts what it wrote. Refused for an nRF52 whose bootloader or SoftDevice has not been fetched, naming what to fetch in Resources.",
+    "example": {
+      "params": "heltec_v4",
+      "what": "power up a blank Heltec V4 for the MeshCore web flasher"
+    }
+  },
+  "usb.blank.state": {
+    "what": "say whether a blank board is powered up, and which",
+    "returns": [
+      "powered",
+      "name",
+      "board",
+      "booted",
+      "usb_chip",
+      "bridge",
+      "nrf52"
+    ],
+    "answers": "powered false when none is. booted says the chip has started from its flash at least once, as a flasher's hard reset after writing starts it; on an nRF52 (nrf52 true) it says its bootloader has an application to start. usb_chip names the USB side the board presents, and bridge says it is a USB-to-UART bridge.",
+    "example": {
+      "what": "see whether a blank board is waiting",
+      "params": {}
+    }
+  },
+  "usb.blank.finish": {
+    "what": "keep what was flashed onto the blank board in the firmware library",
+    "params": [
+      {
+        "name": "role",
+        "type": "string",
+        "what": "what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out",
+        "primary": true
+      },
+      {
+        "name": "version",
+        "type": "string",
+        "what": "the name the build is kept under; flashed- and the date when left out"
+      }
+    ],
+    "returns": [
+      "kept",
+      "why",
+      "board",
+      "role",
+      "version",
+      "bytes"
+    ],
+    "answers": "When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds.",
+    "example": {
+      "params": "simple_repeater",
+      "what": "keep the repeater the web flasher wrote"
+    }
+  },
+  "usb.blank.reset": {
+    "what": "restart a blank board as its USB control lines ask",
+    "answers": "Handed the node and whether GPIO0 was held, by the board's control lines when a flasher lets its reset go. It answers nothing; the board starts into its bootloader or from its flash, and the status line says which. On an nRF52 board it is handed the 1200-baud touch, and the board starts into its bootloader."
+  }
+}

@@ -32,6 +32,9 @@ func (e *experiment) describe() map[string]any {
 		"spread_ms": e.SpreadMs, "bytes": e.Bytes,
 		"scope":      session.CanonicalScope(e.Scope),
 		"arm_labels": e.armLabels(),
+		// The lists themselves as well as how many, so a window can show
+		// which seeds and senders are set without keeping a copy of its own.
+		"seed_list": append([]uint64{}, e.Seeds...), "sender_list": append([]string{}, e.Senders...),
 	}
 }
 
@@ -55,6 +58,22 @@ const seedsCannotSeparate = "In calculated mode adding seeds will not change " +
 	"packet, so every repeat of an arm is the same run. Add senders, switch " +
 	"the RF mode to waveform - which draws its receiver noise from the seed - " +
 	"or quote the deltas as unbounded."
+
+// seedsAgreeInWaveform is the same finding where the seed already reaches the
+// receiver noise: there it says the outcome never came near the noise, so
+// more contention is what can move it.
+const seedsAgreeInWaveform = "The run was in waveform mode, where each seed " +
+	"draws its own receiver noise, so these receptions were never close enough " +
+	"to the noise for it to matter. Add senders or traffic to give the seeds " +
+	"something to separate, or quote the deltas as unbounded."
+
+// seedAdvice is what to do about seeds that agree, for the mode that ran.
+func (e *experiment) seedAdvice() string {
+	if e.waveform {
+		return seedsAgreeInWaveform
+	}
+	return seedsCannotSeparate
+}
 
 func (e *experiment) notAResultYet() string {
 	switch {
@@ -101,7 +120,7 @@ func (e *experiment) notAResultYet() string {
 			return fmt.Sprintf(
 				"every seed of %v returned the same numbers, so the seed gives no "+
 					"noise floor here and a difference between arms has nothing to "+
-					"be called larger than. %s", sum["arm"], seedsCannotSeparate)
+					"be called larger than. %s", sum["arm"], e.seedAdvice())
 		}
 	}
 
@@ -335,7 +354,25 @@ func summariseArm(name string, rs []Result) map[string]any {
 		row["at_risk_2db"] = at2 / at2n
 	}
 	chipMeans(row, ran)
+	if d := meanDuty(ran); len(d) > 0 {
+		row["duty_pct"] = d
+	}
 	return row
+}
+
+// meanDuty is each node's duty cycle averaged over the seeds that measured it.
+func meanDuty(ran []Result) map[string]float64 {
+	sum, n := map[string]float64{}, map[string]float64{}
+	for _, r := range ran {
+		for k, v := range r.DutyPct {
+			sum[k] += v
+			n[k]++
+		}
+	}
+	for k := range sum {
+		sum[k] /= n[k]
+	}
+	return sum
 }
 
 // chipMeans adds the chip's counters to an arm's row, averaged over the seeds

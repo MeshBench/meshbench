@@ -65,7 +65,7 @@ func (s *Sim) PlayWhenReady(ctx context.Context, st *state.Store, warm, firmware
 		if err := s.firmwareStartBlocker(); err != nil {
 			return err
 		}
-		if s.firmwareCount() < s.firmwareNodeCount() {
+		if s.firmwareCount() < s.firmwareNodeCount()-s.firmwareHeld() {
 			if _, err := st.Do(ctx, "firmware.start", nil); err != nil {
 				return err
 			}
@@ -133,5 +133,11 @@ func firmwareUp(v any) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("firmware.state gave no node count")
 	}
-	return !starting && running >= nodes, nil
+	// A start that gave up is not going to finish: waiting out the timeout
+	// on it only hid the reason for ten minutes.
+	if failed, _ := m["failed"].(string); !starting && failed != "" {
+		return false, fmt.Errorf("firmware did not start: %s", failed)
+	}
+	held, _ := m["held"].(int)
+	return !starting && running >= nodes-held, nil
 }

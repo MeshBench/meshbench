@@ -8,6 +8,9 @@ import "github.com/MeshBench/meshbench/internal/mesh/energy"
 
 var heltecV3Board = Board{
 	Name: "Heltec_v3", MCU: "ESP32-S3", Radio: "SX1262", Vendor: "Heltec",
+	// One LiPo on an SH1.25 connector, charged from USB: the solar connector
+	// arrived with the V4 (meshtastic.org, Heltec LoRa 32 page).
+	Supply:   &PowerInput{Slots: 1, Holder: "3.7 V LiPo, SH1.25 2-pin", Parallel: true},
 	MaxTxDBm: 21, FeedlineDB: 1.2, AntennaDBi: -1,
 	SensitivityDBm: -136, NoiseFigureDB: 7, SleepUA: 200,
 	Battery:  energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 2000, Cells: 1, CutoffV: 3.2},
@@ -16,7 +19,10 @@ var heltecV3Board = Board{
 	// ESP32. No PSRAM on this board, so nothing to declare.
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 8, Busy: 13, DIO1: 14,
-		Verified: true,
+		// USB socket to UART0 through a CP2102: heltec.org/project/wifi-lora-32-v3,
+		// "USB to Serial Chip | CP2102".
+		USBBridge: "CP2102",
+		Verified:  true,
 	},
 	// A 128x64 OLED on the bus the firmware brings up, a transmit lamp, and
 	// the program button - the pin whose stuck-low reading used to power this

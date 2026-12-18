@@ -320,6 +320,20 @@ func (n Node) Wipe(ctx context.Context) error {
 	return n.w.Do(ctx, "node.wipe", map[string]any{"node": n.name})
 }
 
+// ApplyFix makes the fix this crashed board's row names under crash, and
+// starts it again. It returns the fix made.
+//
+// One is known: a build that uses the floating point unit before its
+// scheduler starts has the unit turned on at reset, a setting kept with the
+// build. Refused for a node with no fix named.
+func (n Node) ApplyFix(ctx context.Context) (string, error) {
+	var out struct {
+		Fix string `json:"fix"`
+	}
+	err := n.w.CallInto(ctx, "node.apply_fix", map[string]any{"node": n.name}, &out)
+	return out.Fix, err
+}
+
 // Delete removes it from the scenario, and re-measures what is left.
 func (n Node) Delete(ctx context.Context) error {
 	return n.w.Do(ctx, "nodes.delete", map[string]any{"node": n.name})
@@ -437,6 +451,19 @@ func (n Node) Serve(ctx context.Context, over Transport) (string, error) {
 // Unserve takes it back.
 func (n Node) Unserve(ctx context.Context) error {
 	return n.w.Do(ctx, "bench.drop", map[string]any{"node": n.name})
+}
+
+// USB is a node served over USB: its bus id, whether a host has it attached,
+// and the command that plugs it in here, or why this computer cannot.
+func (n Node) USB(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	return out, n.w.CallInto(ctx, "usb.state", map[string]any{"node": n.name}, &out)
+}
+
+// Plug plugs the served USB device in on this computer, behind the system's
+// password prompt. It returns once the prompt is up: watch USB.
+func (n Node) Plug(ctx context.Context) error {
+	return n.w.Do(ctx, "usb.plug", map[string]any{"node": n.name})
 }
 
 // Running reports whether its firmware process is up.

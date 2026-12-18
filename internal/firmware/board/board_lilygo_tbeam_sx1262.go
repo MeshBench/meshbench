@@ -16,6 +16,12 @@ var tbeamSX1262Board = Board{
 	// so no PSRAM to declare - the Supreme is the variant that has it.
 	QEMU: &QEMUWiring{
 		Machine: "esp32", SPI: 2, NSS: 18, Busy: 32, DIO1: 33, LED: 4,
+		// USB socket to UART0 through a CH9102: LilyGo-LoRa-Series
+		// docs/en/t_beam/t_beam_hw.md, "Install the CH9102 USB bridge driver".
+		USBBridge: "CH9102",
+		// The AXP192 at 0x34 on the board's I2C bus: LilyGo-LoRa-Series
+		// schematics, T-Beam V1.1, and XPowersLib's AXP192_SLAVE_ADDRESS.
+		PMU: 0x34,
 	},
 	Hardware: &Panel{
 		Screen: &Screen{

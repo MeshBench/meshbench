@@ -26,14 +26,22 @@ var seeedSenseCapSolarBoard = Board{
 	Battery: energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 3000, Cells: 1, CutoffV: 3.1},
 	Panel: energy.Panel{PeakW: 1.5, TiltDeg: 0, AzimuthDeg: 180,
 		SoilingFactor: 0.8, ChargeEfficiency: 0.75},
+	// Four 18650 slots and a 5 V 1 A solar input, per Seeed's getting-started
+	// wiki (wiki.seeedstudio.com/get_started_with_meshtastic_solar_node). In
+	// parallel: SenseCapSolarBoard.h reads one cell's voltage.
+	Supply:   &PowerInput{Slots: 4, Holder: "18650 button-top, 3.6 V", Parallel: true, Solar: true, SolarMaxV: 5},
 	Emulated: true,
 	Renode: &RenodeWiring{
 		Platform: "platforms/cpus/nrf52840.repl",
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
-		NssPin:   4,
-		IrqPort:  "gpio0",
-		IrqPin:   3,
+		// The XIAO nRF52840 BLE bootloader Seeed's Solar Node page flashes:
+		// USB 2886:0044. 0x0059 in MeshCore's board file is the application's.
+		BootloaderVID: 0x2886,
+		BootloaderPID: 0x0044,
+		NssPin:        4,
+		IrqPort:       "gpio0",
+		IrqPin:        3,
 		// PIN_USER_BTN is D13, P1.01, pulled up by the board. Held high here so
 		// an undriven input does not read as the button pressed.
 		IdleHighPins: []GPIOPin{{Port: "gpio1", Pin: 1}},

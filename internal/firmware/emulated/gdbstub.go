@@ -33,21 +33,35 @@ func (e *EmulatedNode) renodeStart() string {
 		// MeshCore draws its jitter from - seeded from the node rather than
 		// afresh each run.
 		seed := noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)
-		return fmt.Sprintf("emulation SetSeed %d\nemulation SetAdvanceImmediately true\n%s",
-			int32(seed), e.renodeStartFree())
+		// And a quantum of the tick's own millisecond. Renode's default stops
+		// the CPU to synchronise several times a virtual millisecond, though
+		// the clock entry that ticks the radio already holds it to each one;
+		// the extra stops bought nothing and cost most of the run's speed
+		// (0.053x against 0.145x for a busy nRF52 repeater, measured).
+		q := "emulation SetGlobalQuantum \"0.001\"\n"
+		if v := os.Getenv(EnvRenodeQuantum); v != "" {
+			q = fmt.Sprintf("emulation SetGlobalQuantum %q\n", v)
+		}
+		return fmt.Sprintf("emulation SetSeed %d\nemulation SetAdvanceImmediately true\n%s%s",
+			int32(seed), q, e.renodeStartFree())
 	}
 	return e.renodeStartFree()
 }
 
 func (e *EmulatedNode) renodeStartFree() string {
 	if e.GDBPort <= 0 {
-		return "start\n"
+		return markRAM + "start\n"
 	}
 	if e.GDBWait {
-		return fmt.Sprintf("machine StartGdbServer %d true\n", e.GDBPort)
+		return fmt.Sprintf("%smachine StartGdbServer %d true\n", markRAM, e.GDBPort)
 	}
-	return fmt.Sprintf("machine StartGdbServer %d\nstart\n", e.GDBPort)
+	return fmt.Sprintf("%smachine StartGdbServer %d\nstart\n", markRAM, e.GDBPort)
 }
+
+// markRAM fills the nRF52840's 256 kB of data RAM with a marker just before
+// the CPU starts, so the radio's stats can say how much of it the firmware
+// wrote (see BoardRam.cs). Last, because a machine reset zeroes RAM.
+const markRAM = "radiospi.lora MarkRam 0x20000000 0x40000\n"
 
 // GDB is how a debugger reaches this node: the port, and the debugger that
 // speaks the board's architecture. Zero when no stub was asked for.

@@ -8,7 +8,6 @@ package session
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -77,7 +76,7 @@ func registerSchedule(st *state.Store, s *Sim) {
 		results := make([]map[string]any, 0, len(w.Assertions))
 		passed := 0
 		for _, a := range w.Assertions {
-			ok, got, want := checkAssertion(w, a)
+			ok, got, want := s.checkAssertion(w, a)
 			if ok {
 				passed++
 			}
@@ -91,34 +90,4 @@ func registerSchedule(st *state.Store, s *Sim) {
 			"passed": passed, "total": len(w.Assertions), "results": results,
 		}, nil
 	})
-}
-
-// checkAssertion measures one claim against the run so far.
-func checkAssertion(w *state.World, a state.Assertion) (ok bool, got, want string) {
-	switch strings.ToLower(a.Kind) {
-	case "delivered", "deliveries", "unique_deliveries":
-		seen := map[string]bool{}
-		for _, e := range w.Events {
-			if e.Kind == "rx" {
-				seen[e.To] = true
-			}
-		}
-		n := len(seen)
-		want = fmt.Sprintf("at least %d", a.AtLeast)
-		return n >= a.AtLeast, fmt.Sprintf("%d", n), want
-	case "sent", "transmissions":
-		n := 0
-		for _, e := range w.Events {
-			if e.Kind == "tx" && (a.Node == "" || e.From == a.Node) {
-				n++
-			}
-		}
-		if a.AtMost > 0 {
-			return n <= a.AtMost, fmt.Sprintf("%d", n), fmt.Sprintf("at most %d", a.AtMost)
-		}
-		return n >= a.AtLeast, fmt.Sprintf("%d", n), fmt.Sprintf("at least %d", a.AtLeast)
-	}
-	// An assertion whose kind is not understood must not quietly pass: that
-	// is a green run that checked nothing.
-	return false, "not measured", "a kind this build understands"
 }

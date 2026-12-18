@@ -39,7 +39,9 @@ type Node struct {
 	Firmware *firmware.Node
 
 	// BootOffsetMs is how far ahead of the run clock this node's own clock runs,
-	// standing in for having been powered on earlier than the others.
+	// standing in for having been powered on earlier than the others: less the
+	// run's time when it started, so a node started mid-run counts from its
+	// own power-on (adopt).
 	BootOffsetMs uint32
 
 	// The board's own figures, kept because Spec's are overwritten with the

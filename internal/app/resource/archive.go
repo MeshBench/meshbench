@@ -93,6 +93,10 @@ func writeEntry(tr *tar.Reader, h *tar.Header, dir, dst string) error {
 		return os.MkdirAll(dst, 0o755)
 	case tar.TypeSymlink:
 		return writeLink(h, dir, dst)
+	case tar.TypeXGlobalHeader:
+		// Metadata for the entries after it, not a file: GitHub's branch
+		// archives open with one carrying the commit.
+		return nil
 	case tar.TypeReg:
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err

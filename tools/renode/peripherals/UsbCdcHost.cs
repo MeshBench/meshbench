@@ -54,6 +54,7 @@ namespace Antmicro.Renode.Peripherals.USB
             step = Step.Detached;
             waited = 0;
             active = false;
+            touchAsked = false;
             received.Clear();
             commInterface = 0;
             bulkIn = bulkOut = 0;
@@ -69,6 +70,12 @@ namespace Antmicro.Renode.Peripherals.USB
                 {
                     Reset();
                 }
+                return;
+            }
+            if(step == Step.Running && touchAsked)
+            {
+                touchAsked = false;
+                Begin(Step.TouchRate);
                 return;
             }
             if(step == Step.Detached)
@@ -100,6 +107,17 @@ namespace Antmicro.Renode.Peripherals.USB
                 default:
                     return;
             }
+        }
+
+        // The 1200-baud touch, as a real host's serial driver sends it when a
+        // flasher opens the port at 1200 and closes it: the line coding, then
+        // the control lines with DTR down. Asked from another thread, so it
+        // only sets a flag; the requests go out in the next frame. If the
+        // firmware does not restart, the console's own coding and lines are
+        // put back, because this host is also the workbench's console.
+        public void Touch()
+        {
+            touchAsked = true;
         }
 
         public void ControlIn(byte[] data)
@@ -166,6 +184,12 @@ namespace Antmicro.Renode.Peripherals.USB
                 case Step.SetConfiguration:
                     Begin(Step.LineCoding);
                     return;
+                case Step.TouchRate:
+                    Begin(Step.TouchDrop);
+                    return;
+                case Step.TouchDrop:
+                    Begin(Step.LineCoding);
+                    return;
                 case Step.LineCoding:
                     Begin(Step.LineState);
                     return;
@@ -210,6 +234,13 @@ namespace Antmicro.Renode.Peripherals.USB
                     // opened.
                     Issue(0x21, SetLineCoding, 0, commInterface, 7);
                     device.HostControlOut(new byte[] { 0x00, 0xC2, 0x01, 0x00, 0x00, 0x00, 0x08 });
+                    return;
+                case Step.TouchRate:
+                    Issue(0x21, SetLineCoding, 0, commInterface, 7);
+                    device.HostControlOut(new byte[] { 0xB0, 0x04, 0x00, 0x00, 0x00, 0x00, 0x08 });
+                    return;
+                case Step.TouchDrop:
+                    Issue(0x21, SetControlLineState, 0, commInterface, 0);
                     return;
                 case Step.LineState:
                     // DTR and RTS. DTR is the one that matters: tud_cdc_connected
@@ -319,6 +350,8 @@ namespace Antmicro.Renode.Peripherals.USB
             LineCoding,
             LineState,
             Running,
+            TouchRate,
+            TouchDrop,
             Idle,
         }
 
@@ -347,6 +380,7 @@ namespace Antmicro.Renode.Peripherals.USB
 
         private Step step;
         private bool active;
+        private volatile bool touchAsked;
         private int waited, total, commInterface, bulkIn, bulkOut;
     }
 }

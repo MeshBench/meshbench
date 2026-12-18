@@ -310,6 +310,16 @@ class Node:
         """
         self._wb.call("node.wipe", {"node": self.name})
 
+    def apply_fix(self) -> str:
+        """Make the fix this crashed board's row names under ``crash``, and
+        start it again. Returns the fix made.
+
+        One is known: a build that uses the floating point unit before its
+        scheduler starts has the unit turned on at reset, a setting kept with
+        the build. Refused for a node with no fix named.
+        """
+        return (self._wb.call("node.apply_fix", {"node": self.name}) or {}).get("fix", "")
+
     def card(
         self,
         *,
@@ -459,6 +469,16 @@ class Node:
 
     def unserve(self) -> None:
         self._wb.call("bench.drop", {"node": self.name})
+
+    def usb(self) -> dict:
+        """Served over USB: the bus id, whether a host has it attached, and
+        the command that plugs it in here, or why this computer cannot."""
+        return self._wb.call("usb.state", {"node": self.name}) or {}
+
+    def plug(self) -> None:
+        """Plug the served USB device in on this computer, behind the system's
+        password prompt. Returns once the prompt is up; watch usb()."""
+        self._wb.call("usb.plug", {"node": self.name})
 
     @property
     def console(self) -> Console:

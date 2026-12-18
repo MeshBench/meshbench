@@ -57,6 +57,11 @@ type ticked struct {
 func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 	targets := e.firmwareTargets(now)
 	if len(targets) == 0 {
+		// Kept moving with nobody to tick, because a node started next counts
+		// its own clock from here (adopt).
+		e.mu.Lock()
+		e.firmwareAt = now
+		e.mu.Unlock()
 		return nil
 	}
 	// Every tick on the wire first, then the waits. The nodes advance in

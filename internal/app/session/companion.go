@@ -255,6 +255,11 @@ func registerCompanion(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		c.note("advert sent")
+		if flood {
+			w.Say(node + " sent an advert, flooded")
+		} else {
+			w.Say(node + " sent an advert to its neighbours")
+		}
 		return map[string]any{"advert": node, "flood": flood}, nil
 	})
 
@@ -276,6 +281,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 
 	registerCompanionConfig(st, s)
 	registerCompanionRaw(st, s)
+	registerCompanionDM(st, s)
 
 	// Unread counts are the channel list's whole job, and a count that does not
 	// clear when you read the conversation is a count nobody trusts.

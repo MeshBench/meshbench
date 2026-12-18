@@ -105,14 +105,16 @@ func (p *PcapngWriter) writeInterfaceDescription() error {
 }
 
 // WritePacket appends one receiver's view of one frame.
-func (p *PcapngWriter) WritePacket(ts uint64, h PseudoHeader, frame []byte) error {
+// tsNs is nanoseconds of simulated time, the resolution the interface
+// block declares.
+func (p *PcapngWriter) WritePacket(tsNs uint64, h PseudoHeader, frame []byte) error {
 	h.Version = PseudoHeaderVersion
 	payload := append(h.encode(), frame...)
 
 	body := new(bytes.Buffer)
 	_ = binary.Write(body, binary.LittleEndian, uint32(0)) // interface id
-	_ = binary.Write(body, binary.LittleEndian, uint32(ts>>32))
-	_ = binary.Write(body, binary.LittleEndian, uint32(ts&0xFFFFFFFF))
+	_ = binary.Write(body, binary.LittleEndian, uint32(tsNs>>32))
+	_ = binary.Write(body, binary.LittleEndian, uint32(tsNs&0xFFFFFFFF))
 	_ = binary.Write(body, binary.LittleEndian, uint32(len(payload)))
 	_ = binary.Write(body, binary.LittleEndian, uint32(len(payload)))
 	body.Write(payload)

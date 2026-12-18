@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import errors
 from .sets import Board, Kind, Role
+from .firmware_sources import FirmwareSources
 from .types import Build, BuildDetails, Event, JobInfo, SimState
 from .wait import (
     EVENT_WAIT,
@@ -219,7 +220,7 @@ def _build_id(
     return p
 
 
-class Firmware:
+class Firmware(FirmwareSources):
     """What this machine can run, and what it is running. Live."""
 
     def __init__(self, wb: Workbench) -> None:
@@ -228,6 +229,13 @@ class Firmware:
     def library(self) -> list[Build]:
         got = self._wb.call("firmware.library") or {}
         return [Build.parse(b) for b in got.get("builds") or []]
+
+    def choices(self, node: str) -> list[dict]:
+        """The builds one node could change to: its role's builds for this
+        computer, newest release first, each saying whether it is on disk and
+        whether it is what the node runs now."""
+        got = self._wb.call("firmware.choices", {"node": node}) or {}
+        return list(got.get("builds") or [])
 
     def on_disk(self) -> list[Build]:
         """Only the ones this machine holds, which is the only thing that
@@ -256,9 +264,9 @@ class Firmware:
         """Fetch a published build.
 
         ``role`` is a plain string here and a Role everywhere else,
-        deliberately: this one names a published release asset, and the
-        catalogue's own spellings are not always the application names the
-        verbs are keyed on.
+        deliberately: this one may be spelt as a published release asset
+        spells it ("repeater"), which the workbench turns into the
+        application name, as it does at every verb.
         """
         p: dict[str, Any] = {"role": role, "version": version}
         if board:

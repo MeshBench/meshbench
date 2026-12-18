@@ -47,6 +47,56 @@ class Device:
         exactly what the controller holds, at the size it holds it."""
         return Shot.parse(self._wb.call("board.screenshot", {"node": self.name}) or {})
 
+    # ---- Bluetooth -------------------------------------------------------
+
+    def connect_bluetooth(self, pin: str | None = None) -> dict:
+        """Connect to the board's Bluetooth as a phone would, pairing with the
+        PIN on its screen when one is given. Answers once the connection is
+        started; bluetooth_state follows it to "open", after which the
+        board's companion is reachable wherever the bench serves it."""
+        params: dict = {"node": self.name}
+        if pin is not None:
+            params["pin"] = str(pin)
+        return self._wb.call("bluetooth.connect", params) or {}
+
+    def bluetooth_state(self) -> dict:
+        """What the board's Bluetooth connection is doing: its "state" is
+        connecting, pairing, open, failed or closed, with "why" if it
+        failed. Empty when it has none."""
+        got = self._wb.call("bluetooth.state", {"node": self.name}) or {}
+        conns = got.get("connections") or []
+        return conns[0] if conns else {}
+
+    def disconnect_bluetooth(self) -> None:
+        """End the board's Bluetooth connection."""
+        self._wb.call("bluetooth.disconnect", {"node": self.name})
+
+    def update_over_bluetooth(self, path: str) -> dict:
+        """Update an nRF52 board's MeshCore from an update package (the .zip
+        published beside each nRF52 build), as a phone's DFU app does.
+        Answers once the update is started; bluetooth_state follows "sent"
+        of "total" to "updated", or "failed" with "why"."""
+        return self._wb.call("bluetooth.update", {"node": self.name, "path": str(path)}) or {}
+
+    def wifi_state(self) -> dict:
+        """What the board's own Wi-Fi is doing: its "state" is off,
+        access_point (with "page", its web page on this computer), joining,
+        joined (with "companion", the address an app connects to, and "web",
+        its port 80) or refused (with "why"). "access" says whether its own
+        connections go out, and "this_computer" is this computer's address
+        from the board when they do. Empty when the board has none the
+        workbench reaches."""
+        got = self._wb.call("wifi.state", {"node": self.name}) or {}
+        boards = got.get("boards") or []
+        return boards[0] if boards else {}
+
+    def set_wifi_access(self, on: bool) -> bool:
+        """Let the board's own Wi-Fi connections out through this computer,
+        or close them. A running board restarts to take the change, keeping
+        its settings; returns whether it did."""
+        got = self._wb.call("wifi.set", {"node": self.name, "access": on}) or {}
+        return bool(got.get("restarted"))
+
     # ---- prodding --------------------------------------------------------
 
     def press(self, pin: int, down: bool = True) -> None:

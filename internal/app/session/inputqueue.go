@@ -34,6 +34,7 @@ var inputVerbs = map[string]bool{
 	"companion.raw":         true,
 	"companion.configure":   true,
 	"companion.cli":         true,
+	"companion.dm":          true,
 }
 
 // queuedInput is one held call.

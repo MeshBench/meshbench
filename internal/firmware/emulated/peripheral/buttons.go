@@ -67,6 +67,9 @@ const (
 	// lampTag comes the other way: a lamp pin and the level the firmware
 	// drove it to, from a machine that watches the board's lamps.
 	lampTag = 'L'
+	// usbTouchTag asks for the 1200-baud touch on the board's own USB port:
+	// no payload, because the touch is always the same two requests.
+	usbTouchTag = 'U'
 )
 
 // ListenButtons starts accepting the emulator's connection at path.
@@ -159,6 +162,12 @@ func (b *ButtonSender) Touch(x, y int, down bool) error {
 	}
 	return b.send([msgLen]byte{touchTag,
 		byte(x), byte(x >> 8), byte(y), byte(y >> 8), d})
+}
+
+// TouchUSB sends the board's own USB port the 1200-baud touch a flasher
+// sends to ask for the bootloader, for the firmware to answer as it would.
+func (b *ButtonSender) TouchUSB() error {
+	return b.send([msgLen]byte{usbTouchTag})
 }
 
 // Analog is what one of the board's converter channels reads from now on.

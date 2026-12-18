@@ -147,6 +147,11 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			e.notOffered(t, src, dst, "it does not listen: "+string(dst.specRef().Kind))
 			continue
 		}
+		// A board with no power, or stopped, has its radio off with it.
+		if e.IsKeptDown(dst.specRef().Name) {
+			e.notOffered(t, src, dst, "it is off: stopped, or out of power")
+			continue
+		}
 
 		// A receiver tuned elsewhere hears nothing of this. Not an event: it is
 		// the same non-event as a signal below the floor, and it is why an

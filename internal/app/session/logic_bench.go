@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
@@ -38,9 +39,15 @@ func (s *Sim) serve(name, kind string) (state.Endpoint, string, error) {
 		moved string
 		err   error
 	)
-	if kind == "serial" {
+	switch kind {
+	case "serial":
 		link, err = s.eng.ServeCompanionSerial(name)
-	} else {
+	case "usb":
+		var srv *usbip.Server
+		if srv, err = s.usb().server(); err == nil {
+			link, err = s.eng.ServeCompanionUSB(name, srv, pidCodesVID, pidCodesPID)
+		}
+	default:
 		link, moved, err = s.serveTCP(name)
 	}
 	if err != nil {
@@ -269,12 +276,8 @@ func (s *Sim) endpoints() []state.Endpoint {
 	s.eachServed(func(name string, l *engine.CompanionLink, addrs []string) {
 		out = append(out, endpointView(name, l, addrs))
 	})
-	// A node in front of a BLE peripheral is reached by its advertised name;
-	// the TCP port underneath is the peripheral's, not a client's.
 	for i := range out {
-		if local, ok := s.bleName(out[i].Node); ok {
-			out[i].Kind, out[i].Addr, out[i].Addrs = "ble", local, nil
-		}
+		out[i] = s.asBLE(out[i])
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Node < out[j].Node })
 	return out

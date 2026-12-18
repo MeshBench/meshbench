@@ -21,9 +21,9 @@ package resource
 // downloads have to be the same build, or a bug reproduces on one machine and
 // not the other.
 const (
-	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-16/"
-	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20260904-e7196ef/"
-	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.6.0/"
+	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-23/"
+	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
+	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.7.0/"
 )
 
 // qemuArm64LinuxIsUntried is the one platform the fork builds and this does not
@@ -52,7 +52,7 @@ const qemuArm64LinuxIsUntried = "the fork publishes an aarch64 Linux build and "
 // before it clocks the next.
 var toolReleases = []toolRelease{{
 	Name:    "virtual-sx1262",
-	Version: "v1.6.0",
+	Version: "v1.7.0",
 	MCU:     "",
 	Why: "the SX1262 itself, which both emulators load and a native node links; " +
 		"every emulated node needs it, ESP32 or nRF52",
@@ -60,50 +60,52 @@ var toolReleases = []toolRelease{{
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    chipBase + "virtual-sx1262-linux-amd64.tar.gz",
-			SHA256: "5d9ceb80ce9f56fe00b223c55de4e1981fc6664d862989c126ced0aa9783f600",
-			Bytes:  47704, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "b19f14db67141a743defd1f08ac42be8ffe8cdb4be6697e9d1503d1256c962b0",
+			Bytes:  54117, Kind: tarGzip, Magic: elfAMD64,
 			Root:   "virtual-sx1262-linux-amd64",
 			Binary: "virtual-sx1262-linux-amd64/lib/libvirtualsx1262.so",
 		},
 		"darwin/arm64": {
 			URL:    chipBase + "virtual-sx1262-macos-arm64.tar.gz",
-			SHA256: "40a441c1a46b2f99a7af13fd6d9ec521f18203463d954239514480749dba6b1c",
-			Bytes:  34014, Kind: tarGzip, Magic: machARM64,
+			SHA256: "d18a74a0f280f0db377ac803f9553aa496108681474f34822db779bc90180bc0",
+			Bytes:  39044, Kind: tarGzip, Magic: machARM64,
 			Root:   "virtual-sx1262-macos-arm64",
 			Binary: "virtual-sx1262-macos-arm64/lib/libvirtualsx1262.dylib",
 		},
 		"windows/amd64": {
 			URL:    chipBase + "virtual-sx1262-windows-amd64.tar.gz",
-			SHA256: "28389021789a27622f171418a91fb77f9f6fe3da7beb39c78c93156d67468792",
-			Bytes:  190524, Kind: tarGzip, Magic: peAMD64,
+			SHA256: "bae7018cbf9ef598f278bbdb60343116b6d32a6d095437221979f3e0525536b0",
+			Bytes:  195978, Kind: tarGzip, Magic: peAMD64,
 			Root:   "virtual-sx1262-windows-amd64",
 			Binary: "virtual-sx1262-windows-amd64/lib/libvirtualsx1262.dll",
 		},
 	},
 }, {
 	Name:    "qemu-system-xtensa",
-	Version: "v9.2.2-meshbench-sx1262-16",
+	Version: "v9.2.2-meshbench-sx1262-23",
 	MCU:     "ESP32",
 	Why: "the emulator for the ESP32 family, carrying our SX1262 device, its " +
-		"DIO1 line and the GPIO implementation upstream has not got",
+		"DIO1 line and the GPIO implementation upstream has not got, and the " +
+		"Wi-Fi model the boards' own network and update page need, and the " +
+		"Bluetooth controller their BLE companions need",
 	Terms: qemuTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-x86_64-linux-gnu.tar.xz",
-			SHA256: "40b9277e23961c25cc31938dcb7b8ca1d06f762be1e617d60322e9fef9bb7401",
-			Bytes:  17096732, Kind: tarXZ, Magic: elfAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_23-x86_64-linux-gnu.tar.xz",
+			SHA256: "d63239bf79161b29a21618bbe2a809e899dddf52d5335cc2c0e464153f072f2b",
+			Bytes:  17224696, Kind: tarXZ, Magic: elfAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 		"windows/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-x86_64-w64-mingw32.tar.xz",
-			SHA256: "c4ce86714e362de7755a9f796cc01de73240aebfb592d58cae3ea0c0d2aedc1a",
-			Bytes:  17624756, Kind: tarXZ, Magic: peAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_23-x86_64-w64-mingw32.tar.xz",
+			SHA256: "00c11a3f829adfc22290b6c9433f2ab1e3e612019411c98111f8041e4963613e",
+			Bytes:  17740556, Kind: tarXZ, Magic: peAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa.exe",
 		},
 		"darwin/arm64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_16-aarch64-apple-darwin.tar.xz",
-			SHA256: "8750392e0adfb4efa52d4db9af775b06173f18bbac81727e4384ed281a88de38",
-			Bytes:  5172684, Kind: tarXZ, Magic: machARM64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_23-aarch64-apple-darwin.tar.xz",
+			SHA256: "1b133e8b2692333f68150deaba159154c924bec197f618664f2ad0db4d921a14",
+			Bytes:  5103688, Kind: tarXZ, Magic: machARM64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 	},
@@ -112,16 +114,18 @@ var toolReleases = []toolRelease{{
 	},
 }, {
 	Name:    "renode",
-	Version: "meshbench-20260904-e7196ef",
+	Version: "meshbench-20261217-a4d3ba3",
 	MCU:     "nRF52",
 	Why: "the emulator for the nRF52 boards, carrying the SEVONPEND fix without " +
-		"which the firmware sleeps for ever with its wake condition already true",
+		"which the firmware sleeps for ever with its wake condition already true, " +
+		"and the GPIO fix without which a Bluetooth companion boots into its " +
+		"rescue console",
 	Terms: renodeTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    renodeBase + "renode-1.16.1.linux-portable-meshbench.tar.gz",
-			SHA256: "acf9e4703ec44e1561961779152806bfe0884b401f06bb3cc8e81b57819bacea",
-			Bytes:  61635919, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "882f029bb7744ecfd6bcc6da1e4417e4fbcafe387e236902e0a4c9162f14fec5",
+			Bytes:  62307735, Kind: tarGzip, Magic: elfAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode",
 		},
 		// The one app bundle in the catalogue, and the reason its Root and
@@ -135,8 +139,8 @@ var toolReleases = []toolRelease{{
 		// this is offered rather than asserted, and the bring-up is still owed.
 		"darwin/arm64": {
 			URL:    renodeBase + "renode-meshbench-macos-arm64-portable.tar.gz",
-			SHA256: "219669baba21ae833b53e0521bcb3614f0243d21ce1d09534bc8be0524f349da",
-			Bytes:  56118484, Kind: tarGzip, Magic: machARM64,
+			SHA256: "fbca568e1d8f754ccfe09e09e7b3a055e67261e404dfdc71c43b5dbec785e552",
+			Bytes:  56567268, Kind: tarGzip, Magic: machARM64,
 			Root: "Renode.app", Binary: "Renode.app/Contents/MacOS/renode",
 		},
 		// The one zip in the catalogue. Renode publishes its Windows build that
@@ -144,8 +148,8 @@ var toolReleases = []toolRelease{{
 		// Windows fetch impossible.
 		"windows/amd64": {
 			URL:    renodeBase + "meshbench-renode-1.16.1.windows-portable.zip",
-			SHA256: "a132c360c23ad20c7e5d367bd819c7a26c0001457aadc6bd8a17c3ff2e8a3834",
-			Bytes:  104045080, Kind: zipArchive, Magic: peAMD64,
+			SHA256: "4e3405e21335297cef84110baff13e72f8985c99ceb341b5fe1347be20cc303e",
+			Bytes:  104733916, Kind: zipArchive, Magic: peAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode.exe",
 		},
 	},

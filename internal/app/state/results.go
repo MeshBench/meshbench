@@ -129,6 +129,37 @@ type BuildingPoly struct {
 	Material string
 }
 
+// RouteSearch is the planner's search in hand: which pair it is for, whether
+// it is still going, and why it stopped if it failed. A reader waits on this,
+// not on the status line, which any other verb may overwrite meanwhile.
+type RouteSearch struct {
+	From, To string
+	Busy     bool
+	Failed   string
+}
+
+// ReplaySource is a CoreScope deployment being read for a recorded day: its
+// observers once listed, and the day last fetched from one of them onto disk,
+// where replay.frames reads it like any other capture.
+type ReplaySource struct {
+	URL       string
+	Observers []ReplayObserver
+	// Busy names what is being fetched, "observers" or "day", and Failed why
+	// the last fetch stopped short.
+	Busy, Failed string
+	// Observer, Day, Path and Frames are the last day fetched, and Read of
+	// Of how far a fetch still going has got, in transmissions.
+	Observer, Day, Path string
+	Frames, Read, Of    int
+}
+
+// ReplayObserver is one of the deployment's observers.
+type ReplayObserver struct {
+	ID, Name string
+	Packets  int
+	LastSeen string
+}
+
 // Route is one way to connect two points, from the planner.
 type Route struct {
 	NewSites     int
@@ -279,4 +310,31 @@ type BoardRow struct {
 	Cells      []BoardCapabilityCell
 	Stale      bool
 	MeasuredAt string
+}
+
+// Feed is the live feed from a deployment: pulled once an hour while it is
+// followed, each pull compared with the model as it lands.
+type Feed struct {
+	URL       string
+	Following bool
+	// Last is when the last pull landed and Next when the next one starts,
+	// zero when none is due.
+	Last, Next time.Time
+	// History is what each pull found, oldest first, the last day of them.
+	History []FeedPoint
+}
+
+// FeedPoint is one pull: how many receptions matched a link, and by how
+// much the model was off, as the residuals' median.
+type FeedPoint struct {
+	At       time.Time
+	Matched  int
+	MedianDB float64
+}
+
+// copy is the feed with its own history, so a snapshot does not share the
+// slice the store goes on appending to.
+func (f Feed) copy() Feed {
+	f.History = append([]FeedPoint(nil), f.History...)
+	return f
 }

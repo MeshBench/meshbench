@@ -65,3 +65,30 @@ func TestJournalRecordsCommandsNotPolls(t *testing.T) {
 		t.Error("reading the journal wrote to it")
 	}
 }
+
+// Reading a setting is not something anybody did; changing it is.
+func TestTheJournalKeepsChangesNotReads(t *testing.T) {
+	store := state.New(10)
+	session.Register(store, &session.Sim{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go store.Run(ctx)
+	_, _ = store.Do(ctx, "sim.kind", nil)
+	_, _ = store.Do(ctx, "sim.kind", map[string]any{"real": false})
+	got, err := store.Do(ctx, "session.journal", nil)
+	if err != nil {
+		t.Fatalf("session.journal: %v", err)
+	}
+	n := 0
+	for _, e := range got.(map[string]any)["entries"].([]state.JournalEntry) {
+		if e.Verb == "sim.kind" {
+			n++
+			if e.Arg == "" {
+				t.Error("the bare read of sim.kind was journalled")
+			}
+		}
+	}
+	if n != 1 {
+		t.Errorf("sim.kind journalled %d times, want the one change", n)
+	}
+}

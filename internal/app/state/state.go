@@ -49,6 +49,9 @@ type Snapshot struct {
 	Status  string
 	Log     []string
 	FullLog []string
+	// Said counts every line said since the start, so a caller can tell which
+	// lines of a capped Log came from the command it just ran.
+	Said uint64
 	// Areas are the study boundaries, and MarginKm the band outside them
 	// within which external nodes still matter.
 	Areas    []Area
@@ -102,19 +105,30 @@ type Snapshot struct {
 	// RealtimeX is how fast the run is moving against the wall clock: 1 is
 	// realtime, 0 means not playing or not yet measured.
 	RealtimeX float64
-	// Routes are the planner's last answer.
-	Routes []Route
+	// Routes are the planner's last answer, and RouteSearch the search that
+	// produced them, or is producing the next.
+	Routes      []Route
+	RouteSearch RouteSearch
+	// ReplaySource is where a recorded day of traffic is being read from.
+	ReplaySource ReplaySource
 	// Import is the last fetch's description, or nil.
 	Import *Import
 	// ExcessLossDB is the calibration term the model is running with, and
 	// Calibrated says it was fitted against real receptions rather than left
 	// at the default. A margin's provenance is part of the margin.
 	ExcessLossDB float64
-	Calibrated   bool
+	// CapturePath is the file the live engine is recording packets to, empty
+	// when it is not, read on the store's goroutine so a window need not reach
+	// into the engine while a rebuild replaces it.
+	CapturePath string
+	Calibrated  bool
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed
 	Residuals *Residuals
+	// Feed is the live feed: where it pulls from, whether it is following,
+	// and what each pull found.
+	Feed Feed
 	// BoardMatrix is the hardware capability matrix, one row per board, and
 	// BoardMatrixVersion the board-image version it was measured against.
 	BoardMatrix        []BoardRow

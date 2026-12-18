@@ -36,7 +36,7 @@ func registerCompanionRaw(st *state.Store, s *Sim) {
 		if len(b) == 0 {
 			return nil, fmt.Errorf("companion.raw needs bytes")
 		}
-		if err := en.Firmware.Bridge.Type(compFrame(b)); err != nil {
+		if err := s.eng.CompanionStream(en).Type(compFrame(b)); err != nil {
 			return nil, err
 		}
 		c.note(fmt.Sprintf("raw: %d bytes", len(b)))
@@ -136,17 +136,18 @@ func (s *Sim) connectCompanion(node string) error {
 	if !ok || en.Firmware == nil {
 		return fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
 	}
+	stream := s.eng.CompanionStream(en)
 	c := &compSession{node: node, clock: en.Firmware.Bridge.Now}
-	c.release = en.Firmware.Bridge.Claim(c)
+	c.release = stream.Claim(c)
 	s.comps[node] = c
-	if err := en.Firmware.Bridge.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
+	if err := stream.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
 		return err
 	}
 	for _, f := range companionBootFrames(en, s.eng.NowMs()) {
-		_ = en.Firmware.Bridge.Type(compFrame(f))
+		_ = stream.Type(compFrame(f))
 	}
 	// Named here too: the CLI can be the first thing to connect, not only
 	// the client, and a companion is nameless until something sets it.
-	_ = en.Firmware.Bridge.Type(compFrame(proto.SetAdvertName(node)))
-	return en.Firmware.Bridge.Type(compFrame(proto.AppStart("meshbench")))
+	_ = stream.Type(compFrame(proto.SetAdvertName(node)))
+	return stream.Type(compFrame(proto.AppStart("meshbench")))
 }

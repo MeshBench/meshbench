@@ -333,4 +333,7 @@ const (
 	OverTCP Transport = "tcp"
 	// OverSerial is a pseudo-terminal, for a client that wants a serial port.
 	OverSerial Transport = "serial"
+	// OverUSB is a USB serial device this computer attaches over USB/IP,
+	// which a browser's Web Serial and a flasher see as a board on a cable.
+	OverUSB Transport = "usb"
 )

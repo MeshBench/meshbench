@@ -1,0 +1,97 @@
+// A node's start-up script: console lines typed into its firmware each time
+// it comes up, before the run goes on. For what a real repeater is given once
+// by hand - region scopes, filters, radio settings - so a bench run starts
+// from the same configuration every time, and a comparison differs only in
+// what was meant to differ.
+import { BB } from './api';
+import { MB, type BNode } from './bench.svelte';
+import { BV, stateOf } from './board.svelte';
+import { toast } from './store.svelte';
+
+// A reply that says a line was not taken. MeshCore answers a good setting
+// with OK and a bad one with an error, unknown command or a usage line.
+const REFUSED = /\b(error|err|unknown|invalid|not found|denied|usage|bad)\b/i;
+
+export const lines = (n: BNode) => (n.script ?? '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+
+async function reply(name: string, after: number) {
+  for (let t = 0; t < 4000; t += 250) {
+    const r = await BB.Do('console.read', { node: name });
+    const v = r.value as { lines: number; tail: string[] } | undefined;
+    if (v && v.lines > after) return { text: v.tail.slice(-(v.lines - after)).join(' ').trim(), lines: v.lines };
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return { text: '', lines: after };
+}
+
+// runScript types each line and reads what the firmware says to it. It stops
+// at the first refusal and says which line, so a typo cannot quietly change
+// what is being measured.
+export async function runScript(n: BNode): Promise<string> {
+  const ls = lines(n);
+  if (!ls.length) return '';
+  let count = ((await BB.Do('console.read', { node: n.name })).value as any)?.lines ?? 0;
+  for (const [k, line] of ls.entries()) {
+    const r = await BB.Do('console.type', { node: n.name, command: line });
+    if (!r.ok) return (n.scriptSaid = `Line ${k + 1}, “${line}”: ${r.said}`);
+    const got = await reply(n.name, count);
+    count = got.lines;
+    const answer = got.text.replace(line, '').trim();
+    // Silence is not consent: a console that dropped the line changed nothing.
+    if (!answer) return (n.scriptSaid = `Line ${k + 1}, “${line}”: no answer from the console, so it was not taken.`);
+    if (REFUSED.test(answer)) return (n.scriptSaid = `Line ${k + 1}, “${line}”: ${answer}`);
+  }
+  n.scriptSaid = `${ls.length} of ${ls.length} lines answered OK.`;
+  return '';
+}
+
+// watchStarts runs each node's script as its firmware comes up, holding the
+// clock while it does; a refusal leaves the clock stopped.
+const seen: Record<string, string> = {};
+let busy = false;
+// down is when each node was first seen not running, so a firmware that a
+// rebuild cut short is started again rather than left off for good.
+const down: Record<string, number> = {};
+async function keepUp() {
+  const t = performance.now();
+  for (const n of MB.nodes) {
+    const s = stateOf(n.name);
+    // 'stopped' is down on purpose - by hand, or out of power - and the
+    // session starts it again itself once it has power.
+    if (s === 'running' || s === 'stopped' || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
+    down[n.name] ??= t;
+    if (t - down[n.name] < 15000) continue;
+    down[n.name] = t;
+    const r = await BB.Do('node.start', { node: n.name });
+    // A start already under way is not a failure: the next look tries again.
+    // Nor is a node the session says is running while the view still lagged.
+    if (!r.ok && !/while the firmware is starting|is already running/.test(r.said)) toast(`${n.name} would not start: ${r.said}`);
+  }
+}
+
+export async function watchStarts() {
+  if (busy) return;
+  await keepUp();
+  // Every node that has just come up and has a script, taken together: one
+  // pause, every script, one resume. Taken one at a time, the second read
+  // the clock its own neighbour had just paused and never started it again.
+  const due = MB.nodes.filter(n => {
+    const now = stateOf(n.name), was = seen[n.name] ?? '';
+    seen[n.name] = now;
+    return now === 'running' && was !== 'running' && lines(n).length > 0;
+  });
+  if (!due.length) return;
+  busy = true;
+  const playing = !!BV.view?.playing;
+  if (playing) await BB.Do('sim.pause', {});
+  // An emulated board's console drops what is typed for its first 10 to
+  // 20 seconds of wall time after a boot, at any speed.
+  if (due.some(n => n.board)) { for (const n of due) n.scriptSaid = 'Waiting 20 s for its console to listen…'; await new Promise(r => setTimeout(r, 20000)); }
+  let stopped = false;
+  for (const n of due) {
+    const why = await runScript(n);
+    if (why) { stopped = true; toast(`${n.name}'s start-up script stopped the run. ${why}`); }
+  }
+  if (playing && !stopped) await BB.Do('sim.play', {});
+  busy = false;
+}

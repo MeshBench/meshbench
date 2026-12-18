@@ -1,0 +1,287 @@
+<script lang="ts">
+  import { dismiss } from './dismiss';
+  import maplibregl from 'maplibre-gl';
+  import 'maplibre-gl/dist/maplibre-gl.css';
+  import { onMount, untrack } from 'svelte';
+  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import { B } from './api';
+  import MapTools from './MapTools.svelte';
+  import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
+
+  let el: HTMLDivElement;
+  let map: maplibregl.Map;
+  let w = $state(900), h = $state(600);
+  let rev = $state(0);
+  let zoom = $state(9);
+  let now = $state(performance.now());
+  let ready = $state(false);
+  let mounted = $state(false);
+  const simple = ['Links', 'Labels', 'Coverage', 'Terrain', 'Buildings'];
+  // Map styles. The style is this machine's, remembered across networks.
+  const STYLES: Record<string, [string, string | maplibregl.StyleSpecification]> = {
+    dark: ['Dark', 'https://tiles.openfreemap.org/styles/dark'],
+    topo: ['Topographic', raster('https://tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors', 17)],
+    sat: ['Satellite', raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Imagery © Esri', 19)],
+  };
+  function raster(url: string, attribution: string, maxzoom: number): maplibregl.StyleSpecification {
+    return { version: 8, sources: { base: { type: 'raster', tiles: [url], tileSize: 256, attribution, maxzoom } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
+  }
+  let style = $state(STYLES[localStorage.getItem('mb3.basemap') ?? ''] ? localStorage.getItem('mb3.basemap')! : 'dark');
+  let styleOpen = $state(false);
+  const LAYER_TIPS: Record<string, string> = {
+    Buildings: 'Building outlines from the base map, once zoomed in to streets. Drawing only: what the radio model knows of buildings is under Build › Terrain and buildings.',
+  };
+  function flip(k: string) {
+    (layers as any)[k] = !(layers as any)[k];
+    run('map.layer', { name: k, on: String((layers as any)[k]) });
+    // Where the toggle cannot be seen to do anything, say why rather than nothing.
+    if (k !== 'Buildings' || !(layers as any)[k]) return;
+    if (style !== 'dark') toast(`The ${STYLES[style][0].toLowerCase()} map has its buildings in the picture, so they cannot be hidden or shown. Dark, under Map ▾, can.`);
+    else if (map && map.getZoom() < 13) toast('Buildings are drawn once zoomed in to streets.');
+  }
+  function pickStyle(k: string) { styleOpen = false; if (k === style) return; style = k; localStorage.setItem('mb3.basemap', k); ready = false; map.setStyle(STYLES[k][1]); }
+  let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
+
+  // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
+  function P(lat: number, lon: number): [number, number] {
+    rev;
+    if (!map) return [-99, -99];
+    const p = map.project([lon, lat]);
+    return [p.x, p.y];
+  }
+  const fit = fitAll;
+  const layers = MT.layers;
+  // A different network in front, opened or brought forward from its tab, is
+  // fitted once its nodes have arrived; the camera stays put within one.
+  let shown = '';
+  $effect(() => {
+    const key = `${D.view?.project ?? ''}|${D.view?.name ?? ''}`;
+    if (!map || !D.nodes.length || key === shown) return;
+    if (shown) fit();
+    shown = key;
+  });
+
+  onMount(() => {
+    map = new maplibregl.Map({
+      container: el, style: STYLES[style][1], boxZoom: false, attributionControl: { compact: true },
+      bounds: bounds(), fitBoundsOptions: { padding: 50 }, dragRotate: false, pitchWithRotate: false,
+    });
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    setMap(map);
+    // Our own layers ride on whichever style is under them, so they go back
+    // on each time the style changes.
+    map.on('style.load', () => {
+      // Pre-rendered shading: no client-side DEM maths, so no tile seams or holes.
+      map.addSource('shade', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 15, attribution: 'Hillshade © Esri' });
+      const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
+      map.addLayer({ id: 'hills', type: 'raster', source: 'shade', paint: { 'raster-opacity': 0.55, 'raster-brightness-max': 0.75, 'raster-saturation': -0.3, 'raster-fade-duration': 0 } }, first);
+      if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
+      ready = true;
+    });
+    map.on('mousedown', boxStart);
+    const bump = () => { rev++; zoom = map.getZoom(); };
+    map.on('move', bump); map.on('resize', bump); map.on('load', bump);
+    map.on('click', e => {
+      if (S.flow === 'site' && S.step === 0) { S.ghost = [e.lngLat.lat, e.lngLat.lng]; return; }
+      if (MT.tool === 'measure') { addPoint([e.lngLat.lat, e.lngLat.lng]); return; }
+      if (!S.flow) { S.sel = { kind: 'none' }; S.multi = []; }
+    });
+    map.on('contextmenu', e => {
+      const ll: [number, number] = [e.lngLat.lat, e.lngLat.lng];
+      const r = el.getBoundingClientRect();
+      S.ctx = { x: r.left + e.point.x, y: r.top + e.point.y, items: [
+        { label: 'Try a new repeater here', act: () => { S.guided = true; S.home = false; S.flow = 'site'; S.step = 1; S.ghost = ll; } },
+        { label: 'Place a node here', verb: 'nodes.place' },
+        { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
+        { label: 'Fit the whole network', act: fit },
+        { label: 'Coverage of this view', verb: 'coverage.map' },
+      ] };
+    });
+    mounted = true;
+    let raf = 0;
+    const loop = () => { now = performance.now(); if (S.pulses.length) S.pulses = S.pulses.filter(p => now - p.t0 < 700); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); setMap(null); map.remove(); };
+  });
+
+  $effect(() => {
+    const t = layers.Terrain, b = layers.Buildings;
+    if (!ready) return;
+    map.setLayoutProperty('hills', 'visibility', t ? 'visible' : 'none');
+    for (const l of map.getStyle().layers) if (l.id.startsWith('building')) {
+      map.setLayoutProperty(l.id, 'visibility', b ? 'visible' : 'none');
+      // The dark style draws buildings a shade off its ground - 10 on 12 -
+      // so on it they were there and could not be seen.
+      if (l.type === 'fill') { map.setPaintProperty(l.id, 'fill-color', '#262236'); map.setPaintProperty(l.id, 'fill-outline-color', '#4a4370'); }
+    }
+  });
+
+  function pickNode(i: number, add: boolean) {
+    if (MT.tool === 'measure') { addPoint([D.nodes[i].lat, D.nodes[i].lon]); return; }
+    if (MT.routeFrom >= 0 && MT.routeFrom !== i) { S.sel = { kind: 'node', i: MT.routeFrom }; S.multi = [i]; MT.routeFrom = -1; return; }
+    if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
+    S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview';
+  }
+  function nodeMenu(e: MouseEvent, i: number) {
+    e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
+    S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: 'Send a message from here', act: () => { S.ntab = 'Overview'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
+      { label: 'Coverage from here', verb: 'coverage.compute' },
+      { label: 'Link to another node…', act: () => { S.flow = 'link'; S.step = 0; S.guided = true; } },
+      { label: 'Show only who hears it', act: () => { MT.only = i; } },
+      { label: 'Routes to…', act: () => { MT.routeFrom = i; } },
+      { label: 'Measure from here', act: () => { MT.tool = 'measure'; MT.pts = [[D.nodes[i].lat, D.nodes[i].lon]]; } },
+      { label: 'Open in its own window', act: () => B.OpenWindow(n, 'node') },
+      { label: 'Change its build', verb: 'node.set_firmware' },
+      { label: 'Centre the map here', act: () => map.easeTo({ center: [D.nodes[i].lon, D.nodes[i].lat] }) },
+      { label: 'Remove from the network', verb: 'nodes.delete' },
+      { label: `Everything you can do with ${n}…`, act: () => { S.finder = true; S.query = 'node'; } },
+    ] };
+  }
+  function linkMenu(e: MouseEvent, k: number) {
+    e.preventDefault(); e.stopPropagation(); S.sel = { kind: 'link', i: k };
+    S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: 'Why is this link like this?', act: () => { S.guided = true; S.flow = 'link'; S.step = 1; } },
+      { label: 'Pin a measured loss', verb: 'link.pin' },
+      { label: 'Full terrain profile', act: () => { S.sel = { kind: 'link', i: k }; S.multi = []; S.why = true; } },
+      { label: 'Routes through here', verb: 'plan.routes' },
+    ] };
+  }
+  // The session's coverage raster, fetched when a new one lands and shown
+  // under the overlay. Turned on by itself, because asking for coverage and
+  // then having to find a switch to see it is one step too many.
+  let covNote = $state('');
+  $effect(() => {
+    const key = D.view?.covKey;
+    if (!ready || !key) return;
+    B.Coverage().then(r => {
+      if (!r.url) return;
+      const coords: [[number, number], [number, number], [number, number], [number, number]] = [[r.west, r.north], [r.east, r.north], [r.east, r.south], [r.west, r.south]];
+      lastCov = { url: r.url, coordinates: coords };
+      const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
+      if (src) src.updateImage({ url: r.url, coordinates: coords });
+      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
+      layers.Coverage = true;
+      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '');
+    });
+  });
+  $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
+  let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
+  async function clearCoverage() {
+    await run('coverage.clear');
+    if (map.getLayer('cov')) map.removeLayer('cov');
+    if (map.getSource('cov')) map.removeSource('cov');
+    lastCov = null; covNote = ''; layers.Coverage = false;
+  }
+  // Search asks for the map to come to a node by bumping MT.centre; a
+  // selection made any other way leaves the map where it is.
+  let centred = 0;
+  $effect(() => {
+    const c = MT.centre;
+    if (!c || c === centred || !ready) return;
+    centred = c;
+    const n = S.sel.kind === 'node' ? D.nodes[untrack(() => (S.sel as any).i)] : null;
+    if (n) map.easeTo({ center: [n.lon, n.lat], zoom: Math.max(map.getZoom(), 11) });
+  });
+  const near = $derived(MT.only >= 0 ? hearers(MT.only) : null);
+  const dim = $derived(D.nodes.map((_, i) => dimmed(i, near)));
+</script>
+
+<div class="wrap" bind:clientWidth={w} bind:clientHeight={h}>
+  <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
+  {#if mounted}
+  <svg width={w} height={h} class="ov" aria-hidden="true">
+    {#if layers.Links}
+      {#each D.links as l, k}{#if D.nodes[l[0]] && D.nodes[l[1]]}
+        {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
+        {@const sel = S.sel.kind === 'link' && S.sel.i === k}
+        <line opacity={dim[l[0]] || dim[l[1]] ? 0.2 : 1} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
+        <line class="hit" class:off={!!MT.tool} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
+          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
+      {/if}{/each}
+    {/if}
+    {#if layers.Traffic}
+      {#each S.pulses.filter(p => D.nodes[p.a] && D.nodes[p.b]) as p}
+        {@const a = P(D.nodes[p.a].lat, D.nodes[p.a].lon)}{@const c = P(D.nodes[p.b].lat, D.nodes[p.b].lon)}{@const f = Math.min(1, (now - p.t0) / 600)}
+        <line x1={a[0]} y1={a[1]} x2={a[0] + (c[0] - a[0]) * f} y2={a[1] + (c[1] - a[1]) * f} stroke="#FF7A3D" stroke-width="2.4" opacity=".85" />
+        <circle cx={a[0] + (c[0] - a[0]) * f} cy={a[1] + (c[1] - a[1]) * f} r="3.6" fill="#FF7A3D" />
+      {/each}
+    {/if}
+    {#each D.nodes as n, i}
+      {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
+      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+        {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
+        {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
+        {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />
+        {:else if k === 'o'}<circle cx={p[0]} cy={p[1]} r="4.5" fill="#0B0A12" stroke={KCOL[k]} stroke-width="2" />
+        {:else if k === 'e'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1] + 4}L{p[0] - 5} {p[1] + 4}Z" fill={KCOL[k]} />
+        {:else}<circle cx={p[0]} cy={p[1]} r={k === 'a' ? 5.5 : 4.5} fill={KCOL[k]} stroke="#0B0A12" stroke-width="1.5" />{/if}
+        <circle cx={p[0]} cy={p[1]} r="11" fill="transparent" />
+      </g>
+    {/each}
+    {#if layers.Labels}
+      {#each D.nodes as n, i}
+        {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}
+        {#if (zoom > 10 || i % 3 === 0 || selI === i) && (!dim[i] || selI === i)}
+          <text x={p[0] + 9} y={p[1] + 4} font-size="11.5" fill={selI === i ? '#F2EFF9' : '#B8B2D0'} paint-order="stroke" stroke="#0B0A12" stroke-width="3">{n.name}</text>
+        {/if}
+      {/each}
+    {/if}
+    {#if S.ghost}
+      {@const g = P(S.ghost[0], S.ghost[1])}
+      <circle cx={g[0]} cy={g[1]} r="10" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-dasharray="3 2" />
+      <circle cx={g[0]} cy={g[1]} r="5" fill="#FF7A3D" />
+      <text x={g[0] + 13} y={g[1] + 4} font-size="12" fill="#F2EFF9" paint-order="stroke" stroke="#0B0A12" stroke-width="3">New site</text>
+    {/if}
+  </svg>
+  {/if}
+  <div class="layers">
+    {#each Object.keys(layers).filter(k => !S.guided || simple.includes(k)) as k}
+      <button type="button" aria-pressed={(layers as any)[k]} title={LAYER_TIPS[k] ?? ''} onclick={() => flip(k)}>{k}</button>
+    {/each}
+    <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
+    <span class="popw" use:dismiss={() => (styleOpen = false)}>
+    <button type="button" aria-expanded={styleOpen} onclick={() => (styleOpen = !styleOpen)}>Map ▾</button>
+    {#if styleOpen}
+      <div class="sty" role="menu">
+        <small>What is drawn under the network</small>
+        {#each Object.entries(STYLES) as [k, [label]]}<button type="button" role="menuitemradio" aria-checked={style === k} onclick={() => pickStyle(k)}>{label}</button>{/each}
+      </div>
+    {/if}
+    </span>
+  </div>
+  {#if mounted}<MapTools {P} {w} {h} />{/if}
+  {#if layers.Coverage && covNote}
+    <div class="hint key">{covNote}. Best case: bare earth, no multipath.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+  {:else}
+    <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
+  {/if}
+</div>
+
+<style>
+  .popw{display:contents}
+  .wrap{position:absolute;inset:0}
+  .map{position:absolute;inset:0;background:#0B0A12}
+  .map.aim :global(canvas){cursor:crosshair}
+  .ov{position:absolute;inset:0;pointer-events:none}
+  .ov :global(.hit){pointer-events:auto;cursor:pointer}
+  .ov line.hit.off{pointer-events:none}
+  .layers{position:absolute;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;z-index:2}
+  .layers button{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px}
+  .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
+  .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none;z-index:2}
+  .ov :global(.hit.move){cursor:grab}
+  .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px}
+  .sty small{color:var(--faint);padding:2px 6px 4px}
+  .sty button{text-align:left;border:0 !important;border-radius:6px !important;background:none !important}
+  .sty button[aria-checked=true]{color:var(--ink);background:#251d4a !important}
+  .hint.key{pointer-events:auto;display:flex;gap:10px;align-items:center}
+  .hint.key button{border:0;background:none;color:var(--crest);padding:0;font-size:12px}
+  .wrap :global(.maplibregl-ctrl-bottom-right){margin-bottom:4px}
+  .wrap :global(.maplibregl-ctrl-scale){background:rgba(19,17,29,.85);color:var(--dim);border-color:var(--dim)}
+  .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
+  .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
+  .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}
+  .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
+</style>

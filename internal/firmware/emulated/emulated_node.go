@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
 )
 
@@ -129,6 +130,19 @@ type EmulatedNode struct {
 	LampPins []int
 	Buttons  *peripheral.ButtonSender
 
+	// Air is where an nRF52 board's 2.4 GHz radio dials the workbench on
+	// loopback, AirPort its port; the workbench plays the other Bluetooth
+	// device. Nil leaves the radio with nobody to hear it.
+	Air     *bluetooth.Air
+	AirPort int
+	// HCI is an ESP32 board's Bluetooth controller, played at HCI: the
+	// emulator sends the board's calls into Espressif's controller there.
+	// Nil leaves a Bluetooth build with no controller at all.
+	HCI *bluetooth.Controller
+
+	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
+	WiFi *WiFi
+
 	// KbdAddr and TouchAddr are where a keyboard and a touch panel answer on
 	// the board's I2C bus, or zero where it carries neither.
 	KbdAddr, TouchAddr uint8
@@ -171,6 +185,8 @@ type EmulatedNode struct {
 
 	// PSRAMOctal selects an octal (OPI) part rather than a quad one.
 	PSRAMOctal bool
+	// PMU is the I2C address of the board's AXP192, or zero.
+	PMU uint8
 
 	// CoprocAtReset brings the coprocessors up enabled, which the part does
 	// not do. A property of the build rather than of the board, so it arrives
@@ -191,6 +207,10 @@ type EmulatedNode struct {
 	GDBPort int
 	GDBWait bool
 
+	// Bootloader starts the chip in its ROM's download mode, its strap held
+	// as BOOT held down while it powers up, so a flasher can write it.
+	Bootloader bool
+
 	// Renode wiring. Platform is its base description; the rest is where the
 	// radio hangs off and which pins carry chip select and DIO1. Chip select
 	// matters more than it looks: Renode's SPI model never ends a transmission,
@@ -209,6 +229,11 @@ type EmulatedNode struct {
 	// 0x26000 pairs with s140 v6.1.1 and one at 0x27000 with v7.x.
 	SoftDeviceDir string
 
+	// BoardBootloader is the board's own bootloader, fetched, or "" to boot
+	// straight into the application as a .uf2 flashed over USB leaves it. It
+	// is what takes an update over Bluetooth.
+	BoardBootloader string
+
 	// Dir is where the socket and logs live for this node.
 	Dir string
 
@@ -222,6 +247,10 @@ type EmulatedNode struct {
 	// this node's receiver noise is seeded with. Built in Start, because the
 	// seed depends on the run and the node's name.
 	radioEnv []string
+
+	// flashFile is the file QEMU was given as the board's flash, so its
+	// partitions can be read while it runs.
+	flashFile string
 
 	// workLock is this process's exclusive claim on Dir, held from Start until
 	// stopLocked has confirmed every process that might still be touching it
@@ -280,7 +309,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.qemu != nil {
 		return fmt.Errorf("firmware: emulated node already started")
 	}
-	if e.Image == "" {
+	// An nRF52 out of the box has no image: its board's bootloader is the
+	// whole of its flash, waiting for one.
+	if e.Image == "" && (e.Emulator != Renode || e.BoardBootloader == "") {
 		return fmt.Errorf("firmware: an emulated node needs a flash image")
 	}
 	if e.Machine == "" {
@@ -324,6 +355,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 
 	if e.Emulator == Renode {
 		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
+		if e.BoardBootloader != "" {
+			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
+		}
 		if e.QSPI != nil {
 			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
 		}
@@ -372,6 +406,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if err != nil {
 		return err
 	}
+	e.flashFile = flash
 
 	conPath := filepath.Join(e.Dir, "console.sock")
 	args := []string{
@@ -416,6 +451,16 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.PSRAMMB > 0 {
 		args = append(args, "-m", fmt.Sprintf("%dM", e.PSRAMMB))
 	}
+	if e.Bootloader {
+		args = append(args, downloadStrap(e.Machine)...)
+	}
+	args = append(args, e.WiFi.qemuArgs(ctx, qemuBin, e.Machine, flash)...)
+	bt, err := e.bluetoothArgs(flash)
+	if err != nil {
+		return err
+	}
+	args = append(args, bt...)
+	args = append(args, qemuLockstep(ctx, &e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
 	e.qemu = exec.CommandContext(ctx, qemuBin, args...)

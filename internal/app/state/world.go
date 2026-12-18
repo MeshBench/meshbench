@@ -41,6 +41,9 @@ type World struct {
 	// than twenty - for a panel built to be scrolled and searched, not just
 	// glanced at.
 	FullLog []string
+	// Said counts every line said since the start, so a caller can tell which
+	// lines of a capped Log came from the command it just ran.
+	Said uint64
 	// logWriter, when set, gets every status line too - timestamped and
 	// unbounded, unlike either Log or FullLog. Set once before Run starts;
 	// nothing else touches World before then.
@@ -96,18 +99,29 @@ type World struct {
 	// RealtimeX is how fast the run is moving against the wall clock: 1 is
 	// realtime, 0 means not playing or not yet measured.
 	RealtimeX float64
-	// Routes are the planner's last answer.
-	Routes []Route
+	// Routes are the planner's last answer, and RouteSearch the search that
+	// produced them, or is producing the next.
+	Routes      []Route
+	RouteSearch RouteSearch
+	// ReplaySource is where a recorded day of traffic is being read from.
+	ReplaySource ReplaySource
 	// Import is the last fetch's description, or nil.
 	Import *Import
 	// ExcessLossDB is the calibration term the model is running with, and
 	// Calibrated says it was fitted rather than left at the default.
 	ExcessLossDB float64
-	Calibrated   bool
+	// CapturePath is the file the live engine is recording packets to, empty
+	// when it is not, read on the store's goroutine so a window need not reach
+	// into the engine while a rebuild replaces it.
+	CapturePath string
+	Calibrated  bool
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed
 	Residuals *Residuals
+	// Feed is the live feed: where it pulls from, whether it is following,
+	// and what each pull found.
+	Feed Feed
 	// Stats is per-node cost and traffic, for the node view.
 	Stats []NodeStat
 	// Library is every build, published or on disk, with what runs it.
@@ -227,6 +241,7 @@ type World struct {
 
 func (w *World) Say(msg string) {
 	w.Status = msg
+	w.Said++
 	w.Log = append(w.Log, msg)
 	if len(w.Log) > 20 {
 		w.Log = w.Log[len(w.Log)-20:]

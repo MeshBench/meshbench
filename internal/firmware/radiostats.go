@@ -112,6 +112,9 @@ type RadioStats struct {
 	CPUMs, ChipMs uint32
 	Lockstep      bool
 	ClockReported bool
+
+	// Power is the hardware's own time in each state; see RadioPower.
+	Power RadioPower
 }
 
 // ClockRatio is how fast the firmware's clock has run against the engine's,

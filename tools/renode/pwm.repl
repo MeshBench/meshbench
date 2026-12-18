@@ -1,0 +1,13 @@
+// PWM0-3, absent from Renode's own nRF52840 platform. The Adafruit bootloader
+// drives its LED with PWM0 and waits on EVENTS_SEQEND; see NRF52840_PWM.cs.
+pwm0: Miscellaneous.NRF52840_PWM @ sysbus 0x4001C000
+    IRQ -> nvic@28
+
+pwm1: Miscellaneous.NRF52840_PWM @ sysbus 0x40021000
+    IRQ -> nvic@33
+
+pwm2: Miscellaneous.NRF52840_PWM @ sysbus 0x40022000
+    IRQ -> nvic@34
+
+pwm3: Miscellaneous.NRF52840_PWM @ sysbus 0x4002D000
+    IRQ -> nvic@45

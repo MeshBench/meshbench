@@ -33,12 +33,14 @@ namespace Antmicro.Renode.Peripherals.Radio
         // Transmit is a deadlock.
         // cpuMs is the machine's own virtual time, in milliseconds. It is what
         // the firmware's millis() counts, and it only agrees with the chip's
-        // time, which is the engine's, when the board runs in lockstep.
+        // time, which is the engine's, when the board runs in lockstep. cpuWork
+        // is the CPU's instructions, its MIPS, and the RAM written and its size.
         public VirtualSX1262Engine(VirtualSX1262Lib lib, IntPtr chip, object chipLock,
                                    Action settle, Func<bool> femLevel,
-                                   Func<ulong> cpuMs, Action<string> log)
+                                   Func<ulong> cpuMs, Func<ulong[]> cpuWork, Action<string> log)
         {
             this.lib = lib;
+            this.cpuWork = cpuWork;
             this.cpuMs = cpuMs;
             this.chip = chip;
             this.chipLock = chipLock;
@@ -304,7 +306,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         {
             VsxState state;
             VsxCounters counters;
-            var sb = new byte[StatsLength];
+            var sb = new byte[StatsLength + VirtualSX1262Lib.PowerTailLength + 8];
 
             lib.GetState(chip, out state);
             lib.GetCounters(chip, out counters);
@@ -359,6 +361,12 @@ namespace Antmicro.Renode.Peripherals.Radio
                 Put32(sb, 48, (uint)Math.Min(cpuMs(), uint.MaxValue));
                 Put32(sb, 52, simMs);
                 sb[56] = (byte)(Lockstep ? 1 : 0);
+                var work = cpuWork();
+                length = lib.AppendPower(chip, sb, StatsLength, work[0], (uint)work[1],
+                                         state.RegulatorMode);
+                Put32(sb, length, (uint)work[2]); // data RAM written, then its size
+                Put32(sb, length + 4, (uint)work[3]);
+                length += 8;
             }
             else
             {
@@ -476,6 +484,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         private readonly Action settle;
         private readonly Func<bool> femLevel;
         private readonly Func<ulong> cpuMs;
+        private readonly Func<ulong[]> cpuWork;
         private readonly Action<string> log;
         private readonly byte[] txBuffer = new byte[512];
         private readonly object writeLock = new object();

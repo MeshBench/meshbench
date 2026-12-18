@@ -60,7 +60,8 @@ lora: Radio.VirtualSX1262 @ radiospi
 	} else {
 		wiring += renode.Oled(e.PanelPort, e.PanelAddr, e.PanelWidth, e.PanelHgt, e.PanelOffset)
 	}
-	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.LampPins)
+	wiring += renode.Inputs(e.ButtonPort, e.HasMeter, e.ConsoleOnUSB, e.LampPins)
+	wiring += renode.Air(e.AirPort)
 	wiring += qspiWiring(e.QSPI)
 	if err := os.WriteFile(repl, []byte(wiring), 0o644); err != nil {
 		return "", err
@@ -85,12 +86,22 @@ lora: Radio.VirtualSX1262 @ radiospi
 	// of these on its own, so a file can only see what came before it.
 	body := fmt.Sprintf(`i @%[1]s/peripherals/VirtualSX1262Lib.cs
 i @%[1]s/peripherals/VirtualSX1262Engine.cs
+i @%[1]s/peripherals/BoardRam.cs
 i @%[1]s/peripherals/VirtualSX1262.cs
 i @%[1]s/peripherals/MeshBenchInputs.cs
 i @%[1]s/peripherals/MeshBenchPanel.cs
 i @%[1]s/peripherals/MeshBenchOled.cs
 i @%[1]s/peripherals/NRF52840_Temp.cs
+i @%[1]s/peripherals/NRF52840_PWM.cs
+i @%[1]s/peripherals/NRF52840_MWU.cs
 i @%[1]s/peripherals/NRF52840_Clock.cs
+i @%[1]s/peripherals/NRF52840_RealTimeCounter.cs
+i @%[1]s/peripherals/NRF52840_TimerCounter.cs
+i @%[1]s/peripherals/NRF52840_Interconnect.cs
+i @%[1]s/peripherals/NRF52840_RadioPacket.cs
+i @%[1]s/peripherals/NRF52840_BluetoothRadio.cs
+i @%[1]s/peripherals/NRF52840_CCM.cs
+i @%[1]s/peripherals/MeshBenchBleAir.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
@@ -106,8 +117,22 @@ machine LoadPlatformDescription @%[3]s
 machine LoadPlatformDescription @%[1]s/ficr.repl
 machine LoadPlatformDescription @%[1]s/uicr.repl
 machine LoadPlatformDescription @%[1]s/temp.repl
+machine LoadPlatformDescription @%[1]s/pwm.repl
+machine LoadPlatformDescription @%[1]s/mwu.repl
 sysbus Unregister sysbus.clock
 machine LoadPlatformDescription @%[1]s/clock.repl
+sysbus Unregister sysbus.radio
+machine LoadPlatformDescription @%[1]s/bluetooth.repl
+sysbus Unregister sysbus.rtc0
+sysbus Unregister sysbus.rtc1
+sysbus Unregister sysbus.rtc2
+sysbus Unregister sysbus.timer0
+sysbus Unregister sysbus.timer1
+sysbus Unregister sysbus.timer2
+sysbus Unregister sysbus.timer3
+sysbus Unregister sysbus.timer4
+sysbus Unregister sysbus.ppi
+machine LoadPlatformDescription @%[1]s/timekeeping.repl
 machine LoadPlatformDescription @%[1]s/saadc.repl
 sysbus Unregister sysbus.twi0
 sysbus Unregister sysbus.twi1
@@ -128,10 +153,15 @@ machine LoadPlatformDescription @%[1]s/usbd.repl
 	return script, nil
 }
 
-// EnvRenodeLockstep runs a Renode board from the engine's ticks, a millisecond
-// of virtual time per millisecond asked for, rather than letting it run free
-// on the host clock.
+// EnvRenodeLockstep runs an emulated board from the engine's ticks, a
+// millisecond of virtual time per millisecond asked for, rather than letting
+// it run free on the host clock. Named for Renode, where it came first; an
+// ESP32 under QEMU is held by the same switch (see qemuLockstep).
 const EnvRenodeLockstep = "MESHBENCH_RENODE_LOCKSTEP"
+
+// EnvRenodeQuantum overrides how much virtual time a board in lockstep runs
+// between synchronisations, as Renode spells a time ("0.001" is a millisecond).
+const EnvRenodeQuantum = "MESHBENCH_RENODE_QUANTUM"
 
 // startRenode boots this node's script, and holds its console open.
 func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {

@@ -70,6 +70,14 @@ func TestLinkResultAnswersBothDirections(t *testing.T) {
 		t.Errorf("the cut-through came back as %v km, %v edges, %v samples",
 			m["km"], m["edges"], m["samples"])
 	}
+	// The cut itself comes back, so a script can draw what the window draws.
+	cut, _ := m["cut"].(map[string]any)
+	if ss, _ := cut["samples"].([]map[string]any); len(ss) != 256 {
+		t.Errorf("the cut carries %d samples, want the 256 the profile has", len(ss))
+	}
+	if es, _ := cut["edges"].([]map[string]any); len(es) != 2 {
+		t.Errorf("the cut carries %d obstructions, want 2", len(es))
+	}
 	// The provenance travels with the numbers: a margin whose model is silent
 	// reads as measured.
 	if s, _ := m["assumed"].(string); !strings.Contains(s, "bare earth") {

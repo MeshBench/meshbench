@@ -178,7 +178,38 @@ func (c *BoardCatalogue) List(ctx context.Context, tag string) ([]BoardImage, er
 // whole catalogue. Asking per tag meant guessing which tags were worth asking
 // about, and the guess was wrong - someone wanting a version from a year ago
 // wants it precisely because it is not the newest.
+//
+// The last list that arrived is kept on disk and answered when GitHub will
+// not answer. Sixty unauthenticated requests an hour run out after a few
+// restarts, and a published image's address does not change, so yesterday's
+// list still fetches today. Without it a refused walk left the library with no
+// board images at all, and every template that names a board ran on this
+// computer instead.
 func (c *BoardCatalogue) ListAll(ctx context.Context) ([]BoardImage, error) {
+	imgs, err := c.walkReleases(ctx)
+	kept := filepath.Join(c.CacheDir, firmware.BoardDir, "published.json")
+	if err == nil {
+		if b, jerr := json.Marshal(imgs); jerr == nil && c.CacheDir != "" {
+			_ = os.MkdirAll(filepath.Dir(kept), 0o755)
+			if werr := os.WriteFile(kept+".part", b, 0o644); werr == nil {
+				_ = os.Rename(kept+".part", kept)
+			}
+		}
+		return imgs, nil
+	}
+	if c.CacheDir != "" {
+		if b, rerr := os.ReadFile(kept); rerr == nil {
+			var old []BoardImage
+			if json.Unmarshal(b, &old) == nil && len(old) > 0 {
+				return old, nil
+			}
+		}
+	}
+	return nil, err
+}
+
+// walkReleases is the whole catalogue as GitHub has it now.
+func (c *BoardCatalogue) walkReleases(ctx context.Context) ([]BoardImage, error) {
 	var out []BoardImage
 	for page := 1; page <= maxReleasePages; page++ {
 		var releases []struct {
@@ -264,12 +295,6 @@ func Runnable(images []BoardImage, wired func(board string) bool) []BoardImage {
 			continue
 		}
 		if wired != nil && !wired(img.Board) {
-			continue
-		}
-		// A BLE companion expects a phone over Bluetooth, and there is no
-		// Bluetooth here. It boots and then waits for a client that cannot
-		// arrive, which is indistinguishable from a node that has hung.
-		if img.Transport == "ble" {
 			continue
 		}
 		out = append(out, img)
@@ -388,31 +413,46 @@ func (c *BoardCatalogue) get(ctx context.Context, url, accept string) (io.ReadCl
 	}
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
-		if limited := rateLimited(resp); limited != "" {
-			return nil, fmt.Errorf("%s returned %s: %s", url, resp.Status, limited)
+		if limited := rateLimited(resp); limited != nil {
+			return nil, fmt.Errorf("%s returned %s: %w", url, resp.Status, limited)
 		}
 		return nil, fmt.Errorf("%s returned %s", url, resp.Status)
 	}
 	return resp.Body, nil
 }
 
-// rateLimited says so when GitHub refused because this address has used its
+// RateLimitedError is GitHub refusing because this address has used its
 // allowance, which reads otherwise as the catalogue being unreachable. Sixty
-// unauthenticated requests an hour is a handful of board probes.
-func rateLimited(resp *http.Response) string {
-	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests {
-		return ""
-	}
-	if resp.Header.Get("X-RateLimit-Remaining") != "0" {
-		return ""
-	}
+// unauthenticated requests an hour is a handful of board probes. Typed, so
+// whoever reports a failed download can say this one plainly.
+type RateLimitedError struct {
+	// Until is when the allowance comes back; zero when GitHub did not say.
+	Until time.Time
+}
+
+func (e *RateLimitedError) Error() string {
 	when := ""
-	if reset, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
-		when = " until " + time.Unix(reset, 0).Format("15:04")
+	if !e.Until.IsZero() {
+		when = " until " + e.Until.Format("15:04")
 	}
 	return "GitHub's API allowance for this address is used up" + when +
 		"; set GITHUB_TOKEN (export GITHUB_TOKEN=$(gh auth token)) to raise it. " +
 		"Already-downloaded images keep working without it"
+}
+
+// rateLimited is the refusal when that is what resp is, and nil otherwise.
+func rateLimited(resp *http.Response) *RateLimitedError {
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests {
+		return nil
+	}
+	if resp.Header.Get("X-RateLimit-Remaining") != "0" {
+		return nil
+	}
+	e := &RateLimitedError{}
+	if reset, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
+		e.Until = time.Unix(reset, 0)
+	}
+	return e
 }
 
 // countingReader reports as it goes, throttled to whole percent so a slow

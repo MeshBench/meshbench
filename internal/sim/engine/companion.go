@@ -27,7 +27,7 @@ func (s *nodeSerial) Write(b []byte) error {
 	// clock, so the step this lands before is the host's choice. Counted so
 	// the run can say it.
 	s.eng.externalInputs.Add(1)
-	return s.node.Firmware.Bridge.Type(b)
+	return s.eng.CompanionStream(s.node).Type(b)
 }
 
 // ExternalInputs is how many writes have reached a served companion from a
@@ -44,7 +44,7 @@ func (s *nodeSerial) Attach(w io.Writer) {
 	// Exclusive, like a USB cable: the workbench console re-attaches itself
 	// every frame, and without a claim it would take the port back from the
 	// client on the next one.
-	s.release = s.node.Firmware.Bridge.Claim(w)
+	s.release = s.eng.CompanionStream(s.node).Claim(w)
 }
 
 func (s *nodeSerial) Detach() {
@@ -140,3 +140,49 @@ type fakeHolder bool
 
 func (f fakeHolder) Attached() bool { return bool(f) }
 func (fakeHolder) Close() error     { return nil }
+
+// CompanionStream is the byte stream a node's companion speaks, in
+// MeshCore's serial framing: written with Type, read by whoever Claims it.
+// The firmware's serial port is one; a Bluetooth companion's serial service
+// is another.
+type CompanionStream interface {
+	Type(b []byte) error
+	Claim(w io.Writer) func()
+}
+
+// SetCompanionStream carries a node's companion over cs from now on, or back
+// over its serial port when cs is nil. A Bluetooth companion has no
+// companion on its serial port, only a console, so until somebody connects
+// to it there is nothing for a client to reach.
+func (e *Engine) SetCompanionStream(name string, cs CompanionStream) {
+	e.streamsMu.Lock()
+	defer e.streamsMu.Unlock()
+	if cs == nil {
+		delete(e.streams, name)
+		return
+	}
+	if e.streams == nil {
+		e.streams = map[string]CompanionStream{}
+	}
+	e.streams[name] = cs
+}
+
+// CompanionStream is where a running node's companion is reached.
+func (e *Engine) CompanionStream(n *Node) CompanionStream {
+	e.streamsMu.Lock()
+	cs, ok := e.streams[n.specRef().Name]
+	e.streamsMu.Unlock()
+	if ok {
+		return cs
+	}
+	return n.Firmware.Bridge
+}
+
+// HasCompanionStream says whether a node's companion has been moved off its
+// serial port, to a Bluetooth link somebody opened.
+func (e *Engine) HasCompanionStream(name string) bool {
+	e.streamsMu.Lock()
+	defer e.streamsMu.Unlock()
+	_, ok := e.streams[name]
+	return ok
+}

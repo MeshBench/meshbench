@@ -57,9 +57,8 @@ const (
 // pinning a build, asking what is needed, importing your own - and the
 // published catalogue spells the same things differently ("repeater",
 // "room-server"). Those shorter names belong to the release assets and are
-// normalised away on the way in; a caller who types one at a verb gets a role
-// nothing matches and a mesh with no firmware, which reports as nothing at all
-// until the run refuses to start.
+// normalised away on the way in, by firmware.CanonicalRole, at every verb that
+// takes a role and in the cache's own listing.
 type Role string
 
 // The roles. The transport variants exist only for board images: a board
@@ -156,6 +155,11 @@ type FirmwareRef struct {
 	// confusion this field exists to end (#256). Empty on an older scenario
 	// whose role still carries the suffix, which Companion reads back out.
 	Transport string `json:"transport,omitempty"`
+
+	// Blank is a board out of the box: its flash erased, so what it runs is
+	// whatever a flasher writes onto it. Role and Version say nothing then;
+	// the chip keeps what was written between starts, as a board does.
+	Blank bool `json:"blank,omitempty"`
 }
 
 // Companion resolves a firmware reference to its plain role and transport,
@@ -282,6 +286,11 @@ type Node struct {
 	// named after it and kept beside its flash. Set it to share one card
 	// between runs, or to hand a node a card somebody else prepared.
 	CardFile string `json:"card_file,omitempty"`
+
+	// WiFiAccess lets an emulated board's own Wi-Fi connections out through
+	// this computer: to this computer itself and to the networks it reaches.
+	// Off, the default, the board is reached from here and reaches nothing.
+	WiFiAccess bool `json:"wifi_access,omitempty"`
 
 	// FEM is the front-end module this node's board carries, where it has one.
 	// Nil means the radio drives the antenna directly, and then whether the

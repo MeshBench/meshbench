@@ -1,0 +1,12 @@
+{
+  "firmware.pick": {
+    "what": "say which build a node of a role should run on an emulated board: the newest already on disk, else the newest official release that can be fetched, else the newest of anything published",
+    "params": [
+      {"name": "board", "type": "string", "what": "the board profile, like Heltec_v3", "required": true},
+      {"name": "role", "type": "string", "what": "the role, or a word of it: repeater, companion, room", "required": true}
+    ],
+    "returns": ["board", "role", "version", "on_disk", "fetch"],
+    "answers": "fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.",
+    "example": {"params": {"board": "Heltec_v3", "role": "repeater"}, "what": "see what a Heltec V3 repeater would run"}
+  }
+}

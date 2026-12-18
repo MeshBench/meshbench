@@ -46,6 +46,14 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 			e.mu.Unlock()
 			return nil, fmt.Errorf("experiment.start needs at least one sender")
 		}
+		// Checked here rather than where either is set, because they can be
+		// set in either order: a run that stops before the burst is fired
+		// sends nothing, and every cell would come back an empty zero.
+		if e.SendAtMs >= e.RunForMs {
+			e.mu.Unlock()
+			return nil, fmt.Errorf("each run stops at %d s but the message is sent at %d s, so nothing would be sent: run for longer, or send sooner",
+				e.RunForMs/1000, e.SendAtMs/1000)
+		}
 		// Before the run, not in a log afterwards: a cell whose settings did
 		// not apply compares two configurations that were the same.
 		if why := s.RefuseUnprovisionable(e.Arms, s.Nodes()); why != "" {
@@ -75,6 +83,7 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		// comparison, and it is the last one at which knowing the arms will not
 		// be comparable can save any of it.
 		e.notReproducible = scenario.NotReproducible(nodes)
+		e.waveform = s.RFModeName() == "waveform"
 		why := e.notReproducible
 		if why != "" {
 			e.logf("not a comparison: %s", why)

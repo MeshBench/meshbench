@@ -52,7 +52,25 @@ func (e *Engine) record(ev Event) {
 	if e.classCounts == nil {
 		e.classCounts = map[Class]int{}
 	}
-	e.classCounts[EventClass(ev)]++
+	c := EventClass(ev)
+	e.classCounts[c]++
+	who := ev.To
+	if ev.Kind == "tx" {
+		who = ev.From
+	}
+	if e.nodeCounts == nil {
+		e.nodeCounts, e.lastSNR, e.heard = map[string]map[Class]int{}, map[string]float64{}, map[string][]Heard{}
+	}
+	if e.nodeCounts[who] == nil {
+		e.nodeCounts[who] = map[Class]int{}
+	}
+	e.nodeCounts[who][c]++
+	if ev.Kind == "rx" {
+		e.lastSNR[who] = ev.SNRdB
+	}
+	if ev.Kind != "tx" {
+		e.keepHeard(who, ev)
+	}
 	l := e.eventLog
 	e.mu.Unlock()
 	if l != nil {
@@ -186,6 +204,20 @@ func (e *Engine) EventCounts() map[Class]int {
 		out[k] = v
 	}
 	return out
+}
+
+// NodeEventCounts is one node's events by class - what it sent, and what
+// it received or missed - and the SNR of the last frame it decoded, false
+// before it has decoded one.
+func (e *Engine) NodeEventCounts(name string) (map[Class]int, float64, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make(map[Class]int, len(e.nodeCounts[name]))
+	for k, v := range e.nodeCounts[name] {
+		out[k] = v
+	}
+	snr, ok := e.lastSNR[name]
+	return out, snr, ok
 }
 
 // RecordForTest puts one event straight into the ledger.

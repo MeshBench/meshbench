@@ -17,7 +17,6 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware/console"
 	"github.com/MeshBench/meshbench/internal/rf/environ"
 	"github.com/MeshBench/meshbench/internal/rf/propagation"
-	"github.com/MeshBench/meshbench/internal/rf/terrain"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/study/linkbudget"
 	"github.com/MeshBench/meshbench/internal/world/boundary"
@@ -26,13 +25,24 @@ import (
 
 // Sim holds the engine and the scenario it was built from.
 type Sim struct {
+	// supplies is what powers each node where it is not the stated
+	// hilltop, keyed by name; touched only on the store's goroutine.
+	supplies map[string]Supply
+	// assertKinds measures the pass conditions a domain wired in by init
+	// owns, keyed by kind; touched only on the store's goroutine.
+	assertKinds map[string]AssertionCheck
 	// ui is whatever is drawing this session, if anything.
 	ui UI
+	// radioAsked is where each repeater's console stood when node.radio last
+	// asked it, keyed by name, until the answer is read; store goroutine only.
+	radioAsked map[string]int
 	// consoles is one scrollback per node, keyed by name.
 	consoles map[string]*console.Buf
 	// sendClock is when each scheduled send last fired, so a repeating one
 	// repeats per interval rather than per tick.
 	sendClock sendClock
+	// replay is a recorded day of frames being flown from a feeder node.
+	replay frameReplay
 	// tickOwed is simulated time a tick has been given and the engine has not
 	// yet stepped through, because a tick can be shorter than one step.
 	tickOwed uint32
@@ -177,6 +187,9 @@ type Sim struct {
 	comps map[string]*compSession
 	// feeding reports whether the live feed should keep pulling.
 	feeding atomic.Bool
+	// feedGen counts pulls asked for, so the hourly one scheduled by a pull
+	// that has since been stopped or replaced does nothing when it fires.
+	feedGen atomic.Uint64
 	// warmCancel stops the measurement in flight when the network changes
 	// under it, guarded by warmMu.
 	// prov is what every node is told at boot.
@@ -207,9 +220,19 @@ type Sim struct {
 	nodes    []scenario.Node
 	terr     propagation.Terrain
 	starting atomic.Bool
-	cpu      *cpuSampler
-	history  *nodeHistory
-	states   map[string]string
+	// startFailed is why the last firmware start gave up, empty while one is
+	// under way or the last one came up. Read and written on the store's
+	// goroutine only, so a wait can stop on it rather than on its timeout.
+	startFailed string
+	// channelSources are the adapters node.channels asks, and windows the
+	// running totals their rates are taken over. Both on the store's goroutine.
+	channelSources []ChannelSource
+	// stepHooks are what a domain runs on the run's own clock: see AddStepHook.
+	stepHooks []func(w *state.World)
+	windows   map[string]*Window
+	cpu       *cpuSampler
+	history   *nodeHistory
+	states    map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs
 	// from a goroutine that is not the store's, so without this a verb
@@ -230,63 +253,6 @@ type Sim struct {
 	domainState   map[string]any
 	domainStateMu sync.Mutex
 }
-
-// terrainStore is the elevation the engine sees.
-//
-// The same on-disk cache the rest of the tool fills, and offline: a path loss
-// computed while a tile downloads is a path loss nobody asked for at a moment
-// nobody chose. Missing tiles answer "no data", which the engine already
-// handles - it is bare earth for that profile and says so.
-// terrainCached is terrain that answers only from the tile cache - for the
-// callers that must not block on a download, where a missing tile is an
-// honest gap rather than a wait.
-func (s *Sim) terrainCached() propagation.Terrain {
-	t := s.terrain()
-	if ts, ok := t.(*terrain.TileStore); ok {
-		return cachedOnly{ts}
-	}
-	return t
-}
-
-type cachedOnly struct{ ts *terrain.TileStore }
-
-func (c cachedOnly) ElevationM(lat, lon float64) (float64, bool) {
-	return c.ts.ElevationCachedM(lat, lon)
-}
-
-func (s *Sim) terrain() propagation.Terrain {
-	if s.terr != nil {
-		return s.terr
-	}
-	dir := s.tileCacheDir()
-	if dir == "" {
-		s.terr = bareEarth{}
-		return s.terr
-	}
-	st, err := terrain.NewTileStore(dir)
-	if err != nil {
-		s.terr = bareEarth{}
-		return s.terr
-	}
-	st.Zoom = terrain.DefaultZoom
-	if s.tileCacheTiles > 0 {
-		st.MaxLoadedTiles = s.tileCacheTiles
-	}
-	// Off until somebody says otherwise. The lazy fetch inside a profile walk
-	// is the path that spent half a gigabyte unasked, and gating only the
-	// announced prefetch would have left it doing exactly that, one tile at a
-	// time, from the middle of a measurement.
-	st.Offline = !s.terrainAllowed()
-	s.terr = st
-	return s.terr
-}
-
-// bareEarth answers for nowhere, which is not the same as answering zero: the
-// engine treats "no data" as a profile it cannot use rather than as sea level
-// across the Atlantic.
-type bareEarth struct{}
-
-func (bareEarth) ElevationM(float64, float64) (float64, bool) { return 0, false }
 
 // build makes an engine for a set of nodes.
 func (s *Sim) build(nodes []scenario.Node, freqMHz float64) {

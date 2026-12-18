@@ -99,6 +99,7 @@ func resourceProviders(s *session.Sim) []resource.Provider {
 	}
 	return []resource.Provider{
 		softDeviceProvider(s),
+		&resource.Bootloader{CacheDir: root},
 		toolchainProvider(s),
 		dir(resource.Terrain, "terrain tiles", "terrain",
 			"height data under every link budget, fetched for the ground you look at",
@@ -159,9 +160,14 @@ func relistResources(s *session.Sim, w *state.World) (int, error) {
 	return len(out), nil
 }
 
-// providerFor finds the provider that owns a row, by the kind and name the
-// panel sends back.
-func providerFor(s *session.Sim, kind, name string) (resource.Provider, resource.Row, bool) {
+// providerFor finds the provider that owns a row, by the kind, name and
+// version the panel sends back. The version matters wherever one name has
+// several rows: s140 is both 6.1.1 and 7.x, and matching the name alone sent
+// every fetch, licence and removal of 7.x to 6.1.1 - a fetch that finished at
+// once having done nothing, and a removal that took the wrong one away. An
+// empty version takes the first row of that name, as a script naming only the
+// name always has.
+func providerFor(s *session.Sim, kind, name, version string) (resource.Provider, resource.Row, bool) {
 	for _, p := range resourceProviders(s) {
 		if string(p.Kind()) != kind {
 			continue
@@ -171,10 +177,15 @@ func providerFor(s *session.Sim, kind, name string) (resource.Provider, resource
 			continue
 		}
 		for _, r := range rows {
-			if r.Name == name {
+			if rowIs(r, name, version) {
 				return p, r, true
 			}
 		}
 	}
 	return nil, resource.Row{}, false
+}
+
+// rowIs reports whether r is the row a request for name and version means.
+func rowIs(r resource.Row, name, version string) bool {
+	return r.Name == name && (version == "" || r.Version == "" || r.Version == version)
 }

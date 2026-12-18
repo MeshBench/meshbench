@@ -1,0 +1,113 @@
+{
+  "bluetooth.connect": {
+    "what": "connect the workbench to a running board's Bluetooth the way a phone would, pair with its PIN, and carry its companion over the link",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth, or (on an ESP32 board) its build's Bluetooth controller is not one the workbench can find"
+      },
+      {
+        "name": "pin",
+        "type": "string",
+        "what": "the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused"
+      }
+    ],
+    "returns": [
+      "node",
+      "state",
+      "why",
+      "address",
+      "paired"
+    ],
+    "answers": "It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "pin": "123456"
+      },
+      "what": "pair with a board's companion and open it"
+    }
+  },
+  "bluetooth.state": {
+    "what": "list the running boards with Bluetooth to connect to, and the workbench's link to each",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "primary": true,
+        "what": "only this board; absent lists every one"
+      }
+    ],
+    "returns": [
+      "count",
+      "connections"
+    ],
+    "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero.",
+    "example": {
+      "params": {},
+      "what": "see which boards can be connected over Bluetooth, and how each is",
+      "runnable": true
+    }
+  },
+  "bluetooth.disconnect": {
+    "what": "end the workbench's Bluetooth connection to a board, as a phone does when it disconnects",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board to disconnect; refused when absent, or when it has no connection that is still trying or still up"
+      }
+    ],
+    "returns": [
+      "node",
+      "state"
+    ],
+    "answers": "The board hears a disconnect and goes back to advertising, and its companion is no longer reachable until the next `bluetooth.connect`.",
+    "example": {
+      "params": {
+        "node": "West Lomond"
+      },
+      "what": "disconnect from a board"
+    }
+  },
+  "bluetooth.update": {
+    "what": "update an nRF52 board's MeshCore over Bluetooth, as a phone's DFU app does: tell it to start its update service, restart it into its bootloader, and send the image",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board to update; refused when absent, when the node is not running, when it is not an nRF52 board (an ESP32 board updates over Wi-Fi, from the web page start ota opens), when it booted without its bootloader (fetch it with resource.fetch, kind bootloader, then restart the node), when MeshBench has no bootloader for its board yet, or when it is already connected over Bluetooth or being updated"
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "required": true,
+        "what": "the update package: the .zip MeshCore publishes beside each nRF52 build, holding manifest.json, the image and its init packet; refused when it is not one, or updates no application"
+      }
+    ],
+    "returns": [
+      "node",
+      "state",
+      "why",
+      "address",
+      "paired",
+      "sent",
+      "total"
+    ],
+    "answers": "It answers as soon as the update is started, with `state` updating and `total` the image's size in bytes. The workbench types `start ota` on the board's console, connects to the update service the board then advertises, sends it into its bootloader, connects to that and sends the image; `bluetooth.state` follows `sent` as the bootloader confirms what it received. The bootloader checks the image against its init packet before it keeps it, and `state` ends updated as the bootloader starts the new build, or failed with the step the bootloader refused and why. The bootloader jumps to the new build rather than resetting the chip, so the board's USB console is quiet until `board.reset`; the board keeps the new build through resets and restarts until it is pinned to another or wiped. `bluetooth.disconnect` stops it; a board stopped part way keeps its old build, because the bootloader only marks the new one valid once all of it is checked.",
+    "example": {
+      "params": {
+        "node": "Rep",
+        "path": "/home/me/RAK_4631_repeater-v1.19.0.zip"
+      },
+      "what": "update a RAK4631 repeater to another release over Bluetooth"
+    }
+  }
+}

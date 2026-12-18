@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -43,6 +44,10 @@ func (e *Engine) AttachNative(ctx context.Context, seed uint64) error {
 // progress is called from the calling goroutine's perspective at each
 // completion, with the count done and the total to do. It may be nil.
 func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress func(done, total int)) error {
+	return e.attach(ctx, seed, progress, "")
+}
+
+func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, total int), only string) error {
 	// One whole-mesh attach at a time. The second caller waits here, and by
 	// the time it runs the first has set Firmware on every node it started, so
 	// the filter below finds them running and leaves them alone rather than
@@ -60,7 +65,14 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 	e.mu.Lock()
 	nodes := make([]*Node, len(e.nodes))
 	copy(nodes, e.nodes)
+	// A node held down - stopped, or out of power - stays down: starting
+	// "every node" is not a reason for a flat battery to come back.
+	down := maps.Clone(e.keptDown)
 	e.mu.Unlock()
+	idle := func(n *Node) bool {
+		return n.specRef().Kind.RunsFirmware() && n.Firmware == nil && !down[n.specRef().Name] &&
+			(only == "" || n.specRef().Name == only)
+	}
 
 	// Resolving is per distinct build and hits the network on a cache miss, so
 	// it happens once, up front, rather than racing inside the workers.
@@ -68,7 +80,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 	var resolveErr error
 	todo := 0
 	for _, n := range nodes {
-		if !n.specRef().Kind.RunsFirmware() || n.Firmware != nil {
+		if !idle(n) {
 			continue
 		}
 		todo++
@@ -183,6 +195,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 			if d, ok := e.Debugging(n.specRef().Name); ok {
 				em.GDBPort, em.GDBWait = d.GDBPort, d.Wait
 			}
+			em.Bootloader = e.takeBootloader(n.specRef().Name)
 			backend = em
 		} else {
 			key := string(role) + "@" + n.specRef().Firmware.Version
@@ -242,7 +255,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 		// because a stagger smaller than the period being staggered only moves
 		// the pile-up.
 		off := uint32(0)
-		if e.StaggerBoot {
+		if e.StaggerBoot && only == "" {
 			off = bootOffsetMs(seed, i)
 		}
 		// Bounded, like the attach before it. This wait is why a Scotland-sized
@@ -298,7 +311,7 @@ func (e *Engine) AttachNativeProgress(ctx context.Context, seed uint64, progress
 		}()
 	}
 	for i, n := range nodes {
-		if !n.specRef().Kind.RunsFirmware() || n.Firmware != nil {
+		if !idle(n) {
 			continue
 		}
 		jobs <- job{i, n}
@@ -329,24 +342,6 @@ func (e *Engine) isClosed() bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.closed
-}
-
-// adopt hands a node that has finished starting to the engine, and reports
-// whether the engine took it.
-//
-// The check and the assignment are one critical section on purpose. Split, the
-// window between them is exactly where Close walks the node list, finds this
-// node still empty, closes nothing, and leaves the process the assignment is
-// about to store behind for the life of the workbench.
-func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return false
-	}
-	e.nodes[i].Firmware = fw
-	e.nodes[i].BootOffsetMs = bootOffsetMs
-	return true
 }
 
 // attachBudget is how long a firmware process gets to connect back, scaled by

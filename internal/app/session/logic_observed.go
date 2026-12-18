@@ -9,16 +9,16 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
-	"github.com/MeshBench/meshbench/internal/world/provider"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
-// PullObserved fetches recent receptions from a deployment.
-func PullObserved(ctx context.Context, url string, since time.Duration) ([]state.Observed, error) {
+// PullObserved is what a deployment heard over the last while, as the
+// observations residuals are computed from.
+func PullObserved(ctx context.Context, url string, since time.Duration, nodes []scenario.Node) ([]state.Observed, error) {
 	if url == "" {
 		return nil, fmt.Errorf("no deployment URL")
 	}
-	cs := &provider.CoreScope{BaseURL: url}
-	recs, err := cs.Receptions(ctx, time.Now().Add(-since))
+	recs, err := FetchReceptions(ctx, url, time.Now().Add(-since), nodes)
 	if err != nil {
 		return nil, err
 	}

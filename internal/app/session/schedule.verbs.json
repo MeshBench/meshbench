@@ -7,27 +7,27 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "what is measured: `delivered` (or `deliveries`, or `unique_deliveries`) counts the nodes that heard anything, `sent` (or `transmissions`) counts transmissions; absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
+        "what": "what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
       },
       {
         "name": "node",
         "type": "string",
-        "what": "restrict a transmission count to one node; has to be named, and absent counts every node"
+        "what": "the node measured, for `sent`, `heard`, `duty` and `battery`; absent means every node, counted together for `sent`, and the worst one for the others. `missed` counts the whole mesh and fails if given one"
       },
       {
         "name": "at_least",
         "type": "number",
-        "what": "the floor the count has to reach; absent is zero, which any count clears"
+        "what": "the floor: nodes for `delivered`, transmissions for `sent`, receptions for `heard`, percent for `battery`; absent is zero, which any count clears"
       },
       {
         "name": "at_most",
         "type": "number",
-        "what": "the ceiling, which a transmission count uses in place of at_least whenever it is above zero"
+        "what": "the ceiling for `sent`, which it uses in place of at_least whenever it is above zero, and for `missed`"
       },
       {
         "name": "max_pct",
         "type": "number",
-        "what": "recorded on the assertion and carried in the fixture, and read by no kind this build checks"
+        "what": "the ceiling for `duty`, in percent of the run; absent is 10, the limit the Scores panel measures against"
       },
       {
         "name": "within_ms",

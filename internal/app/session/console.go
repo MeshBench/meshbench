@@ -28,7 +28,10 @@ func (s *Sim) consoleFor(name string) (*console.Buf, error) {
 		return nil, noSuchNode(name)
 	}
 	if n.Firmware == nil {
-		return nil, fmt.Errorf("%s runs no firmware, so it has no console", name)
+		// Most often the run has not started, or this node was stopped; the
+		// console comes with the firmware, whatever kind of node it is.
+		return nil, fmt.Errorf("%s has no firmware running, so no console "+
+			"yet: press Play, or start the node from its More tab", name)
 	}
 	if s.consoles == nil {
 		s.consoles = map[string]*console.Buf{}

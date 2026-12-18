@@ -8,6 +8,7 @@
 package engine
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -87,6 +89,36 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 				bs.Preset(meter.channel, meter.raw)
 			}
 		}
+	}
+
+	// The board's Bluetooth: the workbench connects to it the way a phone
+	// would. An nRF52's radio is modelled on the air, and every nRF52 build
+	// has one to advertise on - a repeater does once it is told to start an
+	// update over the air. An ESP32's controller is played at HCI, which only
+	// a build that links Espressif's Bluetooth calls into.
+	_, transport := spec.Firmware.Companion()
+	if board.Renode != nil {
+		air, err := bluetooth.Listen()
+		if err != nil {
+			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+		}
+		node.Air, node.AirPort = air, air.Port()
+	} else if transport == "ble" {
+		hci, err := bluetooth.ListenHCI(filepath.Join(node.Dir, "hci.sock"), bluetoothAddress(spec.Name))
+		if err != nil {
+			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
+		}
+		node.HCI = hci
+	}
+
+	// The board's Wi-Fi, on every ESP32: the emulator decides whether it has
+	// a model of this one's MAC, and leaves it unreached where it has not.
+	if board.Renode == nil {
+		w, err := emulated.NewWiFi(spec.WiFiAccess, node.Dir)
+		if err != nil {
+			return nil, fmt.Errorf("engine: %s's Wi-Fi: %w", spec.Name, err)
+		}
+		node.WiFi = w
 	}
 
 	// The card slot, where the board has one and the node has a card in it.
@@ -219,4 +251,13 @@ func onSamePort(pin int, name string) bool {
 		return pin >= 32
 	}
 	return pin < 32
+}
+
+// bluetoothAddress is a board's public Bluetooth address, the same each run
+// for one node so a phone that paired with it knows it again. Under
+// Espressif's own OUI, as the chip's would be.
+func bluetoothAddress(name string) [6]byte {
+	h := sha256.Sum256([]byte(name))
+	// Least significant byte first, as HCI carries it.
+	return [6]byte{h[0], h[1], h[2], 0x5d, 0x8b, 0x24}
 }

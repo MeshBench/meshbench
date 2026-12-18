@@ -67,16 +67,10 @@ func boardToolCount(board string) map[string]int {
 // question to be got wrong. Opening it puts the row in front of somebody
 // instead of leaving them to go looking for it.
 func (s *Sim) sayMissingEmulatorTools(w *state.World, needed map[string]int) {
-	var missing []string
-	for name := range needed {
-		if _, err := emulated.FindTool(name); err != nil {
-			missing = append(missing, name)
-		}
-	}
+	missing := missingTools(needed)
 	if len(missing) == 0 {
 		return
 	}
-	sort.Strings(missing)
 	for _, name := range missing {
 		w.Say(fmt.Sprintf("%s is not on this machine, and %s. Help > Setup "+
 			"has the download and what it will cost; resource.fetch does the "+
@@ -87,6 +81,18 @@ func (s *Sim) sayMissingEmulatorTools(w *state.World, needed map[string]int) {
 		// nothing else, which is all a script wanted anyway.
 		_ = s.ui.OpenPanel("Setup", "")
 	}
+}
+
+// missingTools is which of the needed tools this machine has not got, sorted.
+func missingTools(needed map[string]int) []string {
+	var missing []string
+	for name := range needed {
+		if _, err := emulated.FindTool(name); err != nil {
+			missing = append(missing, name)
+		}
+	}
+	sort.Strings(missing)
+	return missing
 }
 
 // nodesBlocked says how much of this is stuck, in the singular where it is one

@@ -25,6 +25,8 @@ type Handler func(w *World, params any) (any, error)
 type Store struct {
 	mu       sync.Mutex
 	handlers map[string]Handler
+	// outside is the verbs Do runs off the store's goroutine. See outsideverbs.go.
+	outside map[string]Outside
 	// private is the verbs only this process may call. See internalverbs.go.
 	private map[string]bool
 
@@ -51,10 +53,12 @@ type Store struct {
 
 	// journal is the ring of commands the store has been driven with, and
 	// journalStart when the process began, so a cold pickup can be told how the
-	// world got here. journalSkip is what not to record. See journal.go.
+	// world got here. journalSkip is what not to record, and journalReads what
+	// not to record when it only asks. See journal.go.
 	journal      []JournalEntry
 	journalStart time.Time
 	journalSkip  map[string]bool
+	journalReads map[string]bool
 	// running is Run being under way, for a caller deciding whether a verb
 	// would be answered or sit in cmds waiting for a Run that never comes.
 	running atomic.Bool
@@ -227,6 +231,14 @@ func (s *Store) Close() {
 // stopped it refuses with ErrStopped rather than waiting for an answer that
 // cannot come.
 func (s *Store) Do(ctx context.Context, verb string, params any) (any, error) {
+	if h := s.outsideHandler(verb); h != nil {
+		select {
+		case <-s.done:
+			return nil, ErrStopped
+		default:
+			return h(ctx, params)
+		}
+	}
 	reply := make(chan result, 1)
 	select {
 	case s.cmds <- cmd{verb: verb, params: params, reply: reply}:
@@ -297,6 +309,7 @@ func (s *Store) publish() {
 		Status:   s.world.Status,
 		Log:      log,
 		FullLog:  fullLog,
+		Said:     s.world.Said,
 		Areas:    areas,
 		MarginKm: s.world.MarginKm,
 		Links:    links,
@@ -324,11 +337,15 @@ func (s *Store) publish() {
 		CoverageCells:      s.world.CoverageCells,
 		RealtimeX:          s.world.RealtimeX,
 		Routes:             s.world.Routes,
+		RouteSearch:        s.world.RouteSearch,
+		ReplaySource:       s.world.ReplaySource,
 		Import:             s.world.Import,
 		ExcessLossDB:       s.world.ExcessLossDB,
+		CapturePath:        s.world.CapturePath,
 		Calibrated:         s.world.Calibrated,
 		Observed:           s.world.Observed,
 		Residuals:          s.world.Residuals,
+		Feed:               s.world.Feed.copy(),
 		BoardMatrix:        append([]BoardRow(nil), s.world.BoardMatrix...),
 		BoardMatrixVersion: s.world.BoardMatrixVersion,
 		Stats:              s.world.Stats,
@@ -410,15 +427,23 @@ func (s *Store) SetLogWriter(w io.Writer) {
 //
 // Called on the store's goroutine, from a verb, so the pacing cannot change
 // halfway through a tick.
+//
+// The ceiling is a minute a tick, far past what any machine covers: a tick
+// owed more than its wall budget allows drops the rest, so the top of the
+// range is "as fast as this machine can go" rather than a promise. It used
+// to be a second, which held every run under a hundred times real time.
 func (s *Store) SetStepMs(ms uint32) {
 	if ms < 1 {
 		ms = 1
 	}
-	if ms > 1000 {
-		ms = 1000
+	if ms > MaxStepMs {
+		ms = MaxStepMs
 	}
 	s.stepMs = ms
 }
+
+// MaxStepMs is the most simulated time one tick may be asked to cover.
+const MaxStepMs = 60_000
 
 // StepMs is the current tick size.
 func (s *Store) StepMs() uint32 { return s.stepMs }

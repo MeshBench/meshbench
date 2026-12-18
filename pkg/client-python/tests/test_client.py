@@ -5,7 +5,8 @@ the entire risk in a client is disagreeing with the thing it drives. So every
 test here starts a headless process, drives it over a socket of its own, and
 stops it.
 
-Needs a meshbench binary. MESHBENCH_BINARY names one; otherwise PATH.
+Needs a meshbench binary. MESHBENCH_BINARY names one; otherwise it is built
+from this tree, and PATH is used only where there is no Go to build with.
 """
 
 from __future__ import annotations
@@ -42,10 +43,14 @@ def binary() -> str:
     named = os.environ.get("MESHBENCH_BINARY")
     if named:
         return named
-    found = shutil.which("meshbench")
-    if found:
-        return found
+    # Built from this tree before anything on PATH: an installed release is
+    # last season's verbs and boards, and testing this client against it
+    # failed for boards the tree had added since, which is the opposite of
+    # what these tests are for.
     if not shutil.which("go"):
+        found = shutil.which("meshbench")
+        if found:
+            return found
         pytest.skip("no meshbench binary and no Go to build one")
     out = os.path.join(tempfile.mkdtemp(prefix="meshbench-bin"), "meshbench")
     build = subprocess.run(

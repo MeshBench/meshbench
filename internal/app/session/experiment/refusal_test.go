@@ -64,3 +64,18 @@ func TestASweepOverAnEmulatedNodeIsNotAComparison(t *testing.T) {
 		t.Errorf("a native sweep was told its arms are not comparable: %q", warn)
 	}
 }
+
+// A run that stops before the burst is fired sends nothing, and every cell
+// came back an empty zero with nothing to say why.
+func TestAnExperimentWillNotStartIfItsRunsEndBeforeTheSend(t *testing.T) {
+	st, s := aNetwork(t)
+	e := matrixOf(s)
+	e.mu.Lock()
+	e.Senders = []string{"West Lomond"}
+	e.Arms = []session.ExpArm{{Label: "a"}}
+	e.Seeds = []uint64{1}
+	e.RunForMs, e.SendAtMs = 20000, 30000
+	e.mu.Unlock()
+
+	mentions(t, refuses(t, st, "experiment.start", nil), "nothing would be sent")
+}

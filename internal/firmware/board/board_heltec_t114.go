@@ -20,9 +20,13 @@ var heltecT114Board = Board{
 		Platform: "platforms/cpus/nrf52840.repl",
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
-		NssPin:   24,
-		IrqPort:  "gpio0",
-		IrqPin:   20,
+		// Heltec's HT-n5262 bootloader 0.9.0 (Heltec_nRF52, bootloader/HT-n5262):
+		// its USB device descriptor reads 239A:0071.
+		BootloaderVID: 0x239A,
+		BootloaderPID: 0x0071,
+		NssPin:        24,
+		IrqPort:       "gpio0",
+		IrqPin:        20,
 		// The user button, PIN_BUTTON1 = 42 in the flat numbering, which is
 		// P1.10. variants/heltec_t114/variant.cpp configures it as a plain
 		// INPUT and relies on the board's pull-up, so it has to be held high

@@ -232,3 +232,17 @@ func TestOctalPSRAMIsDeclaredOnlyWhenPresent(t *testing.T) {
 		t.Error("a board with octal PSRAM must declare it")
 	}
 }
+
+// The power-management chip is wired only on a board that has one: a T-Beam's
+// firmware closes its I2C bus when it finds none, and every other board's
+// would find a chip that is not there.
+func TestThePMUIsWiredOnlyWhenPresent(t *testing.T) {
+	if hasKey(t, base().Arg("r"), "pmu-addr") {
+		t.Error("a board with no PMU must not have one wired")
+	}
+	c := base()
+	c.PMU = 0x34
+	if !has(t, c.Arg("r"), "pmu-addr=52") {
+		t.Error("a board with a PMU must have it at its address")
+	}
+}

@@ -25,3 +25,36 @@ func TestJournalArg(t *testing.T) {
 		t.Errorf("a long arg was not clipped: %d runes", len([]rune(got)))
 	}
 }
+
+// A settings verb called to read is not history; called to change, it is.
+func TestAReadIsNotHistoryButAChangeIs(t *testing.T) {
+	for _, c := range []struct {
+		params any
+		want   bool
+	}{
+		{nil, true},
+		{map[string]any{}, true},
+		{map[string]any{"node": "West Lomond"}, true},
+		{map[string]string{"node": "West Lomond"}, true},
+		{map[string]any{"real": false}, false},
+		{map[string]any{"node": "West Lomond", "sf": 9}, false},
+		{"25", false},
+	} {
+		if got := onlyAsks(c.params); got != c.want {
+			t.Errorf("onlyAsks(%v) = %v, want %v", c.params, got, c.want)
+		}
+	}
+}
+
+// A command whose only parameter is a bare number has no short form, and is
+// still recorded as having parameters.
+func TestABareNumberCountsAsParameters(t *testing.T) {
+	for _, c := range []struct {
+		p    any
+		want bool
+	}{{nil, false}, {map[string]any{}, false}, {"", false}, {12.5, true}, {[]any{1}, true}, {map[string]any{"a": 1}, true}} {
+		if got := hasParams(c.p); got != c.want {
+			t.Errorf("hasParams(%#v) = %v, want %v", c.p, got, c.want)
+		}
+	}
+}

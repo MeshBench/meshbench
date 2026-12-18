@@ -36,7 +36,14 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
     // converter can leave it out.
     public interface IMeshBenchMeter : IPeripheral
     {
-        uint Sample { get; set; }
+        void SetInput(int input, uint raw);
+    }
+
+    // The board's own USB port, for the one thing a host does to it that is
+    // not bytes: the 1200-baud touch a flasher sends to ask for the bootloader.
+    public interface IMeshBenchUsbPort : IPeripheral
+    {
+        void Touch();
     }
 
     // On the bus at an address nothing on this chip uses, because that is how a
@@ -49,12 +56,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         // cell is read through. Ports are required: a board with no buttons
         // does not get one of these at all.
         public MeshBenchInputs(int port, IGPIOReceiver gpio0, IGPIOReceiver gpio1,
-                               IMeshBenchMeter meter = null)
+                               IMeshBenchMeter meter = null, IMeshBenchUsbPort usb = null)
         {
             this.port = port;
             this.gpio0 = gpio0;
             this.gpio1 = gpio1;
             this.meter = meter;
+            this.usb = usb;
             Start();
         }
 
@@ -224,12 +232,24 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     this.Log(LogLevel.Debug, "inputs: a reading for a converter this board has not got");
                     break;
                 }
-                meter.Sample = raw;
+                meter.SetInput(message[1], raw);
                 // Logged because it is otherwise unobservable from outside: no
                 // MeshCore console build here prints its cell voltage, so this
                 // line is the only place the number the firmware will read can
                 // be checked against the one the simulation sent.
-                this.Log(LogLevel.Info, "inputs: converter reads {0} counts", raw);
+                this.Log(LogLevel.Info, "inputs: converter input {0} reads {1} counts", message[1], raw);
+                break;
+            case 'U':
+                // The host opened the port at 1200 baud and dropped DTR. What
+                // that does is the firmware's to decide: the Adafruit core
+                // restarts into its bootloader, a bootloader already running
+                // carries on.
+                if(usb == null)
+                {
+                    this.Log(LogLevel.Warning, "inputs: a USB touch for a board whose console is not on USB");
+                    break;
+                }
+                usb.Touch();
                 break;
             case 'K':
             case 'T':
@@ -270,6 +290,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private readonly IGPIOReceiver gpio0;
         private readonly IGPIOReceiver gpio1;
         private readonly IMeshBenchMeter meter;
+        private readonly IMeshBenchUsbPort usb;
 
         private volatile bool running;
         private TcpClient client;

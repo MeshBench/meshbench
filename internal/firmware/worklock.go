@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // lockFileName is the sentinel a WorkDirLock claims, rather than the
@@ -16,6 +17,15 @@ const lockFileName = ".lock"
 // errLocked means the sentinel is already held by somebody else. Wrapped
 // rather than returned bare so LockWorkDir's own error can name the directory.
 var errLocked = errors.New("locked by another process")
+
+// lockWait is how long a claim waits for a holder to let go before refusing.
+// The usual holder is this same node a moment ago: a network rebuilt by a
+// pin or a removed part shuts its old boards down off to one side, giving each
+// up to five seconds to exit, while the new network starts the same nodes. A
+// start inside that window was refused outright, and a run that pressed Play
+// then never began. A second live process on the same node is still refused,
+// a few seconds later.
+var lockWait = 6 * time.Second
 
 // WorkDirLock is one process's exclusive claim on a node's working directory.
 type WorkDirLock struct {
@@ -49,7 +59,12 @@ func LockWorkDir(dir string) (*WorkDirLock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("firmware: node work dir lock: %w", err)
 	}
-	if err := tryLockFile(f); err != nil {
+	err = tryLockFile(f)
+	for end := time.Now().Add(lockWait); err != nil && time.Now().Before(end); {
+		time.Sleep(100 * time.Millisecond)
+		err = tryLockFile(f)
+	}
+	if err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("firmware: %s is already in use by another node process: %w", dir, err)
 	}

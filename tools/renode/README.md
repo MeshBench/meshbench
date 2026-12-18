@@ -258,3 +258,66 @@ like from outside is a device answering a control transfer on endpoint 1, which
 reads as a stack fault rather than as an address being wrong. The other half of
 the same trap: each endpoint's `PTR`, `MAXCNT` and `AMOUNT` sit in a five-word
 slot, so the stride is `0x14` and not the `0x10` the shape invites.
+
+## Bluetooth: the SoftDevice keeps time to the microsecond
+
+A Bluetooth build boots the SoftDevice, and the SoftDevice runs the radio from
+hardware: RTC0 starts TIMER0 through PPI, TIMER0 enables the radio through
+PPI, and the radio's own events capture TIMER0 so the interrupt that follows
+can schedule the next window 150 us after the last packet. Every link of that
+chain has to land in the cycle the datasheet says, and three of Renode's
+models do not. `timekeeping.repl` replaces all three and reloads PPI after
+them:
+
+| Model | What Renode's does | What the SoftDevice does about it |
+|---|---|---|
+| `NRF52840_RealTimeCounter.cs` | counts in whole quanta, so a read part-way through one is up to 32 ticks stale at MeshBench's 1 ms | sets `CC[0] = COUNTER + 7`, which is already behind the real counter; the compare waits for the 24-bit wrap, 512 s away, and Bluetooth never starts |
+| `NRF52840_TimerCounter.cs` | the same, and ignores `TASKS_SHUTDOWN`, `SHORTS` and `BITMODE` | shuts TIMER0 down between radio events and expects it back at zero; it is not, the compare is 2^32 ticks away, and the first flash erase never completes |
+| `NRF52840_Interconnect.cs` | fires a task at the next synchronisation point | radio DISABLED captures TIMER0 through PPI; the interrupt reads the capture before it has happened, times the receive window from zero and asserts (`nrf_error_cb`, id 1, pc 0x16e5a, then `SYSRESETREQ`) |
+
+The first two bring the CPU's elapsed time into the clock on every register
+access, which is Renode's own `RiscVMachineTimer` pattern. The third writes
+the task straight away. With all three a RAK4631 Bluetooth companion advertises
+on channels 37, 38 and 39 under lockstep at the normal quantum.
+
+Connecting needs the radio itself on the same timeline, and
+`NRF52840_BluetoothRadio.cs` (loaded by `bluetooth.repl`) replaces Renode's:
+
+| Renode's radio | The SoftDevice |
+|---|---|
+| ramps up at once and raises ADDRESS at START | times each packet from its ADDRESS capture, so a CONNECT_IND arriving at RXREADY is early |
+| schedules END and DISABLED for the next synchronisation point | its receive windows are 99 us; it accepts a connection and loses it two events later |
+| writes the first payload byte into the in-RAM S1 byte | reads a header with a reserved byte set |
+| has no device-address match | |
+
+Every step runs off one clock-source timer, which fires at its exact instant
+inside a quantum. A frame from the other device waits for a receive START
+whose logical addresses include its access address, and survives the POWER
+off-and-on the SoftDevice does at the start of each radio event.
+
+`MeshBenchBleAir.cs` carries frames between that radio and the workbench over
+loopback, when the node has an `AirPort`. The workbench plays the phone and
+runs the central's link layer; with a CONNECT_IND from it, the board holds a
+connection at the interval it asked for, hops channels by CSA #1, and answers
+an ATT Read By Group Type with its primary services.
+
+`NRF52840_CCM.cs` is the AES-CCM block the SoftDevice encrypts a paired link
+through, and the address resolver that shares its address. Renode has
+neither. It encrypts or decrypts a whole packet when CRYPT starts, which the
+radio model allows: a received packet is in RAM by ADDRESS, and a packet to
+send is read at START, after READY. The address resolver answers every
+address as unresolved, because the workbench's central uses a static one.
+
+The central itself is `internal/firmware/emulated/bluetooth`: link layer,
+L2CAP, ATT, GATT discovery, LE legacy passkey pairing and link encryption.
+A MeshCore companion requires an encrypted, authenticated link before its
+serial service answers, and its PIN is the one on the board's screen: random
+each boot when a display is fitted, which the RAK4631 profile has, otherwise
+the build's `BLE_PIN_CODE`. With the PIN typed in, the board reports pairing
+successful and answers CMD_APP_START with its SELF_INFO.
+
+One more fault sits in the CPU rather than a peripheral. tlib decoded
+`mov.w r0, sp` (`ea4f 000d`) as an MVE long shift on every M-profile core,
+where it is one only on v8.1-M, so the SoftDevice took a usage fault the moment
+it configured Bluetooth. The fix is in the MeshBench tlib fork, and a Renode
+older than the release carrying it still faults there.

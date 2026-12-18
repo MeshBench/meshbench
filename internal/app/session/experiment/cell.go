@@ -397,7 +397,9 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 			eng.NowMs(), e.SendAtMs)
 	}
 
+	out.DutyPct = map[string]float64{}
 	for _, v := range eng.Scoreboard() {
+		out.DutyPct[v.Name] = v.DutyCyclePct
 		out.TX += v.Sent
 		out.RX += v.Heard
 		out.Delivered += v.UniqueDelivery

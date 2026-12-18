@@ -15,12 +15,43 @@ import (
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
+// missingBuild is one node that would fail to start for want of a build:
+// its role and pinned version, empty where nothing is pinned, and the roles
+// that version is installed for instead.
+type missingBuild struct {
+	Node, Role, Version string
+	Emulated            bool
+	Others              []string
+}
+
 // buildsMissing is every node that would fail to start, by name.
+func (s *Sim) buildsMissing() []string {
+	var out []string
+	for _, m := range s.missingBuilds() {
+		switch {
+		case m.Version == "":
+			out = append(out, m.Node+" (no version pinned)")
+		case len(m.Others) > 0:
+			// The cache has that version, for another role. This is the pin
+			// that used to pass on its name alone: a repeater build on six
+			// companions started eighteen of twenty-four nodes and nothing
+			// said why, which is the half mesh this gate exists to refuse.
+			out = append(out, fmt.Sprintf("%s (%s, pinned to %s, a %s build)",
+				m.Node, m.Role, m.Version, strings.Join(m.Others, " and ")))
+		default:
+			out = append(out, fmt.Sprintf("%s (%s %s)", m.Node, m.Role, m.Version))
+		}
+	}
+	return out
+}
+
+// missingBuilds is every node that would fail to start for want of a build,
+// asked once for both the refusal and the offer to download.
 //
 // Checked before the first process is launched rather than discovered node by
 // node afterwards: a half-started mesh measures a network that does not exist,
 // and the operator sees a status line that never changes.
-func (s *Sim) buildsMissing() []string {
+func (s *Sim) missingBuilds() []missingBuild {
 	installed := firmware.ListInstalled(firmware.DefaultCacheDir())
 	// And whatever an override supplies, because this gate has to ask the
 	// question the engine asks. firmware.Resolve tries FindNative before it
@@ -46,15 +77,12 @@ func (s *Sim) buildsMissing() []string {
 		overrides[role] = err == nil
 		return overrides[role]
 	}
-	var out []string
+	var out []missingBuild
 	for _, n := range s.nodes {
 		if !n.Kind.RunsFirmware() {
 			continue
 		}
-		role := string(n.Firmware.Role)
-		if role == "" {
-			role = string(n.Kind.Application())
-		}
+		m := missingBuild{Node: n.Name, Role: NodeRole(n), Version: n.Firmware.Version, Emulated: n.Firmware.Emulated()}
 		// A node with nothing pinned is reported whatever else is on the
 		// machine. An override would in fact start it - Resolve reaches
 		// FindNative before it looks at the version - but "no build chosen"
@@ -63,31 +91,20 @@ func (s *Sim) buildsMissing() []string {
 		// Answering it from an override also made this gate depend on the
 		// environment: the same fixture refused on one machine and played on
 		// another, which is how it reached the nightly.
-		if n.Firmware.Version == "" {
-			out = append(out, n.Name+" (no version pinned)")
+		if m.Version == "" {
+			out = append(out, m)
 			continue
 		}
-		ok, others := BuildAnswers(installed, role, n.Firmware.Version)
-		if ok {
-			continue
-		}
+		ok, others := BuildAnswers(installed, m.Role, m.Version)
 		// A version was chosen and the cache has not got it for this role.
 		// An override supplies it anyway, because Resolve never consults the
 		// version on that path. A board image is not a native build, so an
 		// override of one says nothing about the other.
-		if n.Firmware.Board == "" && overridden(role) {
+		if ok || (n.Firmware.Board == "" && overridden(m.Role)) {
 			continue
 		}
-		// The cache has that version, for another role. This is the pin
-		// that used to pass on its name alone: a repeater build on six
-		// companions started eighteen of twenty-four nodes and nothing said
-		// why, which is the half mesh this gate exists to refuse.
-		if len(others) > 0 {
-			out = append(out, fmt.Sprintf("%s (%s, pinned to %s, a %s build)",
-				n.Name, role, n.Firmware.Version, strings.Join(others, " and ")))
-			continue
-		}
-		out = append(out, fmt.Sprintf("%s (%s %s)", n.Name, role, n.Firmware.Version))
+		m.Others = others
+		out = append(out, m)
 	}
 	return out
 }

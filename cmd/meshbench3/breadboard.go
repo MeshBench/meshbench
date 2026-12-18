@@ -1,0 +1,375 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/MeshBench/meshbench/internal/app/session"
+	"github.com/MeshBench/meshbench/internal/app/state"
+)
+
+// Breadboard is the no-map bench: a session of its own beside the Field's,
+// so nothing done on the board touches the real network. Its nodes run real
+// firmware like any other; what is different is that there is no geography.
+// Every pair's path loss is pinned from the board, and a pair with no wire
+// between them is pinned out of reach.
+//
+// It embeds a Bridge, so it answers View, Do, Form and the rest exactly as
+// the Field does, against its own store.
+type Breadboard struct {
+	*Bridge
+
+	syncMu sync.Mutex
+	nodes  map[string]BoardNode
+	losses map[string]float64
+}
+
+// BoardNode is one part on the board, as the board knows it.
+type BoardNode struct {
+	Name  string `json:"name"`
+	Kind  string `json:"kind"`  // r, c, s or o
+	Build string `json:"build"` // a library version; empty takes the official one
+	// Board is the hardware it runs on under emulation, as the board profile
+	// names it; empty runs MeshCore built for this machine.
+	Board string `json:"board,omitempty"`
+}
+
+// BoardLink is one pair's loss, in dB. Pairs the board does not send are out
+// of reach.
+type BoardLink struct {
+	A    string  `json:"a"`
+	B    string  `json:"b"`
+	Loss float64 `json:"loss"`
+}
+
+// boardPrefix keeps the board's node names apart from the Field's. A native
+// node's storage is a directory named after the node, locked while it runs,
+// and the root is one per process: a board node called West Lomond beside the
+// Field's West Lomond would be refused its directory. The session sees the
+// prefixed name; the board, and the person, never do.
+const boardPrefix = "Board-"
+
+func inward(name string) string { return boardPrefix + name }
+
+func outwardName(name string) string { return strings.TrimPrefix(name, boardPrefix) }
+
+// stripNames takes the prefix back off everything the view names.
+func stripNames(v *View) {
+	for i := range v.Nodes {
+		v.Nodes[i].Name = outwardName(v.Nodes[i].Name)
+	}
+	for i := range v.Comps {
+		v.Comps[i].Node = outwardName(v.Comps[i].Node)
+		for j := range v.Comps[i].Contacts {
+			v.Comps[i].Contacts[j].Name = outwardName(v.Comps[i].Contacts[j].Name)
+		}
+		for j := range v.Comps[i].Msgs {
+			v.Comps[i].Msgs[j].From = outwardName(v.Comps[i].Msgs[j].From)
+			v.Comps[i].Msgs[j].To = outwardName(v.Comps[i].Msgs[j].To)
+		}
+	}
+	for i := range v.Events {
+		v.Events[i].From, v.Events[i].To = outwardName(v.Events[i].From), outwardName(v.Events[i].To)
+	}
+	v.ConsoleOf = outwardName(v.ConsoleOf)
+	v.Status = strings.ReplaceAll(v.Status, boardPrefix, "")
+	for i := range v.Log {
+		v.Log[i] = strings.ReplaceAll(v.Log[i], boardPrefix, "")
+	}
+}
+
+// outOfReach is a loss no LoRa link closes across, for pairs with no wire.
+const outOfReach = 200
+
+// spacingDeg is how far apart the parts are placed. Their position decides
+// nothing - every pair is pinned - but nodes in one spot would be a network
+// nobody could draw.
+const spacingDeg = 0.02
+
+// NewBreadboard makes a board with no session yet. The verb catalogue is
+// the Field's, since every session answers the same verbs.
+func NewBreadboard(ctx context.Context, field *Bridge, boot func() (*state.Store, *session.Sim)) *Breadboard {
+	b := &Bridge{ctx: ctx, boot: boot, verbs: field.verbs, byName: field.byName, outward: stripNames}
+	return &Breadboard{nodes: map[string]BoardNode{}, losses: map[string]float64{}, Bridge: b}
+}
+
+// start boots the board's session on first use: most people never open a
+// Breadboard, and a session is a store, a simulator and a goroutine.
+func (bb *Breadboard) start() *live {
+	if l := bb.cur(); l != nil {
+		return l
+	}
+	l := bb.Bridge.ensure()
+	_, _ = l.st.Do(bb.ctx, "project.new", nil)
+	bb.nodes, bb.losses = map[string]BoardNode{}, map[string]float64{}
+	return l
+}
+
+var kinds = map[string]string{"r": "simple-repeater", "c": "companion", "s": "room-server", "o": "sdr-observer"}
+
+// boardRole is the role a board image is published under, which an emulated
+// node needs to find its image: a host build is one program per role, an image
+// is not.
+var boardRole = map[string]string{"r": "simple_repeater", "c": "companion_radio", "s": "simple_room_server"}
+
+// officialBuild is what a part runs when the page sent no build: the newest
+// meshcore-native release when this was written. The page normally sends one,
+// the newest the firmware library lists.
+var officialBuild = map[string]string{"r": "repeater-v1.19.0", "c": "companion-v1.19.0", "s": "room-server-v1.19.0"}
+
+// Sync makes the session match the board: parts added or taken away, builds
+// changed, and every pair's loss. Only what changed is sent, because each
+// pin rebuilds the engine.
+func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	l := bb.start()
+	want := map[string]BoardNode{}
+	for _, n := range nodes {
+		if n.Build == "" {
+			n.Build = officialBuild[n.Kind]
+		}
+		want[n.Name] = n
+	}
+	var said []string
+	deleted := 0
+	for name := range bb.nodes {
+		if _, ok := want[name]; !ok {
+			if r := bb.call("nodes.delete", map[string]any{"node": inward(name)}); !r.OK {
+				return r
+			}
+			delete(bb.nodes, name)
+			deleted++
+			for k := range bb.losses {
+				if a, b := splitKey(k); a == name || b == name {
+					delete(bb.losses, k)
+				}
+			}
+		}
+	}
+	for i, n := range nodes {
+		n = want[n.Name]
+		have, ok := bb.nodes[n.Name]
+		if !ok {
+			lat, lon := gridSpot(i)
+			if r := bb.call("nodes.place", map[string]any{"name": inward(n.Name), "lat": lat, "lon": lon, "kind": kinds[n.Kind]}); !r.OK {
+				return r
+			}
+			// Recorded as soon as it is placed, with no build yet: recorded
+			// only once its build was pinned, a pin that failed left it
+			// unrecorded, and every later sync placed it again and was refused
+			// with "there is already a node called" until the board closed.
+			have, ok = BoardNode{Name: n.Name, Kind: n.Kind}, true
+			bb.nodes[n.Name] = have
+			// A part put on a bench is a board fresh from the box. Node
+			// storage is kept by name, so every bench's "Companion A" used to
+			// share one, and a new bench booted holding contacts, routes and
+			// advert times from an old one. Each run starts the clock at the
+			// same instant, so the remembered adverts read as newer than any
+			// sent now: MeshCore drops those as replays, contacts never
+			// refreshed, and messages went by routes from another bench.
+			if r := bb.call("node.wipe", map[string]any{"node": inward(n.Name)}); !r.OK {
+				return r
+			}
+		}
+		// An observer listens and runs no MeshCore, so it has no build.
+		if n.Build != "" && (have.Build != n.Build || have.Board != n.Board) {
+			p := map[string]any{"node": inward(n.Name), "version": n.Build}
+			if n.Board != "" {
+				p["board"], p["role"] = n.Board, boardRole[n.Kind]
+			}
+			if r := bb.call("node.set_firmware", p); !r.OK {
+				return r
+			}
+			said = append(said, n.Name+" on "+describe(n))
+		}
+		bb.nodes[n.Name] = n
+	}
+	loss := map[string]float64{}
+	names := make([]string, 0, len(want))
+	for n := range want {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for i := range names {
+		for j := i + 1; j < len(names); j++ {
+			loss[key(names[i], names[j])] = outOfReach
+		}
+	}
+	for _, l := range links {
+		if _, ok := want[l.A]; ok {
+			if _, ok := want[l.B]; ok && l.A != l.B {
+				loss[key(l.A, l.B)] = math.Round(l.Loss*10) / 10
+			}
+		}
+	}
+	playing := false
+	if snap := l.st.Snapshot(); snap != nil {
+		playing = snap.Playing
+	}
+	pinned := 0
+	for k, v := range loss {
+		if old, ok := bb.losses[k]; ok && old == v {
+			continue
+		}
+		a, b := splitKey(k)
+		if r := bb.call("link.pin", map[string]any{"a": inward(a), "b": inward(b), "loss_db": v, "note": "breadboard"}); !r.OK {
+			return r
+		}
+		bb.losses[k] = v
+		pinned++
+	}
+	// A pin or a part taken away rebuilds the engine, which takes the
+	// firmware down with it. A board that was running is brought back up, so
+	// moving a slider or removing a part reads as that rather than as
+	// switching the bench off.
+	if playing && (pinned > 0 || len(said) > 0 || deleted > 0) {
+		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
+			return Result{Said: err.Error()}
+		}
+	}
+	out := fmt.Sprintf("Breadboard: %d parts", len(want))
+	if pinned > 0 {
+		out += fmt.Sprintf(", %d links set", pinned)
+	}
+	if len(said) > 0 {
+		out += "; " + fmt.Sprint(said)
+	}
+	return Result{OK: true, Said: out}
+}
+
+// describe is a node's build as the status line says it.
+func describe(n BoardNode) string {
+	if n.Board == "" {
+		return n.Build
+	}
+	return n.Build + " on an emulated " + n.Board
+}
+
+func gridSpot(i int) (float64, float64) {
+	return 56.0 + float64(i/6)*spacingDeg, -3.0 + float64(i%6)*spacingDeg
+}
+
+func key(a, b string) string {
+	if b < a {
+		a, b = b, a
+	}
+	return a + "\x00" + b
+}
+
+func splitKey(k string) (string, string) {
+	for i := range k {
+		if k[i] == 0 {
+			return k[:i], k[i+1:]
+		}
+	}
+	return k, ""
+}
+
+// View answers the board's picture, starting its session if need be.
+func (bb *Breadboard) View() View {
+	bb.up()
+	return bb.Bridge.View()
+}
+
+// Do runs a verb on the board's session.
+func (bb *Breadboard) Do(verb string, params map[string]string) Result {
+	bb.up()
+	in := make(map[string]string, len(params))
+	for k, v := range params {
+		if nodeParam(k) && v != "" {
+			parts := strings.Split(v, ",")
+			for i := range parts {
+				parts[i] = inward(strings.TrimSpace(parts[i]))
+			}
+			v = strings.Join(parts, ",")
+		}
+		in[k] = v
+	}
+	r := bb.Bridge.Do(verb, in)
+	r.Said = strings.ReplaceAll(r.Said, boardPrefix, "")
+	r.Value = stripValue(r.Value)
+	return r
+}
+
+// stripValue takes the prefix off every string in a verb's answer, so a
+// node's name in it is the one the person gave.
+func stripValue(v any) any {
+	switch x := v.(type) {
+	case string:
+		// A file the session wrote is where it is: the node's directory
+		// carries the prefixed name, and a path with it taken out names a
+		// file nobody wrote - which is how a board's screen never arrived.
+		if filepath.IsAbs(x) {
+			return x
+		}
+		return strings.ReplaceAll(x, boardPrefix, "")
+	case map[string]any:
+		for k, e := range x {
+			x[k] = stripValue(e)
+		}
+	case []any:
+		for i, e := range x {
+			x[i] = stripValue(e)
+		}
+	default:
+		if v == nil {
+			return nil
+		}
+		// A typed answer is read back as plain JSON values, so the walk
+		// above can reach its names.
+		raw, err := json.Marshal(v)
+		var plain any
+		if err != nil || json.Unmarshal(raw, &plain) != nil {
+			return v
+		}
+		if _, scalar := plain.(map[string]any); !scalar {
+			if _, list := plain.([]any); !list {
+				return plain
+			}
+		}
+		return stripValue(plain)
+	}
+	return v
+}
+
+// up starts the board's session under the sync lock; every method that
+// reaches the store goes through it, because the store does not exist until
+// the board is first used.
+func (bb *Breadboard) up() {
+	bb.syncMu.Lock()
+	bb.start()
+	bb.syncMu.Unlock()
+}
+
+// WatchConsole picks the board node whose console the view carries.
+func (bb *Breadboard) WatchConsole(node string) Result {
+	bb.up()
+	if node != "" {
+		node = inward(node)
+	}
+	return bb.Bridge.WatchConsole(node)
+}
+
+// Playing reports whether the board's run is advancing.
+func (bb *Breadboard) Playing() bool {
+	bb.up()
+	return bb.Bridge.Playing()
+}
+
+// Coverage has no meaning on a board with no ground; it is always empty.
+func (bb *Breadboard) Coverage() Raster { return Raster{} }
+
+// Close takes the board's firmware down and lets its session go; the next
+// use of the board starts a new, empty one.
+func (bb *Breadboard) Close() Result {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	return bb.Bridge.Close()
+}

@@ -7,9 +7,11 @@
 package session
 
 import (
+	"bytes"
 	"encoding/hex"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
@@ -39,6 +41,11 @@ func (s *Sim) companions() []state.Companion {
 		}
 		v.Serving = state.Endpoint{Node: node, Kind: l.Kind, Addr: l.Addr, Attached: l.Attached()}
 	})
+	for _, v := range byNode {
+		if v.Serving.Node != "" {
+			v.Serving = s.asBLE(v.Serving)
+		}
+	}
 	out := make([]state.Companion, 0, len(byNode))
 	for _, v := range byNode {
 		out = append(out, *v)
@@ -92,14 +99,25 @@ func (c *compSession) view() state.Companion {
 		})
 	}
 	for i := range c.messages {
-		v.Messages = append(v.Messages, messageView(c.messages[i]))
+		v.Messages = append(v.Messages, messageView(c.messages[i], c.contacts))
 	}
 	return v
 }
 
-// messageView is one message, as a line of conversation.
-func messageView(m proto.Message) state.CompanionMessage {
+// messageView is one message, as a line of conversation. A direct message
+// names its sender only by a key prefix, so the contact holding that key
+// supplies the name a person would recognise; the prefix stands only when no
+// contact matches.
+func messageView(m proto.Message, contacts []proto.Contact) state.CompanionMessage {
 	from := m.SenderName
+	if from == "" && len(m.SenderKey) > 0 {
+		for _, c := range contacts {
+			if bytes.HasPrefix(c.PublicKey, m.SenderKey) {
+				from = c.Name
+				break
+			}
+		}
+	}
 	if from == "" {
 		from = shortKey(m.SenderKey)
 	}
@@ -109,7 +127,7 @@ func messageView(m proto.Message) state.CompanionMessage {
 	return state.CompanionMessage{
 		Channel: m.Channel, ChannelIdx: m.ChannelIdx,
 		From: from, Text: m.Text, At: m.At, Mine: m.Mine,
-		SNRdB: m.SNRdB, Hops: m.PathLen,
+		SNRdB: m.SNRdB, Hops: m.PathLen, To: m.To, Delivered: m.Delivered,
 	}
 }
 
@@ -167,14 +185,24 @@ func (s *Sim) refreshCompanions(w *state.World) {
 func (s *Sim) collectWaiting() {
 	for node, c := range s.comps {
 		c.mu.Lock()
-		want := c.waiting
-		c.waiting = false
+		want, stale := c.waiting, c.stale
+		c.waiting, c.stale = false, false
+		if stale {
+			c.contacts = nil
+		}
 		c.mu.Unlock()
-		if !want {
+		if !want && !stale {
 			continue
 		}
-		if en, ok := s.eng.NodeByName(node); ok && en.Firmware != nil {
+		en, ok := s.eng.NodeByName(node)
+		if !ok || en.Firmware == nil {
+			continue
+		}
+		if want {
 			_ = en.Firmware.Bridge.Type(compFrame(proto.SyncNextMessage()))
+		}
+		if stale {
+			_ = en.Firmware.Bridge.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 		}
 	}
 }

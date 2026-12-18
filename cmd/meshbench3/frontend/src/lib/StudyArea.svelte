@@ -1,0 +1,57 @@
+<script lang="ts">
+  // The study area: places typed in plain words, outlined on the map, and a
+  // trim that says how many nodes go before it removes any. The margin keeps
+  // a repeater just over the line, because it is still heard inside it.
+  import { B } from './api';
+  import { toast } from './store.svelte';
+  import { poll, pickOpen } from './parts.svelte';
+
+  let areas = $state<string[]>([]);
+  let margin = $state(30);
+  let out = $state(0);
+  let q = $state('');
+  let found = $state<string[]>([]);
+  let looking = $state(false);
+  $effect(() => poll('areas', 1500, v => { areas = v?.areas ?? []; out = v?.outside ?? 0; margin = v?.marginKm ?? margin; }));
+
+  async function look(e: Event) {
+    e.preventDefault();
+    if (!q.trim()) return;
+    looking = true; found = [];
+    const r = await B.Do('boundary.set', { query: q.trim() });
+    looking = false;
+    if (!r.ok) return toast(r.said);
+    found = (r.value as any)?.names ?? [];
+    if (!found.length) toast(`Nothing called ${q.trim()} was found`);
+  }
+  async function add(name: string) { const r = await B.Do('boundary.accept', { name }); toast(r.said); found = []; q = ''; }
+  async function remove(name: string) { const r = await B.Do('boundary.remove', { name }); toast(r.said); }
+  async function prune() { const r = await B.Do('boundary.prune', { margin_km: String(margin) }); toast(r.said); }
+  async function file() { const p = await pickOpen('An area from a GeoJSON file', '*.geojson'); if (p) toast((await B.Do('boundary.load', { path: p })).said); }
+</script>
+
+<form class="find" onsubmit={look}>
+  <input bind:value={q} placeholder="A place: Fife, Perth and Kinross…" aria-label="Place to add to the study area" />
+  <button type="submit" class="btn" disabled={looking || !q.trim()}>{looking ? 'Looking…' : 'Find'}</button>
+</form>
+{#each found as f}<div class="li"><span>{f}</span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
+{#if areas.length}
+  <div class="chips">{#each areas as a}<span class="chip">{a}<button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
+  {#if out}
+    <div class="trim"><span><b>{out} {out === 1 ? 'node is' : 'nodes are'}</b> outside, more than {margin} km from the line.</span>
+      <button type="button" class="btn" onclick={prune}>Remove {out === 1 ? 'it' : 'them'}, keep {margin} km around</button></div>
+  {:else}<p class="note">Every node is inside, or within {margin} km of the line.</p>{/if}
+{:else}<p class="note">No study area yet: every node is simulated wherever it is.</p>{/if}
+<button type="button" class="lnk" onclick={file}>Use a GeoJSON file instead</button>
+
+<style>
+  .find{display:flex;gap:6px}
+  .find input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13.5px}
+  .li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid var(--line)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font-size:13px}
+  .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:14px}
+  .trim{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:10px;padding:8px 10px;font-size:13px}
+  .note{margin:0}
+  .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left;font-size:12.5px}
+</style>

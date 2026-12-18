@@ -16,6 +16,7 @@ type Config struct {
 	Machine                       string
 	SPI, NSS, Busy, DIO1, FEM     int
 	PSRAMOctal, CoprocAtReset     bool
+	PMU                           uint8
 	ButtonPath                    string
 	ButtonPins                    []int
 	KbdAddr, TouchAddr            uint8
@@ -69,6 +70,9 @@ func (c Config) Arg(bridge string) string {
 	// opposed to one whose module is permanently switched off.
 	if c.FEM != 0 {
 		machine += fmt.Sprintf(",radio-fem=%d", c.FEM)
+	}
+	if c.PMU != 0 {
+		machine += fmt.Sprintf(",pmu-addr=%d", c.PMU)
 	}
 	if c.PSRAMOctal {
 		machine += ",psram-octal=on"

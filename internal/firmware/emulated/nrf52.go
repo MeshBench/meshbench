@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/mesh/energy"
 )
 
 // An nRF52 board boots MBR, then SoftDevice, then the application, and the
@@ -87,6 +89,13 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", path, r.addr)
 	}
 
+	// The whole flash as a bootloader last left it, over the image: an
+	// application it took over the air stays the board's application until
+	// the board is pinned to another build. See NRF52840_NVMC.KeepWhole.
+	if kept := e.keptFlash(); e.BoardBootloader != "" && fileExists(kept) {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", kept)
+	}
+
 	// What the firmware stored last time, over the erased pages, when it was
 	// this same build: see NRF52840_NVMC.Keep. A different build is a board
 	// reflashed, and starts with nothing, as the QEMU boards do.
@@ -99,9 +108,23 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	// leaves SP uninitialised and the firmware faults within 45 instructions
 	// pushing an exception frame onto a bogus stack.
 	b.WriteString("cpu VectorTableOffset 0x0\n")
+	// The instructions a second the chip gets through, from the energy
+	// model's nRF52840 so that the time the emulator gives an instruction and
+	// the time the power figures charge for it are the same number. Renode's
+	// default is 100, half again more than a 64 MHz chip could manage, and
+	// since MeshCore's idle loop never sleeps - it yields through PendSV on
+	// every pass, polling the USB serial - every extra instruction a
+	// millisecond is spent spinning, and slows the run besides.
+	fmt.Fprintf(&b, "cpu PerformanceInMips %g\n", energy.MCUs["nRF52840"].MIPS)
 	b.WriteString("cpu SP `sysbus ReadDoubleWord 0x0`\n")
 	b.WriteString("cpu PC `sysbus ReadDoubleWord 0x4`\n")
 	b.WriteString(e.ficrWrites())
+	// Held in the bootloader, as a flasher's 1200-baud touch leaves it: the
+	// Adafruit bootloader reads GPREGRET at reset, and 0x4E is its serial
+	// DFU, where a flasher's packets are taken.
+	if e.Bootloader {
+		fmt.Fprintf(&b, "sysbus WriteDoubleWord 0x%X 0x4E\n", nrf52GPREGRET)
+	}
 	return b.String(), nil
 }
 
@@ -119,6 +142,9 @@ type flashPlan struct {
 // flashRegions is where the image is taken apart, and where a missing
 // SoftDevice is refused by name rather than booted into a fill pattern.
 func (e *EmulatedNode) flashRegions() (flashPlan, error) {
+	if e.Image == "" && e.Emulator == Renode {
+		return e.blankRegions()
+	}
 	switch strings.ToLower(filepath.Ext(e.Image)) {
 	case ".uf2":
 	case ".bin":
@@ -148,26 +174,18 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 		return flashPlan{}, fmt.Errorf(
 			"firmware: %s starts at 0x%X, which matches no SoftDevice we know", e.Image, base)
 	}
-	hexPath := ""
-	if e.SoftDeviceDir != "" {
-		hexPath = SoftDeviceHex(e.SoftDeviceDir, "s140", want)
-	}
-	if hexPath == "" {
-		return flashPlan{}, fmt.Errorf(
-			"firmware: %s is linked above SoftDevice s140 v%s, which has not been fetched - "+
-				"download it in Resources first", e.Image, want)
-	}
-	sd, err := ReadIntelHex(hexPath)
+	under, err := e.underApplication(want)
 	if err != nil {
 		return flashPlan{}, err
 	}
 	// Underneath the application, and first, so the MBR's vector table is what
 	// the CPU takes its stack pointer and entry from.
-	under := make([]flashRegion, 0, len(sd)+len(plan.parts))
-	for _, r := range sd {
-		under = append(under, flashRegion{addr: r.Addr, data: r.Data})
+	last := plan.parts[len(plan.parts)-1]
+	plan.parts = append(under.parts, plan.parts...)
+	if e.BoardBootloader == "" {
+		return plan, nil
 	}
-	plan.parts = append(under, plan.parts...)
+	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
 	return plan, nil
 }
 
@@ -258,10 +276,35 @@ func SoftDeviceDir() string {
 
 // keptStorage is where this node's filesystem is kept between starts, named for
 // the build so another build does not inherit it.
-func (e *EmulatedNode) keptStorage() string {
+func (e *EmulatedNode) keptStorage() string { return e.keptFor("storage") }
+
+// keptFlash is where the whole of this node's flash is kept once a bootloader
+// has written to it, named for the build in the same way.
+func (e *EmulatedNode) keptFlash() string { return e.keptFor("flash") }
+
+func (e *EmulatedNode) keptFor(what string) string {
 	sum := sha256.Sum256([]byte(e.Image))
 	if b, err := os.ReadFile(e.Image); err == nil {
 		sum = sha256.Sum256(b)
 	}
-	return filepath.Join(e.Dir, fmt.Sprintf("storage-%x.bin", sum[:6]))
+	return filepath.Join(e.Dir, fmt.Sprintf("%s-%x.bin", what, sum[:6]))
+}
+
+// SoftDeviceMissing is the s140 version an nRF52 image is linked above when
+// that SoftDevice has not been fetched, or "" when the image needs none or it
+// is already here. The same test the boot makes, asked before booting, so a
+// run can say what to download instead of failing part way through starting.
+func SoftDeviceMissing(image string) string {
+	if !strings.EqualFold(filepath.Ext(image), ".uf2") {
+		return ""
+	}
+	base, err := UF2Base(image)
+	if err != nil || base == 0 {
+		return ""
+	}
+	want, known := softDeviceBase[base]
+	if !known || SoftDeviceHex(SoftDeviceDir(), "s140", want) != "" {
+		return ""
+	}
+	return want
 }

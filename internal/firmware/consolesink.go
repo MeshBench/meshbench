@@ -23,6 +23,8 @@ type ConsoleSink struct {
 
 	mu  sync.Mutex
 	tee io.Writer
+
+	crashes CrashWatch
 }
 
 // NewConsoleSink writes the whole boot chain to file, and a live copy to
@@ -38,6 +40,7 @@ func (s *ConsoleSink) Write(p []byte) (int, error) {
 		// cannot keep up must not stall the node it is reading.
 		_, _ = tee.Write(p)
 	}
+	_, _ = s.crashes.Write(p)
 	if s.file == nil {
 		return len(p), nil
 	}
@@ -50,3 +53,6 @@ func (s *ConsoleSink) SetTee(w io.Writer) {
 	s.tee = w
 	s.mu.Unlock()
 }
+
+// Crash is what the node has said about crashing since it started.
+func (s *ConsoleSink) Crash() Crash { return s.crashes.Crash() }

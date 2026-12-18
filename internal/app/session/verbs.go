@@ -24,6 +24,8 @@ func Register(st *state.Store, s *Sim) {
 	registerSimControl(st, s)
 	registerJournal(st, s)
 	registerUI(st, s)
+	registerRunNeeds(st, s)
+	registerChannels(st, s)
 	registerExcessLoss(st, s)
 	registerPinnedLinks(st, s)
 	registerConsole(st, s)
@@ -34,6 +36,7 @@ func Register(st *state.Store, s *Sim) {
 	registerNodeWindow(st, s)
 	registerNodesBulk(st, s)
 	registerGPU(st, s)
+	registerLockstep(st, s)
 	registerTileCache(st, s)
 	registerTerrainPrefetch(st, s)
 	registerTerrainConsent(st, s)
@@ -121,8 +124,14 @@ func Register(st *state.Store, s *Sim) {
 		if s.needUI() == nil {
 			s.ui.FitMapOnOpen()
 		}
-		w.Say(fmt.Sprintf("opened %s: %d nodes, %d links, %d areas",
-			path, len(f.nodes), len(w.Links), len(f.areas)))
+		// No link count: the links are measured behind this, so it was always
+		// 0 beside a status bar about to say 679. links.set says the count.
+		areas := "areas"
+		if len(f.areas) == 1 {
+			areas = "area"
+		}
+		w.Say(fmt.Sprintf("opened %s: %d nodes, %d %s; measuring the links",
+			path, len(f.nodes), len(f.areas), areas))
 		return map[string]any{
 			"opened": path, "nodes": len(f.nodes), "links": len(w.Links),
 		}, nil
@@ -171,6 +180,10 @@ func Register(st *state.Store, s *Sim) {
 		// application that never appeared. So: a job, and a map that draws
 		// proximity links until the real ones arrive.
 		s.build(f.scene, 869.618)
+		// The term the build settled on, now rather than at the first tick:
+		// a network opened and not yet run showed 0 dB in Validate and Live
+		// feed while Simulation said 25.1.
+		w.ExcessLossDB, w.Calibrated = s.excessLossDB, s.excessSet
 		w.Links = nil
 		// Always through warm, never a shortcut off a carried matrix: a
 		// carry-in - in-process or from disk under this geometry's
@@ -184,12 +197,9 @@ func Register(st *state.Store, s *Sim) {
 		// One engine step per tick. Step is the engine's own unit of time
 		// and takes its size from the config, so the store paces it rather
 		// than redefining it.
-		index := map[string]int{}
-		for i, n := range f.nodes {
-			index[n.Name] = i
-		}
 		w.Tick = func(tickMs uint32) {
 			w.FirmwareRunning, w.FirmwareStarting = s.firmwareCount(), s.starting.Load()
+			w.CapturePath = s.capturingTo()
 			// A sweep cell paces its own engine against wall time and counts on
 			// that pacing. Stepping it again here would not make the run
 			// faster - it would make its airtime accounting wrong - so while a
@@ -282,7 +292,7 @@ func Register(st *state.Store, s *Sim) {
 			// because a person stepping once is looking straight at it.
 			if !w.Playing || time.Since(s.lastReadout) >= 100*time.Millisecond {
 				s.lastReadout = time.Now()
-				s.refreshReadouts(w, index)
+				s.refreshReadouts(w)
 			}
 		}
 
@@ -310,6 +320,7 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
+		w.Say(fmt.Sprintf("%d links measured", len(links)))
 		// The budget is about a link, so it cannot exist before the links do.
 		// Asking for it on a timer at startup gave an empty panel, because
 		// measuring 48,000 path losses takes longer than any timer worth
@@ -330,10 +341,14 @@ func Register(st *state.Store, s *Sim) {
 	registerBudgetVerbs(st, s)
 
 	registerBenchVerbs(st, s)
+	registerUSBVerbs(st, s)
+	registerUSBBlankVerbs(st, s)
 	registerRadioVerbs(st, s)
+	registerReplayVerbs(st, s)
 	registerRunAndPlanVerbs(st, s)
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)
+	registerApplyFix(st, s)
 	registerNodeOutput(st, s)
 	registerNodeCard(st, s)
 	registerNodeOutputWindow(st, s)

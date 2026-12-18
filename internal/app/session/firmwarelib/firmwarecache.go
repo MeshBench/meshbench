@@ -14,6 +14,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
@@ -21,6 +22,7 @@ import (
 func registerFirmwareCache(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.download", func(w *state.World, p any) (any, error) {
 		role, _ := session.StringField(p, "role")
+		role = firmware.CanonicalRole(role)
 		version, _ := session.NamedField(p, "version")
 		board, _ := session.NamedField(p, "board")
 		if role == "" || version == "" {
@@ -52,7 +54,8 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 				done += " for " + board
 			}
 			if err != nil {
-				done = "download failed: " + err.Error()
+				done = "download failed: " + plainDownloadError(err)
+				diag.Printf("firmware", "download %s %s %s: %v", role, version, board, err)
 			}
 			_, _ = st.Do(ctx, "job.progress", state.Job{
 				ID: id, What: done, Done: 1, Total: 1,
@@ -72,6 +75,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.import", func(w *state.World, p any) (any, error) {
 		path, _ := session.StringField(p, "path")
 		role, _ := session.NamedField(p, "role")
+		role = firmware.CanonicalRole(role)
 		board, _ := session.NamedField(p, "board")
 		if path == "" || role == "" {
 			return nil, session.BadParams("firmware.import needs a path and a role")
@@ -129,10 +133,16 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 			rel == ".." || len(rel) > 2 && rel[:3] == "../" {
 			return nil, fmt.Errorf("%s is not inside the firmware cache", path)
 		}
-		if err := os.RemoveAll(clean); err != nil {
+		// A build is a file with its digest and settings beside it, and the
+		// one Remove takes all three; a copy of it here left the digest
+		// behind, and a later import of the same name inherited it.
+		if fi, err := os.Stat(clean); err == nil && fi.IsDir() {
+			if err := os.RemoveAll(clean); err != nil {
+				return nil, err
+			}
+		} else if err := firmware.Remove(cache, firmware.Installed{Path: clean}); err != nil {
 			return nil, err
 		}
-		deleteBuildSettings(clean)
 		// The library the panels draw, not only the directory: a delete that
 		// left the row behind read as a delete that did nothing, and the
 		// only caller that refreshed was the one panel that remembered to.
@@ -217,15 +227,9 @@ func downloadJob(role, version, board string) (id, what string) {
 }
 
 // notBootableBecause is why Runnable left an image out, in the image's own
-// terms. Runnable excludes more than bare applications - a BLE companion is a
-// merged image it still refuses - and saying "no bootloader" about one of
-// those sends somebody looking for a partition table that is there.
+// terms.
 func notBootableBecause(img emulated.BoardImage) string {
 	switch {
-	case img.Transport == "ble":
-		return "expects a phone over Bluetooth, and there is no Bluetooth here: " +
-			"it boots and then waits for a client that cannot arrive. The usb " +
-			"build of the same companion is the one an emulator can use"
 	case img.Format == "bin" && !img.Merged:
 		return "is the application on its own rather than a whole flash image: " +
 			"it starts at 0x10000 and a board starts from the bootloader. " +

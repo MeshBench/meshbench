@@ -37,9 +37,10 @@ that, a node would go on asking for a name nothing answers to and fail at its
 next start with *no image in the cache* — about a build sitting in the library
 under its new name.
 
-Roles are the four the runner will actually select. `companion_radio_ble` is
-deliberately not offered: an emulated node has no Bluetooth, so a BLE companion
-image imported for a board is one that can never run here.
+Roles are the four the runner will actually select. `companion_radio_ble` runs
+on the nRF52 boards, where the workbench connects to it over Bluetooth the way
+a phone would. On an ESP32 board it is refused: Bluetooth is not modelled there
+yet, so the image would boot and wait for a client that cannot arrive.
 
 A build made for this machine cannot be renamed. Its role is encoded in a
 filename composed from the host's OS and architecture and its version is the

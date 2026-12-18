@@ -1,0 +1,11 @@
+// RADIO, replacing Renode's, whose ramp-up is instant and whose END and
+// DISABLED land at the next synchronisation point: the SoftDevice times every
+// Bluetooth packet from those events. PPI binds its fixed channels to it on
+// its first write, after this has replaced the stock radio.
+radio: Wireless.NRF52840_BluetoothRadio @ sysbus 0x40001000
+    IRQ -> nvic@1
+
+// AES-CCM and the address resolver, which Renode has neither of: every
+// packet of a paired link is encrypted through it.
+ccm: Miscellaneous.NRF52840_CCM @ sysbus 0x4000F000
+    IRQ -> nvic@15

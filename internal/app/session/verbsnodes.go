@@ -5,6 +5,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -15,6 +16,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 	// verb hub, because they arrived with the firmware verbs and splitting the
 	// file was what the length limit asked for, not a change of ownership.
 	registerBoardInput(st, s)
+	registerBoardProfiles(st)
 	registerBoardReset(st, s)
 
 	st.Handle("firmware.start", func(w *state.World, _ any) (any, error) {
@@ -65,6 +67,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("firmware.failed", func(w *state.World, p any) (any, error) {
 		msg := primaryString(p, "reason")
+		s.startFailed = msg
 		// A run that was waiting for firmware does not start on a failure. It
 		// would advance a clock over a mesh that is not there.
 		if w.PendingPlay {
@@ -87,8 +90,13 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 			"running": s.firmwareCount(), "nodes": s.firmwareNodeCount(),
 			// Every node, for a caller that wants the scenario's size rather
 			// than the part of it that boots.
-			"total":    len(w.Nodes),
+			"total": len(w.Nodes),
+			// Stopped or out of power on purpose: these stay down, and a
+			// start of every node is finished without them.
+			"held":     s.firmwareHeld(),
 			"starting": s.starting.Load(),
+			// Why the last start gave up, so a wait ends on it at once.
+			"failed": s.startFailed,
 		}, nil
 	})
 
@@ -143,7 +151,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// before board images could be chosen here at all.
 		b := Build{Version: version}
 		b.Board, _ = m["board"].(string)
-		b.Role, _ = m["role"].(string)
+		b.Role = roleParam(m)
 		if err := buildAsked("node.set_firmware", name, version); err != nil {
 			return nil, err
 		}
@@ -158,11 +166,14 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		s.sayMissingEmulatorTools(w, boardToolCount(b.Board))
 		// Applied, not just recorded: stop, provision, start. Firmware is
 		// chosen when a node launches, so setting it on a running node changes
-		// nothing until something restarts it. What that background pass can
-		// still fail at - a build that will not provision, a node that will not
-		// start - remains a node.reflash_failed, because by then the caller has
-		// been told the change was accepted and is watching the node.
-		s.Reflash(context.Background(), st, name, b, w.Seed)
+		// nothing until something restarts it. The build is recorded before
+		// this answers; what the background restart can still fail at - a node
+		// that will not start - remains a node.reflash_failed, because by then
+		// the caller has been told the change was accepted and is watching the
+		// node.
+		if err := s.Reflash(context.Background(), st, name, b, w.Seed); err != nil {
+			return nil, err
+		}
 		// A different build may insist on storage where the last one did not,
 		// so what the node's slot will hold has just changed.
 		s.publishCards(w)
@@ -207,7 +218,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		version, _ := m["version"].(string)
 		b := Build{Version: version}
 		b.Board, _ = m["board"].(string)
-		b.Role, _ = m["role"].(string)
+		b.Role = roleParam(m)
 		if err := buildAsked("node.set_firmware_only", name, version); err != nil {
 			return nil, err
 		}
@@ -255,4 +266,11 @@ func buildAsked(verb, node, version string) error {
 			"as firmware.list and firmware.builds name it", verb)
 	}
 	return nil
+}
+
+// roleParam is the role a firmware verb was asked for, as the builds are
+// keyed: "repeater" pins simple_repeater, as it does at every other verb.
+func roleParam(m map[string]any) string {
+	r, _ := m["role"].(string)
+	return firmware.CanonicalRole(r)
 }

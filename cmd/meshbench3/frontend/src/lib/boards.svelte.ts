@@ -1,0 +1,52 @@
+// Saving a Breadboard: the board as it is drawn - its parts, their builds,
+// every pinned strength and the instruments wired up - under a name. Save
+// works the same on both kinds of bench: Ctrl+S, named once.
+import { BB } from './api';
+import { S, toast } from './store.svelte';
+import { MB, W, byDistance, newGen, type BLink, type BNode } from './bench.svelte';
+import { F } from './files.svelte';
+import { sync } from './board.svelte';
+import { settle } from './emu.svelte';
+
+export const BS = $state({ list: [] as string[], saved: '' });
+
+export async function listBoards() { BS.list = (await BB.Boards()) ?? []; }
+
+export async function saveBoard(as = false) {
+  const write = async (name: string) => {
+    const body = JSON.stringify({ format: 2, name, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
+    const r = await BB.SaveBoard(name, body);
+    toast(r.said);
+    if (r.ok) { BS.saved = name; MB.name = name; await listBoards(); }
+  };
+  if (BS.saved && !as) return write(BS.saved);
+  return new Promise<void>(done => {
+    F.ask = { kind: 'name', title: `Save “${MB.name}”`, value: MB.name, note: `Keeps the ${MB.nodes.length} parts, their builds and every link's strength. Opens again as a Breadboard, from Open or New bench.`,
+      then: async name => { await write(name); done(); } };
+  });
+}
+
+export async function openSavedBoard(name: string) {
+  F.open = false;
+  const r = await BB.LoadBoard(name);
+  if (!r.ok) return toast(r.said);
+  const b = JSON.parse(r.value as string);
+  // Older boards stood a phone on the board as a node of its own; it is the
+  // app on that companion.
+  MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';
+  W.list = b.widgets ?? []; W.heard = {}; W.gen = {};
+  // A generator keeps its capture in its settings; the rest starts again.
+  for (const w of W.list) if (w.type === 'traffic') W.gen[w.id] = { ...newGen(), file: w.cfg?.file, from: w.cfg?.from, to: w.cfg?.to };
+  W.seq = Math.max(W.seq, ...W.list.map(w => w.id + 1));
+  // A board saved before links were drawn by hand linked by distance: keep
+  // what it heard, as drawn links, and drop the deaf pins that are now the
+  // same as no link.
+  const old = (b.format ?? 1) < 2;
+  MB.pins = Object.fromEntries(Object.entries({ ...(old ? byDistance() : {}), ...(b.pins ?? {}) }).filter(([, p]) => !(p as BLink).deaf)) as Record<string, BLink>;
+  BS.saved = name; F.board = true; S.lens = 'bench'; S.flow = ''; S.home = false;
+  // A board saved while a node's image was still downloading names the board
+  // and no build; without one the node would quietly run on this computer.
+  settle();
+  sync();
+  toast(`Opened ${name}`);
+}

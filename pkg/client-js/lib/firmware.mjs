@@ -31,6 +31,13 @@ export class Firmware {
     return ((await this._wb.call("firmware.library")) || {}).builds || [];
   }
 
+  /** The builds one node could change to: its role's builds for this
+   *  computer, newest release first, each saying whether it is on disk and
+   *  whether it is what the node runs now. */
+  async choices(node) {
+    return ((await this._wb.call("firmware.choices", { node })) || {}).builds || [];
+  }
+
   /** Only the ones this machine holds, which is the only thing that decides
    *  what a node can run. A build that failed to download and one in daily use
    *  look identical from anywhere else. */
@@ -96,12 +103,37 @@ export class Firmware {
    *  downloaded becomes offerable. */
   async scan() { await this._wb.call("firmware.rescan"); }
 
+  /** Every source a build can come from, and what was last read from each. */
+  async sources() { return (await this._wb.call("firmware.sources"))?.sources ?? []; }
+  /** Ask GitHub what each source, or the one named, has published. */
+  async checkSources(source = "") { await this._wb.call("firmware.sources.check", source ? { source } : {}); }
+  /** Add a GitHub owner/name or a folder; resolves to its id. */
+  async addSource(where, name = "") { return (await this._wb.call("firmware.source.add", { where, name }))?.id ?? ""; }
+  /** Take away a source that was added. A listed one stays. */
+  async removeSource(source) { await this._wb.call("firmware.source.remove", { source }); }
+  /** The boards that can be powered up blank for a flasher. */
+  async blankBoards() { return (await this._wb.call("usb.blank.boards"))?.boards ?? []; }
+  /** Power a board up empty, in its bootloader, as a USB device; resolves to its name. */
+  async blank(board) { return (await this._wb.call("usb.blank", { board }))?.name ?? ""; }
+  /** Whether a blank board is powered up, and which. */
+  async blankState() { return (await this._wb.call("usb.blank.state")) ?? {}; }
+  /** Power the blank board off and put what was flashed in the library. */
+  async keepBlank(role = "", version = "") { return (await this._wb.call("usb.blank.finish", { role, version })) ?? {}; }
+  /** The builds the sources offer for a device and role; flash-only ones
+   *  are left out unless asked for. */
+  async sourceBuilds({ device = "", role = "", flashOnly = false } = {}) {
+    return (await this._wb.call("firmware.builds", { device, role, flash_only: flashOnly }))?.builds ?? [];
+  }
+  /** Put one source's build in the library. Resolves once it has started. */
+  async fetch(source, file) { await this._wb.call("firmware.source.fetch", { source, file }); }
+
   /** Fetch a published build. It returns once the download has been asked for,
    *  not once it has landed: wait on the job.
    *
    *  `role` is a plain string here and a Role everywhere else, deliberately:
-   *  this one names a published release asset, and the catalogue's own
-   *  spellings are not always the application names the verbs are keyed on. */
+   *  this one may be spelt as a published release asset spells it
+   *  ("repeater"), which the workbench turns into the application name, as it
+   *  does at every verb. */
   async download(role, version, board = "") {
     const p = { role, version };
     if (board) p.board = board;

@@ -54,6 +54,8 @@ fails when the map below stops matching the tree.
 
 ```
 cmd/meshbench/    the binary
+cmd/meshbench3/   the Wails shell for the redesigned interface, its own module,
+                  driving the same session package as the binary
 
 internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
 
@@ -73,6 +75,9 @@ internal/mesh/      MeshCore itself: what a node is and what it says
     repeater/           the C headers a host build of simple_repeater would
                         need, paused: nothing compiles or links them today
   companion/          TCP and PTY companion transports
+    usbip/              a node as a USB serial device the operating system
+                        attaches over USB/IP, so browsers and flashers see a
+                        board on a cable
   proto/              the companion protocol codec
   packet/             the MeshCore frame: what the bytes on the air mean
   energy/             battery, load, solar
@@ -91,7 +96,13 @@ internal/firmware/  running real firmware against the radio, native or emulated;
     renode/             the Renode script fragments for the nRF52 boards
     peripheral/         the models a board wires - display, buttons, keyboard,
                         GPS, serial - each addressed by pin
+    bluetooth/          the other end of a board's Bluetooth: a central's
+                        link layer, L2CAP, ATT, GATT and passkey pairing, over
+                        an nRF52's loopback air or an ESP32's HCI
   console/            the operator's terminal onto a running node
+  sources/            where firmware comes from - MeshCore's releases, the
+                      forks, web-flasher manifests, a folder of builds - read
+                      into builds that know their device and whether they run here
 
 internal/world/     what is being simulated, and where it came from
   scenario/           nodes, region, boundary - the seed belongs to the run,
@@ -100,6 +111,8 @@ internal/world/     what is being simulated, and where it came from
   boundary/           named administrative areas
   basemap/            hillshaded terrain under the simulation
   sdr/                IQ export, SigMF, streaming
+  weather/            a year of measured hourly sun and temperature for a place,
+                      from Open-Meteo's archive, cached on disk
 
 internal/sim/       running it, and recording what happened
   engine/             firmware nodes exchanging traffic over the channel
@@ -123,6 +136,12 @@ internal/app/       orchestration, no toolkit
     resources/          the runtime-resource verbs and the first-run
                         readiness check, wired in by init
     board/              the board-probe and screenshot verbs, wired in by init
+    bluetooth/          connecting the workbench to an emulated board's
+                        Bluetooth as a phone would, and carrying its companion
+                        over that link, wired in by init
+    wifi/               what each ESP32 board's own Wi-Fi is doing - its own
+                        access point and web page, or the bench's network
+                        and its companion port - wired in by init
     boundary/           the study-area verbs, wired in by init
     capture/            the frame-capture verbs and Wireshark launch, wired in by init
     environ/            the environ.fetch verb, wired in by init
@@ -147,6 +166,8 @@ internal/app/       orchestration, no toolkit
                         way it points, wired in by init
     nodelookup/         the node-finding verbs (search, near), wired in by init
     nodewipe/           node.wipe - one node back to factory, wired in by init
+    power/              what powers each node - battery, panel as mounted, USB - and
+                        the live battery on the run's clock, wired in by init
     sdr/                the rtl_tcp observer server, state off Sim via the seam
     updates/            the update verbs - whether the release feed may be
                         asked, asking it, and fetching what it names, wired
@@ -154,9 +175,9 @@ internal/app/       orchestration, no toolkit
     domains/            blank-imports the split-out domains so their init runs
   fixture/            the on-disk form of a whole setup
   resource/           what is downloaded at runtime, and what it cost the disk
-  benchble/           a simulated node as a real BLE peripheral, so an
-                      unmodified companion app connects to it; embedded, so a
-                      built workbench carries it
+  benchble/           a node as a peripheral on this computer's own Bluetooth
+                      adapter, so an unmodified phone app connects to it:
+                      BlueZ on Linux, WinRT on Windows, CoreBluetooth on macOS
   update/             whether a newer release exists, and getting it onto the
                       disk beside this build rather than over it
   control/            the unix socket another process drives it by
@@ -223,11 +244,15 @@ tools/              what builds, generates and drives it, none of it shipped
   renode/             MeshCore's published nRF52 binaries under Renode, the
                       cross-check on the native build
     peripherals/        the C# models Renode's own nRF52840 platform is missing:
-                        clock calibration, CryptoCell, SAADC, TWIM, the USB
-                        device controller and the host at the other end of it,
-                        the radio
+                        clock calibration, CryptoCell, SAADC, TWIM, the memory
+                        watch unit, the USB device controller and the host at
+                        the other end of it, the radio, AES-CCM, and the RTC, TIMER
+                        and PPI the SoftDevice's Bluetooth timing needs,
+                        and the PWM a board's bootloader drives its LED with
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
+    btsig/              the signatures that find Espressif's Bluetooth
+                        controller in a published image, from symbol builds
   platformio/         a post-build hook, copied into a MeshCore checkout, that
                       hands a fresh image to a running workbench
   firmware-ab/        two firmware builds against the same traffic
@@ -383,6 +408,39 @@ The only thing that crosses the network is *data*: terrain tiles, and the
 optional CoreScope and Beacon feeds. Terrain caches permanently and has an
 offline mode that fails loudly; the feeds are all optional. Nothing in the
 simulation depends on anything we run.
+
+## Where each thing sits: session, bridge, page
+
+The redesigned interface in `cmd/meshbench3` is a Go process with a page drawn
+in a webview. It is still one application on one machine, and the line between
+its halves is a rule, not a taste:
+
+| Half | Owns | Never |
+|---|---|---|
+| **The session** (`internal/app/session` and its domains) | Every fact, measurement, calculation and decision: what a node drew and where it went, rates, what a run is missing, whether it may start, what each thing on a bench can report | Layout, wording of controls, what a person picked |
+| **The bridge** (`cmd/meshbench3/*.go`) | Window plumbing: views out, verbs in, the system's dialogs, writing a file the page made | A domain decision, or a second copy of one |
+| **The page** (`cmd/meshbench3/frontend`) | Presentation and choices: layout, drawing, animation, formatting, and what the person chose - which channels, which panel, the zoom | Computing, estimating or inventing a reading |
+
+The test is a script. **If a script driving the session cannot get the same
+number through a verb, the number is in the wrong place.** A reading the page
+works out for itself is a reading nothing else can check, record or repeat, and
+a page that draws a plausible value where it has none - a current made up from
+whether a node is transmitting, a signal strength from a random number - is
+worse than a dash.
+
+What that means in practice:
+
+- A new kind of reading is an adapter the session asks (`AddChannels`), read
+  through `node.channels`, not a sum in a `.svelte.ts` file.
+- A question the page needs answered before it acts - can this run start, what
+  must be downloaded - is a verb, and the page shows its answer. A copy of the
+  check in TypeScript is a second gate that will come to disagree with the
+  first.
+- State that is the bench's rather than the person's view of it - what powers
+  a node, including the bench supply - lives in the session, so a script sees
+  the same bench the window does.
+- The page may keep what is only presentation: an animation's clock, which
+  trails it has already drawn, a chart's colours.
 
 ## Where development happens
 

@@ -106,6 +106,27 @@ namespace Antmicro.Renode.Peripherals.Radio
         public ushort StatHeaderErrors;
     }
 
+    // vsx_power, as of ABI 1.10: microseconds in each physical state, the
+    // transmit time again by output power from -17 dBm, and wakes from sleep.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct VsxPower
+    {
+        public ulong SleepColdUs;
+        public ulong SleepWarmUs;
+        public ulong StbyRcUs;
+        public ulong StbyXoscUs;
+        public ulong FsUs;
+        public ulong RxBoostedUs;
+        public ulong RxSavingUs;
+        public ulong TxUs;
+        public ulong CadUs;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 40)]
+        public ulong[] TxUsByDbm;
+        public uint WakesCold;
+        public uint WakesWarm;
+        public uint SniffWindows;
+    }
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void VsxDio1Callback(IntPtr user, int asserted);
 
@@ -117,8 +138,13 @@ namespace Antmicro.Renode.Peripherals.Radio
         // 1.8 added receive failures 4 to 6 and header registers, and nothing
         // to either struct, so its layouts are 1.7's. 1.9 added only
         // vsx_frame_started, which this peripheral does not call yet, so the
-        // layouts are still 1.7's.
-        public const int AbiNewestMinor = 9;
+        // layouts are still 1.7's. 1.10 added vsx_get_power, with a struct of
+        // its own, and nothing to these two.
+        public const int AbiNewestMinor = 10;
+        // The minor that added vsx_get_power. Bound only from it, so an older
+        // chip still loads and simply reports no power.
+        public const int AbiPower = 10;
+        public const int PowerSize = 408;
         // The minor that appended irq_suppressed to vsx_counters.
         public const int AbiIrqSuppressed = 4;
         // sizeof(vsx_state) and sizeof(vsx_counters) at AbiNewestMinor, as a C
@@ -165,6 +191,16 @@ namespace Antmicro.Renode.Peripherals.Radio
                     "VsxState is {0} bytes and VsxCounters {1}, where the C header lays them out at {2} and {3}",
                     Marshal.SizeOf(typeof(VsxState)), Marshal.SizeOf(typeof(VsxCounters)), StateSize, CountersSize));
             }
+            if(minor >= AbiPower)
+            {
+                if(Marshal.SizeOf(typeof(VsxPower)) != PowerSize)
+                {
+                    throw new InvalidOperationException(string.Format(
+                        "VsxPower is {0} bytes, where the C header lays it out at {1}",
+                        Marshal.SizeOf(typeof(VsxPower)), PowerSize));
+                }
+                lib.GetPower = (GetPowerFn)lib.Bind("vsx_get_power", typeof(GetPowerFn));
+            }
             lib.Minor = minor;
             return lib;
         }
@@ -191,6 +227,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public SetLastSignalFn SetLastSignal;
         public GetStateFn GetState;
         public GetCountersFn GetCounters;
+        public GetPowerFn GetPower;
         public SetNoiseSeedFn SetNoiseSeed;
 
         public delegate void AbiVersionFn(out int major, out int minor);
@@ -210,6 +247,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public delegate void SetLastSignalFn(IntPtr chip, float rssiDbm, float snrDb);
         public delegate void GetStateFn(IntPtr chip, out VsxState state);
         public delegate void GetCountersFn(IntPtr chip, out VsxCounters counters);
+        public delegate void GetPowerFn(IntPtr chip, out VsxPower power);
         public delegate void SetNoiseSeedFn(IntPtr chip, ulong seed);
 
         private VirtualSX1262Lib(IntPtr handle, string path)
@@ -237,6 +275,55 @@ namespace Antmicro.Renode.Peripherals.Radio
             GetCounters = (GetCountersFn)Bind("vsx_get_counters", typeof(GetCountersFn));
             SetNoiseSeed = (SetNoiseSeedFn)Bind("vsx_set_noise_seed", typeof(SetNoiseSeedFn));
         }
+
+        // The power tail of the stats record, from byte at: the chip's time in
+        // each state, its wakes, transmit time by output power, and the CPU's
+        // executed instructions and the rate Renode times them at. Running
+        // time is instructions over that rate, which is how Renode advanced
+        // the machine's clock; the rest of the clock the CPU spent halted in
+        // WFI. Returns where the record now ends, or at unchanged from a chip
+        // too old to say.
+        public int AppendPower(IntPtr chip, byte[] b, int at, ulong instructions, uint mips, byte regulator)
+        {
+            if(GetPower == null)
+            {
+                return at;
+            }
+            VsxPower p;
+            GetPower(chip, out p);
+            var states = new[] { p.SleepColdUs, p.SleepWarmUs, p.StbyRcUs, p.StbyXoscUs,
+                                 p.FsUs, p.RxBoostedUs, p.RxSavingUs, p.TxUs, p.CadUs };
+            foreach(var us in states)
+            {
+                Put(b, ref at, us, 8);
+            }
+            Put(b, ref at, p.WakesCold, 4);
+            Put(b, ref at, p.WakesWarm, 4);
+            Put(b, ref at, p.SniffWindows, 4);
+            foreach(var us in p.TxUsByDbm)
+            {
+                Put(b, ref at, us / 1000, 4);
+            }
+            Put(b, ref at, instructions, 8);
+            Put(b, ref at, mips, 4);
+            // The regulator the firmware chose, 0 LDO and 1 DC-DC, because it
+            // nearly doubles what receive costs.
+            b[at++] = regulator;
+            return at;
+        }
+
+        // Big-endian, as the rest of the record is.
+        private static void Put(byte[] b, ref int at, ulong v, int width)
+        {
+            for(var i = width - 1; i >= 0; i--)
+            {
+                b[at++] = (byte)(v >> (8 * i));
+            }
+        }
+
+        // What AppendPower adds: nine states, three wakes, forty powers, the
+        // CPU's two figures, and the regulator.
+        public const int PowerTailLength = 9 * 8 + 3 * 4 + 40 * 4 + 8 + 4 + 1;
 
         private Delegate Bind(string name, Type type)
         {

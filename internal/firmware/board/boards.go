@@ -45,6 +45,11 @@ type Board struct {
 	Battery energy.Battery
 	Panel   energy.Panel
 
+	// Supply is what the board will take: its battery holders and whether a
+	// panel wires to it directly. Nil where its documentation has not been
+	// read for this.
+	Supply *PowerInput
+
 	// SleepUA is the board's own deep-sleep current, which is where the
 	// datasheet and reality diverge most: an MCU at 3 µA on a board with a
 	// linear regulator and a power LED draws hundreds.
@@ -142,6 +147,11 @@ type RenodeWiring struct {
 	// board wired without it hears everything and forwards nothing.
 	IrqPort string
 	IrqPin  int
+
+	// BootloaderVID and BootloaderPID are the USB ids the board's own
+	// bootloader enumerates with, which a flasher looks for when the board
+	// is waiting in it. Zero where nobody has recorded them.
+	BootloaderVID, BootloaderPID uint16
 
 	// IdleHighPins are inputs the board holds high with an external pull-up,
 	// which Renode has no notion of.
@@ -250,6 +260,12 @@ type QEMUWiring struct {
 	// chip as missing entirely.
 	PSRAMOctal bool
 
+	// PMU is the I2C address of the board's AXP192 power-management chip on
+	// its first bus, zero on a board without one. The T-Beam's firmware looks
+	// for it before anything else on the bus, and one that finds none stops
+	// using the bus - so its display and clock go unheard as well.
+	PMU uint8
+
 	// FEM is the GPIO carrying the front-end module's transmit enable, zero on
 	// a board without one. RadioLib drives it from its RF-switch table rather
 	// than the firmware driving it directly, so it moves on every transition
@@ -271,6 +287,13 @@ type QEMUWiring struct {
 	// before any of this is configured, and that output is what says whether a
 	// board started at all.
 	ConsoleOnUSB bool
+
+	// USBBridge is the USB-to-serial chip between the board's USB socket and
+	// UART0, when it has one: "CP2102" or "CH9102". What a host sees on such
+	// a board is that chip, and its DTR and RTS reach EN and GPIO0 through
+	// the usual pair of transistors. Empty means the socket is the chip's own
+	// USB port, or that the board's documentation has not been read for it.
+	USBBridge string
 
 	// Verified records that firmware for this board has actually been booted
 	// with this wiring and driven the radio, rather than the numbers having

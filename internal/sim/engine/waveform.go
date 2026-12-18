@@ -235,6 +235,10 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 		if !dst.specRef().Kind.RunsFirmware() && dst.specRef().Kind != scenario.SDRObserver {
 			continue
 		}
+		// Off - stopped, or out of power - is a radio that hears nothing.
+		if e.IsKeptDown(dst.specRef().Name) {
+			continue
+		}
 		rxPHY := e.phyOf(dst.specRef())
 		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
 			continue

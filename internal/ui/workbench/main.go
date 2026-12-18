@@ -145,7 +145,8 @@ func Run(args []string) {
 	// else touches World before then, so there is nothing to race. A run
 	// that goes quiet for reasons nobody was watching for is the thing this
 	// is for, so it has to already be running before anything goes wrong.
-	if logPath, err := openSessionLog(st, sm); err != nil {
+	// The file lives as long as the process, which is the session here.
+	if logPath, _, err := session.OpenLog(st, sm); err != nil {
 		fmt.Fprintln(os.Stderr, "session log:", err)
 	} else if logPath != "" {
 		fmt.Fprintln(os.Stderr, "session log:", logPath)

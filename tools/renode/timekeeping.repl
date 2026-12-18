@@ -1,0 +1,38 @@
+// RTC0-2, TIMER0-4 and PPI, replacing Renode's, which the SoftDevice's
+// Bluetooth timing cannot run on: their RTC and TIMER count in whole quanta,
+// their TIMER ignores TASKS_SHUTDOWN, SHORTS and BITMODE, and their PPI fires
+// a task a quantum after its event. PPI comes last because its fixed
+// channels name RTC0 and TIMER0.
+rtc0: Timers.NRF52840_RealTimeCounter @ sysbus 0x4000B000
+    numberOfEvents: 3
+    -> nvic@11
+
+rtc1: Timers.NRF52840_RealTimeCounter @ sysbus 0x40011000
+    numberOfEvents: 3
+    -> nvic@17
+
+rtc2: Timers.NRF52840_RealTimeCounter @ sysbus 0x40024000
+    numberOfEvents: 4
+    -> nvic@36
+
+timer0: Timers.NRF52840_TimerCounter @ sysbus 0x40008000
+    numberOfEvents: 4
+    -> nvic@8
+
+timer1: Timers.NRF52840_TimerCounter @ sysbus 0x40009000
+    numberOfEvents: 4
+    -> nvic@9
+
+timer2: Timers.NRF52840_TimerCounter @ sysbus 0x4000A000
+    numberOfEvents: 4
+    -> nvic@10
+
+timer3: Timers.NRF52840_TimerCounter @ sysbus 0x4001A000
+    numberOfEvents: 6
+    -> nvic@26
+
+timer4: Timers.NRF52840_TimerCounter @ sysbus 0x4001B000
+    numberOfEvents: 6
+    -> nvic@27
+
+ppi: Miscellaneous.NRF52840_Interconnect @ sysbus 0x4001F000

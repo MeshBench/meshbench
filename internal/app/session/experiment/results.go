@@ -65,6 +65,7 @@ func registerExperimentResults(st *state.Store, s *session.Sim, e *experiment) {
 			w.Experiment = append(w.Experiment, sum)
 		}
 		w.ExperimentRuns = e.runRows()
+		w.Matrix = e.deliveredMatrix()
 		w.ExperimentWarning = warn
 		if len(e.results) >= e.runsTotal() && e.runsTotal() > 0 && !e.running {
 			w.ExperimentVerdict = e.verdict()

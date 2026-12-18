@@ -197,16 +197,12 @@ func (r scenarioRadio) differences(o scenarioRadio) []string {
 	if o.SF > 0 && r.SF != o.SF {
 		out = append(out, fmt.Sprintf("spreading factor: model %d, node %d", r.SF, o.SF))
 	}
-	// Coding rate is not compared, and saying so is better than comparing it
-	// wrongly.
-	//
-	// MeshCore's CLI takes the denominator, 5 to 8, so 4/5 is "5". The
-	// scenario stores the numerator's partner in its own convention, and the
-	// two are the same setting written differently. Flagging that as a
-	// disagreement would be a false alarm on every node, which would teach
-	// somebody to ignore this check - and the whole value of it is that a
-	// difference means something.
-	_ = o.CR
+	// The model keeps the coding rate as 1-4 for 4/5-4/8 and the CLI gives
+	// the denominator, so the node's 5 is the model's 1: the same setting,
+	// compared once both are in one convention.
+	if o.CR > 0 && r.CR+4 != o.CR {
+		out = append(out, fmt.Sprintf("coding rate: model 4/%d, node 4/%d", r.CR+4, o.CR))
+	}
 	return out
 }
 
@@ -270,36 +266,56 @@ func (s *Sim) askRepeaterRadio(name string) (*scenarioRadio, string, error) {
 	if !ok || en.Firmware == nil {
 		return nil, "", fmt.Errorf("%s runs no firmware", name)
 	}
-	mark := buf.Mark()
-	if err := en.Firmware.Bridge.Type([]byte("get radio\r\n")); err != nil {
-		return nil, "", err
+	// The reply lands when the engine next steps, so a call reads the answer
+	// to the question the last one typed, and types again only once that
+	// answer is in: asking on every call would read nothing, ever, and fill
+	// the node's console with questions.
+	if s.radioAsked == nil {
+		s.radioAsked = map[string]int{}
 	}
-	if err := en.Firmware.Bridge.Type([]byte("get tx\r\n")); err != nil {
-		return nil, "", err
+	if mark, asked := s.radioAsked[name]; asked {
+		if r, ok := parseRadioReply(buf.LinesSince(mark)); ok {
+			delete(s.radioAsked, name)
+			return &r, "", nil
+		}
+		return nil, "asked over its console; the reply lands when the engine " +
+			"next steps, so call this again once it has", nil
 	}
-	// The reply lands when the engine next steps, so this reads what has
-	// arrived rather than waiting on the goroutine that does the stepping.
-	lines := buf.LinesSince(mark)
+	s.radioAsked[name] = buf.Mark()
+	for _, q := range []string{"get radio\r\n", "get tx\r\n"} {
+		if err := en.Firmware.Bridge.Type([]byte(q)); err != nil {
+			delete(s.radioAsked, name)
+			return nil, "", err
+		}
+	}
+	return nil, "asked over its console; the reply lands when the engine " +
+		"next steps, so call this again once it has", nil
+}
+
+// parseRadioReply reads "get radio" and "get tx" answers out of console
+// lines, which carry the log's time stamp and the "->" it marks a reply with
+// before the firmware's own "> ".
+func parseRadioReply(lines []string) (scenarioRadio, bool) {
 	r := scenarioRadio{}
-	seen := false
+	gotRadio, gotTx := false, false
 	for _, l := range lines {
-		l = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l), ">"))
+		i := strings.Index(l, "->")
+		if i < 0 {
+			continue
+		}
+		l = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l[i+2:]), ">"))
 		if strings.Count(l, ",") == 3 {
 			var freq, bw float64
 			var sf, cr int
 			if n, _ := fmt.Sscanf(l, "%f,%f,%d,%d", &freq, &bw, &sf, &cr); n == 4 {
 				r.FreqMHz, r.BwHz, r.SF, r.CR = freq, bw*1000, sf, cr
-				seen = true
+				gotRadio = true
 			}
 			continue
 		}
 		if v, err := strconv.ParseFloat(l, 64); err == nil && v > 0 && v <= 40 {
-			r.TxDBm, seen = v, true
+			r.TxDBm, gotTx = v, true
 		}
 	}
-	if !seen {
-		return nil, "asked over its console; the reply lands when the engine " +
-			"next steps, so call this again once it has", nil
-	}
-	return &r, "", nil
+	return r, gotRadio && gotTx
 }

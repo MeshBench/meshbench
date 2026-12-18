@@ -50,3 +50,23 @@ func TestTheAdviceNamesTheModeAndTheWayOut(t *testing.T) {
 			seedsCannotSeparate)
 	}
 }
+
+// A run already in waveform mode was told to switch to waveform mode.
+func TestIdenticalSeedsInWaveformAreNotToldToSwitchToWaveform(t *testing.T) {
+	e := &experiment{
+		Arms:     []session.ExpArm{{Label: "a"}, {Label: "b"}},
+		Seeds:    []uint64{1, 2},
+		waveform: true,
+		results: []Result{
+			{Arm: "a", Seed: 1, RX: 10, Firmware: 3}, {Arm: "a", Seed: 2, RX: 10, Firmware: 3},
+			{Arm: "b", Seed: 1, RX: 12, Firmware: 3}, {Arm: "b", Seed: 2, RX: 14, Firmware: 3},
+		},
+	}
+	got := e.notAResultYet()
+	if !strings.Contains(got, "same numbers") {
+		t.Fatalf("identical seeds not reported: %q", got)
+	}
+	if strings.Contains(got, "switch the RF mode") || !strings.Contains(got, "waveform mode, where each seed") {
+		t.Errorf("the advice ignores the mode that ran: %q", got)
+	}
+}

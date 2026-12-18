@@ -1,6 +1,8 @@
 package emulated
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -146,5 +148,111 @@ func TestKeptStorageComesBackForTheSameBuild(t *testing.T) {
 	}
 	if other.keptStorage() == e.keptStorage() {
 		t.Error("another build would inherit this one's storage")
+	}
+}
+
+// A board's bootloader file carries a SoftDevice of its own. Only its own
+// pages are laid down, with the settings page that tells it the application
+// is valid, so it boots the application rather than waiting for one.
+func TestABoardBootloaderAddsOnlyItsOwnPages(t *testing.T) {
+	dir := t.TempDir()
+	sd := filepath.Join(dir, "s140-6.1.1")
+	if err := os.MkdirAll(sd, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sd, "sd.hex"),
+		[]byte(":04000000DEADBEEFC4\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	boot := filepath.Join(dir, "boot.hex")
+	if err := os.WriteFile(boot, []byte(":020000001122CB\n:02000004000FEB\n"+
+		":04400000AABBCCDDAE\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &EmulatedNode{Image: writeUF2(t, 0x26000), SoftDeviceDir: dir, BoardBootloader: boot}
+	plan, err := e.flashRegions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var at []uint32
+	for _, p := range plan.parts {
+		at = append(at, p.addr)
+	}
+	want := []uint32{0, 0xF4000, 0x26000, nrf52BootSettings}
+	if fmt.Sprint(at) != fmt.Sprint(want) {
+		t.Fatalf("regions at %X, want %X", at, want)
+	}
+	if plan.parts[0].data[0] != 0xDE {
+		t.Error("the bootloader file's own SoftDevice was laid over Nordic's")
+	}
+	if plan.parts[3].data[0] != 0x01 {
+		t.Error("the settings page does not say bank 0 holds a valid application")
+	}
+}
+
+// A bootloader file that is a whole factory image brings its own SoftDevice,
+// and that one is laid rather than Nordic's download: an update's init packet
+// names the SoftDevice it needs, and the bootloader checks it.
+func TestABootloaderWithItsOwnSoftDeviceIsLaidWhole(t *testing.T) {
+	boot := filepath.Join(t.TempDir(), "board_bootloader-0.11.0_s140_7.3.0.hex")
+	if err := os.WriteFile(boot, []byte(":020000001122CB\n:041000005566778832\n"+
+		":02000004000FEB\n:04400000AABBCCDDAE\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &EmulatedNode{Image: writeUF2(t, 0x27000), BoardBootloader: boot}
+	plan, err := e.flashRegions()
+	if err != nil {
+		t.Fatalf("a bootloader carrying its SoftDevice still asked for Nordic's: %v", err)
+	}
+	var at []uint32
+	for _, p := range plan.parts {
+		at = append(at, p.addr)
+	}
+	want := []uint32{0, 0x1000, 0xF4000, 0x27000, nrf52BootSettings}
+	if fmt.Sprint(at) != fmt.Sprint(want) {
+		t.Fatalf("regions at %X, want %X", at, want)
+	}
+	if plan.parts[1].data[0] != 0x55 {
+		t.Error("the SoftDevice laid is not the bootloader file's own")
+	}
+}
+
+// What a bootloader committed is read back from the kept flash at the base its
+// build was linked at, and only while the settings page says it is valid.
+func TestTheKeptApplicationIsWhatTheBootloaderCommitted(t *testing.T) {
+	dir := t.TempDir()
+	flash := make([]byte, nrf52FlashBytes)
+	app := make([]byte, 0x1000)
+	copy(app, []byte{0x00, 0x00, 0x04, 0x20, 0x01, 0x61, 0x02, 0x00})
+	copy(flash[0x26000:], app)
+	copy(flash[nrf52BootSettings:], appValid(uint32(len(app))).data)
+	path := filepath.Join(dir, "flash-000000000000.bin")
+	if err := os.WriteFile(path, flash, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	base, got, ok := KeptApplication(dir)
+	if !ok || base != 0x26000 || !bytes.Equal(got, app) {
+		t.Fatalf("read back 0x%X, %d bytes, ok %v", base, len(got), ok)
+	}
+	flash[nrf52BootSettings] = 0xFF
+	if err := os.WriteFile(path, flash, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok := KeptApplication(dir); ok {
+		t.Fatal("an application the bootloader marked invalid was kept")
+	}
+}
+
+// A bootloader names the SoftDevice it runs on in its file name, and a blank
+// board needs that one under it.
+func TestABootloaderNamesItsSoftDevice(t *testing.T) {
+	for name, want := range map[string]string{
+		"wiscore_rak4631_board_bootloader-0.4.4_s140_6.1.1.hex": "6.1.1",
+		"some_board_bootloader-0.9.0_s140_7.3.0.hex":            "7.x",
+		"plain.hex": "",
+	} {
+		if got := bootloaderSoftDevice(name); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
 	}
 }

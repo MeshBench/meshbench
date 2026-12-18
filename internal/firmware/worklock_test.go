@@ -3,6 +3,7 @@ package firmware
 import (
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // The whole point: two processes against the same node name are refused
@@ -87,4 +88,21 @@ func TestWorkDirLockReleaseIsSafeOnNilAndTwice(t *testing.T) {
 	if err := l.Release(); err != nil {
 		t.Errorf("second release: %v", err)
 	}
+}
+
+// A holder that lets go within the wait is waited for, not refused: a network
+// rebuilt under a running bench shuts the old board down while the new one
+// starts on the same node.
+func TestLockWorkDirWaitsForAHolderThatIsLettingGo(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "node-1")
+	first, err := LockWorkDir(dir)
+	if err != nil {
+		t.Fatalf("first lock: %v", err)
+	}
+	go func() { time.Sleep(300 * time.Millisecond); _ = first.Release() }()
+	second, err := LockWorkDir(dir)
+	if err != nil {
+		t.Fatalf("a lock let go during the wait was still refused: %v", err)
+	}
+	_ = second.Release()
 }

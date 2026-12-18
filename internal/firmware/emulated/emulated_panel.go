@@ -1,6 +1,9 @@
 package emulated
 
-import "github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
+import (
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
+)
 
 // What somebody can see on an emulated board, and what they can do to it.
 //
@@ -70,6 +73,14 @@ func (e *EmulatedNode) TouchScreen(x, y int, down bool) error {
 	return e.Buttons.Touch(x, y, down)
 }
 
+// TouchUSB passes a flasher's 1200-baud touch to the board's own USB port.
+func (e *EmulatedNode) TouchUSB() error {
+	if e.Buttons == nil || !e.ConsoleOnUSB {
+		return peripheral.ErrNoButtons()
+	}
+	return e.Buttons.TouchUSB()
+}
+
 // SetMeter is what the board's converter reads on a channel from now on.
 //
 // The number rather than a voltage, because the scale between them is the
@@ -95,4 +106,25 @@ func (e *EmulatedNode) Lamps() (lit map[int]bool, changes map[int]int, watched b
 		lit, changes = map[int]bool{}, map[int]int{}
 	}
 	return lit, changes, true
+}
+
+// BluetoothRadio is the board's Bluetooth, for the workbench to connect to
+// as a phone would; nil where the board's build has none. An nRF52's is its
+// radio on the air, an ESP32's its controller at HCI.
+func (e *EmulatedNode) BluetoothRadio() bluetooth.Radio {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	switch {
+	case e.Air != nil:
+		return e.Air
+	case e.HCI != nil:
+		return e.HCI
+	}
+	return nil
+}
+
+// BootedThroughBootloader says whether the board boots through its own
+// bootloader, which is what takes an update over Bluetooth.
+func (e *EmulatedNode) BootedThroughBootloader() bool {
+	return e.Emulator == Renode && e.BoardBootloader != ""
 }

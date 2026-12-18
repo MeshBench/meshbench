@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -230,4 +231,53 @@ func TestFeedStopIsReadBackByThePullItStops(t *testing.T) {
 	if got.(map[string]any)["stopped"] != false {
 		t.Errorf("stopping an idle feed answered %v", got)
 	}
+}
+
+// A role spelt as the release assets spell it pins the application's build.
+// Kept as typed, "repeater" matched no build: the node was pinned to nothing
+// on disk and the run refused to start for want of the simple_repeater build
+// that was sitting there.
+func TestAShortRoleAtAVerbPinsTheApplicationsBuild(t *testing.T) {
+	st, s := aNetwork(t)
+	if _, err := st.Do(t.Context(), "node.set_firmware_only", map[string]any{
+		"node": "West Lomond", "version": "v1.19.0", "board": "Heltec_v3",
+		"role": "repeater"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range s.Nodes() {
+		if n.Name == "West Lomond" && n.Firmware.Role != "simple_repeater" {
+			t.Errorf("pinned role %q, want simple_repeater", n.Firmware.Role)
+		}
+	}
+}
+
+// The build a node is changed to is its pin by the time the verb answers. It
+// used to be recorded behind the answer, after the old build had stopped, and
+// a run started in between was refused for a node with "no version pinned".
+//
+// On one processor, so the background pass cannot get there first and hide
+// the fault: stopping a node that is not running takes no time at all.
+func TestAFirmwareChangeIsPinnedBeforeTheVerbAnswers(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	st, s := aNetwork(t)
+	if _, err := st.Do(t.Context(), "node.set_firmware", map[string]any{
+		"node": "West Lomond", "version": "v1.19.0", "board": "Heltec_v3",
+		"role": "simple_repeater"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range s.Nodes() {
+		if n.Name == "West Lomond" && n.Firmware.Version != "v1.19.0" {
+			t.Errorf("pinned version %q as the verb answered, want v1.19.0", n.Firmware.Version)
+		}
+	}
+}
+
+// A fix is made only where a crash named one: a node that has not crashed,
+// or one that is not there, is refused rather than restarted for nothing.
+func TestApplyFixRefusesANodeThatNamesNoFix(t *testing.T) {
+	st, _ := aNetwork(t)
+	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{"node": "West Lomond"}),
+		"West Lomond", "fix")
+	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{"node": "Nowhere"}), "Nowhere")
+	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{}), "node")
 }

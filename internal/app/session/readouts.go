@@ -41,8 +41,16 @@ func (s *Sim) measurePace(w *state.World) {
 	w.RealtimeX = float64(w.NowMs-first.simMs) / wallMs
 }
 
-func (s *Sim) refreshReadouts(w *state.World, index map[string]int) {
+func (s *Sim) refreshReadouts(w *state.World) {
 	s.measurePace(w)
+	// Trails point at nodes by their place in the list as it is now. An
+	// index taken when the network was opened missed every node added since
+	// - every node on a breadboard - so their transmissions never drew, and
+	// after a removal it pointed trails at the wrong nodes.
+	index := make(map[string]int, len(w.Nodes))
+	for i, n := range w.Nodes {
+		index[n.Name] = i
+	}
 	// Trails from the last few seconds of simulated time. Recomputed from
 	// the event log rather than accumulated, so a seek backwards or a
 	// rebuilt engine cannot leave a trail on the map for a transmission

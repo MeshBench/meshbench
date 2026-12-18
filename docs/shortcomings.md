@@ -418,9 +418,20 @@ them relay somebody else's packet and are still answering after an idle.
 
 **Consequence, as it actually stands.** Downloading prebuilt firmware is the
 default experience it was meant to be (ADR-0020) rather than a stretch goal.
-What is still not reproduced is anything depending on the BLE stack stealing
-time from the radio ISR: the images that run are repeater builds, and nothing
-here connects to one over Bluetooth.
+What is still not measured is the BLE stack stealing time from the radio ISR
+while LoRa traffic is heavy. The workbench connects to a board's Bluetooth as a
+phone would, and a repeater's only for an update, which it takes through the
+board maker's own bootloader. That bootloader is fetched for the RAK4631, the
+Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1, and not for the
+Heltec T096 or Mesh Solar, whose maker publishes none; a board that has it
+boots MBR, bootloader, then the application, and its
+settings page is written as a `.uf2` flash leaves it, with the application's
+CRC left unchecked. An update over Bluetooth runs at the emulated radio's
+pace, about a kilobyte a second of host time, which is slower than a real
+board. A blank board for a web flasher is that bootloader alone. The Heltec
+T114's bootloader draws on its display at start-up and the emulated board
+shows nothing there: the transfers complete, but nothing models the panel on
+the bus the bootloader uses.
 
 Three of those five advert once and then report their channel busy for the rest
 of the run. That is tracked separately and is not a SoftDevice problem — a board
@@ -496,8 +507,34 @@ firmware's timers stretch against the channel by the same ratio. Two SenseCAP
 Solar boards on a two-hop route ran at 42-53% of engine time and forwarded
 logins tens of seconds late. The Radio tab's "firmware clock" row and
 `nodes.stats`' `firmware_clock` show the ratio, so a run affected by it can be
-told apart from a firmware that is slow. Gating the console by virtual time, and the QEMU half (`-icount` and
-a hold in the fork's SX1262 device), are what remain.
+told apart from a firmware that is slow.
+
+The same switch holds an ESP32 under QEMU, from MeshBench's QEMU build
+`v9.2.2_meshbench_sx1262_17` on. With an older one the board gets `-icount` but
+runs free. The board runs under `-icount`
+(four nanoseconds an instruction, idle time skipped), and the fork's SX1262
+device ticks the chip on that clock and holds the CPU at each millisecond the
+engine has not granted. MeshCore never lets an ESP32 sleep, so every one of
+those 250 million instructions a second is emulated, and a held Heltec V3
+repeater runs at about 0.4 times real time on this machine against an nRF52's
+2. A register read from the middle of a translated block sees the instruction
+count as of the block's start (`exact-io=off`), at most a microsecond or two
+early, where the QEMU build offers it. Whether two ESP32 runs come out byte-identical has not
+been measured, and the console has the same wall-clock problem, so `sim.state`
+says not reproducible for these too. The hold needs a POSIX host: on Windows
+the device warns and the board runs free. Gating the console by virtual time
+is what remains.
+
+**An emulated board's processor is priced from its datasheet, not measured.**
+The emulator counts instructions; the current each costs is the maker's
+figure. The nRF52840's comes from Nordic. The ESP32-S3's comes from Espressif's
+table: 65.9 mA running and 47.6 mA idle in WAITI at 240 MHz with peripheral
+clocks on. The original ESP32's datasheet gives only a range, 30 to 68 mA, and
+its ends are used. The other radios draw nothing: an ESP32's Wi-Fi is modelled
+as a network but not as a current, and Bluetooth not at all, so a build that
+uses them, such as a Wi-Fi or Bluetooth companion, reads low. **RAM used** is a high-water mark: data RAM is
+filled with a marker before boot, and every byte the firmware has written since
+counts, including heap it later freed.
 
 **Consequence.** A run containing an emulated node can be compared with nothing
 but itself, so a firmware A/B with an emulated arm is not measuring what it
@@ -594,35 +631,70 @@ No fixture shipping today contains a node with a front end at all: every node in
 the Scotland and Fife fixtures is a RAK4631, which has none. The front-end path
 is exercised by the board check and by no scenario a user runs.
 
-### 3.5 The board's other radio is stubbed, and firmware that uses it will not work
+### 3.5 The board's other radios: Wi-Fi and Bluetooth reach the workbench, and Wi-Fi this computer's networks
 
-Every ESP32 part carries Wi-Fi and Bluetooth. Neither is simulated: this
-simulator has one radio and it is the LoRa transceiver on the board's SPI bus.
+Every ESP32 part carries Wi-Fi and Bluetooth. The simulator's radio, the one
+the mesh runs on, is the LoRa transceiver on the board's SPI bus; neither of
+the others is on that air.
 
-That would be unremarkable if an absent peripheral were simply absent. It is
-not. `esp_wifi_init` runs Espressif's PHY blob, which reaches the analog blocks
-through a register bridge at `0x6000E000` and waits for each transfer to
-complete. With nothing answering, it waits for ever: measured on a LilyGo
-T-Deck running wadamesh, **15,523,974 reads of one register**, and the
-application never reaching its interface — a handheld frozen on its boot logo
-with no clue as to why.
+**Wi-Fi is modelled as far as one network inside the emulator.** The MAC is
+lcgamboa's model, and Espressif's PHY blob is answered at the analog bridge
+(`0x6000E000` on the S3) and the other blocks it waits on, so calibration
+returns. Without that it waits for ever: measured on a LilyGo T-Deck running
+wadamesh, **15,523,974 reads of one register**, the handheld frozen on its boot
+logo. On that network the board sees one access point, the workbench's, which
+answers to whatever name the board asks for, runs WPA2 with the password it
+finds in the build or in the board's saved settings (its flash, read again at
+every join, so a network set from the board's console is joined too), and
+hands out an address. A board that runs an access
+point of its own, as MeshCore's `start ota` does, is reached the other way.
+Either way, what the board offers is forwarded to a loopback port on this
+computer, and `wifi.state` says where.
 
-So the bridge is stubbed. It answers "the transfer finished", the calibration
-returns, and firmware that brings Wi-Fi up at boot gets past it and goes on to
-build its interface. What it does *not* get is a radio. Nothing is on the air,
-no network can be joined, and a firmware that waits for an association will
-wait for ever with the emulator saying nothing about why.
+What the board reaches is one switch, `wifi.set`, off by default. Off, the
+board's own connections go nowhere. On, they go out through this computer
+as a phone's do on a hotspot: to this computer at the network's `.2`, and to
+whatever this computer reaches, the internet included. That is QEMU's own
+user-mode network address translation, the same on every operating system,
+with no adapter and no privileges. Nothing on those networks can connect in
+to the board, and the emulator's network is fixed when it starts, so the
+switch restarts a running board. Measured with the MQTT observer build on a
+Heltec V3: network and broker set from its console, it joined, set its clock
+over NTP, and its MQTT `CONNECT` reached a listener on this computer; with the
+switch off, nothing did.
 
-The Hardware tab says so, on every board whose MCU is an ESP32: *Wi-Fi and
-Bluetooth — stubbed, never on the air*. It is derived from the MCU rather than
-declared per board, so it cannot go stale as boards are added.
+What it is not: there is no air between the board and the access point, so no
+signal strength, interference, retries or range; there is one access point,
+not a scan of a neighbourhood; and two boards do not see each other over
+Wi-Fi, only this computer and what is beyond it. Data frames
+pass in plain text behind the handshake, with the encryption the hardware
+would do taken as done, so a fault in a firmware's own encryption path would
+not show here.
 
-**Treat a node's Wi-Fi and Bluetooth as absent.** Anything a firmware reports
-about them here is the stub talking, not a measurement.
+The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
+workbench's network, and this computer's when let out (wifi.state, wifi.set);
+Bluetooth - the workbench as the phone only (bluetooth.state)*. It is derived from the MCU rather than declared per
+board, so it cannot go stale as boards are added.
 
-The stub gets a firmware *past* the Wi-Fi PHY, but Bluetooth has a harder wall
-behind it, and a firmware that brings BLE up at boot can stop there. A LilyGo
-T-Deck running the Rust `mesh-rs` build is the measured case: it boots through
+**Bluetooth is modelled as far as the workbench, playing the phone.**
+Espressif's controller is a closed blob driving radio hardware nobody has
+documented, so it is not run. The firmware's calls into it are sent instead to
+a small controller in the emulator, which carries the host's HCI packets to the
+workbench, and the workbench answers as the controller would. Its entry points
+are found in a published image by signature, taken from symbol builds of the
+same framework (arduino-esp32 2.0.17, which MeshCore's ESP32 builds use); a
+build on a framework with no signatures is refused before it boots, with the
+reason. MeshCore's BLE companions on the Heltec V3 and the T-Beam pair with the
+PIN on their screen and answer the companion protocol over it.
+
+What it is not: there is no air, so no signal strength, interference or range;
+the one central is the workbench, so the board never sees a scan request from
+anything else; and the link's encryption is done where the controller would do
+it, so a fault in the hardware's own path would not show.
+
+A firmware on another Bluetooth stack can still stop at the controller.
+A LilyGo T-Deck running the Rust `mesh-rs` build, NimBLE on a framework with
+no signatures here, is the measured case: it boots through
 ESP-IDF, emits one companion advert, issues the display's `SWRESET` — and then,
 about a second in, the whole executor freezes. Measured over ninety seconds:
 the console emits its single advert and never another byte, the panel's chip
@@ -643,14 +715,10 @@ alive is as far as it gets. A companion build that talks over USB instead of
 BLE, MeshCore's own among them, never enters this path and boots to its
 interface.
 
-There is no BLE-controller emulation to borrow for this. Espressif's own
-`esp-emulator` does carry a virtual BLE controller that runs unmodified NimBLE
-firmware (Apache-2.0, so its licence would allow it), but it emulates only the
-RISC-V parts — C3, C6, H2, P4 — not the Xtensa S3, and it intercepts HCI by
-firmware symbol, which a stripped closed binary like `mesh-rs` does not carry.
-So closing this would mean writing an S3 BLE controller from nothing, which is a
-radio on the air by another name and out of scope here. It is recorded, not
-attempted.
+Closing it means signatures for that framework's controller entry points,
+taken from a symbol build of it, the way the arduino-esp32 ones were. Without a
+symbol build of the same framework there is nothing to take them from, so it is
+recorded, not attempted.
 
 ### 3.5a Which wire an application's console is on, and what happens when it is the wrong one
 
@@ -935,15 +1003,18 @@ forward at all and a flood stops dead at the origin's neighbours — which looks
 exactly like a network with no repeaters configured, so this is not something
 that can simply be left out.
 
-### 3.7 BLE is ours, not the firmware's
+### 3.7 Between the phone and this computer, the Bluetooth is the computer's
 
-The Bluetooth companion is a host-side BlueZ GATT server presenting the Nordic
-UART Service (`internal/app/benchble/nus_peripheral.py`, verified against a real adapter on
-elite). It is genuinely connectable from a real phone — but it is *our*
-implementation of the companion protocol, not MeshCore's BLE code being
-exercised. Removing the SoftDevice removed the firmware's Bluetooth stack along
-with it, and the published images that now boot here are repeater builds, which
-have no companion role to connect to in the first place.
+A phone reaches a node over Bluetooth through this computer's own adapter
+(`internal/app/benchble`): the adapter advertises MeshCore's companion service
+and carries each frame to and from the node's companion port. For a node built
+for this computer that companion is MeshCore's own serial companion; for an
+emulated board running a Bluetooth companion build it is the board's own
+Bluetooth serial service, reached over the workbench's link to the board
+(`bluetooth.connect`) - so the firmware's Bluetooth code is exercised, but the
+radio link the phone itself uses, its pairing and its timing are the
+computer's, not the board's. Windows advertises under the computer's own name.
+One node is on the computer's Bluetooth at a time.
 
 ---
 
@@ -1112,6 +1183,19 @@ project**, and nothing else on this list would change more numbers.
 
 Until it does, the propagation numbers are "correct according to the textbook",
 which is not the same as "true on the hill above Aberfeldy".
+
+**Power, checked once, and high when the processor never sleeps.** An emulated
+board's draw is priced from what its radio and processor did: the share of
+time the processor ran, at the chip's datasheet current, and the radio's time
+in each state. One real figure exists to hold it to. MeshCore's pull request
+for nRF52 sleep (#1562) measured a board at 6-7 mA with `powersaving` off and
+5 mA with it on, with no traffic. The same firmware, emulated, reads 8.6 mA and
+5.4 mA. With power saving on, the model is close. With it off, it is about
+1.5-2 mA high, because a processor that never sleeps is priced at the
+datasheet's full running current, which a real one spinning in its loop does
+not draw. A comparison of power saving off against on therefore shows a
+saving about 1 mA larger than the board would, and a firmware that keeps its
+processor busy reads worse than it is.
 
 ---
 

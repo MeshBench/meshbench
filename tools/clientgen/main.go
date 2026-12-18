@@ -176,6 +176,9 @@ var transports = []set{
 		"a socket on every interface, on a port the system picks; the one to " +
 			"point a phone or another machine at"},
 	{"OverSerial", "SERIAL", "serial", "a pseudo-terminal, for a client that wants a serial port"},
+	{"OverUSB", "USB", "usb",
+		"a USB serial device this computer attaches over USB/IP, which a " +
+			"browser's Web Serial and a flasher see as a board on a cable"},
 }
 
 // wrap breaks prose at a width, on spaces.

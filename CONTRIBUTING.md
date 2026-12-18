@@ -188,6 +188,11 @@ design starts describing endpoints or a front end, it has drifted.
 
 - **Panels never mutate state.** Controls fire verbs through `do(verb, params)`;
   the store owns the world; panels draw snapshots.
+- **In the redesigned interface (`cmd/meshbench3`), the page only presents.**
+  Every reading, calculation and decision is the session's, reached through a
+  verb; the Go bridge is window plumbing; the page lays out, draws and keeps
+  what the person chose. If a script cannot get the same number through a
+  verb, it is in the wrong place. `CLAUDE.md` has the table.
 - **Silence is a bug.** A verb that declines says why. A control that cannot be
   pressed says why. A fallback is announced. A capped count says what was
   dropped.

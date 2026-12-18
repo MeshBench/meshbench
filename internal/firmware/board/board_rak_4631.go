@@ -22,6 +22,10 @@ var rak4631Board = Board{
 	MCU:    "nRF52840",
 	Radio:  "SX1262",
 	Vendor: "RAKwireless",
+	// On the RAK19007 base: one 3.7 V LiPo up to 4.3 V, and a 2-pin solar
+	// input up to 5.5 V into the charger chip (RAK19007 datasheet,
+	// docs.rakwireless.com).
+	Supply: &PowerInput{Slots: 1, Holder: "3.7 V LiPo, 2-pin JST", Parallel: true, Solar: true, SolarMaxV: 5.5},
 
 	MaxTxDBm:       22,
 	FeedlineDB:     0.8,
@@ -45,6 +49,10 @@ var rak4631Board = Board{
 		// The Adafruit nRF52 core builds Serial as a TinyUSB CDC device, so the
 		// firmware's console is on USB and not on this part's UART.
 		ConsoleOnUSB: true,
+		// RAK's bootloader 0.4.4, src/boards/wiscore_rak4631_board/board.h:
+		// USB_DESC_VID 0x239A, USB_DESC_UF2_PID 0x0029.
+		BootloaderVID: 0x239A,
+		BootloaderPID: 0x0029,
 	},
 
 	// What the board shows and what can be pressed on it, from variants/rak4631

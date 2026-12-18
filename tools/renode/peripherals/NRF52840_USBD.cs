@@ -38,13 +38,14 @@ using System.Collections.Generic;
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.Miscellaneous;
 using Antmicro.Renode.Peripherals.Timers;
 using Antmicro.Renode.Peripherals.UART;
 using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.USB
 {
-    public class NRF52840_USBD : IDoubleWordPeripheral, IUART, IUsbCdcDevice, IKnownSize
+    public class NRF52840_USBD : IDoubleWordPeripheral, IUART, IUsbCdcDevice, IMeshBenchUsbPort, IKnownSize
     {
         public NRF52840_USBD(IMachine machine)
         {
@@ -197,7 +198,10 @@ namespace Antmicro.Renode.Peripherals.USB
                 case Usbd.EpInEnable: epInEnabled = value; return;
                 case Usbd.EpOutEnable: epOutEnabled = value; return;
                 case Usbd.Enable: SetEnabled(value != 0); return;
-                case Usbd.PullUp: pullup = value != 0; return;
+                case Usbd.PullUp:
+                    pullup = value != 0;
+                    Detached();
+                    return;
                 default:
                     // Isochronous, stall, toggle and low power, plus the two
                     // undocumented addresses errata 166 asks the driver to
@@ -214,6 +218,12 @@ namespace Antmicro.Renode.Peripherals.USB
         // serve. Attached is the one thing the host cannot see for itself: a
         // device only appears on the bus once it has pulled D+ up.
         public bool Attached => enabled && pullup;
+
+        // The workbench's half of the touch: the host sends it in its own frames.
+        public void Touch()
+        {
+            host.Touch();
+        }
 
         public void HostReset()
         {
@@ -286,15 +296,45 @@ namespace Antmicro.Renode.Peripherals.USB
             }
         }
 
+        // A device that lets go of D+, or is switched off, has left the bus,
+        // and the host enumerates whatever pulls it up next from the start.
+        // The host only steps while the controller is on, so it would not see
+        // the gap for itself: an application a bootloader jumps into, rather
+        // than one started by a reset, enables the controller it found still
+        // configured and is never asked who it is.
+        private void Detached()
+        {
+            if(!Attached)
+            {
+                this.Log(LogLevel.Info, "detached from the bus");
+                host?.Reset();
+            }
+        }
+
         private void SetEnabled(bool on)
         {
+            var started = on && !enabled;
             enabled = on;
             frames.Enabled = on;
+            Detached();
             if(on)
             {
                 // The driver blocks on READY before it will touch anything
                 // else, and this model has no oscillator to wait for.
                 eventCause |= Usbd.EventCauseReady;
+            }
+            if(started)
+            {
+                // Not at once: the regulator settles while the driver goes on
+                // to start the crystal, and a ready event that interrupts it
+                // before then waits for a clock nobody has started.
+                machine.ScheduleAction(TimeInterval.FromMilliseconds(1), _ =>
+                {
+                    foreach(var power in machine.GetPeripheralsOfType<NRF52840_Clock>())
+                    {
+                        power.UsbRegulatorStarted();
+                    }
+                }, "usb regulator");
             }
         }
 

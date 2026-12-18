@@ -15,6 +15,10 @@ type Site struct {
 	Load       Load
 	Duty       Duty
 	TxPowerDBm float64
+	// DrawMA, above zero, is the board's average current as measured, and
+	// replaces Load and Duty: a firmware that keeps its processor awake
+	// costs that, whatever a typical board's figures say.
+	DrawMA float64
 
 	// Weather, per month, as mean cloud cover in [0,1] and mean temperature.
 	// Twelve entries. Real climate data belongs here eventually (MSIM-20's
@@ -27,6 +31,66 @@ type Site struct {
 	// exactly the site error this exists to catch. When the sun is above 0
 	// but below the horizon, only diffuse skylight reaches the panel.
 	Horizon func(azimuthDeg float64) float64
+	// Hours, when it holds a whole year (8760 of them, from 1 January 00:00
+	// UTC), is measured weather and replaces the cloud and temperature
+	// tables: a real December, dark weeks and bright ones, rather than its
+	// average.
+	Hours []Hour
+}
+
+// Hour is one hour of measured weather: the mean light on flat ground over the
+// hour, and the temperature.
+type Hour struct {
+	GHIWM2 float64
+	TempC  float64
+}
+
+// avgMA is the node's average current: as measured where it was, otherwise
+// from the load at its duty cycle.
+func (s Site) avgMA() float64 {
+	if s.DrawMA > 0 {
+		return s.DrawMA
+	}
+	return s.Load.AverageMA(s.Duty, s.TxPowerDBm)
+}
+
+// measured reports whether a site carries a whole year of weather.
+func (s Site) measured() bool { return len(s.Hours) >= 8760 }
+
+// dayTempC is the day's temperature: the mean of its measured hours when
+// there are some, or the month's figure.
+func (s Site) dayTempC(day int) float64 {
+	if !s.measured() {
+		return s.TempCByMonth[monthOf(day)]
+	}
+	sum := 0.0
+	for h := 0; h < 24; h++ {
+		sum += s.Hours[(day-1)*24+h].TempC
+	}
+	return sum / 24
+}
+
+// harvestW is the panel's output for one hour of one day, and what it would
+// have been with no hill in the way.
+func (s Site) harvestW(sun Sun, day, hour int, cloud float64) (got, open float64) {
+	behind := s.Horizon != nil && sun.ElevationDeg > 0 && sun.ElevationDeg < s.Horizon(sun.AzimuthDeg)
+	if s.measured() {
+		ghi := s.Hours[(day-1)*24+hour].GHIWM2
+		open = s.Panel.fromGHIW(sun, day, ghi, false)
+		if behind {
+			// Behind the hill only the sky's share arrives.
+			return s.Panel.fromGHIW(sun, day, ghi, true), open
+		}
+		return open, open
+	}
+	open = s.Panel.HarvestW(sun, cloud)
+	if behind {
+		// Behind the hill: the direct beam is gone, the sky is not.
+		// Full-overcast harvest is the closest honest stand-in for
+		// diffuse-only light.
+		return s.Panel.HarvestW(sun, 1), open
+	}
+	return open, open
 }
 
 // Day is one day of the simulated year.
@@ -64,11 +128,25 @@ type YearResult struct {
 // SimulateYear runs a site through a year at hourly resolution.
 //
 // Hourly rather than daily because the thing being tested is whether the pack
-// gets through the night, and a daily energy balance cannot see a night. It
-// starts from a full battery on 1 January, which is deliberately the hardest
-// starting assumption to be wrong about in the optimistic direction: a UK site
-// that survives from a full pack in January survives.
+// gets through the night, and a daily energy balance cannot see a night.
+//
+// The year reported is the second of two. The first starts from a full pack
+// on 1 January, which is not the cautious start it looks like: a site that
+// runs down through the autumn reaches December well short of full, and the
+// January after it starts there, not at 100%. Reported from a full pack, the
+// darkest weeks of the year read as its best, and a site that dies every
+// January was called sound. The second year starts where the first ended,
+// which is the year the site actually lives.
 func SimulateYear(s Site) (YearResult, error) {
+	first, err := s.year(1)
+	if err != nil {
+		return YearResult{}, err
+	}
+	return s.year(first.Days[len(first.Days)-1].EndSoC)
+}
+
+// year is one pass of SimulateYear, from a state of charge on 1 January.
+func (s Site) year(start float64) (YearResult, error) {
 	if s.Battery.CapacityMAh <= 0 {
 		return YearResult{}, fmt.Errorf("energy: %s: battery capacity is %.0f mAh", s.Name, s.Battery.CapacityMAh)
 	}
@@ -77,14 +155,14 @@ func SimulateYear(s Site) (YearResult, error) {
 	}
 
 	res := YearResult{WorstSoC: 1}
-	soc := 1.0
+	soc := start
 
 	for day := 1; day <= 365; day++ {
 		month := monthOf(day)
 		cloud := s.CloudByMonth[month]
-		tempC := s.TempCByMonth[month]
+		tempC := s.dayTempC(day)
 
-		avgMA := s.Load.AverageMA(s.Duty, s.TxPowerDBm)
+		avgMA := s.avgMA()
 		capacityMAh := s.Battery.CapacityAt(tempC, avgMA)
 		packV := s.Battery.VoltageAt(soc)
 		capacityWh := capacityMAh / 1000 * s.Battery.VoltageAt(0.5)
@@ -93,20 +171,13 @@ func SimulateYear(s Site) (YearResult, error) {
 
 		for hour := 0.0; hour < 24; hour++ {
 			sun := SunAt(s.LatDeg, s.LonDeg, day, hour+0.5)
-			harvestW := s.Panel.HarvestW(sun, cloud)
-			if s.Horizon != nil && sun.ElevationDeg > 0 &&
-				sun.ElevationDeg < s.Horizon(sun.AzimuthDeg) {
-				// Behind the hill: the direct beam is gone, the sky is not.
-				// Full-overcast harvest is the closest honest stand-in for
-				// diffuse-only light.
-				harvestW = s.Panel.HarvestW(sun, 1)
-			}
+			harvestW, openW := s.harvestW(sun, day, int(hour), cloud)
 			drawW := avgMA / 1000 * packV
 
 			d.HarvestWh += harvestW
 			d.ConsumedWh += drawW
 			if sun.ElevationDeg > 0 {
-				d.SunHoursEq += s.Panel.HarvestW(sun, cloud) / math.Max(s.Panel.PeakW, 1e-9)
+				d.SunHoursEq += openW / math.Max(s.Panel.PeakW, 1e-9)
 			}
 
 			if capacityWh > 0 {
@@ -143,7 +214,7 @@ func autonomy(s Site) float64 {
 			coldest = m
 		}
 	}
-	avgMA := s.Load.AverageMA(s.Duty, s.TxPowerDBm)
+	avgMA := s.avgMA()
 	if avgMA <= 0 {
 		return math.Inf(1)
 	}

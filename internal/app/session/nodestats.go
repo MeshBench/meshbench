@@ -146,6 +146,12 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 		sc := counted[n.Spec().Name]
 		st := state.NodeStat{Name: n.Spec().Name, Sent: sc.Sent, Heard: sc.Heard}
 		st.State = s.stateOf(n.Spec().Name)
+		// Down on purpose - stopped, or out of power - and staying down, which
+		// a window has to know so it does not start it again behind the
+		// reason it stopped.
+		if st.State == "" && n.Firmware == nil && eng.IsKeptDown(n.Spec().Name) {
+			st.State = "stopped"
+		}
 		// By name, not by position. The engine keeps its own list and there
 		// is nothing holding the two in the same order, so indexing one with
 		// the other's subscript reads some other node's build - and a board
@@ -205,6 +211,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			if p, ok := n.Firmware.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
+			st.Crash = crashOf(n.Firmware.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who
@@ -242,6 +249,7 @@ func (s *Sim) stopNode(name string) error {
 	}
 	err := n.Firmware.Close()
 	n.Firmware = nil
+	s.eng.KeepDown(name, true)
 	return err
 }
 
@@ -257,11 +265,18 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	if n.Firmware != nil {
 		return fmt.Errorf("%s is already running", name)
 	}
-	// The whole-mesh attach, which skips every node that is already running.
-	// Reusing it means one start path rather than two, and the one that gets
-	// reused is the one with the resolution, concurrency and error handling
-	// already in it.
-	return s.eng.AttachNativeProgress(ctx, seed, nil)
+	// A start already under way holds the engine while it asks this store
+	// for things, and this runs on the store: waiting for the engine here
+	// waited forever, and every verb after it with it.
+	if s.starting.Load() {
+		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
+	}
+	// The whole-mesh attach's own path, narrowed to this node: the same
+	// resolution and error handling, without starting anything else that
+	// happens to be down - another node halfway through its own change of
+	// build. Asked for by name, so no longer kept down.
+	s.eng.KeepDown(name, false)
+	return s.eng.AttachOne(ctx, seed, name)
 }
 
 // setFirmware changes which build a node will run next time it starts.
@@ -445,7 +460,16 @@ func (s *Sim) stateOf(name string) string {
 // The whole cycle, because firmware is chosen when a node launches: setting the
 // version on a running node changes nothing until something else restarts it,
 // and a control that appears to do nothing is one somebody presses twice.
-func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build, seed uint64) {
+//
+// The build is recorded before it returns, and only the restart runs behind
+// it. Recorded in the background, a node that had just been placed had no
+// version for as long as its old build took to stop, and a run started in
+// that moment was refused with "no version pinned": the Breadboard's T-Deck
+// template pins and plays in one breath, and lost that race now and then.
+func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build, seed uint64) error {
+	if err := s.setFirmware(name, b); err != nil {
+		return err
+	}
 	go func() {
 		announce := func(what string) {
 			s.setState(name, what)
@@ -456,12 +480,6 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 			// Not running is not a failure here: the point is to end up
 			// running the requested build.
 			_ = err
-		}
-		announce("provisioning")
-		if err := s.setFirmware(name, b); err != nil {
-			s.setState(name, "")
-			_, _ = st.Do(ctx, "node.reflash_failed", err.Error())
-			return
 		}
 		announce("starting")
 		if err := s.startNode(ctx, name, seed); err != nil {
@@ -478,4 +496,5 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 		_, _ = st.Do(ctx, "node.reflashed", map[string]any{
 			"node": name, "message": name + " now runs " + b.Describe()})
 	}()
+	return nil
 }

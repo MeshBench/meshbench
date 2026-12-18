@@ -19,9 +19,13 @@ var xiaoNrf52Board = Board{
 		Platform: "platforms/cpus/nrf52840.repl",
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
-		NssPin:   4,
-		IrqPort:  "gpio0",
-		IrqPin:   3,
+		// Adafruit's xiao_nrf52840_ble bootloader 0.11.0, board.h:
+		// USB_DESC_VID 0x2886, USB_DESC_UF2_PID 0x0044.
+		BootloaderVID: 0x2886,
+		BootloaderPID: 0x0044,
+		NssPin:        4,
+		IrqPort:       "gpio0",
+		IrqPin:        3,
 		// The Adafruit nRF52 core builds Serial as a TinyUSB CDC device, so the
 		// firmware's console is on USB and not on this part's UART.
 		ConsoleOnUSB: true,

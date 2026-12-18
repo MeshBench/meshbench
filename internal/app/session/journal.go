@@ -17,9 +17,25 @@ var journalPolls = []string{
 	"nodes.stats", "nodes.list",
 	"events.recent",
 	"console.read",
-	"board.screen",
+	"board.screen", "board.screenshot",
 	"node.output",
-	"session.journal",
+	"session.journal", "session.status",
+	"run.needs", "firmware.state",
+}
+
+// journalReads are the verbs that read when called with nothing but which
+// node, and change something when called with more. The settings screen and
+// the node tabs read these every time they open; History showed each read as
+// something somebody did, and the page kept its own list of them to hide,
+// which was a second copy of this one that had already fallen behind.
+var journalReads = []string{
+	"sim.kind", "sim.seed", "rf.mode", "rf.excess_loss",
+	"coverage.resolution", "gpu.state", "emu.lockstep",
+	"terrain.cache", "terrain.ground", "terrain.allow",
+	"firmware.needed", "firmware.library", "firmware.installed",
+	"firmware.published", "board.profiles", "board.matrix",
+	"project.list", "update.status", "resource.list", "setup.check",
+	"job.list", "node.radio", "node.channels", "node.power",
 }
 
 // registerJournal tells the store what not to journal, then registers the verb
@@ -28,6 +44,7 @@ var journalPolls = []string{
 func registerJournal(st *state.Store, _ *Sim) {
 	st.ExcludeFromJournal(journalInterfaceOnly...)
 	st.ExcludeFromJournal(journalPolls...)
+	st.ExcludeReadsFromJournal(journalReads...)
 
 	st.Handle("session.journal", func(_ *state.World, _ any) (any, error) {
 		startedMs, entries := st.Journal()
