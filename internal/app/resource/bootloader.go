@@ -4,8 +4,9 @@
 // and the MBR jumps straight to it. What the bootloader adds is the board's
 // other way in. It is what takes an update over Bluetooth, the way a phone's
 // DFU app sends one, so a board that should be updated over the air boots
-// through it. Only its own pages are taken from the file; the MBR and the
-// SoftDevice still come from Nordic's download.
+// through it. A file that is the whole factory image brings the SoftDevice the
+// board ships with, and that is the one laid; one that is only the bootloader
+// is paired with Nordic's download.
 package resource
 
 import (
@@ -54,7 +55,54 @@ var bootloaders = []bootloaderRelease{{
 		SHA256: "f60436644e066301d4c2e8f1f0674a157b1f60e4fd5586717b99dde255cc18cd",
 	},
 	Bytes: 509804,
-}}
+}, {
+	// Heltec's build for its HT-n5262 module, the T114's. Its USB device
+	// descriptor says 239A:0071, which is what the T114 enumerates as in
+	// DFU mode, whatever MeshCore's board file copied from Adafruit's.
+	Name: "Heltec_t114", Version: "0.9.0",
+	Hex: bootloaderFile{
+		URL:    heltecNRF52 + "bootloader/HT-n5262/HT-n5262_bootloader-0.9.0_s140_6.1.1.hex",
+		Name:   "HT-n5262_bootloader-0.9.0_s140_6.1.1.hex",
+		SHA256: "b0eb140afac57633208ace8a98908e8c90149a38c1b0b62cf65e0ec48acea1b7",
+	},
+	Licence: bootloaderFile{
+		URL:    heltecNRF52 + "LICENSE",
+		Name:   "LICENSE",
+		SHA256: "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+	},
+	Bytes: 521772 + 35149,
+}, xiaoBootloader("Xiao_nrf52"),
+	// The Solar Node P1 is built on the XIAO nRF52840 Plus, and Seeed's own
+	// page for it flashes the XIAO nRF52840 BLE bootloader.
+	xiaoBootloader("SenseCap_Solar"),
+}
+
+// heltecNRF52 and adafruitBootloader are the two repositories at the commit
+// and the tag these digests were taken from.
+const (
+	heltecNRF52 = "https://raw.githubusercontent.com/HelTecAutomation/Heltec_nRF52/" +
+		"b69d5fb6cc497555047467a36e7a256aa1b6bd56/"
+	adafruitBootloader = "https://github.com/adafruit/Adafruit_nRF52_Bootloader/"
+)
+
+// xiaoBootloader is Adafruit's build for Seeed's XIAO nRF52840, USB id
+// 2886:0044, for a board built on that module.
+func xiaoBootloader(board string) bootloaderRelease {
+	return bootloaderRelease{
+		Name: board, Version: "0.11.0",
+		Hex: bootloaderFile{
+			URL:    adafruitBootloader + "releases/download/0.11.0/xiao_nrf52840_ble_bootloader-0.11.0_s140_7.3.0.hex",
+			Name:   "xiao_nrf52840_ble_bootloader-0.11.0_s140_7.3.0.hex",
+			SHA256: "441b91b78c5fffa1d0c1ba85bba70138cb7d2f49e6b0abdcb4e8c32446de338c",
+		},
+		Licence: bootloaderFile{
+			URL:    "https://raw.githubusercontent.com/adafruit/Adafruit_nRF52_Bootloader/0.11.0/LICENSE",
+			Name:   "LICENSE",
+			SHA256: "f60436644e066301d4c2e8f1f0674a157b1f60e4fd5586717b99dde255cc18cd",
+		},
+		Bytes: 518272 + 1076,
+	}
+}
 
 // Bootloader provides the board bootloader rows.
 type Bootloader struct {

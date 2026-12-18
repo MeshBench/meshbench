@@ -16,7 +16,7 @@ func TestManyOpenReadsGetTheStreamInOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer srv.Close()
+	defer func() { _ = srv.Close() }()
 	d := &Device{VID: 0x1209, PID: 0x0001, Serial: "O", ToNode: func([]byte) error { return nil }}
 	h := imported(t, srv, d)
 	for range 16 {

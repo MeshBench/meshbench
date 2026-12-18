@@ -21,27 +21,69 @@ func (e *EmulatedNode) blankRegions() (flashPlan, error) {
 	if e.BoardBootloader == "" {
 		return flashPlan{}, fmt.Errorf("firmware: a blank nRF52 board is its bootloader, and this one's has not been fetched - download it in Resources first")
 	}
-	want := bootloaderSoftDevice(e.BoardBootloader)
-	hexPath := ""
-	if e.SoftDeviceDir != "" && want != "" {
-		hexPath = SoftDeviceHex(e.SoftDeviceDir, "s140", want)
-	}
-	if hexPath == "" {
-		return flashPlan{}, fmt.Errorf("firmware: this board's bootloader runs on SoftDevice s140 v%s, which has not been fetched - download it in Resources first", want)
-	}
-	var plan flashPlan
-	for _, path := range []string{hexPath, e.BoardBootloader} {
-		rs, err := ReadIntelHex(path)
-		if err != nil {
+	return e.underApplication(bootloaderSoftDevice(e.BoardBootloader))
+}
+
+// underApplication is what sits below an application: the MBR, the
+// SoftDevice, and the board's bootloader when it has been fetched.
+//
+// A maker's bootloader file is usually the whole factory image, MBR and
+// SoftDevice included, and a board flashed from it holds exactly that
+// SoftDevice. That matters to an update: its init packet names the SoftDevice
+// it needs, and the bootloader refuses one that differs, so a XIAO's 7.3.0
+// cannot be stood in for by the 7.2.0 Nordic still publishes. Only a file
+// without one is paired with Nordic's download of the family it names.
+func (e *EmulatedNode) underApplication(family string) (flashPlan, error) {
+	var own []Region
+	if e.BoardBootloader != "" {
+		var err error
+		if own, err = ReadIntelHex(e.BoardBootloader); err != nil {
 			return flashPlan{}, err
 		}
-		for _, r := range rs {
-			if path == hexPath || r.Addr >= nrf52BootloaderBase {
-				plan.parts = append(plan.parts, flashRegion{addr: r.Addr, data: r.Data})
-			}
+		if carriesSoftDevice(own) {
+			return regionsWhere(own, func(flashRegion) bool { return true }), nil
 		}
 	}
-	return plan, nil
+	hexPath := ""
+	if e.SoftDeviceDir != "" && family != "" {
+		hexPath = SoftDeviceHex(e.SoftDeviceDir, "s140", family)
+	}
+	if hexPath == "" {
+		return flashPlan{}, fmt.Errorf("firmware: this board runs on SoftDevice s140 v%s, which has not been fetched - download it in Resources first", family)
+	}
+	sd, err := ReadIntelHex(hexPath)
+	if err != nil {
+		return flashPlan{}, err
+	}
+	out := regionsWhere(sd, func(flashRegion) bool { return true })
+	// Only the bootloader's own pages and the UICR words that point the MBR
+	// at it.
+	out.parts = append(out.parts, regionsWhere(own, func(r flashRegion) bool {
+		return r.addr >= nrf52BootloaderBase
+	}).parts...)
+	return out, nil
+}
+
+// carriesSoftDevice says whether a hex file lays anything between the MBR and
+// the bootloader, where only a SoftDevice goes on a blank board.
+func carriesSoftDevice(rs []Region) bool {
+	for _, r := range rs {
+		if r.Addr >= nrf52MBREnd && r.Addr < nrf52BootloaderBase {
+			return true
+		}
+	}
+	return false
+}
+
+// regionsWhere is the regions of a hex file that keep says to lay.
+func regionsWhere(rs []Region, keep func(flashRegion) bool) flashPlan {
+	var out flashPlan
+	for _, r := range rs {
+		if f := (flashRegion{addr: r.Addr, data: r.Data}); keep(f) {
+			out.parts = append(out.parts, f)
+		}
+	}
+	return out
 }
 
 // bootloaderSoftDevice is the SoftDevice family a bootloader file was built
@@ -58,10 +100,12 @@ func bootloaderSoftDevice(path string) string {
 }
 
 // nrf52BootloaderBase is where the Adafruit bootloader and its forks sit on an
-// nRF52840, nrf52BootSettings the page where it records what it flashed, and
+// nRF52840, nrf52MBREnd where the SoftDevice starts above Nordic's MBR,
+// nrf52BootSettings the page where it records what it flashed, and
 // nrf52GPREGRET the retained register an application asks it for DFU by.
 const (
 	nrf52GPREGRET       = 0x4000051C
+	nrf52MBREnd         = 0x1000
 	nrf52BootloaderBase = 0xF4000
 	nrf52BootSettings   = 0xFF000
 )

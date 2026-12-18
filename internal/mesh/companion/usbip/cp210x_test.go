@@ -16,7 +16,7 @@ func TestACP210xIsTheBridgeAHostExpects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer srv.Close()
+	defer func() { _ = srv.Close() }()
 	got := make(chan []byte, 2)
 	lines := make(chan [2]bool, 4)
 	d := &Device{VID: 0x10C4, PID: 0xEA60, Chip: CP210x, Serial: "V3",
@@ -24,7 +24,7 @@ func TestACP210xIsTheBridgeAHostExpects(t *testing.T) {
 		Lines:  func(dtr, rts bool) { lines <- [2]bool{dtr, rts} }}
 	id := srv.Add(d)
 	c, _ := net.Dial("tcp", srv.Addr())
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	var bus [32]byte
 	copy(bus[:], id)
 	_, _ = c.Write(append([]byte{1, 0x11, 0x80, 0x03, 0, 0, 0, 0}, bus[:]...))

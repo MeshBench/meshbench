@@ -20,7 +20,7 @@ func TestLiveEcho(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer srv.Close()
+	defer func() { _ = srv.Close() }()
 	d := &Device{VID: 0x1209, PID: 0x0001, Maker: "MeshBench", Product: "MeshBench echo", Serial: "ECHO1"}
 	d.ToNode = func(b []byte) error { _, err := d.Write(bytes.ToUpper(b)); return err }
 	d.Lines = func(dtr, rts bool) { t.Logf("lines: dtr=%v rts=%v", dtr, rts) }

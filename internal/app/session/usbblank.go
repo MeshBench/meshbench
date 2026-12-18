@@ -219,7 +219,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		_ = s.stopNode(name)
 		if err := s.startNode(context.Background(), name, s.seed); err != nil {
 			w.Say(name + " did not start again: " + err.Error())
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		if l, ok := s.servedLink(name); ok {
 			l.Reattach()

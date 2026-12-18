@@ -174,41 +174,16 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 		return flashPlan{}, fmt.Errorf(
 			"firmware: %s starts at 0x%X, which matches no SoftDevice we know", e.Image, base)
 	}
-	hexPath := ""
-	if e.SoftDeviceDir != "" {
-		hexPath = SoftDeviceHex(e.SoftDeviceDir, "s140", want)
-	}
-	if hexPath == "" {
-		return flashPlan{}, fmt.Errorf(
-			"firmware: %s is linked above SoftDevice s140 v%s, which has not been fetched - "+
-				"download it in Resources first", e.Image, want)
-	}
-	sd, err := ReadIntelHex(hexPath)
+	under, err := e.underApplication(want)
 	if err != nil {
 		return flashPlan{}, err
 	}
 	// Underneath the application, and first, so the MBR's vector table is what
 	// the CPU takes its stack pointer and entry from.
-	under := make([]flashRegion, 0, len(sd)+len(plan.parts))
-	for _, r := range sd {
-		under = append(under, flashRegion{addr: r.Addr, data: r.Data})
-	}
 	last := plan.parts[len(plan.parts)-1]
-	plan.parts = append(under, plan.parts...)
+	plan.parts = append(under.parts, plan.parts...)
 	if e.BoardBootloader == "" {
 		return plan, nil
-	}
-	boot, err := ReadIntelHex(e.BoardBootloader)
-	if err != nil {
-		return flashPlan{}, err
-	}
-	// Only the bootloader's own pages and the UICR words that point the MBR
-	// at it: the file carries a SoftDevice too, and Nordic's is the one this
-	// was fetched and checked against.
-	for _, r := range boot {
-		if r.Addr >= nrf52BootloaderBase {
-			plan.parts = append(plan.parts, flashRegion{addr: r.Addr, data: r.Data})
-		}
 	}
 	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
 	return plan, nil

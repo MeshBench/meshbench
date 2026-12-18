@@ -72,7 +72,7 @@ func registerFirmwareScan(st *state.Store, s *session.Sim) {
 func startPublishedFetch(s *session.Sim, st *state.Store) {
 	c := catalogueOf(s)
 	down := c.nativeDown || c.boardsDown
-	if c.fetching || (c.published != nil && !(down && time.Since(c.answered) > retryDown)) {
+	if c.fetching || (c.published != nil && (!down || time.Since(c.answered) <= retryDown)) {
 		return
 	}
 	catalogueOf(s).fetching = true

@@ -64,7 +64,7 @@ func registerReplayFetchVerbs(st *state.Store) {
 		if got.err != nil {
 			src.Failed = got.err.Error()
 			endReplayJob(w, "replay-observers", "listing the observers failed: "+src.Failed)
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		src.Observers = make([]state.ReplayObserver, 0, len(got.observers))
 		for _, o := range got.observers {
@@ -148,7 +148,7 @@ func registerReplayFetchVerbs(st *state.Store) {
 		if got.err != nil {
 			src.Failed = got.err.Error()
 			endReplayJob(w, "replay-fetch", "fetching the day failed: "+src.Failed)
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		src.Path, src.Frames = got.path, got.frames
 		endReplayJob(w, "replay-fetch", "")
@@ -239,7 +239,7 @@ func writeReplayCSV(path string, frames []provider.HeardFrame) error {
 	}
 	cw.Flush()
 	if err := cw.Error(); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Close(); err != nil {

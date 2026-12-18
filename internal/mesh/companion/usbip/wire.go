@@ -30,6 +30,10 @@ const (
 	// Linux errno values the kernel expects back, negated.
 	errPipe      = -32  // EPIPE: a stall, for a request this device does not answer
 	errConnReset = -104 // ECONNRESET: an URB unlinked before it completed
+
+	// A device record, and the row a devlist adds after it per interface.
+	deviceRecordBytes = 312
+	interfaceBytes    = 4
 )
 
 // header is the 48-byte head of every URB-phase message.
@@ -70,7 +74,7 @@ func reply(command, seq uint32, status int32, data []byte, packets uint32) []byt
 // deviceRecord is the usbip_usb_device a devlist and an import both describe a
 // device with: 312 bytes, then for a devlist one 4-byte row per interface.
 func deviceRecord(busid string, busnum, devnum uint32, d *Device, withIfaces bool) []byte {
-	b := make([]byte, 312)
+	b := make([]byte, deviceRecordBytes, deviceRecordBytes+2*interfaceBytes)
 	copy(b[0:256], "/sys/devices/meshbench/"+busid)
 	copy(b[256:288], busid)
 	be := binary.BigEndian

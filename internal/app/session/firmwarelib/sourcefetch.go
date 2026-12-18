@@ -61,7 +61,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		if r.err != nil {
 			ss.failed[r.id] = r.err.Error()
 			w.Say("could not read the firmware source " + r.id + ": " + r.err.Error())
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		delete(ss.failed, r.id)
 		return nil, nil
@@ -113,7 +113,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 			return nil, session.WrongCallback("firmware.source.fetched")
 		}
 		if f.err != nil {
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		board := f.b.Device
 		if f.b.Runs == sources.RunsHere {
@@ -122,7 +122,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
 		if _, err := cat.Import(f.path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
 			w.Say("could not put " + f.b.File + " in the library: " + err.Error())
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		fillLibrary(s, w)
 		w.Say(fmt.Sprintf("%s is in the library as %s %s", f.b.File, f.b.LibraryRole(), f.b.Label()))

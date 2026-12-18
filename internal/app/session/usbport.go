@@ -145,7 +145,7 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 		h.plugging[name], h.failed[name] = true, ""
 		h.mu.Unlock()
 		go func() {
-			out, err := exec.Command(cmd[0], cmd[1:]...).CombinedOutput()
+			out, err := exec.Command(cmd[0], cmd[1:]...).CombinedOutput() //nolint:gosec,noctx // usbip and pkexec by name, with the port this session served; the attach waits for the person at the password prompt
 			why := ""
 			if err != nil {
 				why = strings.TrimSpace(string(out))

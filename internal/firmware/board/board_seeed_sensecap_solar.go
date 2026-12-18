@@ -35,9 +35,13 @@ var seeedSenseCapSolarBoard = Board{
 		Platform: "platforms/cpus/nrf52840.repl",
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
-		NssPin:   4,
-		IrqPort:  "gpio0",
-		IrqPin:   3,
+		// The XIAO nRF52840 BLE bootloader Seeed's Solar Node page flashes:
+		// USB 2886:0044. 0x0059 in MeshCore's board file is the application's.
+		BootloaderVID: 0x2886,
+		BootloaderPID: 0x0044,
+		NssPin:        4,
+		IrqPort:       "gpio0",
+		IrqPin:        3,
 		// PIN_USER_BTN is D13, P1.01, pulled up by the board. Held high here so
 		// an undriven input does not read as the button pressed.
 		IdleHighPins: []GPIOPin{{Port: "gpio1", Pin: 1}},

@@ -460,7 +460,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		return err
 	}
 	args = append(args, bt...)
-	args = append(args, qemuLockstep(&e.radioEnv, qemuBin)...)
+	args = append(args, qemuLockstep(ctx, &e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
 	e.qemu = exec.CommandContext(ctx, qemuBin, args...)

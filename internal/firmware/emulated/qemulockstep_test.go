@@ -1,6 +1,7 @@
 package emulated
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -26,11 +27,11 @@ func TestQEMULockstepFollowsTheBoardsSwitch(t *testing.T) {
 	bin := fakeQEMU(t, false)
 	t.Setenv(EnvRenodeLockstep, "0")
 	var env []string
-	if args := qemuLockstep(&env, bin); args != nil || env != nil {
+	if args := qemuLockstep(context.Background(), &env, bin); args != nil || env != nil {
 		t.Fatalf("free running asked for %v %v", args, env)
 	}
 	t.Setenv(EnvRenodeLockstep, "1")
-	args := qemuLockstep(&env, bin)
+	args := qemuLockstep(context.Background(), &env, bin)
 	if !slices.Equal(args, []string{"-icount", "shift=2,sleep=off"}) || !slices.Contains(env, "MESHBENCH_RADIO_LOCKSTEP=1") {
 		t.Fatalf("in step: %v %v", args, env)
 	}
@@ -41,7 +42,7 @@ func TestQEMULockstepFollowsTheBoardsSwitch(t *testing.T) {
 func TestQEMULockstepAsksForInexactIOOnlyWhereItIsKnown(t *testing.T) {
 	t.Setenv(EnvRenodeLockstep, "1")
 	var env []string
-	if args := qemuLockstep(&env, fakeQEMU(t, true)); !slices.Equal(args, []string{"-icount", "shift=2,sleep=off,exact-io=off"}) {
+	if args := qemuLockstep(context.Background(), &env, fakeQEMU(t, true)); !slices.Equal(args, []string{"-icount", "shift=2,sleep=off,exact-io=off"}) {
 		t.Fatalf("args = %v", args)
 	}
 }

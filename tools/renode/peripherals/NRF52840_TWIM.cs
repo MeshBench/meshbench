@@ -18,6 +18,13 @@
 // gives on a board without one - not there - and carries on, rather than
 // waiting for a reply that cannot come. That stays the default.
 //
+// The block is also SPIM0 and SPIM1, the SPI master sharing each address: what
+// ENABLE holds decides which one runs (6 for TWIM, 7 for SPIM). Heltec's T114
+// bootloader drives the board's display on SPIM0 and polls EVENTS_END after
+// each byte, so a TASKS_START here completes at once. Nothing is behind it -
+// the panel is modelled on the SPIM the application uses - so the bootloader's
+// picture is not drawn, but it no longer waits for ever for a transfer to end.
+//
 // A device registered at an address (a display, `oled: ... @ twi0 0x3C`) is
 // answered instead: the transfer's bytes move through EasyDMA between memory
 // and the device, the AMOUNT registers say how many, and the shortcuts the
@@ -116,6 +123,15 @@ namespace Antmicro.Renode.Peripherals.I2C
                 }, name: "TASKS_SUSPEND");
             Registers.Resume.Define(this)
                 .WithValueField(0, 32, FieldMode.Write, name: "TASKS_RESUME");
+            Registers.SpiStart.Define(this)
+                .WithValueField(0, 32, FieldMode.Write,
+                                writeCallback: (_, __) => SpiTransfer(), name: "SPIM TASKS_START");
+            Registers.SpiEndRx.Define(this).WithFlag(0, out spiEndRx, name: "SPIM EVENTS_ENDRX")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
+            Registers.SpiEnd.Define(this).WithFlag(0, out spiEnd, name: "SPIM EVENTS_END")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
+            Registers.SpiEndTx.Define(this).WithFlag(0, out spiEndTx, name: "SPIM EVENTS_ENDTX")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
 
             Registers.Stopped.Define(this).WithFlag(0, out stopped, name: "EVENTS_STOPPED")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
@@ -166,8 +182,20 @@ namespace Antmicro.Renode.Peripherals.I2C
                 .WithWriteCallback((_, __) => UpdateInterrupt());
 
             Registers.Enable.Define(this)
-                .WithValueField(0, 32, writeCallback: (_, v) => enabled = v != 0,
-                                valueProviderCallback: _ => enabled ? 6u : 0u, name: "ENABLE");
+                .WithValueField(0, 32, writeCallback: (_, v) => enabled = (uint)v,
+                                valueProviderCallback: _ => enabled, name: "ENABLE");
+        }
+
+        // An SPI transfer with no device on the other end: every byte goes
+        // out, MISO reads as nothing, and the three end events say so. STARTED
+        // shares its address with TWIM's RXSTARTED.
+        private void SpiTransfer()
+        {
+            rxStarted.Value = true;
+            txdAmount = (uint)txdMaxCnt.Value;
+            rxdAmount = (uint)rxdMaxCnt.Value;
+            spiEndRx.Value = spiEnd.Value = spiEndTx.Value = true;
+            UpdateInterrupt();
         }
 
         // Start, then either find nobody - the NACK an empty address gives -
@@ -258,7 +286,7 @@ namespace Antmicro.Renode.Peripherals.I2C
         {
             base.Reset();
             rxdAmount = txdAmount = errorSource = interruptEnabled = 0;
-            enabled = false;
+            enabled = 0;
             IRQ.Unset();
         }
 
@@ -266,6 +294,9 @@ namespace Antmicro.Renode.Peripherals.I2C
         {
             var pending =
                 (stopped.Value ? 1u << 1 : 0) |
+                (spiEndRx.Value ? 1u << 4 : 0) |
+                (spiEnd.Value ? 1u << 6 : 0) |
+                (spiEndTx.Value ? 1u << 8 : 0) |
                 (error.Value ? 1u << 9 : 0) |
                 (suspended.Value ? 1u << 18 : 0) |
                 (rxStarted.Value ? 1u << 19 : 0) |
@@ -287,17 +318,21 @@ namespace Antmicro.Renode.Peripherals.I2C
         private uint rxdAmount, txdAmount, errorSource;
 
         private IFlagRegisterField stopped, error, suspended, rxStarted, txStarted, lastRx, lastTx;
-        private uint interruptEnabled;
-        private bool enabled;
+        private IFlagRegisterField spiEndRx, spiEnd, spiEndTx;
+        private uint interruptEnabled, enabled;
 
         private enum Registers : long
         {
             StartRx = 0x000,
             StartTx = 0x008,
+            SpiStart = 0x010,
             Stop = 0x014,
             Suspend = 0x01C,
             Resume = 0x020,
             Stopped = 0x104,
+            SpiEndRx = 0x110,
+            SpiEnd = 0x118,
+            SpiEndTx = 0x120,
             Error = 0x124,
             Suspended = 0x148,
             RxStarted = 0x14C,

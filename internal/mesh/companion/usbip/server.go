@@ -1,6 +1,7 @@
 package usbip
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -27,7 +28,8 @@ type Server struct {
 
 // Listen starts a server on addr, which should be a loopback address.
 func Listen(addr string) (*Server, error) {
-	ln, err := net.Listen("tcp", addr)
+	var lc net.ListenConfig
+	ln, err := lc.Listen(context.Background(), "tcp", addr)
 	if err != nil {
 		return nil, fmt.Errorf("usbip: %w", err)
 	}
@@ -96,7 +98,7 @@ func (s *Server) accept() {
 }
 
 func (s *Server) serve(c net.Conn) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	var op [8]byte
 	if _, err := io.ReadFull(c, op[:]); err != nil {
 		return
@@ -111,7 +113,7 @@ func (s *Server) serve(c net.Conn) {
 		}
 		id := cstring(bus[:])
 		d, n := s.claim(id, c)
-		rep := make([]byte, 8)
+		rep := make([]byte, 8, 8+deviceRecordBytes+interfaceBytes)
 		binary.BigEndian.PutUint16(rep[0:], version)
 		binary.BigEndian.PutUint16(rep[2:], opRepImport)
 		if d == nil {
@@ -151,7 +153,7 @@ func (s *Server) devlist() []byte {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	b := make([]byte, 12)
+	b := make([]byte, 12, 12+len(ids)*(deviceRecordBytes+2*interfaceBytes))
 	binary.BigEndian.PutUint16(b[0:], version)
 	binary.BigEndian.PutUint16(b[2:], opRepDevlist)
 	binary.BigEndian.PutUint32(b[8:], uint32(len(ids)))

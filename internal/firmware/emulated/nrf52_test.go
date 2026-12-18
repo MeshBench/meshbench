@@ -178,7 +178,7 @@ func TestABoardBootloaderAddsOnlyItsOwnPages(t *testing.T) {
 	for _, p := range plan.parts {
 		at = append(at, p.addr)
 	}
-	want := []uint32{0, 0x26000, 0xF4000, nrf52BootSettings}
+	want := []uint32{0, 0xF4000, 0x26000, nrf52BootSettings}
 	if fmt.Sprint(at) != fmt.Sprint(want) {
 		t.Fatalf("regions at %X, want %X", at, want)
 	}
@@ -187,6 +187,33 @@ func TestABoardBootloaderAddsOnlyItsOwnPages(t *testing.T) {
 	}
 	if plan.parts[3].data[0] != 0x01 {
 		t.Error("the settings page does not say bank 0 holds a valid application")
+	}
+}
+
+// A bootloader file that is a whole factory image brings its own SoftDevice,
+// and that one is laid rather than Nordic's download: an update's init packet
+// names the SoftDevice it needs, and the bootloader checks it.
+func TestABootloaderWithItsOwnSoftDeviceIsLaidWhole(t *testing.T) {
+	boot := filepath.Join(t.TempDir(), "board_bootloader-0.11.0_s140_7.3.0.hex")
+	if err := os.WriteFile(boot, []byte(":020000001122CB\n:041000005566778832\n"+
+		":02000004000FEB\n:04400000AABBCCDDAE\n:00000001FF\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &EmulatedNode{Image: writeUF2(t, 0x27000), BoardBootloader: boot}
+	plan, err := e.flashRegions()
+	if err != nil {
+		t.Fatalf("a bootloader carrying its SoftDevice still asked for Nordic's: %v", err)
+	}
+	var at []uint32
+	for _, p := range plan.parts {
+		at = append(at, p.addr)
+	}
+	want := []uint32{0, 0x1000, 0xF4000, 0x27000, nrf52BootSettings}
+	if fmt.Sprint(at) != fmt.Sprint(want) {
+		t.Fatalf("regions at %X, want %X", at, want)
+	}
+	if plan.parts[1].data[0] != 0x55 {
+		t.Error("the SoftDevice laid is not the bootloader file's own")
 	}
 }
 

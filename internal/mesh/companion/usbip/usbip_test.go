@@ -18,7 +18,7 @@ type host struct {
 
 func (h *host) submit(dir, ep uint32, setup [8]byte, length int, out []byte) uint32 {
 	h.seq++
-	b := make([]byte, 48)
+	b := make([]byte, 48, 48+len(out))
 	be := binary.BigEndian
 	be.PutUint32(b[0:], cmdSubmit)
 	be.PutUint32(b[4:], h.seq)
@@ -65,7 +65,7 @@ func TestAHostEnumeratesTheDeviceAndTalksToTheNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer srv.Close()
+	defer func() { _ = srv.Close() }()
 	got := make(chan []byte, 4)
 	lines := make(chan [2]bool, 4)
 	d := &Device{VID: 0x1209, PID: 0x0001, Maker: "MeshBench", Product: "Companion A", Serial: "A",
@@ -82,7 +82,7 @@ func TestAHostEnumeratesTheDeviceAndTalksToTheNode(t *testing.T) {
 	}
 
 	c, _ = net.Dial("tcp", srv.Addr())
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	req := []byte{1, 0x11, 0x80, 0x03, 0, 0, 0, 0}
 	var bus [32]byte
 	copy(bus[:], id)
@@ -145,7 +145,7 @@ func TestAHostEnumeratesTheDeviceAndTalksToTheNode(t *testing.T) {
 
 	// Taken by one host, refused to a second.
 	c2, _ := net.Dial("tcp", srv.Addr())
-	defer c2.Close()
+	defer func() { _ = c2.Close() }()
 	_, _ = c2.Write(append(req, bus[:]...))
 	rep2 := make([]byte, 8)
 	_, _ = io.ReadFull(c2, rep2)

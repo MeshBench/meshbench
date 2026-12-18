@@ -58,7 +58,7 @@ func registerRunAndPlanVerbs(st *state.Store, s *Sim) {
 		if got.err != nil {
 			w.RouteSearch.Failed = got.err.Error()
 			w.Say("planning: " + got.err.Error())
-			return nil, nil
+			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		w.Routes = got.routes
 		w.Say(fmt.Sprintf("%d route(s) found", len(got.routes)))
