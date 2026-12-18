@@ -231,3 +231,21 @@ func TestFeedStopIsReadBackByThePullItStops(t *testing.T) {
 		t.Errorf("stopping an idle feed answered %v", got)
 	}
 }
+
+// A role spelt as the release assets spell it pins the application's build.
+// Kept as typed, "repeater" matched no build: the node was pinned to nothing
+// on disk and the run refused to start for want of the simple_repeater build
+// that was sitting there.
+func TestAShortRoleAtAVerbPinsTheApplicationsBuild(t *testing.T) {
+	st, s := aNetwork(t)
+	if _, err := st.Do(t.Context(), "node.set_firmware_only", map[string]any{
+		"node": "West Lomond", "version": "v1.19.0", "board": "Heltec_v3",
+		"role": "repeater"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range s.Nodes() {
+		if n.Name == "West Lomond" && n.Firmware.Role != "simple_repeater" {
+			t.Errorf("pinned role %q, want simple_repeater", n.Firmware.Role)
+		}
+	}
+}

@@ -78,7 +78,7 @@ func hostChoices(lib []state.FirmwareRow, role, current string) []map[string]any
 // as MeshCore tags them, rather than a branch or somebody's own label.
 func isRelease(v string) bool {
 	r, _ := firmware.RoleVersionFromImageName(v)
-	return assetRoles[r] != ""
+	return firmware.IsShortRole(r)
 }
 
 // releaseNumber is the version a release tag carries: v1.19.0 from

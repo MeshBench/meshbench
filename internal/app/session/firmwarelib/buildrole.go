@@ -8,15 +8,6 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
-// assetRoles is what the published catalogue's short names mean, the same
-// normalisation an import applies to a feed's role names: a build offered as
-// repeater-v1.17.1 is simple_repeater's.
-var assetRoles = map[string]string{
-	"repeater":    "simple_repeater",
-	"companion":   "companion_radio",
-	"room-server": "simple_room_server",
-}
-
 // rolesFor is the set of roles a version is a build for, or empty when that
 // cannot be known.
 //
@@ -38,8 +29,10 @@ func rolesFor(s *session.Sim, version string) map[string]bool {
 		}
 	}
 	if len(out) == 0 {
-		if r, _ := firmware.RoleVersionFromImageName(version); assetRoles[r] != "" {
-			out[assetRoles[r]] = true
+		// The catalogue's short names: a build offered as repeater-v1.17.1
+		// is simple_repeater's.
+		if r, _ := firmware.RoleVersionFromImageName(version); firmware.IsShortRole(r) {
+			out[firmware.CanonicalRole(r)] = true
 		}
 	}
 	return out

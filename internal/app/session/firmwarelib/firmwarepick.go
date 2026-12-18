@@ -2,6 +2,7 @@ package firmwarelib
 
 import (
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"regexp"
 	"strings"
 
@@ -56,6 +57,7 @@ func registerFirmwarePick(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.pick", func(w *state.World, p any) (any, error) {
 		board, _ := session.StringField(p, "board")
 		role, _ := session.StringField(p, "role")
+		role = firmware.CanonicalRole(role)
 		if board == "" || role == "" {
 			return nil, fmt.Errorf("firmware.pick needs a board and a role")
 		}

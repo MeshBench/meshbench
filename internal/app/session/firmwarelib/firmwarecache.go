@@ -22,6 +22,7 @@ import (
 func registerFirmwareCache(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.download", func(w *state.World, p any) (any, error) {
 		role, _ := session.StringField(p, "role")
+		role = firmware.CanonicalRole(role)
 		version, _ := session.NamedField(p, "version")
 		board, _ := session.NamedField(p, "board")
 		if role == "" || version == "" {
@@ -74,6 +75,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.import", func(w *state.World, p any) (any, error) {
 		path, _ := session.StringField(p, "path")
 		role, _ := session.NamedField(p, "role")
+		role = firmware.CanonicalRole(role)
 		board, _ := session.NamedField(p, "board")
 		if path == "" || role == "" {
 			return nil, session.BadParams("firmware.import needs a path and a role")

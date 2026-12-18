@@ -142,6 +142,7 @@ func findBuildRow(w *state.World, s *session.Sim, p any) (state.FirmwareRow, err
 		return state.FirmwareRow{}, session.BadParams("this needs a build's version or label")
 	}
 	role, _ := session.NamedField(p, "role")
+	role = firmware.CanonicalRole(role)
 	board, hasBoard := session.NamedField(p, "board")
 	if len(w.Library) == 0 {
 		fillLibrary(s, w)

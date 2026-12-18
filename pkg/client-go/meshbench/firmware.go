@@ -190,9 +190,8 @@ func (f Firmware) Scan(ctx context.Context) error {
 // Download fetches one. It returns once the download has been asked for, not
 // once it has landed: wait on the job.
 // role is a plain string here and a Role everywhere else, deliberately: this
-// one names a published release asset, and the catalogue's own spellings are
-// not always the application names the verbs are keyed on. Typing it as Role
-// would have the compiler vouch for something nobody has checked.
+// one may be spelt as a published release asset spells it ("repeater"), which
+// the workbench turns into the application name, as it does at every verb.
 func (f Firmware) Download(ctx context.Context, role, version string, board Board) error {
 	p := map[string]any{"role": role, "version": version}
 	if board != "" {

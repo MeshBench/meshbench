@@ -154,6 +154,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.builds", func(w *state.World, p any) (any, error) {
 		device, _ := session.StringField(p, "device")
 		role, _ := session.StringField(p, "role")
+		role = firmware.CanonicalRole(role)
 		only, _ := session.StringField(p, "source")
 		all, _ := session.BoolField(p, "flash_only")
 		bs, err := filteredBuilds(device, role, only, all)

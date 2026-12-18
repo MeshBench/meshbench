@@ -150,6 +150,7 @@ func listBoard(cacheDir string) []Installed {
 				continue
 			}
 			role, version := roleVersionFromImage(f.Name())
+			role = CanonicalRole(role)
 			p := filepath.Join(root, b.Name(), f.Name())
 			out = append(out, Installed{
 				Version: version, Role: role, Board: b.Name(),

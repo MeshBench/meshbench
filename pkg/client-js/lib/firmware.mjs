@@ -131,8 +131,9 @@ export class Firmware {
    *  not once it has landed: wait on the job.
    *
    *  `role` is a plain string here and a Role everywhere else, deliberately:
-   *  this one names a published release asset, and the catalogue's own
-   *  spellings are not always the application names the verbs are keyed on. */
+   *  this one may be spelt as a published release asset spells it
+   *  ("repeater"), which the workbench turns into the application name, as it
+   *  does at every verb. */
   async download(role, version, board = "") {
     const p = { role, version };
     if (board) p.board = board;

@@ -264,9 +264,9 @@ class Firmware(FirmwareSources):
         """Fetch a published build.
 
         ``role`` is a plain string here and a Role everywhere else,
-        deliberately: this one names a published release asset, and the
-        catalogue's own spellings are not always the application names the
-        verbs are keyed on.
+        deliberately: this one may be spelt as a published release asset
+        spells it ("repeater"), which the workbench turns into the
+        application name, as it does at every verb.
         """
         p: dict[str, Any] = {"role": role, "version": version}
         if board:

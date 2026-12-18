@@ -8,6 +8,7 @@ package firmwarelib
 
 import (
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		version, _ := session.StringField(p, "version")
 		node, _ := session.NamedField(p, "node")
 		role, _ := session.NamedField(p, "role")
+		role = firmware.CanonicalRole(role)
 		if version == "" {
 			return nil, fmt.Errorf("firmware.set needs a version")
 		}

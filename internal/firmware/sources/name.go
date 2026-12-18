@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -53,14 +54,5 @@ func ParseName(name string) (b Build, ok bool) {
 
 // role splits a published role word into the application and its variant.
 func role(word, extra string) (string, string) {
-	r := word
-	switch word {
-	case "repeater":
-		r = "simple_repeater"
-	case "room_server":
-		r = "simple_room_server"
-	case "companion":
-		r = "companion_radio"
-	}
-	return r, extra
+	return firmware.CanonicalRole(word), extra
 }

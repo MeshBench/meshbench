@@ -57,9 +57,8 @@ const (
 // pinning a build, asking what is needed, importing your own - and the
 // published catalogue spells the same things differently ("repeater",
 // "room-server"). Those shorter names belong to the release assets and are
-// normalised away on the way in; a caller who types one at a verb gets a role
-// nothing matches and a mesh with no firmware, which reports as nothing at all
-// until the run refuses to start.
+// normalised away on the way in, by firmware.CanonicalRole, at every verb that
+// takes a role and in the cache's own listing.
 type Role string
 
 // The roles. The transport variants exist only for board images: a board

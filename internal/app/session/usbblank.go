@@ -265,6 +265,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 	})
 	st.Handle("usb.blank.finish", func(w *state.World, p any) (any, error) {
 		role, _ := stringField(p, "role")
+		role = firmware.CanonicalRole(role)
 		version, _ := namedField(p, "version")
 		h := s.usb()
 		h.mu.Lock()

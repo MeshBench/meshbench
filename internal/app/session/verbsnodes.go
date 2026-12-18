@@ -5,6 +5,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -150,7 +151,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// before board images could be chosen here at all.
 		b := Build{Version: version}
 		b.Board, _ = m["board"].(string)
-		b.Role, _ = m["role"].(string)
+		b.Role = roleParam(m)
 		if err := buildAsked("node.set_firmware", name, version); err != nil {
 			return nil, err
 		}
@@ -214,7 +215,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		version, _ := m["version"].(string)
 		b := Build{Version: version}
 		b.Board, _ = m["board"].(string)
-		b.Role, _ = m["role"].(string)
+		b.Role = roleParam(m)
 		if err := buildAsked("node.set_firmware_only", name, version); err != nil {
 			return nil, err
 		}
@@ -262,4 +263,11 @@ func buildAsked(verb, node, version string) error {
 			"as firmware.list and firmware.builds name it", verb)
 	}
 	return nil
+}
+
+// roleParam is the role a firmware verb was asked for, as the builds are
+// keyed: "repeater" pins simple_repeater, as it does at every other verb.
+func roleParam(m map[string]any) string {
+	r, _ := m["role"].(string)
+	return firmware.CanonicalRole(r)
 }
