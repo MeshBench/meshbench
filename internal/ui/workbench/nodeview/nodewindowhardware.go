@@ -388,7 +388,7 @@ func (p *WindowPanel) hardwareFacts(t *theme.Theme, gtx layout.Context,
 		if b, err := hw.BoardByName(st.Board); err == nil &&
 			strings.HasPrefix(strings.ToUpper(b.MCU), "ESP32") {
 			rows = append(rows, row{"wireless",
-				"Wi-Fi - the workbench's network only (wifi.state); Bluetooth - the workbench as the phone only (bluetooth.state)"})
+				"Wi-Fi - the workbench's network, and this computer's when let out (wifi.state, wifi.set); Bluetooth - the workbench as the phone only (bluetooth.state)"})
 		}
 	}
 	// Said once, on the tab rather than in a tooltip: this is what the

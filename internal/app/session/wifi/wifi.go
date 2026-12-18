@@ -61,6 +61,7 @@ func view(name string, w emulated.WiFiState) map[string]any {
 	return map[string]any{
 		"node": name, "state": state,
 		"access_point": w.AccessPoint, "page": w.Page,
-		"network": w.Network, "companion": w.Companion, "why": w.Why,
+		"network": w.Network, "companion": w.Companion, "web": w.Web,
+		"access": w.Access, "this_computer": w.ThisComputer, "why": w.Why,
 	}
 }

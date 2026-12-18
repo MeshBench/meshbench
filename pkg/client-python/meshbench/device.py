@@ -74,11 +74,21 @@ class Device:
     def wifi_state(self) -> dict:
         """What the board's own Wi-Fi is doing: its "state" is off,
         access_point (with "page", its web page on this computer), joining,
-        joined (with "companion", the address an app connects to) or refused
-        (with "why"). Empty when the board has none the workbench reaches."""
+        joined (with "companion", the address an app connects to, and "web",
+        its port 80) or refused (with "why"). "access" says whether its own
+        connections go out, and "this_computer" is this computer's address
+        from the board when they do. Empty when the board has none the
+        workbench reaches."""
         got = self._wb.call("wifi.state", {"node": self.name}) or {}
         boards = got.get("boards") or []
         return boards[0] if boards else {}
+
+    def set_wifi_access(self, on: bool) -> bool:
+        """Let the board's own Wi-Fi connections out through this computer,
+        or close them. A running board restarts to take the change, keeping
+        its settings; returns whether it did."""
+        got = self._wb.call("wifi.set", {"node": self.name, "access": on}) or {}
+        return bool(got.get("restarted"))
 
     # ---- prodding --------------------------------------------------------
 

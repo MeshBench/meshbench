@@ -5,6 +5,9 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
+	"strings"
 )
 
 // The two networks a board's Wi-Fi is on, each inside its own emulator and
@@ -26,10 +29,14 @@ const (
 
 var wifiStationRange = netip.MustParsePrefix("198.18.0.0/15")
 
-// stationNet draws the station network, skipping any /24 a network of this
-// computer's own overlaps: one numbered from the test range is rare, and two
-// overlapping is the one case that would hide an address.
-func stationNet() (netip.Prefix, error) {
+// wifiNetName is the file beside a node's flash that keeps its network.
+const wifiNetName = "wifi-network.txt"
+
+// stationNet is the board's station network: the one it had last time, or a
+// fresh draw that skips any /24 a network of this computer's own overlaps.
+// One numbered from the test range is rare, and two overlapping is the one
+// case that would hide an address.
+func stationNet(dir string) (netip.Prefix, error) {
 	var mine []netip.Prefix
 	if addrs, err := net.InterfaceAddrs(); err == nil {
 		for _, a := range addrs {
@@ -40,10 +47,24 @@ func stationNet() (netip.Prefix, error) {
 			}
 		}
 	}
-	return pickStationNet(mine, rand.IntN)
+	path := filepath.Join(dir, wifiNetName)
+	kept := netip.Prefix{}
+	if b, err := os.ReadFile(path); err == nil {
+		kept, _ = netip.ParsePrefix(strings.TrimSpace(string(b)))
+	}
+	p, err := pickStationNet(kept, mine, rand.IntN)
+	if err == nil && p != kept {
+		// Not kept is a board that draws again next time: it still runs.
+		_ = os.WriteFile(path, []byte(p.String()+"\n"), 0o600) //nolint:gosec // the node's own directory, named by the engine
+	}
+	return p, err
 }
 
-func pickStationNet(mine []netip.Prefix, intn func(int) int) (netip.Prefix, error) {
+func pickStationNet(kept netip.Prefix, mine []netip.Prefix, intn func(int) int) (netip.Prefix, error) {
+	if kept.IsValid() && kept.Bits() == 24 && wifiStationRange.Contains(kept.Addr()) &&
+		kept == kept.Masked() && !overlapsAny(kept, mine) {
+		return kept, nil
+	}
 	const subnets = 512 // the /24s in a /15
 	start := intn(subnets)
 	for i := 0; i < subnets; i++ {

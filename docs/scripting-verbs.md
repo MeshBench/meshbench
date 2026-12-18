@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**261**<!--verbdoc:public--> public verbs a script can call and
-**46**<!--verbdoc:internal--> internal callbacks it cannot, **307**<!--verbdoc:total-->
+**262**<!--verbdoc:public--> public verbs a script can call and
+**46**<!--verbdoc:internal--> internal callbacks it cannot, **308**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **261**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
-  the workbench keeps to itself, **307**<!--verbdoc:total--> registered in
+- **262**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
+  the workbench keeps to itself, **308**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -185,6 +185,7 @@ Two verbs are **not** in this table:
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |
 | `board.touch` | `node` string, `x` number, `y` number, `down` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
+| `wifi.set` | *a bare string*, `node` string, `access` bool | `node`, `access`, `restarted` | `node.device.set_wifi_access(on)` |
 | `wifi.state` | *a bare string*, `node` string | `count`, `boards` | `node.device.wifi_state()` |
 
 ### Simulation

@@ -620,7 +620,7 @@ No fixture shipping today contains a node with a front end at all: every node in
 the Scotland and Fife fixtures is a RAK4631, which has none. The front-end path
 is exercised by the board check and by no scenario a user runs.
 
-### 3.5 The board's other radios: Wi-Fi and Bluetooth reach the workbench only
+### 3.5 The board's other radios: Wi-Fi and Bluetooth reach the workbench, and Wi-Fi this computer's networks
 
 Every ESP32 part carries Wi-Fi and Bluetooth. The simulator's radio, the one
 the mesh runs on, is the LoRa transceiver on the board's SPI bus; neither of
@@ -633,22 +633,36 @@ returns. Without that it waits for ever: measured on a LilyGo T-Deck running
 wadamesh, **15,523,974 reads of one register**, the handheld frozen on its boot
 logo. On that network the board sees one access point, the workbench's, which
 answers to whatever name the board asks for, runs WPA2 with the password it
-finds in the build, and hands out an address. A board that runs an access
+finds in the build or in the board's saved settings (its flash, read again at
+every join, so a network set from the board's console is joined too), and
+hands out an address. A board that runs an access
 point of its own, as MeshCore's `start ota` does, is reached the other way.
 Either way, what the board offers is forwarded to a loopback port on this
 computer, and `wifi.state` says where.
 
+What the board reaches is one switch, `wifi.set`, off by default. Off, the
+board's own connections go nowhere. On, they go out through this computer
+as a phone's do on a hotspot: to this computer at the network's `.2`, and to
+whatever this computer reaches, the internet included. That is QEMU's own
+user-mode network address translation, the same on every operating system,
+with no adapter and no privileges. Nothing on those networks can connect in
+to the board, and the emulator's network is fixed when it starts, so the
+switch restarts a running board. Measured with the MQTT observer build on a
+Heltec V3: network and broker set from its console, it joined, set its clock
+over NTP, and its MQTT `CONNECT` reached a listener on this computer; with the
+switch off, nothing did.
+
 What it is not: there is no air between the board and the access point, so no
 signal strength, interference, retries or range; there is one access point,
-not a scan of a neighbourhood; the board reaches nothing beyond the workbench,
-not the internet; and two boards do not see each other over Wi-Fi. Data frames
+not a scan of a neighbourhood; and two boards do not see each other over
+Wi-Fi, only this computer and what is beyond it. Data frames
 pass in plain text behind the handshake, with the encryption the hardware
 would do taken as done, so a fault in a firmware's own encryption path would
 not show here.
 
 The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
-workbench's network only (wifi.state); Bluetooth - the workbench as the phone
-only (bluetooth.state)*. It is derived from the MCU rather than declared per
+workbench's network, and this computer's when let out (wifi.state, wifi.set);
+Bluetooth - the workbench as the phone only (bluetooth.state)*. It is derived from the MCU rather than declared per
 board, so it cannot go stale as boards are added.
 
 **Bluetooth is modelled as far as the workbench, playing the phone.**
@@ -957,6 +971,18 @@ above; **mesh-rs** boots and initialises everything but stops in a panic of its
 own before drawing (§3.5d). The remaining gaps are firmware-side or
 emulation-fidelity limits rather than emulator faults on any path that could be
 verified.
+
+### 3.5f An ESP32-S3 board's own reboot does not come back
+
+A software reset, which is what MeshCore's `reboot` console command does,
+prints the ROM banner with `rst:0xc (RTC_SW_CPU_RST)` and the second-stage
+bootloader's `entry` line, and then the emulated chip spins at full load with
+nothing more on the console. Measured on a Heltec V3 with MeshCore's own
+v1.19.0 repeater and with the MQTT observer build, under QEMU releases 15 and
+21 alike, with and without the lockstep clock. Power-cycling from the
+workbench (`node.stop`, then `node.start`, or the Wi-Fi access switch) starts
+the board cleanly and keeps its flash, so settings typed before a `reboot`
+are applied that way instead.
 
 ### 3.6 Forwarding policy is ours, not the repeater application's
 

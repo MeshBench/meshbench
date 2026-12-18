@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 307 verbs: 261 a script may call and
+The store registers 308 verbs: 262 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-307 say what they are for and 0 do not yet; the ones that
+308 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1577,9 +1577,32 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
 
+### `wifi.set`
+
+Let an emulated ESP32 board's own Wi-Fi connections out through this computer, or close them again: to this computer itself and to the networks it reaches, as a phone's on a hotspot. A running board restarts to take the change, keeping its settings.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | optional, primary | the board |
+| `access` | bool | optional | true lets the board's connections out; false, the default, closes them |
+
+**Answers** `node`, `access`, `restarted`. `restarted` is true when the board was running and restarted to take the change; a stopped board takes it when it next starts. The setting is saved with the project. Only the network is opened: what the board connects to, an MQTT broker or anything else, is set from its console as on a real board, and from the board this computer is the address `wifi.state` reports as `this_computer`. A board that is not an emulated ESP32 is refused, because it has no Wi-Fi the workbench reaches.
+
+**Example** - let a board reach a broker on this computer
+
+```json
+{"id":1,"method":"wifi.set","params":{"access":true,"node":"Heltec V3"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.set_wifi_access(on)`
+
 ### `wifi.state`
 
-List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what each is doing: its own access point and the web page behind it, or the bench's network and its companion port.
+List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what each is doing: its own access point and the web page behind it, or the bench's network with its companion port and web page, and whether its own connections go out.
 
 **Takes**
 
@@ -1587,7 +1610,7 @@ List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what ea
 |---|---|---|---|
 | `node` | string | optional, primary | one board only; absent lists them all |
 
-**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board's build looks for, and reads the password out of the build, so nothing has to be typed in.
+**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.
 
 **Example** - see every board's Wi-Fi
 

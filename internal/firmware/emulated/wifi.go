@@ -1,7 +1,6 @@
 package emulated
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -18,7 +17,8 @@ import (
 // the emulator that answers to whatever name the board looks for, on a
 // network of its own inside QEMU's user-mode stack. Nothing is bridged onto
 // the host's network and no adapter is created, so it is the same on every
-// operating system; what reaches the board is two loopback ports.
+// operating system; what reaches the board is three loopback ports, and what
+// the board reaches is nothing unless Access lets it out.
 type WiFi struct {
 	// PagePort reaches port 80 on the board when it runs an access point of
 	// its own - MeshCore's "start ota" - which is where its update page is.
@@ -26,8 +26,15 @@ type WiFi struct {
 	// CompanionPort reaches the companion's port 5000 when the board has
 	// joined the bench's network as a station - the Wi-Fi companion build.
 	CompanionPort int
+	// WebPort reaches port 80 on the board on that same network, for a build
+	// that serves a page while it is joined.
+	WebPort int
 	// Station is the network the board joins as a station (wifinet.go).
 	Station netip.Prefix
+	// Access lets the board's own connections out through this computer, as
+	// a phone on a hotspot's are: to this computer at the station network's
+	// .2, and to the networks this computer reaches. Off, they go nowhere.
+	Access bool
 }
 
 const (
@@ -35,21 +42,24 @@ const (
 	wifiCompanion = 5000
 )
 
-// NewWiFi takes the two loopback ports a board's Wi-Fi is reached on.
-func NewWiFi() (*WiFi, error) {
-	page, err := loopbackPort()
+// NewWiFi takes the loopback ports a board's Wi-Fi is reached on, and the
+// network it joins: the one kept in dir, the node's own directory, or a new
+// draw.
+func NewWiFi(access bool, dir string) (*WiFi, error) {
+	var ports [3]int
+	for i := range ports {
+		p, err := loopbackPort()
+		if err != nil {
+			return nil, err
+		}
+		ports[i] = p
+	}
+	station, err := stationNet(dir)
 	if err != nil {
 		return nil, err
 	}
-	comp, err := loopbackPort()
-	if err != nil {
-		return nil, err
-	}
-	station, err := stationNet()
-	if err != nil {
-		return nil, err
-	}
-	return &WiFi{PagePort: page, CompanionPort: comp, Station: station}, nil
+	return &WiFi{PagePort: ports[0], CompanionPort: ports[1], WebPort: ports[2],
+		Station: station, Access: access}, nil
 }
 
 // loopbackPort is a port nothing holds now. QEMU binds it a moment later,
@@ -86,53 +96,28 @@ func wifiModel(machine string) string {
 //
 // The access point is a protected one, as the network a Wi-Fi build was made
 // for is: it learns the password the way somebody setting up a router for an
-// existing build would, by reading it out of the build. The image's strings
-// go to a file beside the node, and the access point tries the ones beside
-// the network's name against the board's proof that it knows the password.
-func (w *WiFi) qemuArgs(ctx context.Context, bin, machine, image, dir string) []string {
+// existing build would, by reading it out of the board. It is given the
+// board's flash, which it reads again at every join, so a password built into
+// the image and one typed at the console are both found; the ones beside the
+// network's name are tried against the board's proof that it knows it.
+func (w *WiFi) qemuArgs(ctx context.Context, bin, machine, flash string) []string {
 	model := wifiModel(machine)
 	if w == nil || model == "" || !qemuHasNIC(ctx, bin, machine, model) {
 		return nil
 	}
-	args := []string{}
-	if words, err := writeImageStrings(image, filepath.Join(dir, wifiStringsName)); err == nil {
-		args = append(args, "-global", model+".psk-file="+words)
-	}
 	ap := fmt.Sprintf("user,id=mbsoftap,net=%s,host=%s,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:%d",
 		wifiAPNet, wifiAPHost, w.PagePort, wifiBoardAP, wifiPagePort)
+	restrict := "on"
+	if w.Access {
+		restrict = "off"
+	}
 	board := host(w.Station, 15)
-	nic := fmt.Sprintf("user,model=%s,net=%s,host=%s,dhcpstart=%s,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:%d",
-		model, w.Station, host(w.Station, 2), board, w.CompanionPort, board, wifiCompanion)
-	return append(args, "-netdev", ap, "-global", model+".ap-netdev=mbsoftap", "-nic", nic)
-}
-
-// wifiStringsName is the file beside a node that lists its image's strings.
-const wifiStringsName = "wifi-strings.txt"
-
-// writeImageStrings lists the runs of printable ASCII in an image, one a
-// line and in the order they are stored, which is how a build's network name
-// and password come out side by side.
-func writeImageStrings(image, path string) (string, error) {
-	data, err := os.ReadFile(image)
-	if err != nil {
-		return "", err
-	}
-	var out bytes.Buffer
-	start := -1
-	for i := 0; i <= len(data); i++ {
-		if i < len(data) && data[i] >= 0x20 && data[i] < 0x7f {
-			if start < 0 {
-				start = i
-			}
-			continue
-		}
-		if start >= 0 && i-start <= 63 {
-			out.Write(data[start:i])
-			out.WriteByte('\n')
-		}
-		start = -1
-	}
-	return path, os.WriteFile(path, out.Bytes(), 0o600)
+	nic := fmt.Sprintf("user,model=%s,net=%s,host=%s,dhcpstart=%s,restrict=%s,"+
+		"hostfwd=tcp:127.0.0.1:%d-%s:%d,hostfwd=tcp:127.0.0.1:%d-%s:%d",
+		model, w.Station, host(w.Station, 2), board, restrict,
+		w.CompanionPort, board, wifiCompanion, w.WebPort, board, wifiPagePort)
+	return []string{"-global", model + ".psk-file=" + flash,
+		"-netdev", ap, "-global", model + ".ap-netdev=mbsoftap", "-nic", nic}
 }
 
 var (
@@ -173,6 +158,13 @@ type WiFiState struct {
 	Network   string
 	Joined    bool
 	Companion string
+	// Web is where the board's port 80 is reached while it is joined, for a
+	// build that serves a page there.
+	Web string
+	// Access is whether the board's own connections go out, and ThisComputer
+	// the address it reaches this computer at when they do.
+	Access       bool
+	ThisComputer string
 	// Why is the access point's refusal, when it refused the board.
 	Why string
 }
@@ -203,7 +195,10 @@ func (e *EmulatedNode) WiFiState() (WiFiState, bool) {
 }
 
 func (w *WiFi) read(log string) WiFiState {
-	var st WiFiState
+	st := WiFiState{Access: w.Access}
+	if w.Access {
+		st.ThisComputer = host(w.Station, 2)
+	}
 	for _, line := range strings.Split(log, "\n") {
 		switch {
 		case strings.HasPrefix(line, wifiSaysAPUp):
@@ -219,11 +214,12 @@ func (w *WiFi) read(log string) WiFiState {
 		case strings.HasPrefix(line, wifiSaysJoined):
 			st.Joined, st.Why = true, ""
 			st.Companion = fmt.Sprintf("127.0.0.1:%d", w.CompanionPort)
+			st.Web = fmt.Sprintf("http://127.0.0.1:%d/", w.WebPort)
 		case strings.HasPrefix(line, wifiSaysRefused):
-			st.Joined, st.Companion = false, ""
-			st.Why = "the bench's access point found no password in this build " +
-				"that the board's proof matches, so it refused the board as a " +
-				"real one would"
+			st.Joined, st.Companion, st.Web = false, "", ""
+			st.Why = "the bench's access point found no password in this board's " +
+				"build or settings that the board's proof matches, so it refused " +
+				"the board as a real one would"
 		}
 	}
 	return st

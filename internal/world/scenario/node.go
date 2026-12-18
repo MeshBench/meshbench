@@ -288,6 +288,11 @@ type Node struct {
 	// between runs, or to hand a node a card somebody else prepared.
 	CardFile string `json:"card_file,omitempty"`
 
+	// WiFiAccess lets an emulated board's own Wi-Fi connections out through
+	// this computer: to this computer itself and to the networks it reaches.
+	// Off, the default, the board is reached from here and reaches nothing.
+	WiFiAccess bool `json:"wifi_access,omitempty"`
+
 	// FEM is the front-end module this node's board carries, where it has one.
 	// Nil means the radio drives the antenna directly, and then whether the
 	// firmware drives a transmit-enable line is not a question worth asking.

@@ -113,7 +113,7 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 	// The board's Wi-Fi, on every ESP32: the emulator decides whether it has
 	// a model of this one's MAC, and leaves it unreached where it has not.
 	if board.Renode == nil {
-		w, err := emulated.NewWiFi()
+		w, err := emulated.NewWiFi(spec.WiFiAccess, node.Dir)
 		if err != nil {
 			return nil, fmt.Errorf("engine: %s's Wi-Fi: %w", spec.Name, err)
 		}

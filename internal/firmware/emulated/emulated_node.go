@@ -444,7 +444,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if e.Bootloader {
 		args = append(args, downloadStrap(e.Machine)...)
 	}
-	args = append(args, e.WiFi.qemuArgs(ctx, qemuBin, e.Machine, flash, e.Dir)...)
+	args = append(args, e.WiFi.qemuArgs(ctx, qemuBin, e.Machine, flash)...)
 	bt, err := e.bluetoothArgs(flash)
 	if err != nil {
 		return err
