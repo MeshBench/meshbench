@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 308 verbs: 262 a script may call and
+The store registers 309 verbs: 263 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-308 say what they are for and 0 do not yet; the ones that
+309 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -441,6 +441,28 @@ Report what one node's antenna is and which way it points.
 ```
 
 **Client** `node.antenna`
+
+### `node.apply_fix`
+
+Make the fix a crashed emulated board's row names under crash.fix - today one: a build that uses the floating point unit before its scheduler starts has the unit turned on at reset - then start the board again.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the crashed node; refused when absent, unknown, or when its row names no fix |
+
+**Answers** `node`, `fix`, `restarted`. `fix` is the fix made, as the row named it (coproc_at_reset). The setting is kept with the build, so every node running it starts that way from now on; firmware.update turns it off again. Refused, saying so, for a node that has not crashed in a way the workbench knows a fix for.
+
+**Example** - start a fork's build that crashed with a Coprocessor exception with its floating point unit on
+
+```json
+{"id":1,"method":"node.apply_fix","params":{"node":"Heltec"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.apply_fix()`
 
 ### `node.boardview`
 

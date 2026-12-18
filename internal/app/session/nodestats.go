@@ -211,6 +211,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			if p, ok := n.Firmware.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
+			st.Crash = crashOf(n.Firmware.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who

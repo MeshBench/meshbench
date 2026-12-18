@@ -23,6 +23,18 @@ type Node struct {
 	// LastHeard is the simulated millisecond this node last heard anything;
 	// zero is never.
 	LastHeard uint32 `json:"lastHeard"`
+	// Crash is what the board's console said about falling over, absent for a
+	// board that has not.
+	Crash *Crash `json:"crash,omitempty"`
+}
+
+// Crash is a board's panics as its console printed them, and the fix
+// node.apply_fix can make, empty where none is known.
+type Crash struct {
+	Count  int    `json:"count"`
+	Last   string `json:"last"`
+	Reason string `json:"reason"`
+	Fix    string `json:"fix"`
 }
 
 // View is the part of the snapshot the interface draws, sent whenever the

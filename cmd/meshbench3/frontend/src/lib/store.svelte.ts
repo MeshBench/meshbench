@@ -41,7 +41,7 @@ export async function load() {
 }
 
 const drawn = new Set<string>();
-const facts = (n: any) => n ? [n.name, n.kind, n.lat, n.lon, n.state, n.board, n.version, n.height, n.tx, n.scope, n.backend, n.hardware, (n.regions ?? []).join(' ')].join('|') : '';
+const facts = (n: any) => n ? [n.name, n.kind, n.lat, n.lon, n.state, n.board, n.version, n.height, n.tx, n.scope, n.backend, n.hardware, (n.regions ?? []).join(' '), n.crash?.count ?? 0, n.crash?.fix ?? ''].join('|') : '';
 // apply takes the session's latest picture. Nodes and links are replaced only
 // when their shape changes, so a selection held by index survives a tick.
 function apply(v: View) {

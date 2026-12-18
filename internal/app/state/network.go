@@ -120,6 +120,10 @@ type NodeStat struct {
 	// Firmware is the build it is running.
 	Firmware string
 	Running  bool
+	// Crash is what the board's own console said about falling over since it
+	// started, and the fix the workbench knows for it. Nil for a node that
+	// has not, or that has no console to say it on.
+	Crash *NodeCrash
 	// State is what the node is doing: running, stopped, or one of the
 	// transitions - stopping, provisioning, starting. A boolean cannot say
 	// "changing firmware", and a row that goes blank while it happens looks
@@ -476,4 +480,13 @@ type OutputPane struct {
 	// Tracing is what the emulator was asked to trace, so a pane showing an
 	// enormous log can say why it is enormous.
 	Tracing string
+}
+
+// NodeCrash is a board's panics and asserts, as its console printed them.
+type NodeCrash struct {
+	Count  int
+	Last   string
+	Reason string
+	// Fix names a fix node.apply_fix can make, or is empty where none is known.
+	Fix string
 }

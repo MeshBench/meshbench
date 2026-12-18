@@ -41,6 +41,7 @@
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
+      {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">

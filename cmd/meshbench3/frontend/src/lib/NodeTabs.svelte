@@ -16,8 +16,9 @@
   import BoardBluetooth from './BoardBluetooth.svelte';
   import BoardWiFi from './BoardWiFi.svelte';
   import NodeRadio from './NodeRadio.svelte';
+  import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
   let { n, onsend, bench = false, children, power }: {
     n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
@@ -95,6 +96,7 @@
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
+    {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
     {#if holds}
       <form class="send" onsubmit={send}>

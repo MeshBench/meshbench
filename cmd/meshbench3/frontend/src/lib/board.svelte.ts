@@ -35,6 +35,10 @@ function apply(v: View) {
 // stateOf is a board node's firmware state as its session reports it.
 export function stateOf(name: string) { return BV.view?.nodes?.find(n => n.name === name)?.state ?? ''; }
 
+// crashOf is what a board node's console said about crashing, as its session
+// reports it; undefined for one that has not.
+export function crashOf(name: string) { return BV.view?.nodes?.find(n => n.name === name)?.crash ?? undefined; }
+
 // shape is what the session needs to know about the board; when it changes,
 // the board is synced.
 export function shape() {

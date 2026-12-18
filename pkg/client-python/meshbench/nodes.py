@@ -310,6 +310,16 @@ class Node:
         """
         self._wb.call("node.wipe", {"node": self.name})
 
+    def apply_fix(self) -> str:
+        """Make the fix this crashed board's row names under ``crash``, and
+        start it again. Returns the fix made.
+
+        One is known: a build that uses the floating point unit before its
+        scheduler starts has the unit turned on at reset, a setting kept with
+        the build. Refused for a node with no fix named.
+        """
+        return (self._wb.call("node.apply_fix", {"node": self.name}) or {}).get("fix", "")
+
     def card(
         self,
         *,

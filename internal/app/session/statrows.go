@@ -53,6 +53,12 @@ func statRows(stats []state.NodeStat) []map[string]any {
 			// a host build shares the engine's clock and has no ratio.
 			"firmware_clock": clockOrNil(n.Radio),
 		})
+		// Absent rather than a zero count where the board has not crashed, so
+		// a caller tests for the key rather than reading a number.
+		if c := n.Crash; c != nil {
+			out[len(out)-1]["crash"] = map[string]any{
+				"count": c.Count, "last": c.Last, "reason": c.Reason, "fix": c.Fix}
+		}
 		// The board's lamps, by pin, where something watches them. Absent
 		// rather than empty where nothing does, because "every lamp off" and
 		// "not watched" are different answers.

@@ -264,7 +264,8 @@ func (b *Bridge) refresh(force bool) bool {
 		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
-			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs})
+			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs,
+			Crash: crashOf(st.Crash)})
 	}
 	for _, l := range s.Links {
 		if !l.Known || l.A >= len(s.Nodes) || l.B >= len(s.Nodes) {
@@ -415,3 +416,11 @@ func km(lat1, lon1, lat2, lon2 float64) float64 {
 }
 
 func round1(x float64) float64 { return math.Round(x*10) / 10 }
+
+// crashOf is a node's crash as the view carries it.
+func crashOf(c *state.NodeCrash) *Crash {
+	if c == nil {
+		return nil
+	}
+	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix}
+}

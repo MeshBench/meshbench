@@ -408,6 +408,14 @@ export class Node {
    *  it. */
   async wipe() { await this._wb.call("node.wipe", { node: this.name }); }
 
+  /** Make the fix this crashed board's row names under `crash`, and start it
+   *  again. Resolves to the fix made.
+   *
+   *  One is known: a build that uses the floating point unit before its
+   *  scheduler starts has the unit turned on at reset, a setting kept with the
+   *  build. Refused for a node with no fix named. */
+  async apply_fix() { return ((await this._wb.call("node.apply_fix", { node: this.name })) ?? {}).fix ?? ""; }
+
   // ---- waiting ---------------------------------------------------------
 
   /** Wait for its firmware process to be up.

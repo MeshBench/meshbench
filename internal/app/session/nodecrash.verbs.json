@@ -1,0 +1,26 @@
+{
+  "node.apply_fix": {
+    "what": "make the fix a crashed emulated board's row names under crash.fix - today one: a build that uses the floating point unit before its scheduler starts has the unit turned on at reset - then start the board again",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the crashed node; refused when absent, unknown, or when its row names no fix"
+      }
+    ],
+    "returns": [
+      "node",
+      "fix",
+      "restarted"
+    ],
+    "answers": "`fix` is the fix made, as the row named it (coproc_at_reset). The setting is kept with the build, so every node running it starts that way from now on; firmware.update turns it off again. Refused, saying so, for a node that has not crashed in a way the workbench knows a fix for.",
+    "example": {
+      "params": {
+        "node": "Heltec"
+      },
+      "what": "start a fork's build that crashed with a Coprocessor exception with its floating point unit on"
+    }
+  }
+}
