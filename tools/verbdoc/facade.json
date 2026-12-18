@@ -100,6 +100,7 @@
     "sim.state": "wb.sim.state()",
     "sim.kind": "wb.sim.real_firmware = bool",
     "emu.lockstep": "wb.sim.lockstep = bool",
+    "emu.esp32_half_speed": "wb.sim.esp32_half_speed = bool",
     "sim.inject": "node.inject(payload=None)",
     "firmware.library": "wb.firmware.library",
     "firmware.installed": "wb.firmware.installed",

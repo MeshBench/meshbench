@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 310 verbs: 264 a script may call and
+The store registers 311 verbs: 265 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-310 say what they are for and 0 do not yet; the ones that
+311 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1668,6 +1668,26 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `node.device.wifi_state()`
 
 ## Simulation
+
+### `emu.esp32_half_speed`
+
+Choose the clock an ESP32 board runs at while held to the run: its full 250 million instructions a second, or half that, which takes about half as long to run because the emulator executes every instruction the firmware's busy loop spends. Power is priced against the rate the board ran at, so a chip busy throughout still reads as busy throughout, but the firmware's own work, such as signing a packet, takes twice as long as on the real chip. Boards on Renode and boards running free are not affected.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `on` | bool | optional, primary | true for half speed, false for the full clock; absent changes nothing and only reports. Remembered across launches and read by each board as it starts, so a board already running keeps its clock until it next starts |
+
+**Answers** `on`. `on` is the clock ESP32 boards will start with; one already running keeps the clock it started with until it is stopped and started again.
+
+**Example** - run ESP32 boards at half their clock
+
+```json
+{"id":1,"method":"emu.esp32_half_speed","params":true}
+```
+
+**Client** `wb.sim.esp32_half_speed = bool`
 
 ### `emu.lockstep`
 

@@ -46,3 +46,17 @@ func TestTheCPUIsPricedFromWhatItExecuted(t *testing.T) {
 		t.Error("a CPU that did not report should be priced as running, the pessimistic case")
 	}
 }
+
+// A chip run at half its clock executes half as many instructions, and is as
+// busy: its share comes from the rate it ran at, not the datasheet's.
+func TestTheCPUShareIsAtTheRateItRan(t *testing.T) {
+	esp := MCUs["ESP32"]
+	m := Measured{SpanMs: 1000, CPUKnown: true, CPUInstructions: 125e6, CPUMIPS: 125}
+	if d := m.Price(esp, true, 0); d.CPUShare < 0.999 {
+		t.Errorf("a chip busy throughout at 125 MIPS priced at share %.2f", d.CPUShare)
+	}
+	m.CPUMIPS = 0
+	if d := m.Price(esp, true, 0); d.CPUShare > 0.501 || d.CPUShare < 0.499 {
+		t.Errorf("with no rate reported, share %.2f, want the datasheet's 0.5", d.CPUShare)
+	}
+}

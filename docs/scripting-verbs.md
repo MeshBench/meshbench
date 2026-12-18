@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**264**<!--verbdoc:public--> public verbs a script can call and
-**46**<!--verbdoc:internal--> internal callbacks it cannot, **310**<!--verbdoc:total-->
+**265**<!--verbdoc:public--> public verbs a script can call and
+**46**<!--verbdoc:internal--> internal callbacks it cannot, **311**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **264**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
-  the workbench keeps to itself, **310**<!--verbdoc:total--> registered in
+- **265**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
+  the workbench keeps to itself, **311**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -194,6 +194,7 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `emu.esp32_half_speed` | *a bare string*, `on` bool | `on` | `wb.sim.esp32_half_speed = bool` |
 | `emu.lockstep` | *a bare string*, `on` bool | `on` | `wb.sim.lockstep = bool` |
 | `replay.fetch` | `observer` string, `day` string | `path`, `fetching`, `frames`, `kept` | `wb.replay.fetch(observer, day)` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.fetched` | — | `frames` | *none* — a recorded day arriving from CoreScope |

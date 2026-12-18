@@ -77,6 +77,7 @@ func since(a, b session.HardwareSample) energy.Measured {
 		DCDC:            q.DCDC,
 		CPUInstructions: d(p.CPUInstructions, q.CPUInstructions),
 		CPUKnown:        q.CPUMIPS > 0,
+		CPUMIPS:         float64(q.CPUMIPS),
 	}
 	for i := range m.TxUsByDBm {
 		m.TxUsByDBm[i] = float64(q.TxMsByDBm[i]-p.TxMsByDBm[i]) * 1000

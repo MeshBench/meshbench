@@ -46,3 +46,15 @@ func TestQEMULockstepAsksForInexactIOOnlyWhereItIsKnown(t *testing.T) {
 		t.Fatalf("args = %v", args)
 	}
 }
+
+// Half speed is one more step of the shift: eight nanoseconds an instruction.
+func TestHalfSpeedDoublesAnInstructionsTime(t *testing.T) {
+	t.Setenv(EnvQEMUHalfSpeed, "1")
+	if got := qemuShift(); got != qemuInsnShift+1 {
+		t.Errorf("half speed shift %d, want %d", got, qemuInsnShift+1)
+	}
+	t.Setenv(EnvQEMUHalfSpeed, "0")
+	if got := qemuShift(); got != qemuInsnShift {
+		t.Errorf("full speed shift %d, want %d", got, qemuInsnShift)
+	}
+}

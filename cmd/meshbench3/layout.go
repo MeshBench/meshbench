@@ -94,8 +94,8 @@ var modes = []Mode{
 	{"run", "Run", "Make things happen", []Group{
 		{"Drive the run", []Item{
 			{"transport", "Clock", "Play, pause, step, run to a time, settle, speed, reset.",
-				[]string{"sim.start", "sim.play", "sim.pause", "sim.toggle", "sim.step", "sim.run", "sim.settle", "sim.reset", "sim.speed", "sim.faster", "sim.slower", "sim.state", "emu.lockstep"},
-				[]string{"play", "pause", "faster", "slower", "speed", "time", "reset", "restart", "step", "lockstep", "in step", "free running", "emulated clock"}, nil, false},
+				[]string{"sim.start", "sim.play", "sim.pause", "sim.toggle", "sim.step", "sim.run", "sim.settle", "sim.reset", "sim.speed", "sim.faster", "sim.slower", "sim.state", "emu.lockstep", "emu.esp32_half_speed"},
+				[]string{"play", "pause", "faster", "slower", "speed", "time", "reset", "restart", "step", "lockstep", "in step", "free running", "emulated clock", "esp32 clock", "half speed"}, nil, false},
 			{"sched", "Schedule and checks", "Traffic at stated times; assertions that end a run with a verdict.",
 				[]string{"schedule.add", "schedule.clear", "assert.add", "assert.check"},
 				[]string{"schedule", "every", "repeat", "automate", "assert", "pass", "fail", "test"}, nil, false},

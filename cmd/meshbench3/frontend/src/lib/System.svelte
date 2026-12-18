@@ -13,8 +13,8 @@
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
-    const [mode, loss, seed, cache, cov, gpu, lock] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep'].map(get));
-    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on };
+    const [mode, loss, seed, cache, cov, gpu, lock, half] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed'].map(get));
+    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on };
   }
   $effect(() => { if (F.system && !['machine', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
   function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
@@ -56,6 +56,8 @@
         <span class="num"><input type="number" value={v.seed ?? ''} onchange={e => set('sim.seed', { seed: Number(e.currentTarget.value) })} /></span></div>
       <div class="set"><div><b>Emulated board timing</b><small>In step holds each emulated board to the run's clock, so its timers, the traffic it hears and its measured power all agree; the run goes as fast as the slowest board. Free running never waits for a board: quicker, but its timing and power can't be trusted. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.lockstep === true} onclick={() => set('emu.lockstep', { on: true })}>In step</button><button type="button" aria-pressed={v.lockstep === false} onclick={() => set('emu.lockstep', { on: false })}>Free running</button></div></div>
+      <div class="set"><div><b>ESP32 clock</b><small>Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
+        <div class="seg" role="group"><button type="button" aria-pressed={v.half === false} onclick={() => set('emu.esp32_half_speed', { on: false })}>Full speed</button><button type="button" aria-pressed={v.half === true} onclick={() => set('emu.esp32_half_speed', { on: true })}>Half speed</button></div></div>
       <div class="set"><div><b>Realism</b><small>Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
         <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
     {:else if F.system === 'map'}

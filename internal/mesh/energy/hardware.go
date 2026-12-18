@@ -21,6 +21,9 @@ type Measured struct {
 	// running throughout, which is the pessimistic answer.
 	CPUInstructions float64
 	CPUKnown        bool
+	// CPUMIPS is the rate the emulator ran the CPU at, which is what its
+	// instructions took time at. Zero leaves the datasheet's rate.
+	CPUMIPS float64
 }
 
 // MCU is a processor's current running and halted.
@@ -59,8 +62,8 @@ type MCU struct {
 // running; the datasheet gives no WAITI figure to do better with.
 //
 // Both run at 250 MIPS, the rate QEMU's -icount runs them at (four
-// nanoseconds an instruction), which is what their running time is counted
-// against.
+// nanoseconds an instruction). Running time is counted against the rate the
+// emulator reports, which is this one unless a board was run at half speed.
 var MCUs = map[string]MCU{
 	"nRF52840": {Name: "nRF52840", RunMA: 3.3, SleepUA: 3, MIPS: 50},
 	"ESP32-S3": {Name: "ESP32-S3", RunMA: 65.9, SleepUA: 47600, MIPS: 250},
@@ -127,8 +130,12 @@ func (m Measured) Price(mcu MCU, havePricing bool, boardUA float64) Draw {
 	}
 	d.CPUPriced = true
 	d.CPUShare = 1
-	if m.CPUKnown && mcu.MIPS > 0 {
-		d.CPUShare = min(1, m.CPUInstructions/(mcu.MIPS*m.SpanMs*1000))
+	rate := mcu.MIPS
+	if m.CPUMIPS > 0 {
+		rate = m.CPUMIPS
+	}
+	if m.CPUKnown && rate > 0 {
+		d.CPUShare = min(1, m.CPUInstructions/(rate*m.SpanMs*1000))
 	}
 	d.CPURunMA = d.CPUShare * mcu.RunMA
 	d.CPUSleepMA = (1 - d.CPUShare) * mcu.SleepUA / 1000

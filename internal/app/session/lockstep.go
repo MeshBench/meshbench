@@ -32,6 +32,29 @@ func registerLockstep(st *state.Store, s *Sim) {
 		}
 		return map[string]any{"on": lockstepOn()}, nil
 	})
+	// The ESP32's clock under the run: full speed, or half to run faster. Only
+	// a held board has a clock to halve; one running free runs on the host's.
+	st.Handle("emu.esp32_half_speed", func(w *state.World, p any) (any, error) {
+		if on, ok := boolField(p, "on"); ok {
+			setESP32HalfSpeed(on)
+			s.prefs.ESP32HalfSpeed = on
+			_ = s.savePrefs(w)
+			if on {
+				w.Say("ESP32 boards will run at half their clock, about twice as fast to run: their power is still measured, but signing and other work takes twice as long as on the real chip; boards already running change when they next start")
+			} else {
+				w.Say("ESP32 boards will run at their full clock; boards already running change when they next start")
+			}
+		}
+		return map[string]any{"on": os.Getenv(emulated.EnvQEMUHalfSpeed) == "1"}, nil
+	})
+}
+
+func setESP32HalfSpeed(on bool) {
+	v := "0"
+	if on {
+		v = "1"
+	}
+	_ = os.Setenv(emulated.EnvQEMUHalfSpeed, v)
 }
 
 // setLockstep is the environment variable a board reads as it starts, which
