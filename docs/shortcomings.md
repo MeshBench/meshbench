@@ -972,18 +972,6 @@ own before drawing (§3.5d). The remaining gaps are firmware-side or
 emulation-fidelity limits rather than emulator faults on any path that could be
 verified.
 
-### 3.5f An ESP32-S3 board's own reboot does not come back
-
-A software reset, which is what MeshCore's `reboot` console command does,
-prints the ROM banner with `rst:0xc (RTC_SW_CPU_RST)` and the second-stage
-bootloader's `entry` line, and then the emulated chip spins at full load with
-nothing more on the console. Measured on a Heltec V3 with MeshCore's own
-v1.19.0 repeater and with the MQTT observer build, under QEMU releases 15 and
-21 alike, with and without the lockstep clock. Power-cycling from the
-workbench (`node.stop`, then `node.start`, or the Wi-Fi access switch) starts
-the board cleanly and keeps its flash, so settings typed before a `reboot`
-are applied that way instead.
-
 ### 3.6 Forwarding policy is ours, not the repeater application's
 
 The native node links MeshCore's *library* — `Mesh`, `Dispatcher`, `Packet`,
