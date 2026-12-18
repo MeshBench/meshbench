@@ -166,11 +166,14 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		s.sayMissingEmulatorTools(w, boardToolCount(b.Board))
 		// Applied, not just recorded: stop, provision, start. Firmware is
 		// chosen when a node launches, so setting it on a running node changes
-		// nothing until something restarts it. What that background pass can
-		// still fail at - a build that will not provision, a node that will not
-		// start - remains a node.reflash_failed, because by then the caller has
-		// been told the change was accepted and is watching the node.
-		s.Reflash(context.Background(), st, name, b, w.Seed)
+		// nothing until something restarts it. The build is recorded before
+		// this answers; what the background restart can still fail at - a node
+		// that will not start - remains a node.reflash_failed, because by then
+		// the caller has been told the change was accepted and is watching the
+		// node.
+		if err := s.Reflash(context.Background(), st, name, b, w.Seed); err != nil {
+			return nil, err
+		}
 		// A different build may insist on storage where the last one did not,
 		// so what the node's slot will hold has just changed.
 		s.publishCards(w)

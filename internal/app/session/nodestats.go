@@ -459,7 +459,16 @@ func (s *Sim) stateOf(name string) string {
 // The whole cycle, because firmware is chosen when a node launches: setting the
 // version on a running node changes nothing until something else restarts it,
 // and a control that appears to do nothing is one somebody presses twice.
-func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build, seed uint64) {
+//
+// The build is recorded before it returns, and only the restart runs behind
+// it. Recorded in the background, a node that had just been placed had no
+// version for as long as its old build took to stop, and a run started in
+// that moment was refused with "no version pinned": the Breadboard's T-Deck
+// template pins and plays in one breath, and lost that race now and then.
+func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build, seed uint64) error {
+	if err := s.setFirmware(name, b); err != nil {
+		return err
+	}
 	go func() {
 		announce := func(what string) {
 			s.setState(name, what)
@@ -470,12 +479,6 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 			// Not running is not a failure here: the point is to end up
 			// running the requested build.
 			_ = err
-		}
-		announce("provisioning")
-		if err := s.setFirmware(name, b); err != nil {
-			s.setState(name, "")
-			_, _ = st.Do(ctx, "node.reflash_failed", err.Error())
-			return
 		}
 		announce("starting")
 		if err := s.startNode(ctx, name, seed); err != nil {
@@ -492,4 +495,5 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 		_, _ = st.Do(ctx, "node.reflashed", map[string]any{
 			"node": name, "message": name + " now runs " + b.Describe()})
 	}()
+	return nil
 }
