@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**268**<!--verbdoc:public--> public verbs a script can call and
-**47**<!--verbdoc:internal--> internal callbacks it cannot, **315**<!--verbdoc:total-->
+**269**<!--verbdoc:public--> public verbs a script can call and
+**47**<!--verbdoc:internal--> internal callbacks it cannot, **316**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **268**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
-  the workbench keeps to itself, **315**<!--verbdoc:total--> registered in
+- **269**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
+  the workbench keeps to itself, **316**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -320,6 +320,7 @@ Two verbs are **not** in this table:
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |
 | `events.recent` | *a bare string*, `limit` number | `events`, `total`, `shown` | `wb.events.recent(limit=)` |
 | `packet.close` | — | — | `wb.packets.close()` - *planned*, no client defines `wb.packets` yet; call the verb |
+| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `never_heard`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `packet.open` | *a bare string*, `id` number, `seek` number | `id`, `origin`, `heard`, `missed`, `transmissions`, `reached` | `wb.packets.open(id, seek=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `waterfall.capture` | *a bare string*, `node` string | `captured` | `wb.capture.waterfall(node)` - *planned*, no client defines `wb.capture` yet; call the verb |
 

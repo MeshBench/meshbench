@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 315 verbs: 268 a script may call and
+The store registers 316 verbs: 269 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-315 say what they are for and 0 do not yet; the ones that
+316 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3709,6 +3709,31 @@ Put the open packet away, which is also what stops the per-tick rebuild that kee
 ```
 
 **Client** `wb.packets.close()`
+
+Planned, not written: no client defines `wb.packets` yet - opening one captured frame. Call the verb itself in the meantime.
+
+### `packet.journey`
+
+Say who relayed one message and in what order, who heard a copy and never sent one, and who heard none: the journey packet.open draws, as an answer.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | optional, primary | the node that sent it: the newest message it started itself is taken, never its relay of somebody else's |
+| `id` | number | optional | a transmission's id instead, as the Timeline and Events give it; any copy of the message names the whole message |
+
+**Answers** `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `never_heard`, `hops`. `relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.
+
+**Example** - see who carried R3's last flood
+
+```json
+{"id":1,"method":"packet.journey","params":{"node":"R3"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.packets.journey(node= | id=)`
 
 Planned, not written: no client defines `wb.packets` yet - opening one captured frame. Call the verb itself in the meantime.
 

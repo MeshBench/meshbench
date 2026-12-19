@@ -159,6 +159,7 @@
     "events.dump": "wb.events.dump(path)",
     "packet.open": "wb.packets.open(id, seek=)",
     "packet.close": "wb.packets.close()",
+    "packet.journey": "wb.packets.journey(node= | id=)",
     "waterfall.capture": "wb.capture.waterfall(node)",
     "capture.file": "wb.capture.start(path)",
     "capture.stop": "wb.capture.stop()",

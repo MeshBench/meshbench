@@ -5,6 +5,7 @@
   import { B } from './api';
   import { D, S, toast } from './store.svelte';
   import { clock } from './files.svelte';
+  import WhoRelayed from './WhoRelayed.svelte';
 
   const pk = $derived(D.view?.packet as any);
   const recent = $derived.by(() => {
@@ -21,6 +22,7 @@
 
 {#if pk}
   <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
+  <WhoRelayed given={{ origin: pk.Origin, transmissions: pk.Transmissions, relayed_by: pk.RelayedBy ?? [], heard_not_relayed: pk.HeardNotRelayed ?? [], never_heard: pk.NeverHeard ?? [] }} />
   <button type="button" class="btn" onclick={() => (S.dock = 'Packet')}>Every field, in the Dock</button>
 {/if}
 <h4>{pk ? 'Open another' : 'Open one'}</h4>

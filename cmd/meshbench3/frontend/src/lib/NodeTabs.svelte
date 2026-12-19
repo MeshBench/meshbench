@@ -11,6 +11,7 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
+  import WhoRelayed from './WhoRelayed.svelte';
   import PowerYear from './PowerYear.svelte';
   import UsbPlug from './UsbPlug.svelte';
   import BoardBluetooth from './BoardBluetooth.svelte';
@@ -116,6 +117,8 @@
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
       {#if !bench}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>
+    <h4 class="sub">Who relayed it</h4>
+    <WhoRelayed {api} node={n.name} />
     {#if !S.guided}
       <details class="adv"><summary>Advanced</summary>
         <p class="note">A test packet goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour.</p>
@@ -196,6 +199,7 @@
 {#if changing}<ChangeBuild node={changing} unsaved={n.unsaved ?? []} onclose={() => (changing = '')} onsave={() => command('region save')} />{/if}
 
 <style>
+  .sub{font:600 13px var(--body);color:var(--dim);margin:14px 0 2px}
   /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */
   .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:0;flex-shrink:0;position:sticky;top:0;z-index:2;background:var(--s1)}
   .tabs button{flex:none;border:0;background:none;color:var(--dim);padding:7px 9px;font-size:13px;border-bottom:2px solid transparent}
