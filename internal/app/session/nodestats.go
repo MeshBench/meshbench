@@ -149,7 +149,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 		// Down on purpose - stopped, or out of power - and staying down, which
 		// a window has to know so it does not start it again behind the
 		// reason it stopped.
-		if st.State == "" && n.Firmware == nil && eng.IsKeptDown(n.Spec().Name) {
+		if st.State == "" && eng.FirmwareOf(n) == nil && eng.IsKeptDown(n.Spec().Name) {
 			st.State = "stopped"
 		}
 		// By name, not by position. The engine keeps its own list and there
@@ -161,10 +161,12 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			st.Firmware = spec.Firmware.Version
 			st.Board = spec.Firmware.Board
 		}
-		if n.Firmware != nil {
+		// Read once: a build change can stop this node between two reads.
+		fw := eng.FirmwareOf(n)
+		if fw != nil {
 			st.Running = true
-			st.Backend = n.Firmware.Backend.Kind()
-			r := n.Firmware.Bridge.Stats()
+			st.Backend = fw.Backend.Kind()
+			r := fw.Bridge.Stats()
 			st.IRQReads, st.BusyReads = r.IRQReads, r.BusyReads
 			st.BusyMs, st.Spurious = r.BusyMs, r.SpuriousUp
 			st.IRQSuppressed, st.SuppressedReported = r.IRQSuppressed, r.SuppressedReported
@@ -172,7 +174,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			// with no display and one that has drawn nothing both leave this
 			// nil - which of the two it is comes from the board's declaration,
 			// not from here.
-			if scr, ok := n.Firmware.Backend.(interface {
+			if scr, ok := fw.Backend.(interface {
 				Screen() (int, int, int, bool, []byte, bool)
 			}); ok {
 				if w, h, bpp, on, bits, have := scr.Screen(); have {
@@ -180,12 +182,12 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 						Width: w, Height: h, BPP: bpp, On: on, Bits: bits}
 					// What says the picture changed, for an interface that
 					// would otherwise repaint every pixel of it every frame.
-					if sq, ok := n.Firmware.Backend.(interface{ ScreenSeq() uint64 }); ok {
+					if sq, ok := fw.Backend.(interface{ ScreenSeq() uint64 }); ok {
 						st.Screen.Seq = sq.ScreenSeq()
 					}
 				}
 			}
-			if lp, ok := n.Firmware.Backend.(interface {
+			if lp, ok := fw.Backend.(interface {
 				Lamps() (map[int]bool, map[int]int, bool)
 			}); ok {
 				if lit, changes, watched := lp.Lamps(); watched {
@@ -208,10 +210,10 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 				Lockstep: r.Lockstep, ClockBehind: r.ClockBehind(),
 			}
 			st.Radio.ClockRatio, st.Radio.ClockKnown = r.ClockRatio()
-			if p, ok := n.Firmware.Backend.(interface{ PID() int }); ok {
+			if p, ok := fw.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
-			st.Crash = crashOf(n.Firmware.Backend)
+			st.Crash = crashOf(fw.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who
@@ -244,11 +246,11 @@ func (s *Sim) stopNode(name string) error {
 	if !ok {
 		return noSuchNode(name)
 	}
-	if n.Firmware == nil {
+	fw := s.eng.Detach(n)
+	if fw == nil {
 		return fmt.Errorf("%s is not running firmware", name)
 	}
-	err := n.Firmware.Close()
-	n.Firmware = nil
+	err := fw.Close()
 	s.eng.KeepDown(name, true)
 	return err
 }

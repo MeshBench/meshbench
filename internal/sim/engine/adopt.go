@@ -28,3 +28,24 @@ func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
 	delete(e.firmwareDown, e.nodes[i].specRef().Name)
 	return true
 }
+
+// FirmwareOf is the process a node is running now, read under the lock that
+// adopt and Detach write it under. A caller that read the field straight off
+// the node twice could find it there the first time and gone the second, when
+// a build change stopped the node in between: that was a crash in the
+// readouts, which run on the store's goroutine while a worker restarts nodes.
+func (e *Engine) FirmwareOf(n *Node) *firmware.Node {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return n.Firmware
+}
+
+// Detach takes a node's process off it and returns what it was, so the caller
+// closes the process it actually removed and no reader sees half of the change.
+func (e *Engine) Detach(n *Node) *firmware.Node {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	fw := n.Firmware
+	n.Firmware = nil
+	return fw
+}

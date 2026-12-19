@@ -55,6 +55,12 @@ type compSession struct {
 	// ask "has anything happened" that is cheaper than rebuilding the view
 	// and comparing it.
 	rev uint64
+	// openedMs is the simulated time the link was opened, and asks how many
+	// times the opening has been repeated since. A process that has only just
+	// started is not reading its serial port yet, and the opening typed into
+	// it then is lost: the link sat there connected and never answered.
+	openedMs uint32
+	asks     int
 	// queued and awaiting are the requests the firmware has yet to answer:
 	// queued until it says it sent one, awaiting its ack after that.
 	queued   []asked

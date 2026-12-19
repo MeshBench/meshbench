@@ -128,6 +128,7 @@
     "fleet.replies": "",
     "companion.connect": "node.companion.connect()",
     "companion.disconnect": "node.companion.disconnect()",
+    "companion.reconnect": "node.companion.reconnect()",
     "companion.state": "node.companion  (properties)",
     "companion.refresh": "node.companion.refresh()",
     "companion.send": "node.companion.send(text, channel=, path_hash=)",

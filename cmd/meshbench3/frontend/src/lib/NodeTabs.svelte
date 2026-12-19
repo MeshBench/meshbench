@@ -125,6 +125,9 @@
     {#if !comp?.connected}
       <p class="plain">Nothing is holding this node's companion port yet.</p>
       <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
+    {:else if !comp.ready}
+      <p class="plain" role="status">{n.state === 'running' ? `${n.name}'s firmware has not answered on this link yet. After a build change it reconnects by itself; if this stays, reopen it.` : `${n.name} is not running, so nothing can answer on this link.`}</p>
+      <button type="button" class="btn" onclick={() => doit('companion.reconnect', { node: n.name })}>Reconnect</button>
     {:else if gear}
       <CompanionSettings node={n.name} tx={txOf} {api} onclose={() => (gear = false)} />
     {:else}

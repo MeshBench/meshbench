@@ -26,6 +26,7 @@ var inputVerbs = map[string]bool{
 	"console.type":          true,
 	"console.cli":           true,
 	"companion.connect":     true,
+	"companion.reconnect":   true,
 	"companion.send":        true,
 	"companion.advert":      true,
 	"companion.add_channel": true,

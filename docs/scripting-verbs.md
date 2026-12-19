@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**265**<!--verbdoc:public--> public verbs a script can call and
-**46**<!--verbdoc:internal--> internal callbacks it cannot, **311**<!--verbdoc:total-->
+**266**<!--verbdoc:public--> public verbs a script can call and
+**46**<!--verbdoc:internal--> internal callbacks it cannot, **312**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **265**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
-  the workbench keeps to itself, **311**<!--verbdoc:total--> registered in
+- **266**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
+  the workbench keeps to itself, **312**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -280,6 +280,7 @@ Two verbs are **not** in this table:
 | `companion.dm` | *a bare string*, `node` string, `to` string, `text` string, `at_ms` number | `node`, `to`, `sent`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.dm(to, text)` |
 | `companion.raw` | *a bare string*, `node` string, `bytes` array, `at_ms` number | `sent_bytes`, `queued`, `at_ms`, `now_ms` | `node.companion.raw(bytes)` |
 | `companion.read` | *a bare string*, `node` string, `channel` number | `node`, `channel` | `node.companion.messages(channel=)` |
+| `companion.reconnect` | *a bare string*, `node` string | `reconnected` | `node.companion.reconnect()` |
 | `companion.refresh` | *a bare string*, `node` string, `at_ms` number | `node`, `queued`, `at_ms`, `now_ms` | `node.companion.refresh()` |
 | `companion.scope` | *a bare string*, `node` string, `scope` string, `at_ms` number | `node`, `scope`, `queued`, `at_ms`, `now_ms` | `node.companion.scope = name` |
 | `companion.send` | *a bare string*, `node` string, `text` string, `channel` number, `path_hash` number, `at_ms` number | `sent`, `channel`, `queued`, `at_ms`, `now_ms` | `node.companion.send(text, channel=, path_hash=)` |

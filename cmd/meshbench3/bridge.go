@@ -317,7 +317,7 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Calib = fmt.Sprintf("default model, %.1f dB excess loss", s.ExcessLossDB)
 	}
 	for _, c := range s.Companions {
-		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope, Ready: c.Name != "" || c.Key != ""}
+		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope, Ready: c.Answering}
 		if c.Serving.Addr != "" {
 			cp.Serving = c.Serving.Kind + " " + c.Serving.Addr
 		}

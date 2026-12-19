@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 311 verbs: 265 a script may call and
+The store registers 312 verbs: 266 a script may call and
 46 the workbench calls on itself, which the socket refuses. Of those,
-311 say what they are for and 0 do not yet; the ones that
+312 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3090,6 +3090,28 @@ Mark which channel a client is looking at so its unread count clears, which is b
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.companion.messages(channel=)`
+
+### `companion.reconnect`
+
+Reopen a companion's app link, for one the firmware has stopped answering on; a build change already does this by itself.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the companion; connected afresh when nothing holds its port |
+
+**Answers** `reconnected`
+
+**Example** - reopen a link that has gone quiet
+
+```json
+{"id":1,"method":"companion.reconnect","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.companion.reconnect()`
 
 ### `companion.refresh`
 

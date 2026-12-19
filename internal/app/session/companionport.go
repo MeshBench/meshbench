@@ -10,6 +10,7 @@ package session
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
@@ -137,9 +138,18 @@ func (s *Sim) connectCompanion(node string) error {
 		return fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
 	}
 	stream := s.eng.CompanionStream(en)
-	c := &compSession{node: node, clock: en.Firmware.Bridge.Now}
+	c := &compSession{node: node, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}
 	c.release = stream.Claim(c)
 	s.comps[node] = c
+	return s.typeOpening(node, en, stream)
+}
+
+// typeOpening is what a phone sends when it connects: who it is, the clock and
+// radio, the node's name, and the questions whose answers fill the chat -
+// contacts and channels among them. Typed again whole when a link has not been
+// answered, so a link reopened onto a restarted node ends up knowing what the
+// first one knew rather than only who the node is.
+func (s *Sim) typeOpening(node string, en *engine.Node, stream engine.CompanionStream) error {
 	if err := stream.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
 		return err
 	}
@@ -148,6 +158,21 @@ func (s *Sim) connectCompanion(node string) error {
 	}
 	// Named here too: the CLI can be the first thing to connect, not only
 	// the client, and a companion is nameless until something sets it.
+	//
+	// CMD_SET_ADVERT_NAME answers with a bare OK, not a fresh self info, so
+	// the name is asked for again the way it is asked the first time.
 	_ = stream.Type(compFrame(proto.SetAdvertName(node)))
-	return stream.Type(compFrame(proto.AppStart("meshbench")))
+	if err := stream.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
+		return err
+	}
+	_ = stream.Type(compFrame(proto.DeviceQuery()))
+	// And what it holds, rather than what the scenario believes: the scope it
+	// sends under, its channel slots and its contacts. A list that fills in
+	// only after somebody presses a button is a list that looks empty, and
+	// after a reconnect the contacts were simply gone until "contacts" was run.
+	_ = stream.Type(compFrame(proto.GetDefaultScope()))
+	for i := uint8(0); i < companionChannelSlots; i++ {
+		_ = stream.Type(compFrame(proto.GetChannel(i)))
+	}
+	return stream.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 }

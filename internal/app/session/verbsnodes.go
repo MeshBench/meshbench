@@ -200,6 +200,10 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// sitting there drawing its own panel.
 		if name != "" {
 			s.refreshNodeBuild(w, name)
+			if said := s.relinkCompanion(name); said != "" {
+				s.publishCompanions(w)
+				msg += "; " + said
+			}
 		}
 		w.Say(msg)
 		return nil, nil

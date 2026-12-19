@@ -16,6 +16,11 @@ type Companion struct {
 	// Node names it, and Connected says whether the workbench holds the port.
 	Node      string
 	Connected bool
+	// Answering is whether the firmware has said anything on this link since
+	// it was opened. Connected and not answering is a link onto a process
+	// that has gone, or one still booting, and is shown as such rather than as
+	// a working connection.
+	Answering bool
 	// Name, Key and the radio are what the node said about itself when it was
 	// asked, rather than what the scenario believes about it. The two can
 	// differ, and when they do it is the node that is right.
