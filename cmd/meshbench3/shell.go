@@ -7,7 +7,9 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
 
@@ -95,6 +97,9 @@ func (sh *shell) do(p any) (any, error) {
 			in[k] = text(raw[k])
 		}
 	}
+	if verb == "nodes.place" {
+		return sh.placeOnBoard(in)
+	}
 	r := sh.bench.Do(verb, in)
 	if !r.OK {
 		return nil, fmt.Errorf("%s", r.Said)
@@ -135,4 +140,64 @@ func (b *Bridge) Saw(s ShellState) {
 	b.shell.mu.Lock()
 	b.shell.saw = s
 	b.shell.mu.Unlock()
+}
+
+// placeOnBoard is nodes.place on the Breadboard. The board the window draws is
+// what the session is synced from, so a node placed in the session alone was
+// on no drawing and the next sync deleted it again; and a name already on the
+// board was placed a second time. It is added to the drawing instead, as the
+// Parts list would, and answered once the session has it.
+func (sh *shell) placeOnBoard(in map[string]string) (any, error) {
+	name := strings.TrimSpace(in["name"])
+	if name == "" {
+		return nil, control.WithCode(control.BadParams, fmt.Errorf("nodes.place on the breadboard needs a name"))
+	}
+	k, ok := partKind(in["kind"])
+	if !ok {
+		return nil, control.WithCode(control.BadParams, fmt.Errorf("nodes.place: %q is not a part the breadboard has: repeater, companion, room_server or observer", in["kind"]))
+	}
+	if sh.onBoard(name) {
+		return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is already on the breadboard; names on one board are unique", name))
+	}
+	if sh.b.app == nil {
+		return nil, fmt.Errorf("nodes.place on the breadboard: no window is open to draw it on")
+	}
+	sh.b.app.Event.Emit("shell", ShellAsk{Verb: "shell.place", Params: map[string]any{"name": name, "kind": k}})
+	// The drawing syncs after the hand stops moving, under a second.
+	for i := 0; i < 40; i++ {
+		time.Sleep(250 * time.Millisecond)
+		if sh.bench.has(name) {
+			return map[string]any{"said": "placed " + name + " on the breadboard", "value": map[string]any{"placed": name}}, nil
+		}
+	}
+	return nil, fmt.Errorf("asked the window to place %s, and the breadboard did not have it ten seconds later", name)
+}
+
+// onBoard is whether the drawing or the session already has name.
+func (sh *shell) onBoard(name string) bool {
+	sh.mu.Lock()
+	drawn := sh.saw.Nodes
+	sh.mu.Unlock()
+	for _, n := range drawn {
+		if strings.EqualFold(n, name) {
+			return true
+		}
+	}
+	return sh.bench.has(name)
+}
+
+// partKind is the board's letter for a kind, by either of the names it goes
+// by: the Parts list's words or the session's.
+func partKind(k string) (string, bool) {
+	switch strings.ToLower(strings.ReplaceAll(strings.TrimSpace(k), "-", "_")) {
+	case "", "r", "repeater", "simple_repeater":
+		return "r", true
+	case "c", "companion", "companion_radio":
+		return "c", true
+	case "s", "room", "room_server", "simple_room_server":
+		return "s", true
+	case "o", "observer", "sdr_observer":
+		return "o", true
+	}
+	return "", false
 }

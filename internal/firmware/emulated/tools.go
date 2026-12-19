@@ -98,8 +98,45 @@ func SupportDir() string {
 		if fileExists(filepath.Join(beside, "peripherals", "VirtualSX1262.cs")) {
 			return beside
 		}
+		// A build made in a checkout, cmd/meshbench3/bin/meshbench3 and its
+		// kind, has no bundle around it: the same files are the checkout's own
+		// tools/renode, a few directories up. Without this every nRF52 board
+		// on a developer's build stopped at Renode's first line.
+		if dir := checkoutSupport(filepath.Dir(self)); dir != "" {
+			return dir
+		}
 	}
 	return ToolsDir()
+}
+
+// checkoutSupport is tools/renode in the checkout dir sits inside, or nothing.
+func checkoutSupport(dir string) string {
+	for i := 0; i < 6; i++ {
+		cand := filepath.Join(dir, "tools", "renode")
+		if fileExists(filepath.Join(cand, "peripherals", "VirtualSX1262.cs")) {
+			return cand
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			break
+		}
+		dir = up
+	}
+	return ""
+}
+
+// SupportMissing says why the Renode support files cannot be used, or
+// nothing when they are there. Renode only reports a missing include in its
+// own log and then sits at its prompt, so without asking first a board start
+// waited out its whole timeout and said nothing about why.
+func SupportMissing() string {
+	dir := SupportDir()
+	if fileExists(filepath.Join(dir, "peripherals", "VirtualSX1262.cs")) {
+		return ""
+	}
+	return fmt.Sprintf("the Renode support files (the radio chip model and the board's peripherals) are not in %s: "+
+		"a release carries them as renode-support beside the program; a build from a checkout finds tools/renode, "+
+		"or set %s to that directory", dir, EnvRenodeSupport)
 }
 
 // EnvRenodeSupport points at that directory, for a checkout driving a build

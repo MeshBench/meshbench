@@ -55,6 +55,18 @@ type BoardLink struct {
 // prefixed name; the board, and the person, never do.
 const boardPrefix = "Board-"
 
+// has is whether the session's side of the board has a node called name.
+func (bb *Breadboard) has(name string) bool {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	for n := range bb.nodes {
+		if strings.EqualFold(n, name) {
+			return true
+		}
+	}
+	return false
+}
+
 func inward(name string) string { return boardPrefix + name }
 
 func outwardName(name string) string { return strings.TrimPrefix(name, boardPrefix) }

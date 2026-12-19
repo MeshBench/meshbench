@@ -169,6 +169,9 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	if err != nil {
 		return err
 	}
+	if why := SupportMissing(); why != "" {
+		return fmt.Errorf("%s cannot start under Renode: %s", e.NodeName, why)
+	}
 	conPort, err := e.consolePort(ctx)
 	if err != nil {
 		return err

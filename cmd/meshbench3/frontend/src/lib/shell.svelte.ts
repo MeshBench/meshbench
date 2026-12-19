@@ -7,7 +7,7 @@ import { B } from './api';
 import { S, D, toast, UI, setScale, resetLayout } from './store.svelte';
 import { MT, camera } from './maptool.svelte';
 import { openNet, switchField, title, F } from './files.svelte';
-import { MB, W, CHEMS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo } from './bench.svelte';
+import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
 import { BS, openSavedBoard } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
@@ -80,6 +80,22 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     BS.saved = ''; MB.name = 'Breadboard 1';
     if (id) { loadTemplate(id); settle(); } else emptyBoard();
     S.lens = 'bench'; S.flow = ''; S.home = false;
+  },
+  // nodes.place on the breadboard: a part added to the drawing, as the Parts
+  // list would, in the first clear spot; the session is synced from it.
+  'shell.place': p => {
+    if (S.lens !== 'bench') return 'Open the breadboard first.';
+    const name = String(p.name ?? ''), k = String(p.kind ?? 'r');
+    if (!name || !PARTS.some(x => x.k === k)) return `Cannot place ${name || 'a part'} as ${k}.`;
+    if (benchNode(name) >= 0) return `${name} is already on the breadboard.`;
+    const clear = (x: number, y: number) => MB.nodes.every(n => Math.hypot(n.x - x, n.y - y) > 130);
+    let at = { x: 500 + MB.nodes.length * 30, y: 280 };
+    find: for (let r = 0; r < 900; r += 40)
+      for (let a = 0; a < 360; a += r ? Math.max(15, 2400 / r) : 360) {
+        const x = 500 + r * Math.cos((a * Math.PI) / 180), y = 280 + r * 0.6 * Math.sin((a * Math.PI) / 180);
+        if (clear(x, y)) { at = { x, y }; break find; }
+      }
+    MB.nodes.push({ k, ...at, name, build: buildFor(k), ox: 0, oy: -150 });
   },
   'shell.select': p => {
     if (S.lens === 'bench') {

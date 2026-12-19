@@ -43,6 +43,12 @@ func TestLiveRenodeBoardAnswersItsConsole(t *testing.T) {
 	if _, err := emulated.FindTool("renode"); err != nil {
 		t.Skipf("no emulator: %v", err)
 	}
+	// A test binary lives in a temporary directory, outside any checkout, so
+	// it is pointed at this one's support files.
+	if os.Getenv(emulated.EnvRenodeSupport) == "" {
+		abs, _ := filepath.Abs("../../../tools/renode")
+		t.Setenv(emulated.EnvRenodeSupport, abs)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
