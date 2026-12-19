@@ -98,6 +98,7 @@
     {@render children?.()}
     {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.name} is off, so it is not on the air. <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>

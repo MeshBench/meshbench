@@ -45,3 +45,33 @@ func TestNRF52BoardRunsTheBLECompanion(t *testing.T) {
 		t.Fatalf("resolved to %+v, want the ble transport as a uf2", img)
 	}
 }
+
+// A node placed by kind and then given a board, with no role passed: the image
+// is the kind's application, not an empty role. That was the start error
+// "no RAK_4631 image for  v1.9.0".
+func TestBoardImageTakesTheKindsRoleWhenNoneIsGiven(t *testing.T) {
+	board, err := hw.BoardByName("RAK_4631")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for kind, want := range map[scenario.Kind]string{
+		scenario.SimpleRepeater: "simple_repeater",
+		scenario.Companion:      "companion_radio",
+		scenario.RoomServer:     "simple_room_server",
+	} {
+		n := scenario.Node{Name: "R3", Kind: kind}
+		n.Firmware = scenario.FirmwareRef{Board: "RAK_4631", Version: "v1.9.0"}
+		img, err := BoardImageSpec(n, board)
+		if err != nil {
+			t.Fatalf("%v: %v", kind, err)
+		}
+		if img.Role != want {
+			t.Fatalf("%v looked up under role %q, want %q", kind, img.Role, want)
+		}
+	}
+	n := scenario.Node{Name: "Ears", Kind: scenario.SDRObserver}
+	n.Firmware = scenario.FirmwareRef{Board: "RAK_4631", Version: "v1.9.0"}
+	if _, err := BoardImageSpec(n, board); err == nil || !strings.Contains(err.Error(), "no role") {
+		t.Fatalf("a node with no role was not refused by name: %v", err)
+	}
+}

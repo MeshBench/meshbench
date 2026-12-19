@@ -457,6 +457,14 @@ func (s *Sim) stateOf(name string) string {
 	return s.states[name]
 }
 
+// How long a build change waits for a start of the whole mesh to finish
+// before starting its own node: three minutes, which a large emulated mesh
+// can take.
+const (
+	reflashWaitStep  = 250 * time.Millisecond
+	reflashWaitSteps = 720
+)
+
 // Reflash stops a node, gives it a different build, and starts it again.
 //
 // The whole cycle, because firmware is chosen when a node launches: setting the
@@ -484,9 +492,22 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 			_ = err
 		}
 		announce("starting")
+		// A start of the whole mesh already under way refuses a single node,
+		// and the change used to stop there: the node had been stopped, was
+		// marked as down on purpose, and stayed "off: stopped, or out of
+		// power" until somebody started it by hand. It waits its turn instead.
+		for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
+			time.Sleep(reflashWaitStep)
+		}
 		if err := s.startNode(ctx, name, seed); err != nil {
 			s.setState(name, "")
-			_, _ = st.Do(ctx, "node.reflash_failed", err.Error())
+			// Not down on purpose: it was meant to come back up, so the next
+			// Play or Start brings it, rather than treating it as switched off.
+			if s.eng != nil {
+				s.eng.KeepDown(name, false)
+			}
+			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
+				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})
 			return
 		}
 		s.setState(name, "")

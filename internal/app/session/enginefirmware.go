@@ -245,9 +245,6 @@ func provisionAll(eng *engine.Engine, nodes []scenario.Node,
 // nothing, and repeater commands typed into it are bytes the app has to throw
 // away. Its name, position and clock come from the app connected to it.
 func publishedCompanion(n scenario.Node) bool {
-	role := n.Firmware.Role
-	if role == "" {
-		role = n.Kind.Application()
-	}
+	role := n.Application()
 	return n.Firmware.Emulated() && strings.HasPrefix(string(role), string(scenario.RoleCompanionRadio))
 }

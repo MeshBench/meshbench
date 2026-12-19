@@ -91,10 +91,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		if n.specRef().Firmware.Emulated() {
 			continue
 		}
-		role := n.specRef().Firmware.Role
-		if role == "" {
-			role = n.specRef().Kind.Application()
-		}
+		role := n.specRef().Application()
 		key := string(role) + "@" + n.specRef().Firmware.Version
 		if _, ok := resolved[key]; ok {
 			continue
@@ -173,10 +170,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// not a switch on a node type: the scenario says which firmware is
 		// loaded, and that is the whole of what makes a node a repeater rather
 		// than a companion.
-		role := n.specRef().Firmware.Role
-		if role == "" {
-			role = n.specRef().Kind.Application()
-		}
+		role := n.specRef().Application()
 		// One resolve per distinct build, not per node. Six hundred repeaters
 		// share one binary; resolving each separately made six hundred GitHub
 		// API calls, and the unauthenticated rate limit turned node 61 onward

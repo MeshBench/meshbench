@@ -63,10 +63,7 @@ func pinFrom(nodes []scenario.Node, latest map[string]string) int {
 		if !nodes[i].Kind.RunsFirmware() || nodes[i].Firmware.Version != "" {
 			continue
 		}
-		role := nodes[i].Firmware.Role
-		if role == "" {
-			role = nodes[i].Kind.Application()
-		}
+		role := nodes[i].Application()
 		v, ok := latest[string(role)]
 		if !ok {
 			continue
