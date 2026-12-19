@@ -158,6 +158,17 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		if _, found := s.nodeIndex(name); !found {
 			return nil, noSuchNode(name)
 		}
+		// A build for this computer is pinned under the name it is filed
+		// under, so the canvas, the build list and the answer all name the
+		// build that runs rather than the spelling that was typed.
+		if spec, ok := s.nodeByName(name); ok && b.Board == "" {
+			role := b.Role
+			if role == "" {
+				role = string(spec.Kind.Application())
+			}
+			version = nativeReleases.OnDisk(role, version)
+			b.Version = version
+		}
 		// Pinning a board image starts it, so the warning belongs here as well
 		// as on firmware.start: this is the gesture that boots an emulated node
 		// most of the time, and it went straight to a failure with nothing said
@@ -200,6 +211,10 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// sitting there drawing its own panel.
 		if name != "" {
 			s.refreshNodeBuild(w, name)
+			if said := s.relinkCompanion(name); said != "" {
+				s.publishCompanions(w)
+				msg += "; " + said
+			}
 		}
 		w.Say(msg)
 		return nil, nil

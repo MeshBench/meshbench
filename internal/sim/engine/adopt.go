@@ -1,6 +1,9 @@
 package engine
 
-import "github.com/MeshBench/meshbench/internal/firmware"
+import (
+	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
+)
 
 // adopt hands a node that has finished starting to the engine, and reports
 // whether the engine took it.
@@ -16,6 +19,7 @@ func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
 		return false
 	}
 	e.nodes[i].Firmware = fw
+	e.nodes[i].startedWith = e.nodes[i].specRef().Firmware
 	// The node's own clock starts at its boot offset whenever it starts, and
 	// runs on from there with the run's. One started part-way through a run -
 	// restarted, or started on its own - was otherwise asked to catch up the
@@ -27,4 +31,33 @@ func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
 	// answering, and a mark left from it kept the node from ever being ticked.
 	delete(e.firmwareDown, e.nodes[i].specRef().Name)
 	return true
+}
+
+// FirmwareOf is the process a node is running now, read under the lock that
+// adopt and Detach write it under. A caller that read the field straight off
+// the node twice could find it there the first time and gone the second, when
+// a build change stopped the node in between: that was a crash in the
+// readouts, which run on the store's goroutine while a worker restarts nodes.
+func (e *Engine) FirmwareOf(n *Node) *firmware.Node {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return n.Firmware
+}
+
+// Detach takes a node's process off it and returns what it was, so the caller
+// closes the process it actually removed and no reader sees half of the change.
+func (e *Engine) Detach(n *Node) *firmware.Node {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	fw := n.Firmware
+	n.Firmware = nil
+	return fw
+}
+
+// StartedWith is the build a node's running process was started on, and false
+// for a node running nothing.
+func (e *Engine) StartedWith(n *Node) (scenario.FirmwareRef, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return n.startedWith, n.Firmware != nil
 }

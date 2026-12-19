@@ -1,12 +1,14 @@
 <script lang="ts">
+  import TestBranch from './TestBranch.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
   import BoardShelf from './BoardShelf.svelte';
   import { dismiss } from './dismiss';
-  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, emptyBoard, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
+  import { drawing, keepDrawing, restoreDrawing } from './boards.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
@@ -47,7 +49,29 @@
     // A pinch on a trackpad arrives as a wheel with ctrl held, in small steps.
     zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
   }
-  const fitView = () => (vb = { x: 0, y: 0, w: BW, h: BH });
+  // fitView shows the whole board: the usual frame where every part is in
+  // it, otherwise the parts' own extent, as far out as the zoom goes.
+  const PAD = 80;
+  function fitView() {
+    const xs = MB.nodes.map(n => n.x), ys = MB.nodes.map(n => n.y);
+    if (!xs.length || (Math.min(...xs) >= PAD / 2 && Math.max(...xs) <= BW - PAD / 2 && Math.min(...ys) >= PAD / 2 && Math.max(...ys) <= BH - PAD)) { vb = { x: 0, y: 0, w: BW, h: BH }; return; }
+    const x0 = Math.min(...xs) - PAD, x1 = Math.max(...xs) + PAD, y0 = Math.min(...ys) - PAD, y1 = Math.max(...ys) + PAD * 1.5;
+    const z = Math.min(ZMAX, Math.max(ZMIN, Math.min(BW / (x1 - x0), BH / (y1 - y0), 1))), w = BW / z, h = BH / z;
+    vb = { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
+  }
+  // A board that arrives whole - opened, taken back after a reload, or laid
+  // out from Start from - is fitted when a part is out of view, so it is
+  // never opened with half its parts off the edge.
+  let fittedFor = '';
+  $effect(() => {
+    const k = `${MB.name}|${MB.nodes.length}`;
+    if (k === fittedFor) return;
+    const jump = Math.abs(MB.nodes.length - Number(fittedFor.split('|')[1] ?? 0)) > 1 || fittedFor.split('|')[0] !== MB.name;
+    fittedFor = k;
+    if (!jump) return;
+    const out = MB.nodes.some(n => n.x < vb.x || n.x > vb.x + vb.w || n.y < vb.y || n.y > vb.y + vb.h);
+    if (out) fitView();
+  });
   // phoneOn is the companion whose phone is open: a click on its phone, not a drag.
   let phoneOn = $state('');
   let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
@@ -55,7 +79,20 @@
   let wiring = $state<null | { id: number; side: any; x: number; y: number }>(null);
   let partDrag = $state<null | { k: string; x: number; y: number }>(null);
   let pop = $state<null | { x: number; y: number }>(null);
-  let tplOpen = $state(false);
+  let tplOpen = $state(false), testing = $state(false);
+  // The build each node runs, as the session reports it: what its process was
+  // started on where a newer pin waits for the next start. The bench's usual
+  // build is the one most of its firmware nodes run, so a node on another
+  // stands out on the canvas.
+  const viewOf = (name: string) => BV.view?.nodes?.find(x => x.name === name);
+  const buildOn = (name: string) => { const v = viewOf(name) as any; return (v?.running || v?.version || '') as string; };
+  const pinnedOn = (name: string) => { const v = viewOf(name) as any; return v?.running ? (v.version as string) : ''; };
+  const usual = $derived.by(() => {
+    const count = new Map<string, number>();
+    for (const n of MB.nodes) { if (n.k === 'o') continue; const b = buildOn(n.name); if (b) count.set(b, (count.get(b) ?? 0) + 1); }
+    if (count.size < 2) return '';
+    return [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  });
   let now = $state(performance.now());
   let ps = $derived(pairs());
 
@@ -249,7 +286,10 @@
   }
   $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
+  // A reloaded page takes back the drawing the bridge kept before it syncs.
+  restoreDrawing();
   $effect(() => { sync(); });
+  $effect(() => { keepDrawing(drawing()); });
   let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; return p ? { i, j, p, ab: p.ab, ba: p.ba } : null; })() : null);
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
@@ -295,7 +335,8 @@
             {#each Object.entries(TEMPLATES) as [id, t]}
               <button type="button" onclick={() => { loadTemplate(id); settle(); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
-            <button type="button" onclick={() => { MB.nodes = []; MB.pins = {}; tplOpen = false; }}><b>Empty bench</b><small>Start with nothing</small></button>
+            <button type="button" onclick={() => { testing = true; tplOpen = false; }}><b>Test a branch or PR…</b><small>Fetch somebody's MeshCore change, build it and put it on the repeaters</small></button>
+            <button type="button" onclick={() => { emptyBoard(); tplOpen = false; }}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
           </div>
         {/if}
       </div>
@@ -334,6 +375,10 @@
           <circle cx={n.x} cy={n.y} r="23" fill="#13111D" stroke="#3a3456" stroke-width="1.5" />
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
+          {#if n.k !== 'o' && buildOn(n.name)}
+            {@const b = buildOn(n.name)}{@const odd = !!usual && b !== usual}
+            <text x={n.x} y={n.y + 56} text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill={odd ? '#FFB84D' : '#8A84A3'}>{odd ? '◆ ' : ''}{b.length > 22 ? b.slice(0, 21) + '…' : b}<title>{odd ? `${n.name} runs ${b}; the rest of the bench mostly runs ${usual}` : `${n.name} runs ${b}`}{pinnedOn(n.name) ? `, and starts ${pinnedOn(n.name)} next time` : ''}</title></text>
+          {/if}
         </g>
         {#if off}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" font-weight="600" fill="#FF5C6C">{!isFlat(i) ? 'off: stopped, or out of power' : supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
         <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
@@ -344,7 +389,7 @@
     </svg>
     <div class="zoomer" role="group" aria-label="Zoom">
       <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
-      <button type="button" class="pct" title="Back to the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
+      <button type="button" class="pct" title="Show the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
       <button type="button" aria-label="Zoom in" title="Zoom in (or scroll over the board; drag empty board to move around)" onclick={() => zoomAt(1.25)} disabled={zoom >= ZMAX}>+</button>
     </div>
     {#if pop && curLink}
@@ -429,6 +474,7 @@
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
 </div>
+{#if testing}<TestBranch onclose={() => (testing = false)} />{/if}
 
 <style>
   .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:#07060c}

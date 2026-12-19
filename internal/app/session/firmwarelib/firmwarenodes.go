@@ -7,6 +7,7 @@
 package firmwarelib
 
 import (
+	"context"
 	"fmt"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"os"
@@ -50,6 +51,13 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		// too, answer nodes: 24, and start eighteen.
 		forRoles := rolesFor(s, version)
 		var mismatched []string
+		// Which of the pinned nodes are running now, and on what board: a pin
+		// changes what a node starts with next time, and nothing about the
+		// process it is running. Said, because a fleet pinned and nothing
+		// changed on the air read as the pin having failed.
+		apply, _ := m["apply"].(bool)
+		type pinnedNode struct{ name, board string }
+		var running []pinnedNode
 		n := s.UpdateNodes(w, func(n *scenario.Node, row *state.Node) bool {
 			if node != "" && n.Name != node {
 				return false
@@ -87,6 +95,11 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 			if row != nil {
 				row.Firmware = version
 			}
+			if eng := s.Engine(); eng != nil {
+				if en, ok := eng.NodeByName(n.Name); ok && eng.FirmwareOf(en) != nil {
+					running = append(running, pinnedNode{n.Name, n.Firmware.Board})
+				}
+			}
 			return true
 		})
 		said := version
@@ -101,6 +114,26 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		out := map[string]any{
 			"version": version, "nodes": n, "considered": len(s.Nodes()),
 			"mismatched": len(mismatched),
+		}
+		if apply {
+			for _, r := range running {
+				if err := s.Reflash(context.Background(), st, r.name,
+					session.Build{Version: version, Board: r.board}, w.Seed); err != nil {
+					return nil, err
+				}
+			}
+			out["restarted"] = len(running)
+			if len(running) > 0 {
+				w.Say(fmt.Sprintf("restarting %d running nodes on %s", len(running), said))
+			}
+		} else {
+			out["running_unchanged"] = len(running)
+			if len(running) > 0 {
+				out["note"] = fmt.Sprintf("pinned, and it takes effect when each node next starts: "+
+					"%d running nodes are still on their old build until then; apply: true restarts them now",
+					len(running))
+				w.Say(out["note"].(string))
+			}
 		}
 		// Echoed only when it was asked for, so a caller can tell "left the
 		// board alone" from "set it to a host build".

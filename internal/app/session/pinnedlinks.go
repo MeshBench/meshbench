@@ -61,12 +61,19 @@ func withoutPin(pins []scenario.PinnedLink, a, b string) []scenario.PinnedLink {
 	return out
 }
 
-// setPins makes pins the open network's and rebuilds the engine over them:
-// a pin is resolved as nodes are added, so a running engine never sees one
-// set after it was built.
+// setPins makes pins the open network's: on the engine as it runs, or built
+// into one when there is none yet.
 func (s *Sim) setPins(st *state.Store, w *state.World, pins []scenario.PinnedLink) error {
 	s.pinned, w.PinnedLinks = pins, pins
 	if len(s.nodes) == 0 {
+		return nil
+	}
+	// Changed in place on a running engine: a rebuild restarts every node's
+	// firmware, and a link is not a reason to do that.
+	if s.eng != nil {
+		s.eng.SetPinnedLinks(pins)
+		w.Links = nil
+		s.warm(st, len(s.nodes))
 		return nil
 	}
 	if err := s.rebuild(w); err != nil {

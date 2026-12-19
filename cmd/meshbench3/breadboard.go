@@ -28,6 +28,27 @@ type Breadboard struct {
 	syncMu sync.Mutex
 	nodes  map[string]BoardNode
 	losses map[string]float64
+
+	drawingMu sync.Mutex
+	drawing   string
+}
+
+// KeepDrawing holds the page's drawing of the board - where each part sits,
+// the links as drawn, the instruments - for as long as the session lives.
+// The page owns the drawing, so a page that reloads came back empty, and its
+// first sync took every node off the session as though they had been
+// removed by hand.
+func (bb *Breadboard) KeepDrawing(body string) {
+	bb.drawingMu.Lock()
+	defer bb.drawingMu.Unlock()
+	bb.drawing = body
+}
+
+// Drawing is the last drawing KeepDrawing was given, empty before any.
+func (bb *Breadboard) Drawing() string {
+	bb.drawingMu.Lock()
+	defer bb.drawingMu.Unlock()
+	return bb.drawing
 }
 
 // BoardNode is one part on the board, as the board knows it.
@@ -54,6 +75,32 @@ type BoardLink struct {
 // Field's West Lomond would be refused its directory. The session sees the
 // prefixed name; the board, and the person, never do.
 const boardPrefix = "Board-"
+
+// has is whether the session's side of the board has a node called name.
+func (bb *Breadboard) has(name string) bool {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	for n := range bb.nodes {
+		if strings.EqualFold(n, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// count is how many nodes the session's side of the board has.
+func (bb *Breadboard) count() int {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	return len(bb.nodes)
+}
+
+// isOpen is whether the board has a session running.
+func (bb *Breadboard) isOpen() bool {
+	bb.smu.RLock()
+	defer bb.smu.RUnlock()
+	return bb.sess != nil
+}
 
 func inward(name string) string { return boardPrefix + name }
 
@@ -225,11 +272,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		bb.losses[k] = v
 		pinned++
 	}
-	// A pin or a part taken away rebuilds the engine, which takes the
-	// firmware down with it. A board that was running is brought back up, so
-	// moving a slider or removing a part reads as that rather than as
-	// switching the bench off.
-	if playing && (pinned > 0 || len(said) > 0 || deleted > 0) {
+	// A part taken away or a build changed takes firmware down; a board that
+	// was running is brought back up, so removing a part reads as that rather
+	// than as switching the bench off. A link changes in place and stops
+	// nothing, so it is not a reason to restart anything.
+	if playing && (len(said) > 0 || deleted > 0) {
 		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
 			return Result{Said: err.Error()}
 		}
@@ -240,6 +287,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 	}
 	if len(said) > 0 {
 		out += "; " + fmt.Sprint(said)
+	}
+	// Taking a part away still rebuilds the run, which restarts every node:
+	// said, so settings that were never saved are not lost without a word.
+	if deleted > 0 && playing {
+		out += "; taking a part away restarted the bench, so settings not saved on a node were lost"
 	}
 	return Result{OK: true, Said: out}
 }

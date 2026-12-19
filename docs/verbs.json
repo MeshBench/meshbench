@@ -402,7 +402,7 @@
         "boards",
         "mppt_efficiency"
       ],
-      "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it.",
+      "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it. `missing_tools` lists the emulator tools the board needs that this machine has not got (resource.fetch with kind toolchain gets them), empty when it can run here now.",
       "example": {
         "params": {},
         "what": "list the boards to choose from"
@@ -1058,7 +1058,7 @@
         "at_ms",
         "now_ms"
       ],
-      "answers": "`sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed.",
+      "answers": "`sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed. The firmware's answer comes back once it has read the bytes, which is after the engine steps, so it is read with companion.raw_reply: poll it until `answered`.",
       "example": {
         "params": {
           "bytes": [
@@ -1069,6 +1069,34 @@
           "node": "West Lomond"
         },
         "what": "hand the firmware three bytes and see what it makes of them"
+      }
+    },
+    "companion.raw_reply": {
+      "what": "read what the firmware answered to the last companion.raw on a node: the first response frame after the bytes, pushes passing by",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the connected node; refused when nothing is connected to it"
+        }
+      ],
+      "returns": [
+        "answered",
+        "waiting",
+        "code",
+        "name",
+        "ok",
+        "error",
+        "bytes"
+      ],
+      "answers": "`answered` is false and `waiting` true until a response arrives; `waiting` is false with nothing answered when no companion.raw has been sent. Once answered: `code` is the response code and `name` its RESP_CODE_ name (ERR, OK, SELF_INFO and so on), `ok` is false only for ERR, `error` says the firmware's error code in words (\"firmware rejected the command as unsupported\" for ERR_CODE_UNSUPPORTED_CMD), and the code itself is the frame's second byte, and `bytes` is the whole frame. A run that is paused does not step, so nothing is answered until it plays.",
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        },
+        "what": "see whether the firmware took the frame"
       }
     },
     "companion.read": {
@@ -1097,6 +1125,27 @@
           "node": "West Lomond"
         },
         "what": "say the public channel is on screen"
+      }
+    },
+    "companion.reconnect": {
+      "what": "reopen a companion's app link, for one the firmware has stopped answering on; a build change already does this by itself",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the companion; connected afresh when nothing holds its port"
+        }
+      ],
+      "returns": [
+        "reconnected"
+      ],
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        },
+        "what": "reopen a link that has gone quiet"
       }
     },
     "companion.refresh": {
@@ -2092,7 +2141,7 @@
         "source",
         "job"
       ],
-      "answers": "It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's own output is discarded.",
+      "answers": "It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's output goes to a log file; firmware.build_result gives its last lines and the file's path, and a failure also leaves the job marked failed.",
       "example": {
         "params": {
           "source": "/home/you/src/MeshCore"
@@ -2101,8 +2150,76 @@
       }
     },
     "firmware.build_failed": {
-      "what": "put the reason a build stopped where somebody will see it, the compiler's own output having gone nowhere",
-      "answers": "Handed the failing role and the error as one string. It answers nothing: the sentence goes to the status line."
+      "what": "record why a build stopped, with the toolchain's last lines and where its whole log is, so the job and firmware.build_result can show it",
+      "answers": "Handed the failing role, the source, the reason, the last lines and the log file. It answers nothing; the reason also goes to the status line."
+    },
+    "firmware.build_ref": {
+      "what": "fetch a branch or a pull request of MeshCore, or of any fork of it, and build it as firmware.build builds a checkout, so testing somebody's change does not start with cloning it by hand",
+      "params": [
+        {
+          "name": "ref",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "a branch or tag, or a pull request written #123, pr 123 or pull/123; refused when absent"
+        },
+        {
+          "name": "repo",
+          "type": "string",
+          "what": "owner/name on GitHub, a URL, or a folder on this computer holding a git repository; absent is meshcore-dev/MeshCore"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "build only this role; absent builds both simple_repeater and companion_radio"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "what": "what to call the result in the library; absent is pr123 for a pull request, or the branch name with anything but letters, digits, dots, dashes and underscores made a dash"
+        }
+      ],
+      "returns": [
+        "building",
+        "repo",
+        "ref",
+        "label",
+        "job",
+        "checkout"
+      ],
+      "answers": "It answers as soon as the fetch has started. The one commit goes into checkouts/ under the firmware cache, replacing an earlier fetch of the same ref, and is then built under the same job, `firmware-build`; a fetch that fails ends the job failed and firmware.build_result gives git's own words. Builds land in the library under `label`. `checkout` is where the commit was put. Until it is done, firmware.build_result answers `pending` with that checkout as its `source`.",
+      "example": {
+        "params": {
+          "ref": "#4110",
+          "repo": "meshcore-dev/MeshCore",
+          "role": "simple_repeater"
+        },
+        "what": "build pull request 4110's repeater to put on a bench"
+      }
+    },
+    "firmware.build_result": {
+      "what": "the last build's outcome: whether it worked, what it built or why it stopped, the toolchain's last lines and where the whole log is",
+      "params": [
+        {
+          "name": "full",
+          "type": "bool",
+          "what": "also answer the whole log as `text`, its last two megabytes where it is longer, for a window that cannot read the file"
+        }
+      ],
+      "returns": [
+        "ok",
+        "source",
+        "built",
+        "role",
+        "reason",
+        "tail",
+        "log"
+      ],
+      "answers": "`ok` false with `reason` and `tail` for a build that failed; `ok` true with `built` for one that worked; `built` false and a `note` before anything has been built.",
+      "example": {
+        "params": {},
+        "what": "read why the last build failed"
+      }
     },
     "firmware.builds": {
       "what": "list every source's builds for one device and role, newest first, each saying how it would run here: on an emulated board, on this computer, or only on real hardware and why",
@@ -2148,8 +2265,12 @@
       ],
       "answers": "The builder hands it a role-to-result map, not named parameters, and anything else is refused. `built` is those roles and versions as one sorted list of strings."
     },
+    "firmware.built_record": {
+      "what": "record a build that worked, with its last lines and log, for firmware.build_result",
+      "answers": "Handed what was built, the source, the last lines and the log file. It answers nothing."
+    },
     "firmware.choices": {
-      "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation",
+      "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest (or with older, every release) of that role for each board that boots under emulation",
       "params": [
         {
           "name": "node",
@@ -2157,6 +2278,11 @@
           "required": true,
           "primary": true,
           "what": "the node, by name; refused when absent, when no node has that name, or when the node runs no firmware"
+        },
+        {
+          "name": "older",
+          "type": "bool",
+          "what": "every release of each board, newest first, rather than only the newest; from the catalogue as last read, so it answers at once"
         }
       ],
       "returns": [
@@ -2464,6 +2590,11 @@
           "name": "board",
           "type": "string",
           "what": "the board the image is for, so a fleet of emulated nodes can be pinned in one call; absent leaves each node's board as it is, and an explicit empty string moves them back to a build for this machine. Unlike node.set_firmware, absent does not mean native here: clearing three hundred boards is not what a caller who only named a version asked for"
+        },
+        {
+          "name": "apply",
+          "type": "bool",
+          "what": "restart the pinned nodes that are running, so they run the new build now; absent, a pin takes effect only when each node next starts"
         }
       ],
       "returns": [
@@ -2471,9 +2602,12 @@
         "nodes",
         "considered",
         "mismatched",
-        "board"
+        "board",
+        "running_unchanged",
+        "restarted",
+        "note"
       ],
-      "answers": "`nodes` is how many were pinned, `considered` how many exist, which counts the ones that never run firmware, and `mismatched` how many were left alone because the build is for another role: a repeater build across a mesh with no `role` pins the repeaters and leaves the companions, and says which, rather than pinning all of them and starting half. With a `role` and no `node` it pins every node running that role, but marks every node in the fleet list as running the version whatever its role, so a call per role leaves the list reading as the last one: pass `node` to pin exactly one. `board` comes back only when it was passed, so a caller can tell a board left alone from one set to a host build.",
+      "answers": "`nodes` is how many were pinned, `considered` how many exist, which counts the ones that never run firmware, and `mismatched` how many were left alone because the build is for another role: a repeater build across a mesh with no `role` pins the repeaters and leaves the companions, and says which, rather than pinning all of them and starting half. With a `role` and no `node` it pins every node running that role, but marks every node in the fleet list as running the version whatever its role, so a call per role leaves the list reading as the last one: pass `node` to pin exactly one. `board` comes back only when it was passed, so a caller can tell a board left alone from one set to a host build. Without apply, `running_unchanged` counts the pinned nodes still running their old build, and `note` says so; with apply, `restarted` counts the nodes being restarted onto it.",
       "example": {
         "params": {
           "node": "West Lomond",
@@ -4738,7 +4872,7 @@
         "nodes",
         "stats"
       ],
-      "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A session with no engine built has no counters to report and answers with none, which is not a failure.",
+      "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. A session with no engine built has no counters to report and answers with none, which is not a failure.",
       "example": {
         "params": {},
         "what": "read every node's state and counters",
@@ -4752,6 +4886,40 @@
         "params": {},
         "what": "stop following a packet",
         "runnable": true
+      }
+    },
+    "packet.journey": {
+      "what": "say who relayed one message and in what order, who heard a copy and never sent one, and who heard none: the journey packet.open draws, as an answer",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "primary": true,
+          "what": "the node that sent it: the newest message it started itself is taken, never its relay of somebody else's"
+        },
+        {
+          "name": "id",
+          "type": "number",
+          "what": "a transmission's id instead, as the Timeline and Events give it; any copy of the message names the whole message"
+        }
+      ],
+      "returns": [
+        "id",
+        "origin",
+        "kind",
+        "route",
+        "transmissions",
+        "relayed_by",
+        "heard_not_relayed",
+        "never_heard",
+        "hops"
+      ],
+      "answers": "`relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.",
+      "example": {
+        "params": {
+          "node": "R3"
+        },
+        "what": "see who carried R3's last flood"
       }
     },
     "packet.open": {
@@ -6409,6 +6577,82 @@
     "terrain.shade_set": {
       "what": "hold the finished hillshade, and warn where most of the view was blank ground rather than flat ground",
       "answers": "Answers nothing: the shading goes into the snapshot the renderer reads."
+    },
+    "test.clear": {
+      "what": "forget every recorded check, to start a new set of them on the same session",
+      "returns": [
+        "cleared"
+      ],
+      "answers": "`cleared` is how many were forgotten. A results file already written beside a capture is left as it is.",
+      "example": {
+        "params": {},
+        "what": "start a new set of checks on the same session"
+      }
+    },
+    "test.record": {
+      "what": "keep one of a script's own checks with the session, pass or fail, so the verdict stays with the run and the capture it describes rather than only in the script's output",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "what was checked, as a reader should see it; refused when absent"
+        },
+        {
+          "name": "pass",
+          "type": "bool",
+          "required": true,
+          "what": "whether it passed; refused when absent"
+        },
+        {
+          "name": "want",
+          "type": "string",
+          "what": "what was expected; a number or a list is kept as its JSON"
+        },
+        {
+          "name": "got",
+          "type": "string",
+          "what": "what came back, kept the same way"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "what": "anything else a reader needs, such as why a failure is expected"
+        }
+      ],
+      "returns": [
+        "recorded",
+        "passed",
+        "failed",
+        "total",
+        "sidecar",
+        "sidecar_error"
+      ],
+      "answers": "The counts are of every result the session now holds. While a capture file is being written, every result so far is also written beside it as the capture's name with .results.json, rewritten at each record, and `sidecar` is that path; `sidecar_error` says why it could not be written. Each result is stamped with the run's simulated time.",
+      "example": {
+        "params": {
+          "got": "relayed",
+          "name": "R1 relays a flood scoped to the extra region",
+          "pass": true,
+          "want": "relayed"
+        },
+        "what": "record one check of a pull request"
+      }
+    },
+    "test.results": {
+      "what": "list the checks scripts have recorded in this session, with how many passed and failed",
+      "returns": [
+        "results",
+        "passed",
+        "failed",
+        "total"
+      ],
+      "answers": "`results` are in the order recorded, each with `name`, `pass`, `want`, `got`, `note` and `at_ms`.",
+      "example": {
+        "params": {},
+        "what": "read back every check recorded so far"
+      }
     },
     "tool.set": {
       "what": "choose what a click on the map does, so a script can place or measure without a hand on the mouse",

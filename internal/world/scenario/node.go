@@ -178,6 +178,17 @@ func (f FirmwareRef) Companion() (role Role, transport string) {
 	return role, transport
 }
 
+// Application is the MeshCore application this node runs: the one its firmware
+// names, or the one its kind implies when the firmware names none. One rule,
+// so a board image is never looked up under an empty role because the node was
+// placed by kind and only later given a board.
+func (n Node) Application() Role {
+	if n.Firmware.Role != "" {
+		return n.Firmware.Role
+	}
+	return n.Kind.Application()
+}
+
 // Emulated reports whether this node runs published hardware firmware rather
 // than a build for this machine.
 func (f FirmwareRef) Emulated() bool { return f.Board != "" }

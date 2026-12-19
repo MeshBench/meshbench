@@ -149,7 +149,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 		// Down on purpose - stopped, or out of power - and staying down, which
 		// a window has to know so it does not start it again behind the
 		// reason it stopped.
-		if st.State == "" && n.Firmware == nil && eng.IsKeptDown(n.Spec().Name) {
+		if st.State == "" && eng.FirmwareOf(n) == nil && eng.IsKeptDown(n.Spec().Name) {
 			st.State = "stopped"
 		}
 		// By name, not by position. The engine keeps its own list and there
@@ -161,10 +161,21 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			st.Firmware = spec.Firmware.Version
 			st.Board = spec.Firmware.Board
 		}
-		if n.Firmware != nil {
+		// Read once: a build change can stop this node between two reads.
+		fw := eng.FirmwareOf(n)
+		if sw, ok := eng.StartedWith(n); ok && (sw.Version != st.Firmware || sw.Board != st.Board) {
+			// An empty version is the default build, which is main.
+			v := sw.Version
+			if v == "" {
+				v = "main"
+			}
+			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
+		}
+		st.Unsaved, st.Lost = s.unsavedFor(st.Name, fw)
+		if fw != nil {
 			st.Running = true
-			st.Backend = n.Firmware.Backend.Kind()
-			r := n.Firmware.Bridge.Stats()
+			st.Backend = fw.Backend.Kind()
+			r := fw.Bridge.Stats()
 			st.IRQReads, st.BusyReads = r.IRQReads, r.BusyReads
 			st.BusyMs, st.Spurious = r.BusyMs, r.SpuriousUp
 			st.IRQSuppressed, st.SuppressedReported = r.IRQSuppressed, r.SuppressedReported
@@ -172,7 +183,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			// with no display and one that has drawn nothing both leave this
 			// nil - which of the two it is comes from the board's declaration,
 			// not from here.
-			if scr, ok := n.Firmware.Backend.(interface {
+			if scr, ok := fw.Backend.(interface {
 				Screen() (int, int, int, bool, []byte, bool)
 			}); ok {
 				if w, h, bpp, on, bits, have := scr.Screen(); have {
@@ -180,12 +191,12 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 						Width: w, Height: h, BPP: bpp, On: on, Bits: bits}
 					// What says the picture changed, for an interface that
 					// would otherwise repaint every pixel of it every frame.
-					if sq, ok := n.Firmware.Backend.(interface{ ScreenSeq() uint64 }); ok {
+					if sq, ok := fw.Backend.(interface{ ScreenSeq() uint64 }); ok {
 						st.Screen.Seq = sq.ScreenSeq()
 					}
 				}
 			}
-			if lp, ok := n.Firmware.Backend.(interface {
+			if lp, ok := fw.Backend.(interface {
 				Lamps() (map[int]bool, map[int]int, bool)
 			}); ok {
 				if lit, changes, watched := lp.Lamps(); watched {
@@ -208,10 +219,10 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 				Lockstep: r.Lockstep, ClockBehind: r.ClockBehind(),
 			}
 			st.Radio.ClockRatio, st.Radio.ClockKnown = r.ClockRatio()
-			if p, ok := n.Firmware.Backend.(interface{ PID() int }); ok {
+			if p, ok := fw.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
-			st.Crash = crashOf(n.Firmware.Backend)
+			st.Crash = crashOf(fw.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who
@@ -236,33 +247,44 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 // Stopping is how a node is told to go away, not killed: dropping the bridge
 // ends its read loop, it reports its final counters and exits. Those counters
 // are usually the only evidence about a node that was misbehaving.
-func (s *Sim) stopNode(name string) error {
-	if s.eng == nil {
+func (s *Sim) stopNode(name string) error { return stopNodeOn(s.eng, name) }
+
+// stopNodeOn is stopNode on a given engine, for a worker that took the engine
+// on the store's goroutine: reading s.eng from the worker raced every verb
+// that replaces it, and a network closed mid-change left it nil between two
+// reads, which was a crash.
+func stopNodeOn(eng *engine.Engine, name string) error {
+	if eng == nil {
 		return ErrNoSimulation
 	}
-	n, ok := s.eng.NodeByName(name)
+	n, ok := eng.NodeByName(name)
 	if !ok {
 		return noSuchNode(name)
 	}
-	if n.Firmware == nil {
+	fw := eng.Detach(n)
+	if fw == nil {
 		return fmt.Errorf("%s is not running firmware", name)
 	}
-	err := n.Firmware.Close()
-	n.Firmware = nil
-	s.eng.KeepDown(name, true)
+	err := fw.Close()
+	eng.KeepDown(name, true)
 	return err
 }
 
 // startNode brings one node's firmware up again.
 func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
-	if s.eng == nil {
+	return s.startNodeOn(ctx, s.eng, name, seed)
+}
+
+// startNodeOn is startNode on a given engine; see stopNodeOn.
+func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
+	if eng == nil {
 		return ErrNoSimulation
 	}
-	n, ok := s.eng.NodeByName(name)
+	n, ok := eng.NodeByName(name)
 	if !ok {
 		return noSuchNode(name)
 	}
-	if n.Firmware != nil {
+	if eng.FirmwareOf(n) != nil {
 		return fmt.Errorf("%s is already running", name)
 	}
 	// A start already under way holds the engine while it asks this store
@@ -275,8 +297,8 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	// resolution and error handling, without starting anything else that
 	// happens to be down - another node halfway through its own change of
 	// build. Asked for by name, so no longer kept down.
-	s.eng.KeepDown(name, false)
-	return s.eng.AttachOne(ctx, seed, name)
+	eng.KeepDown(name, false)
+	return eng.AttachOne(ctx, seed, name)
 }
 
 // setFirmware changes which build a node will run next time it starts.
@@ -455,6 +477,14 @@ func (s *Sim) stateOf(name string) string {
 	return s.states[name]
 }
 
+// How long a build change waits for a start of the whole mesh to finish
+// before starting its own node: three minutes, which a large emulated mesh
+// can take.
+const (
+	reflashWaitStep  = 250 * time.Millisecond
+	reflashWaitSteps = 720
+)
+
 // Reflash stops a node, gives it a different build, and starts it again.
 //
 // The whole cycle, because firmware is chosen when a node launches: setting the
@@ -470,21 +500,36 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 	if err := s.setFirmware(name, b); err != nil {
 		return err
 	}
+	// The engine this change is for, taken here on the store's goroutine.
+	eng := s.eng
 	go func() {
 		announce := func(what string) {
 			s.setState(name, what)
 			_, _ = st.Do(ctx, "nodes.stats", nil)
 		}
 		announce("stopping")
-		if err := s.stopNode(name); err != nil {
+		if err := stopNodeOn(eng, name); err != nil {
 			// Not running is not a failure here: the point is to end up
 			// running the requested build.
 			_ = err
 		}
 		announce("starting")
-		if err := s.startNode(ctx, name, seed); err != nil {
+		// A start of the whole mesh already under way refuses a single node,
+		// and the change used to stop there: the node had been stopped, was
+		// marked as down on purpose, and stayed "off: stopped, or out of
+		// power" until somebody started it by hand. It waits its turn instead.
+		for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
+			time.Sleep(reflashWaitStep)
+		}
+		if err := s.startNodeOn(ctx, eng, name, seed); err != nil {
 			s.setState(name, "")
-			_, _ = st.Do(ctx, "node.reflash_failed", err.Error())
+			// Not down on purpose: it was meant to come back up, so the next
+			// Play or Start brings it, rather than treating it as switched off.
+			if eng != nil {
+				eng.KeepDown(name, false)
+			}
+			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
+				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})
 			return
 		}
 		s.setState(name, "")

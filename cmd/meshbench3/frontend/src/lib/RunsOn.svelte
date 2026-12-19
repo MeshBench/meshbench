@@ -4,9 +4,10 @@
   // says what it costs before it is made.
   import { BB } from './api';
   import { DEVICES, devOf, type BNode } from './bench.svelte';
-  import { stateOf } from './board.svelte';
+  import { stateOf, unsavedOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
+  import { F } from './files.svelte';
   import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
 
   let { n, builds }: { n: BNode; builds: string[] } = $props();
@@ -18,6 +19,11 @@
   // Choosing to emulate opens the boards; nothing changes until one is picked.
   let picking = $state(false);
   const onBoard = $derived(!!n.board || picking);
+
+  // The emulator tools by the names somebody would recognise.
+  const TOOL: Record<string, string> = { 'virtual-sx1262': 'the radio chip model', 'qemu-system-xtensa': 'QEMU', renode: 'Renode' };
+  const needs = (p: { missing_tools?: string[] }) => (p.missing_tools ?? []).map(t => TOOL[t] ?? t);
+  const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
   async function press(pin: number, name: string) {
     pressed = name;
@@ -38,14 +44,16 @@
   </button>
 
   {#if !onBoard}
-    <label class="fld">Build<select bind:value={n.build}>{#each builds as b}<option value={b}>{b}</option>{/each}</select></label>
+    <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
+    {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>
     {#if !n.board}<p class="note">Pick the board to emulate. Nothing changes until you do.</p>{/if}
+    {#if n.board && needs(EMU.profiles.find(p => p.board === n.board) ?? {}).length}<p class="note need-row">{boardLabel(n.board)} needs {and(needs(EMU.profiles.find(p => p.board === n.board) ?? {}))} on this computer before it can start. <button type="button" class="lnk" onclick={() => (F.system = 'machine')}>Download in This machine</button></p>{/if}
     <div class="boards">
       {#each boardsFor(n.k) as p}
         <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => { picking = false; runOn(n, p.board); }}>
-          <span class="nm"><b>{boardLabel(p.board)}</b><small>{p.what}</small></span>
+          <span class="nm"><b>{boardLabel(p.board)}</b><small>{p.what}</small>{#if needs(p).length}<small class="need">Needs {and(needs(p))} first</small>{/if}</span>
           <span class="pw" class:ok={p.power_measured}>{p.power_measured ? 'power measured' : 'power estimated'}</span>
         </button>
       {/each}
@@ -77,6 +85,7 @@
 </div>
 
 <style>
+  .nm small.need{color:var(--warn)}.lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font-size:inherit}
   .runs{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
   .lbl{font-size:13px;color:var(--dim);font-weight:500}
   .choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:44px}

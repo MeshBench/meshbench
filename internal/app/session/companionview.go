@@ -59,7 +59,7 @@ func (c *compSession) view() state.Companion {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	v := state.Companion{Node: c.node, Connected: true}
+	v := state.Companion{Node: c.node, Connected: true, Answering: c.rev > 0}
 	if c.self != nil {
 		v.Name = c.self.Name
 		v.Key = shortKey(c.self.PublicKey)
@@ -183,6 +183,7 @@ func (s *Sim) refreshCompanions(w *state.World) {
 // tick rather than from the read path, because writing to the bridge while
 // reading from it is a deadlock waiting for a quiet moment to happen in.
 func (s *Sim) collectWaiting() {
+	s.reaskSilent()
 	for node, c := range s.comps {
 		c.mu.Lock()
 		want, stale := c.waiting, c.stale
@@ -225,3 +226,34 @@ func (s *Sim) companionRev() uint64 {
 // build holds; asking for one that is empty costs a frame and answers
 // nothing, which is cheaper than a channel that never appears.
 const companionChannelSlots = 8
+
+// Every reaskMs of simulated time, up to reaskLimit times, a link that has not
+// been answered has its opening typed again.
+const (
+	reaskMs    = 1500
+	reaskLimit = 6
+)
+
+// reaskSilent repeats the opening on links the firmware has not answered.
+func (s *Sim) reaskSilent() {
+	if s.eng == nil {
+		return
+	}
+	now := s.eng.NowMs()
+	for node, c := range s.comps {
+		c.mu.Lock()
+		due := c.rev == 0 && c.asks < reaskLimit && now-c.openedMs >= uint32(reaskMs*(c.asks+1))
+		if due {
+			c.asks++
+		}
+		c.mu.Unlock()
+		if !due {
+			continue
+		}
+		en, ok := s.eng.NodeByName(node)
+		if !ok || s.eng.FirmwareOf(en) == nil {
+			continue
+		}
+		_ = s.typeOpening(node, en, s.eng.CompanionStream(en))
+	}
+}

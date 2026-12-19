@@ -370,7 +370,16 @@ func BoardImageSpec(spec scenario.Node, board hw.Board) (emulated.BoardImage, er
 	// and one written the new way (role companion_radio, transport usb) name
 	// the same image. A companion with no transport of its own is run as the
 	// USB one, whose client arrives over the serial port every emulator has.
-	role, transport := spec.Firmware.Companion()
+	// The kind's application when the firmware names none: a node placed as a
+	// repeater and then given a board was looked up as "no RAK_4631 image for
+	// v1.9.0", with nothing where the role belongs.
+	ref := spec.Firmware
+	ref.Role = spec.Application()
+	if ref.Role == "" {
+		return emulated.BoardImage{}, fmt.Errorf("%s has no role to look a %s image up under: "+
+			"set it to run a repeater, companion or room server", spec.Name, board.Name)
+	}
+	role, transport := ref.Companion()
 	if role == scenario.RoleCompanionRadio && transport == "" {
 		transport = "usb"
 	}
@@ -382,6 +391,26 @@ func BoardImageSpec(spec scenario.Node, board hw.Board) (emulated.BoardImage, er
 // failing that wherever the cache holds it. installed is the cache already
 // listed, for a caller asking about many nodes; nil lists it here.
 func LocateBoardImage(img emulated.BoardImage, installed []firmware.Installed) (string, error) {
+	// Either spelling of a release: v1.9.0 and repeater-v1.9.0 are one.
+	var first error
+	for _, v := range firmware.ReleaseAliases(img.Role, img.Version) {
+		alt := img
+		alt.Version = v
+		p, err := locateBoardImage(alt, installed)
+		if err == nil {
+			return p, nil
+		}
+		if first == nil {
+			first = err
+		}
+		if installed == nil {
+			installed = firmware.ListInstalled(firmware.DefaultCacheDir())
+		}
+	}
+	return "", first
+}
+
+func locateBoardImage(img emulated.BoardImage, installed []firmware.Installed) (string, error) {
 	cache := firmware.DefaultCacheDir()
 	src := emulated.BoardImagePath(cache, img)
 	if _, err := os.Stat(src); err == nil {
@@ -407,7 +436,7 @@ func LocateBoardImage(img emulated.BoardImage, installed []firmware.Installed) (
 			return in.Path, nil
 		}
 	}
-	return "", fmt.Errorf("no %s image for %s %s in the cache - download "+
+	return "", fmt.Errorf("no %s image of %s %s in the cache - download "+
 		"one from the firmware library, or import your own",
 		img.Board, img.Role, img.Version)
 }

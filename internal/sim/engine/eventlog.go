@@ -137,7 +137,7 @@ func (e *Engine) StartCaptureFIFO(path string) error {
 	// exited (or never started, because dumpcap was not permitted) froze the
 	// whole application with no indication why. Capture is a diagnostic: losing
 	// frames when nobody is looking at them is the correct trade.
-	w, err := newCaptureOn(newFIFOWriter(f))
+	w, err := newCaptureOn(newFIFOWriter(f), e.nodeNames())
 	if w != nil {
 		w.name = path
 	}

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**265**<!--verbdoc:public--> public verbs a script can call and
-**46**<!--verbdoc:internal--> internal callbacks it cannot, **311**<!--verbdoc:total-->
+**273**<!--verbdoc:public--> public verbs a script can call and
+**47**<!--verbdoc:internal--> internal callbacks it cannot, **320**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **265**<!--verbdoc:public--> public verbs, plus **46**<!--verbdoc:internal-->
-  the workbench keeps to itself, **311**<!--verbdoc:total--> registered in
+- **273**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
+  the workbench keeps to itself, **320**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -228,9 +228,12 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
+| `firmware.build_ref` | *a bare string*, `ref` string, `repo` string, `role` string, `label` string | `building`, `repo`, `ref`, `label`, `job`, `checkout` | `wb.firmware.build_ref(ref, repo=, role=, label=)` |
+| `firmware.build_result` | `full` bool | `ok`, `source`, `built`, `role`, `reason`, `tail`, `log` | `wb.firmware.build_result()` |
 | `firmware.builds` | `device` string, `role` string, `source` string, `flash_only` bool | `builds`, `count` | `wb.firmware.source_builds(device, role, flash_only)` |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
-| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
+| `firmware.built_record` | — | — | *none* — the build worker telling the store what it built |
+| `firmware.choices` | *a bare string*, `node` string, `older` bool | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |
@@ -242,7 +245,7 @@ Two verbs are **not** in this table:
 | `firmware.pick` | `board` string, `role` string | `board`, `role`, `version`, `on_disk`, `fetch` | `wb.firmware.pick(board, role)` |
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
-| `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string | `version`, `nodes`, `considered`, `mismatched`, `board` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
 | `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
 | `firmware.source.fetch` | `source` string, `file` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file)` |
 | `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
@@ -279,7 +282,9 @@ Two verbs are **not** in this table:
 | `companion.disconnect` | *a bare string*, `node` string | `disconnected` | `node.companion.disconnect()` |
 | `companion.dm` | *a bare string*, `node` string, `to` string, `text` string, `at_ms` number | `node`, `to`, `sent`, `note`, `queued`, `at_ms`, `now_ms` | `node.companion.dm(to, text)` |
 | `companion.raw` | *a bare string*, `node` string, `bytes` array, `at_ms` number | `sent_bytes`, `queued`, `at_ms`, `now_ms` | `node.companion.raw(bytes)` |
+| `companion.raw_reply` | *a bare string*, `node` string | `answered`, `waiting`, `code`, `name`, `ok`, `error`, `bytes` | `node.companion.raw(bytes)  (its answer)` |
 | `companion.read` | *a bare string*, `node` string, `channel` number | `node`, `channel` | `node.companion.messages(channel=)` |
+| `companion.reconnect` | *a bare string*, `node` string | `reconnected` | `node.companion.reconnect()` |
 | `companion.refresh` | *a bare string*, `node` string, `at_ms` number | `node`, `queued`, `at_ms`, `now_ms` | `node.companion.refresh()` |
 | `companion.scope` | *a bare string*, `node` string, `scope` string, `at_ms` number | `node`, `scope`, `queued`, `at_ms`, `now_ms` | `node.companion.scope = name` |
 | `companion.send` | *a bare string*, `node` string, `text` string, `channel` number, `path_hash` number, `at_ms` number | `sent`, `channel`, `queued`, `at_ms`, `now_ms` | `node.companion.send(text, channel=, path_hash=)` |
@@ -316,6 +321,7 @@ Two verbs are **not** in this table:
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |
 | `events.recent` | *a bare string*, `limit` number | `events`, `total`, `shown` | `wb.events.recent(limit=)` |
 | `packet.close` | — | — | `wb.packets.close()` - *planned*, no client defines `wb.packets` yet; call the verb |
+| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `never_heard`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `packet.open` | *a bare string*, `id` number, `seek` number | `id`, `origin`, `heard`, `missed`, `transmissions`, `reached` | `wb.packets.open(id, seek=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `waterfall.capture` | *a bare string*, `node` string | `captured` | `wb.capture.waterfall(node)` - *planned*, no client defines `wb.capture` yet; call the verb |
 
@@ -436,6 +442,9 @@ Two verbs are **not** in this table:
 | `run.save` | *a bare string*, `name` string | `path` | `wb.save_run(path)` |
 | `schedule.add` | *a bare string*, `node` string, `at_ms` number, `every_ms` number, `command` string | `sends` | `wb.schedule.add(node, command, at=, every=)` |
 | `schedule.clear` | — | `cleared` | `wb.schedule.clear()` |
+| `test.clear` | — | `cleared` | `wb.tests.clear()` - *planned*, no client defines `wb.tests` yet; call the verb |
+| `test.record` | *a bare string*, `name` string, `pass` bool, `want` string, `got` string, `note` string | `recorded`, `passed`, `failed`, `total`, `sidecar`, `sidecar_error` | `wb.tests.record(name, passed, want=, got=, note=)` - *planned*, no client defines `wb.tests` yet; call the verb |
+| `test.results` | — | `results`, `passed`, `failed`, `total` | `wb.tests.results()` - *planned*, no client defines `wb.tests` yet; call the verb |
 
 ### Machine resources
 

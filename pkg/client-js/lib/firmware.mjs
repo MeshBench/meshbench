@@ -190,6 +190,28 @@ export class Firmware {
     return (await this.library()).filter((b) => b.version.startsWith("local-"));
   }
 
+  /** Fetch a branch, or a pull request written `#123`, and build it. `repo`
+   *  is owner/name on GitHub, a URL, or a folder on this computer; the result
+   *  is labelled `pr123` or after the branch unless `label` is given. Waits for
+   *  the build and returns the builds of that label. */
+  async buildRef(ref, { repo = "meshcore-dev/MeshCore", role = "", label = "", waitMs = JOB_WAIT_MS } = {}) {
+    const p = { ref, repo };
+    if (role) p.role = role;
+    if (label) p.label = label;
+    const got = (await this._wb.call("firmware.build_ref", p)) || {};
+    await this._wb.job(got.job || "firmware-build").wait(waitMs);
+    const want = got.label || label;
+    return (await this.library()).filter((b) => b.version === want);
+  }
+
+  /** The last build's outcome: `ok`, what was `built` or the `reason` it
+   *  stopped, the toolchain's last lines as `tail` and the whole `log` file. A
+   *  failed build also fails its job, so `build` throws; this is where to read
+   *  why. */
+  async buildResult() {
+    return (await this._wb.call("firmware.build_result")) || {};
+  }
+
   /** Pin every role that needs one to the newest build on this machine, and
    *  report what it chose.
    *

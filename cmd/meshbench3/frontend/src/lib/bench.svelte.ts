@@ -16,6 +16,9 @@ export const MB = $state({
   // pairing is a template still choosing its boards' builds; the session
   // is not told about the board until it has, or it starts a stand-in.
   pairing: false,
+  // ready is false until the page has checked for a drawing to take back,
+  // so a reloaded page does not sync an empty board over a full one.
+  ready: false,
 });
 
 export const PARTS = [

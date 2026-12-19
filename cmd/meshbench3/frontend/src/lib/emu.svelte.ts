@@ -13,6 +13,7 @@ export type Profile = {
   lamps: string[] | null; buttons: string[] | null; button_pins: number[] | null;
   power_measured: boolean; charge_efficiency: number; supply?: Supply;
   battery: { chemistry: string; capacity_mah: number; cells: number };
+  missing_tools?: string[];
 };
 export type Row = { role: string; version: string; board: string; on_disk: boolean };
 

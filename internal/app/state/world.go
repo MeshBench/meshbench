@@ -115,6 +115,10 @@ type World struct {
 	// into the engine while a rebuild replaces it.
 	CapturePath string
 	Calibrated  bool
+	// Results are what a script has recorded with test.record: its own
+	// checks, pass or fail, kept with the session so the window shows them
+	// and a capture carries them.
+	Results []TestResult
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed

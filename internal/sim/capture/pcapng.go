@@ -69,11 +69,20 @@ func (h PseudoHeader) encode() []byte {
 // PcapngWriter writes a merged capture: every receiver's view of every frame in
 // one file, distinguished by the pseudo-header's ToNode.
 type PcapngWriter struct {
-	w io.Writer
+	w       io.Writer
+	comment string
 }
 
 func NewPcapngWriter(w io.Writer) (*PcapngWriter, error) {
-	p := &PcapngWriter{w: w}
+	return NewPcapngWriterNoted(w, "")
+}
+
+// NewPcapngWriterNoted is NewPcapngWriter with a comment on the file itself,
+// which Wireshark shows under Statistics > Capture File Properties. The
+// workbench puts the node numbers there, so a capture says on its own which
+// number is which node.
+func NewPcapngWriterNoted(w io.Writer, comment string) (*PcapngWriter, error) {
+	p := &PcapngWriter{w: w, comment: comment}
 	if err := p.writeSectionHeader(); err != nil {
 		return nil, err
 	}
@@ -86,6 +95,16 @@ func (p *PcapngWriter) writeSectionHeader() error {
 	_ = binary.Write(body, binary.LittleEndian, uint16(1))          // major
 	_ = binary.Write(body, binary.LittleEndian, uint16(0))          // minor
 	_ = binary.Write(body, binary.LittleEndian, int64(-1))          // section length unknown
+	if p.comment != "" {
+		// opt_comment, padded to four bytes, then opt_endofopt.
+		_ = binary.Write(body, binary.LittleEndian, uint16(1))
+		_ = binary.Write(body, binary.LittleEndian, uint16(len(p.comment)))
+		body.WriteString(p.comment)
+		for body.Len()%4 != 0 {
+			body.WriteByte(0)
+		}
+		_ = binary.Write(body, binary.LittleEndian, uint32(0))
+	}
 	return p.block(0x0A0D0D0A, body.Bytes())
 }
 

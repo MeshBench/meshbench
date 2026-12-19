@@ -342,6 +342,7 @@ func (s *Store) publish() {
 		Import:             s.world.Import,
 		ExcessLossDB:       s.world.ExcessLossDB,
 		CapturePath:        s.world.CapturePath,
+		Results:            append([]TestResult(nil), s.world.Results...),
 		Calibrated:         s.world.Calibrated,
 		Observed:           s.world.Observed,
 		Residuals:          s.world.Residuals,

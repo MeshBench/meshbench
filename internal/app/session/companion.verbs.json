@@ -246,6 +246,27 @@
       "what": "say the public channel is on screen"
     }
   },
+  "companion.reconnect": {
+    "what": "reopen a companion's app link, for one the firmware has stopped answering on; a build change already does this by itself",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the companion; connected afresh when nothing holds its port"
+      }
+    ],
+    "returns": [
+      "reconnected"
+    ],
+    "example": {
+      "params": {
+        "node": "West Lomond"
+      },
+      "what": "reopen a link that has gone quiet"
+    }
+  },
   "companion.refresh": {
     "what": "ask a node again for everything a client draws, emptying the held contact list first so a contact the node has forgotten does not linger in the view",
     "params": [

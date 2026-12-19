@@ -55,3 +55,30 @@ func TestAPrimedMatrixDoesNotOverrideAPin(t *testing.T) {
 		t.Fatalf("%.2f dB after a prime, want the pinned 140", l)
 	}
 }
+
+// Pins changed on a running engine take effect at once, without a rebuild:
+// a new pin, a changed one, and one taken away (back on the model).
+func TestPinsChangeInPlace(t *testing.T) {
+	e := engine.New(flat{100}, engine.Config{
+		StepMs: 10, Seed: 4417,
+		PinnedLinks: []scenario.PinnedLink{{A: "a", B: "b", LossDB: 140}},
+	})
+	e.Add(node("a", 56.20, -3.16, 22), nil)
+	e.Add(node("b", 56.23, -3.10, 22), nil)
+	e.Add(node("c", 56.26, -3.04, 22), nil)
+
+	e.SetPinnedLinks([]scenario.PinnedLink{{A: "a", B: "b", LossDB: 120}, {A: "c", B: "b", LossDB: 200}})
+	if l, _ := e.PathLossForTest(0, 1); l != 120 {
+		t.Fatalf("a-b is %.1f dB after the change, want 120", l)
+	}
+	if l, _ := e.PathLossForTest(2, 1); l != 200 {
+		t.Fatalf("b-c is %.1f dB after the change, want 200", l)
+	}
+	e.SetPinnedLinks(nil)
+	if l, ok := e.PathLossForTest(0, 1); !ok || l == 120 {
+		t.Fatalf("a-b stayed pinned after the pin was taken away: %.1f", l)
+	}
+	if e.PinnedLinkCount() != 0 {
+		t.Fatal("pins left behind")
+	}
+}

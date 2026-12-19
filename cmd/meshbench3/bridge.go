@@ -246,7 +246,7 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
-		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath,
+		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
 		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
 	for _, n := range s.Nodes {
@@ -264,6 +264,7 @@ func (b *Bridge) refresh(force bool) bool {
 		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
+			Running: st.RunningFirmware, Unsaved: st.Unsaved, Lost: st.Lost,
 			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs,
 			Crash: crashOf(st.Crash)})
 	}
@@ -317,7 +318,7 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Calib = fmt.Sprintf("default model, %.1f dB excess loss", s.ExcessLossDB)
 	}
 	for _, c := range s.Companions {
-		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope, Ready: c.Name != "" || c.Key != ""}
+		cp := Comp{Node: c.Node, Connected: c.Connected, Scope: c.Scope, Ready: c.Answering}
 		if c.Serving.Addr != "" {
 			cp.Serving = c.Serving.Kind + " " + c.Serving.Addr
 		}
@@ -423,4 +424,13 @@ func crashOf(c *state.NodeCrash) *Crash {
 		return nil
 	}
 	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix}
+}
+
+// resultsOf carries recorded checks across to the view.
+func resultsOf(rs []state.TestResult) []CheckResult {
+	out := make([]CheckResult, len(rs))
+	for i, r := range rs {
+		out[i] = CheckResult{Name: r.Name, Pass: r.Pass, Want: r.Want, Got: r.Got, Note: r.Note, AtMs: r.AtMs}
+	}
+	return out
 }

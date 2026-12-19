@@ -27,6 +27,10 @@ func boardProfile(b hw.Board) map[string]any {
 		// Measured where the emulator reports the processor's work, which is
 		// Renode's nRF52 boards today; the rest are priced from airtime.
 		"power_measured": b.Renode != nil,
+		// The emulator tools this board needs and this machine has not got,
+		// so the choice can say so beside itself rather than in a start
+		// error after it has been made.
+		"missing_tools": missingOrNone(boardToolCount(b.Name)),
 		"battery": map[string]any{"chemistry": string(b.Battery.Chemistry),
 			"capacity_mah": b.Battery.CapacityMAh, "cells": b.Battery.Cells},
 		"charge_efficiency": b.Panel.ChargeEfficiency,
@@ -64,4 +68,13 @@ func boardWhat(b hw.Board, lamps []string) string {
 		shows = "LEDs only"
 	}
 	return strings.Join([]string{b.MCU, shows}, " · ")
+}
+
+// missingOrNone is missingTools, as an empty list rather than nil, so the
+// field is always there to read.
+func missingOrNone(needed map[string]int) []string {
+	if m := missingTools(needed); m != nil {
+		return m
+	}
+	return []string{}
 }

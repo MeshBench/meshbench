@@ -11,6 +11,7 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
+  import WhoRelayed from './WhoRelayed.svelte';
   import PowerYear from './PowerYear.svelte';
   import UsbPlug from './UsbPlug.svelte';
   import BoardBluetooth from './BoardBluetooth.svelte';
@@ -18,9 +19,9 @@
   import NodeRadio from './NodeRadio.svelte';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
-  let { n, onsend, bench = false, children, power }: {
-    n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
+  let { n, onsend, bench = false, children, power, onstartup }: {
+    n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
   const api = $derived(bench ? BB : B);
@@ -38,15 +39,24 @@
     toast(r.said);
     return r;
   }
+  // Opening Messages on a running companion with nothing on its port opens
+  // its chat, once per node: a tab that only offers the button is a click
+  // between a person and the thing they came for. A refusal leaves the button.
+  const opened = new Set<string>();
+  $effect(() => {
+    if (S.ntab !== 'Messages' || comp?.connected || n.state !== 'running' || opened.has(n.name)) return;
+    opened.add(n.name);
+    void api.Do('companion.connect', { node: n.name });
+  });
   // Another node's companion, connected and answering, can type on this one
   // over the air: what an operator's phone does to a repeater on a mast.
   const admins = $derived(bench ? [] : D.comps.filter(c => c.connected && c.ready && c.node !== n.name).map(c => c.node));
   let via = $state('');
   $effect(() => { if (via && !admins.includes(via)) via = ''; });
-  function command(text: string) {
+  async function command(text: string) {
     if (!text.trim()) return;
-    if (via) doit('companion.cli', { node: via, to: n.name, command: text });
-    else doit('console.type', { node: n.name, command: text });
+    if (via) await doit('companion.cli', { node: via, to: n.name, command: text });
+    else await doit('console.type', { node: n.name, command: text });
   }
   // The budget verb reads the selection, so this node is selected first.
   async function strongest() {
@@ -98,6 +108,7 @@
     {@render children?.()}
     {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.name} is off, so it is not on the air. <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
@@ -108,13 +119,15 @@
         {#if last}<p class="result">{last}</p>{/if}
       </form>
     {/if}
-    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
+    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
       {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
       {#if !bench}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>
+    <h4 class="sub">Who relayed it</h4>
+    <WhoRelayed {api} node={n.name} />
     {#if !S.guided}
       <details class="adv"><summary>Advanced</summary>
         <p class="note">A test packet goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour.</p>
@@ -123,8 +136,11 @@
     {/if}
   {:else if S.ntab === 'Messages'}
     {#if !comp?.connected}
-      <p class="plain">Nothing is holding this node's companion port yet.</p>
+      <p class="plain">{n.state === 'running' ? 'Nothing is holding this node\'s companion port yet.' : `${n.name} is not running: its chat opens once it is.`}</p>
       <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
+    {:else if !comp.ready}
+      <p class="plain" role="status">{n.state === 'running' ? `${n.name}'s firmware has not answered on this link yet. After a build change it reconnects by itself; if this stays, reopen it.` : `${n.name} is not running, so nothing can answer on this link.`}</p>
+      <button type="button" class="btn" onclick={() => doit('companion.reconnect', { node: n.name })}>Reconnect</button>
     {:else if gear}
       <CompanionSettings node={n.name} tx={txOf} {api} onclose={() => (gear = false)} />
     {:else}
@@ -151,6 +167,13 @@
     <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
     {#if out}<NodeOutput node={n.name} {api} />
     {:else}
+      {#if n.unsaved?.length}
+        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
+          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
+      {:else if n.lost?.length}
+        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
+          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
+      {/if}
       <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
       {#if admins.length}
         <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
@@ -182,15 +205,18 @@
   {/if}
 </div>
 
-{#if changing}<ChangeBuild node={changing} onclose={() => (changing = '')} />{/if}
+{#if changing}<ChangeBuild node={changing} unsaved={n.unsaved ?? []} onclose={() => (changing = '')} onsave={() => command('region save')} />{/if}
 
 <style>
+  .sub{font:600 13px var(--body);color:var(--dim);margin:14px 0 2px}
   /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */
   .tabs{display:flex;gap:2px;padding:4px 10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:0;flex-shrink:0;position:sticky;top:0;z-index:2;background:var(--s1)}
   .tabs button{flex:none;border:0;background:none;color:var(--dim);padding:7px 9px;font-size:13px;border-bottom:2px solid transparent}
   .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .plain{margin:0;font-size:14px}
+  .keep{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:6px;font-size:12.5px}
+  .keep b{width:100%}.keep span{width:100%;color:var(--dim);font-family:var(--mono);font-size:11.5px}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:0}
   .kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:12px}
   .via{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:6px 0}.via select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink)}

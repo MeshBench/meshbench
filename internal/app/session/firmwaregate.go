@@ -191,8 +191,5 @@ func (s *Sim) firmwareNodes() int {
 
 // nodeRole is what a node runs: its pinned role, or the one its kind implies.
 func NodeRole(n scenario.Node) string {
-	if r := string(n.Firmware.Role); r != "" {
-		return r
-	}
-	return string(n.Kind.Application())
+	return string(n.Application())
 }

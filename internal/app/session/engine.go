@@ -38,6 +38,9 @@ type Sim struct {
 	radioAsked map[string]int
 	// consoles is one scrollback per node, keyed by name.
 	consoles map[string]*console.Buf
+	// unsaved is what has been typed at each node that its firmware holds
+	// only in memory; see unsaved.go. Store goroutine only.
+	unsaved map[string]*unsavedSettings
 	// sendClock is when each scheduled send last fired, so a repeating one
 	// repeats per interval rather than per tick.
 	sendClock sendClock

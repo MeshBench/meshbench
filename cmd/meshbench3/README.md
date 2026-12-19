@@ -35,7 +35,7 @@ says why in a toast if it could not.
 | `shell.wire` | `instrument`, `from` (omit for an unwired one), `node` (omit to unplug), `side` | moves an instrument's jumper |
 | `shell.phone` | `node`, `on` | connects the phone app to a companion over Bluetooth, or `on: false` to disconnect |
 | `shell.state` | | what the window shows: lens, node, tab, bench nodes |
-| `breadboard.do` | `verb`, `params` | runs any verb on the Breadboard's session, by the names the board shows |
+| `breadboard.do` | `verb`, `params` | runs any verb on the Breadboard's session, by the names the board shows. `nodes.place` (`name`, `kind`: repeater, companion, room_server or observer) adds the part to the drawing, as the Parts list would, and answers once the session has it; a name already on the board is refused with `conflict`. `bench.clear` takes every part and instrument off and answers once the session is empty; `bench.close` closes the bench as its tab's × does, stopping every node, and does not save first |
 
 ### Scripts written for the classic app
 

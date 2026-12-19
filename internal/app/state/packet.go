@@ -27,6 +27,12 @@ type Packet struct {
 	// len(Path): the hash size is variable, and a trace has a hop count with
 	// no hashes to name.
 	Hops int
+	// RelayedBy, HeardNotRelayed and NeverHeard read the Journey: who put a
+	// copy back on the air in the order each first did, who heard one and
+	// sent none, and who missed every copy in reach.
+	RelayedBy       []string
+	HeardNotRelayed []string
+	NeverHeard      []string
 	// PayloadFields are what the payload carries in clear; PayloadNote is
 	// what to say when it carries nothing readable.
 	PayloadFields []PacketField

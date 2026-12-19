@@ -69,6 +69,7 @@ func registerConsole(st *state.Store, s *Sim) {
 		if err := n.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
 			return nil, err
 		}
+		s.noteTyped(name, n.Firmware, cmd)
 		// The reply arrives when the engine next steps. Playing, the ticker
 		// does that within milliseconds and the tick republishes the console.
 		// Paused, nothing would ever step - so a typed command answered with

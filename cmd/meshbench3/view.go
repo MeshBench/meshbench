@@ -5,12 +5,19 @@ package main
 
 // Node is one node as the map and the inspector draw it.
 type Node struct {
-	Name     string   `json:"name"`
-	Kind     string   `json:"kind"`
-	Lat      float64  `json:"lat"`
-	Lon      float64  `json:"lon"`
-	Board    string   `json:"board"`
-	Version  string   `json:"version"`
+	Name    string  `json:"name"`
+	Kind    string  `json:"kind"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Board   string  `json:"board"`
+	Version string  `json:"version"`
+	// Running is the build its process was started on, only when that is not
+	// Version: a pin waits for the next start.
+	Running string `json:"running,omitempty"`
+	// Unsaved are settings its firmware holds only in memory, and Lost those
+	// a restart has thrown away.
+	Unsaved  []string `json:"unsaved,omitempty"`
+	Lost     []string `json:"lost,omitempty"`
 	Height   float64  `json:"height"`
 	TxDBm    float64  `json:"tx"`
 	Regions  []string `json:"regions"`
@@ -96,6 +103,8 @@ type View struct {
 	// Capture is the file packets are being recorded to, empty when none
 	// is, so a recording is never left running unseen.
 	Capture string `json:"capture"`
+	// Results are the checks scripts have recorded with test.record.
+	Results []CheckResult `json:"results"`
 	// Ground is what elevation the answers stand on: terrain, partial or
 	// bare-earth, empty until a measurement has asked; GroundNote says what
 	// that does to them. Buildings is the footprint directory in force,
@@ -171,4 +180,14 @@ type Pin struct {
 	B      string  `json:"b"`
 	LossDB float64 `json:"loss_db"`
 	Note   string  `json:"note"`
+}
+
+// CheckResult is one check a script recorded, as the results list draws it.
+type CheckResult struct {
+	Name string `json:"name"`
+	Pass bool   `json:"pass"`
+	Want string `json:"want,omitempty"`
+	Got  string `json:"got,omitempty"`
+	Note string `json:"note,omitempty"`
+	AtMs uint32 `json:"at_ms"`
 }

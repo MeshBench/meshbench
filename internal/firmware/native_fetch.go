@@ -195,6 +195,15 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 	if version == "" {
 		version = "main"
 	}
+	// The other spelling of a release, when that is what is on disk: a
+	// native build is filed as repeater-v1.19.0, and v1.19.0 names it too.
+	for _, alt := range ReleaseAliases(role, version)[1:] {
+		if p, ok := c.cachedBinary(role, alt); ok {
+			if _, here := c.cachedBinary(role, version); !here {
+				return p, nil
+			}
+		}
+	}
 	// Disk first for tagged versions: a tag is immutable, so a binary already
 	// downloaded and verified is the answer, with no network involved at all.
 	// Branches move, so main and dev do ask the network — but fall back to the

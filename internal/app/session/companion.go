@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 	"github.com/MeshBench/meshbench/internal/world/provider"
@@ -40,7 +41,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 			s.comps = map[string]*compSession{}
 		}
 		if _, already := s.comps[node]; already {
-			return nil, fmt.Errorf("%s is already connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is already connected", node))
 		}
 		// One holder at a time, and an outside client outranks us: connecting
 		// over a served port would steal it from whatever is attached, with
@@ -64,40 +65,10 @@ func registerCompanion(st *state.Store, s *Sim) {
 			w.Endpoints = s.endpoints()
 			w.Say("took " + node + "'s port back from an idle listener")
 		}
-		c := &compSession{node: node, clock: en.Firmware.Bridge.Now}
-		c.release = en.Firmware.Bridge.Claim(c)
-		s.comps[node] = c
-		// AppStart then a device query: the same opening a phone makes, so a
-		// node that answers one and not the other is visible as such.
-		if err := en.Firmware.Bridge.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
+		// The opening a phone makes, from the one place every link is opened:
+		// see typeOpening.
+		if err := s.connectCompanion(node); err != nil {
 			return nil, err
-		}
-		for _, f := range companionBootFrames(en, s.eng.NowMs()) {
-			_ = en.Firmware.Bridge.Type(compFrame(f))
-		}
-		// A companion build's own name starts blank - nothing on a phone's
-		// onboarding path has run for it - so left alone every one of them
-		// showed as nameless, which read as the client not knowing who it had
-		// connected to rather than as a node with nothing set. The scenario's
-		// name is the one honest answer to send.
-		//
-		// CMD_SET_ADVERT_NAME answers with a bare OK, not a fresh self info -
-		// RESP_CODE_SELF_INFO only ever comes back from CMD_APP_START, so the
-		// only way to see the rename take is to ask again the same way the
-		// name is asked for in the first place, rather than assume the write
-		// landed and show the operator our own guess as the node's answer.
-		_ = en.Firmware.Bridge.Type(compFrame(proto.SetAdvertName(node)))
-		if err := en.Firmware.Bridge.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
-			return nil, err
-		}
-		_ = en.Firmware.Bridge.Type(compFrame(proto.DeviceQuery()))
-		// And what it holds, rather than what the scenario believes: the
-		// scope it actually sends under, and the channel slots it has. Asked
-		// on connect because the client draws both, and a list that fills in
-		// only after somebody presses a button is a list that looks empty.
-		_ = en.Firmware.Bridge.Type(compFrame(proto.GetDefaultScope()))
-		for i := uint8(0); i < companionChannelSlots; i++ {
-			_ = en.Firmware.Bridge.Type(compFrame(proto.GetChannel(i)))
 		}
 		s.publishCompanions(w)
 		w.Say("connected to " + node + " as a companion")
@@ -114,7 +85,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
 		if c.release != nil {
 			c.release()
@@ -125,12 +96,34 @@ func registerCompanion(st *state.Store, s *Sim) {
 		return map[string]any{"disconnected": node}, nil
 	})
 
+	// Reopening a link by hand: the same thing a build change now does on its
+	// own, for a link that has stopped answering for any other reason.
+	s.handleInput(st, "companion.reconnect", func(w *state.World, p any) (any, error) {
+		node, _ := stringField(p, "node")
+		if _, ok := s.comps[node]; !ok {
+			if err := s.connectCompanion(node); err != nil {
+				return nil, err
+			}
+			s.publishCompanions(w)
+			return map[string]any{"reconnected": node}, nil
+		}
+		said := s.relinkCompanion(node)
+		s.publishCompanions(w)
+		w.Say(said)
+		if _, ok := s.comps[node]; !ok {
+			return nil, fmt.Errorf("%s", said)
+		}
+		return map[string]any{"reconnected": node}, nil
+	})
+
 	st.Handle("companion.state", func(_ *state.World, p any) (any, error) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
+		// Before the lock: Answered takes it too.
+		link := linkState(c)
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		out := map[string]any{
@@ -138,6 +131,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 			"messages": len(c.messages), "channels": len(c.channels),
 			"recent": c.last,
 		}
+		out["link"] = link
 		if c.self != nil {
 			out["name"] = c.self.Name
 			out["freq_khz"] = c.self.FreqKHz
@@ -289,7 +283,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
 		idx := 0
 		if v, ok := namedNum(p, "channel"); ok {
