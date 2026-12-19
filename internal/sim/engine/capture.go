@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -35,12 +36,39 @@ type Capture struct {
 // newCaptureOn wraps an already-open file in the pcapng writer — shared by
 // the file capture and the FIFO capture, which differ only in how the file
 // came to exist.
-func newCaptureOn(sink io.WriteCloser) (*Capture, error) {
-	w, err := capture.NewPcapngWriter(sink)
+func newCaptureOn(sink io.WriteCloser, names []string) (*Capture, error) {
+	ids, note := numberNodes(names)
+	w, err := capture.NewPcapngWriterNoted(sink, note)
 	if err != nil {
 		return nil, fmt.Errorf("engine: capture: %w", err)
 	}
-	return &Capture{sink: sink, w: w, ids: map[string]uint16{}}, nil
+	return &Capture{sink: sink, w: w, ids: ids}, nil
+}
+
+// numberNodes gives each node the number it carries in captures: its place on
+// the bench, counting from one. Numbered as they first appeared in the air, the
+// same node was 3 in one capture and 7 in the next, and a capture alone could
+// not say which node any number was. The note is that table, for the file.
+func numberNodes(names []string) (map[string]uint16, string) {
+	ids := make(map[string]uint16, len(names))
+	var b strings.Builder
+	b.WriteString("MeshBench node numbers (FromNode/ToNode):")
+	for i, n := range names {
+		ids[n] = uint16(i + 1)
+		fmt.Fprintf(&b, "\n%d %s", i+1, n)
+	}
+	return ids, b.String()
+}
+
+// nodeNames is the bench's nodes in its own order.
+func (e *Engine) nodeNames() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]string, len(e.nodes))
+	for i, n := range e.nodes {
+		out[i] = n.specRef().Name
+	}
+	return out
 }
 
 // StartCaptureUDP sends every receiver's view to a UDP port on loopback.
@@ -71,8 +99,8 @@ func (e *Engine) StartCaptureUDP(addr string) error {
 	if err != nil {
 		return fmt.Errorf("engine: udp capture: %w", err)
 	}
-	c := &Capture{sink: &udpSink{conn: conn, dst: dst}, name: addr,
-		ids: map[string]uint16{}, udp: true}
+	ids, _ := numberNodes(e.nodeNames())
+	c := &Capture{sink: &udpSink{conn: conn, dst: dst}, name: addr, ids: ids, udp: true}
 	e.mu.Lock()
 	old := e.capture
 	e.capture = c
@@ -89,7 +117,7 @@ func (e *Engine) StartCapture(path string) error {
 	if err != nil {
 		return fmt.Errorf("engine: capture: %w", err)
 	}
-	c, err := newCaptureOn(f)
+	c, err := newCaptureOn(f, e.nodeNames())
 	if c != nil {
 		c.name = path
 	}
@@ -147,7 +175,12 @@ func (c *Capture) close() error {
 func (c *Capture) nodeID(name string) uint16 {
 	id, ok := c.ids[name]
 	if !ok {
-		id = uint16(len(c.ids) + 1)
+		// A node added after the capture began: the next number after any
+		// already given, never one a bench node holds.
+		for _, v := range c.ids {
+			id = max(id, v)
+		}
+		id++
 		c.ids[name] = id
 	}
 	return id
