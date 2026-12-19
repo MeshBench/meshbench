@@ -28,6 +28,27 @@ type Breadboard struct {
 	syncMu sync.Mutex
 	nodes  map[string]BoardNode
 	losses map[string]float64
+
+	drawingMu sync.Mutex
+	drawing   string
+}
+
+// KeepDrawing holds the page's drawing of the board - where each part sits,
+// the links as drawn, the instruments - for as long as the session lives.
+// The page owns the drawing, so a page that reloads came back empty, and its
+// first sync took every node off the session as though they had been
+// removed by hand.
+func (bb *Breadboard) KeepDrawing(body string) {
+	bb.drawingMu.Lock()
+	defer bb.drawingMu.Unlock()
+	bb.drawing = body
+}
+
+// Drawing is the last drawing KeepDrawing was given, empty before any.
+func (bb *Breadboard) Drawing() string {
+	bb.drawingMu.Lock()
+	defer bb.drawingMu.Unlock()
+	return bb.drawing
 }
 
 // BoardNode is one part on the board, as the board knows it.

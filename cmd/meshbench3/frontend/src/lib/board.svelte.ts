@@ -70,7 +70,7 @@ let pending = '';
 export function sync() {
   // Sent half-chosen, the session started each board here as a stand-in and
   // then raced its own restart onto the real one, and play gave up on it.
-  if (MB.pairing) return;
+  if (MB.pairing || !MB.ready) return;
   const s = shape(), k = JSON.stringify(s);
   if (k === pending) return;
   pending = k;

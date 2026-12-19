@@ -21,14 +21,35 @@
     if (!start.ok) { working = false; failed = { reason: start.said, tail: [] }; return; }
     const label = (start.value as any)?.label as string, checkout = (start.value as any)?.checkout as string;
     const res = (await waitBuilt(checkout)) as any;
-    working = false;
-    if (!res?.ok) { failed = { reason: res?.reason ?? 'the build stopped', tail: res?.tail ?? [], log: res?.log }; return; }
+    if (!res?.ok) { working = false; failed = { reason: res?.reason ?? 'the build stopped', tail: res?.tail ?? [], log: res?.log }; return; }
     if (onto === 'chain') { loadTemplate('chain'); settle(); }
+    const names: string[] = [];
     for (const n of MB.nodes) {
-      if (n.k === 'r' || (companion && n.k === 'c')) { n.build = label; n.board = undefined; }
+      if (n.k === 'r' || (companion && n.k === 'c')) { n.build = label; n.board = undefined; names.push(n.name); }
     }
-    toast(`${label} is built and on the bench`);
+    // Closed only once the session runs the nodes on it: closed as soon as
+    // the page had asked, it said "on the bench" while the nodes were still
+    // the old build, and anything done next met the old one.
+    const late = await waitOn(names, label);
+    working = false;
+    if (late.length) { failed = { reason: `${label} is built, but ${late.join(', ')} did not start on it within two minutes. Their own tabs say why.`, tail: [] }; return; }
+    toast(`${label} is built and running on ${names.length} node${names.length === 1 ? '' : 's'}`);
     onclose();
+  }
+  // waitOn follows nodes.stats until each node runs label, answering those
+  // that never did.
+  async function waitOn(names: string[], label: string): Promise<string[]> {
+    let late = names;
+    for (let t = 0; t < 120 && late.length; t++) {
+      step = `Starting ${late.length} node${late.length === 1 ? '' : 's'} on ${label}…`;
+      await new Promise(res => setTimeout(res, 1000));
+      const rows = (((await BB.Do('nodes.stats', {})).value as any)?.stats ?? []) as { name: string; firmware: string; state: string; running_firmware?: string }[];
+      const by = new Map(rows.map(r => [r.name, r]));
+      // A node that is not running at all is not late: a stopped bench
+      // starts it on Play, on the build it is now pinned to.
+      late = late.filter(n => { const r = by.get(n); return !r || r.firmware !== label || (r.state === 'running' && r.running_firmware); });
+    }
+    return late;
   }
   // waitBuilt follows firmware.build_result until this build has answered.
   async function waitBuilt(checkout: string) {

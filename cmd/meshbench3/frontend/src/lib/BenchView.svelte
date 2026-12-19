@@ -8,6 +8,7 @@
   import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
+  import { drawing, keepDrawing, restoreDrawing } from './boards.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
@@ -48,7 +49,29 @@
     // A pinch on a trackpad arrives as a wheel with ctrl held, in small steps.
     zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
   }
-  const fitView = () => (vb = { x: 0, y: 0, w: BW, h: BH });
+  // fitView shows the whole board: the usual frame where every part is in
+  // it, otherwise the parts' own extent, as far out as the zoom goes.
+  const PAD = 80;
+  function fitView() {
+    const xs = MB.nodes.map(n => n.x), ys = MB.nodes.map(n => n.y);
+    if (!xs.length || (Math.min(...xs) >= PAD / 2 && Math.max(...xs) <= BW - PAD / 2 && Math.min(...ys) >= PAD / 2 && Math.max(...ys) <= BH - PAD)) { vb = { x: 0, y: 0, w: BW, h: BH }; return; }
+    const x0 = Math.min(...xs) - PAD, x1 = Math.max(...xs) + PAD, y0 = Math.min(...ys) - PAD, y1 = Math.max(...ys) + PAD * 1.5;
+    const z = Math.min(ZMAX, Math.max(ZMIN, Math.min(BW / (x1 - x0), BH / (y1 - y0), 1))), w = BW / z, h = BH / z;
+    vb = { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
+  }
+  // A board that arrives whole - opened, taken back after a reload, or laid
+  // out from Start from - is fitted when a part is out of view, so it is
+  // never opened with half its parts off the edge.
+  let fittedFor = '';
+  $effect(() => {
+    const k = `${MB.name}|${MB.nodes.length}`;
+    if (k === fittedFor) return;
+    const jump = Math.abs(MB.nodes.length - Number(fittedFor.split('|')[1] ?? 0)) > 1 || fittedFor.split('|')[0] !== MB.name;
+    fittedFor = k;
+    if (!jump) return;
+    const out = MB.nodes.some(n => n.x < vb.x || n.x > vb.x + vb.w || n.y < vb.y || n.y > vb.y + vb.h);
+    if (out) fitView();
+  });
   // phoneOn is the companion whose phone is open: a click on its phone, not a drag.
   let phoneOn = $state('');
   let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
@@ -263,7 +286,10 @@
   }
   $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
+  // A reloaded page takes back the drawing the bridge kept before it syncs.
+  restoreDrawing();
   $effect(() => { sync(); });
+  $effect(() => { keepDrawing(drawing()); });
   let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; return p ? { i, j, p, ab: p.ab, ba: p.ba } : null; })() : null);
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
@@ -363,7 +389,7 @@
     </svg>
     <div class="zoomer" role="group" aria-label="Zoom">
       <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
-      <button type="button" class="pct" title="Back to the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
+      <button type="button" class="pct" title="Show the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
       <button type="button" aria-label="Zoom in" title="Zoom in (or scroll over the board; drag empty board to move around)" onclick={() => zoomAt(1.25)} disabled={zoom >= ZMAX}>+</button>
     </div>
     {#if pop && curLink}

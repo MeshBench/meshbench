@@ -39,6 +39,15 @@
     toast(r.said);
     return r;
   }
+  // Opening Messages on a running companion with nothing on its port opens
+  // its chat, once per node: a tab that only offers the button is a click
+  // between a person and the thing they came for. A refusal leaves the button.
+  const opened = new Set<string>();
+  $effect(() => {
+    if (S.ntab !== 'Messages' || comp?.connected || n.state !== 'running' || opened.has(n.name)) return;
+    opened.add(n.name);
+    void api.Do('companion.connect', { node: n.name });
+  });
   // Another node's companion, connected and answering, can type on this one
   // over the air: what an operator's phone does to a repeater on a mast.
   const admins = $derived(bench ? [] : D.comps.filter(c => c.connected && c.ready && c.node !== n.name).map(c => c.node));
@@ -127,7 +136,7 @@
     {/if}
   {:else if S.ntab === 'Messages'}
     {#if !comp?.connected}
-      <p class="plain">Nothing is holding this node's companion port yet.</p>
+      <p class="plain">{n.state === 'running' ? 'Nothing is holding this node\'s companion port yet.' : `${n.name} is not running: its chat opens once it is.`}</p>
       <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
     {:else if !comp.ready}
       <p class="plain" role="status">{n.state === 'running' ? `${n.name}'s firmware has not answered on this link yet. After a build change it reconnects by itself; if this stays, reopen it.` : `${n.name} is not running, so nothing can answer on this link.`}</p>
