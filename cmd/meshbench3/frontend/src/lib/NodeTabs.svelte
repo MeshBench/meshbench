@@ -18,7 +18,7 @@
   import NodeRadio from './NodeRadio.svelte';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
   let { n, onsend, bench = false, children, power }: {
     n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
@@ -109,7 +109,7 @@
         {#if last}<p class="result">{last}</p>{/if}
       </form>
     {/if}
-    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
+    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
       {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>

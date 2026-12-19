@@ -37,6 +37,10 @@ type Node struct {
 	// Firmware is nil for a node that does not run any — an SDR observer, or a
 	// custom emitter that is only there to be interfered with.
 	Firmware *firmware.Node
+	// startedWith is the build Firmware was started on, which stops being the
+	// spec's the moment somebody pins another one: the pin waits for the next
+	// start. Written and read under the engine's lock, as Firmware is.
+	startedWith scenario.FirmwareRef
 
 	// BootOffsetMs is how far ahead of the run clock this node's own clock runs,
 	// standing in for having been powered on earlier than the others: less the

@@ -242,7 +242,7 @@ Two verbs are **not** in this table:
 | `firmware.pick` | `board` string, `role` string | `board`, `role`, `version`, `on_disk`, `fetch` | `wb.firmware.pick(board, role)` |
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
-| `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string | `version`, `nodes`, `considered`, `mismatched`, `board` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
 | `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
 | `firmware.source.fetch` | `source` string, `file` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file)` |
 | `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |

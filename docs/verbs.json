@@ -1099,6 +1099,27 @@
         "what": "say the public channel is on screen"
       }
     },
+    "companion.reconnect": {
+      "what": "reopen a companion's app link, for one the firmware has stopped answering on; a build change already does this by itself",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the companion; connected afresh when nothing holds its port"
+        }
+      ],
+      "returns": [
+        "reconnected"
+      ],
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        },
+        "what": "reopen a link that has gone quiet"
+      }
+    },
     "companion.refresh": {
       "what": "ask a node again for everything a client draws, emptying the held contact list first so a contact the node has forgotten does not linger in the view",
       "params": [
@@ -2464,6 +2485,11 @@
           "name": "board",
           "type": "string",
           "what": "the board the image is for, so a fleet of emulated nodes can be pinned in one call; absent leaves each node's board as it is, and an explicit empty string moves them back to a build for this machine. Unlike node.set_firmware, absent does not mean native here: clearing three hundred boards is not what a caller who only named a version asked for"
+        },
+        {
+          "name": "apply",
+          "type": "bool",
+          "what": "restart the pinned nodes that are running, so they run the new build now; absent, a pin takes effect only when each node next starts"
         }
       ],
       "returns": [
@@ -2471,9 +2497,12 @@
         "nodes",
         "considered",
         "mismatched",
-        "board"
+        "board",
+        "running_unchanged",
+        "restarted",
+        "note"
       ],
-      "answers": "`nodes` is how many were pinned, `considered` how many exist, which counts the ones that never run firmware, and `mismatched` how many were left alone because the build is for another role: a repeater build across a mesh with no `role` pins the repeaters and leaves the companions, and says which, rather than pinning all of them and starting half. With a `role` and no `node` it pins every node running that role, but marks every node in the fleet list as running the version whatever its role, so a call per role leaves the list reading as the last one: pass `node` to pin exactly one. `board` comes back only when it was passed, so a caller can tell a board left alone from one set to a host build.",
+      "answers": "`nodes` is how many were pinned, `considered` how many exist, which counts the ones that never run firmware, and `mismatched` how many were left alone because the build is for another role: a repeater build across a mesh with no `role` pins the repeaters and leaves the companions, and says which, rather than pinning all of them and starting half. With a `role` and no `node` it pins every node running that role, but marks every node in the fleet list as running the version whatever its role, so a call per role leaves the list reading as the last one: pass `node` to pin exactly one. `board` comes back only when it was passed, so a caller can tell a board left alone from one set to a host build. Without apply, `running_unchanged` counts the pinned nodes still running their old build, and `note` says so; with apply, `restarted` counts the nodes being restarted onto it.",
       "example": {
         "params": {
           "node": "West Lomond",

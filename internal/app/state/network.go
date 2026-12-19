@@ -117,9 +117,14 @@ type NodeStat struct {
 	Name         string
 	// Backend is "native", "emulated" or "" for a node running nothing.
 	Backend string
-	// Firmware is the build it is running.
+	// Firmware is the build pinned to it, which is what it runs once started.
 	Firmware string
-	Running  bool
+	// RunningFirmware is the build its process was actually started on, set
+	// only when that differs from Firmware or the board does: a pin waits for
+	// the next start, and a card that showed only the pin claimed a change
+	// that had not happened. Board as well, as "version on board".
+	RunningFirmware string
+	Running         bool
 	// Crash is what the board's own console said about falling over since it
 	// started, and the fix the workbench knows for it. Nil for a node that
 	// has not, or that has no console to say it on.

@@ -163,6 +163,14 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 		}
 		// Read once: a build change can stop this node between two reads.
 		fw := eng.FirmwareOf(n)
+		if sw, ok := eng.StartedWith(n); ok && (sw.Version != st.Firmware || sw.Board != st.Board) {
+			// An empty version is the default build, which is main.
+			v := sw.Version
+			if v == "" {
+				v = "main"
+			}
+			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
+		}
 		if fw != nil {
 			st.Running = true
 			st.Backend = fw.Backend.Kind()
@@ -238,33 +246,44 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 // Stopping is how a node is told to go away, not killed: dropping the bridge
 // ends its read loop, it reports its final counters and exits. Those counters
 // are usually the only evidence about a node that was misbehaving.
-func (s *Sim) stopNode(name string) error {
-	if s.eng == nil {
+func (s *Sim) stopNode(name string) error { return stopNodeOn(s.eng, name) }
+
+// stopNodeOn is stopNode on a given engine, for a worker that took the engine
+// on the store's goroutine: reading s.eng from the worker raced every verb
+// that replaces it, and a network closed mid-change left it nil between two
+// reads, which was a crash.
+func stopNodeOn(eng *engine.Engine, name string) error {
+	if eng == nil {
 		return ErrNoSimulation
 	}
-	n, ok := s.eng.NodeByName(name)
+	n, ok := eng.NodeByName(name)
 	if !ok {
 		return noSuchNode(name)
 	}
-	fw := s.eng.Detach(n)
+	fw := eng.Detach(n)
 	if fw == nil {
 		return fmt.Errorf("%s is not running firmware", name)
 	}
 	err := fw.Close()
-	s.eng.KeepDown(name, true)
+	eng.KeepDown(name, true)
 	return err
 }
 
 // startNode brings one node's firmware up again.
 func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
-	if s.eng == nil {
+	return s.startNodeOn(ctx, s.eng, name, seed)
+}
+
+// startNodeOn is startNode on a given engine; see stopNodeOn.
+func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
+	if eng == nil {
 		return ErrNoSimulation
 	}
-	n, ok := s.eng.NodeByName(name)
+	n, ok := eng.NodeByName(name)
 	if !ok {
 		return noSuchNode(name)
 	}
-	if n.Firmware != nil {
+	if eng.FirmwareOf(n) != nil {
 		return fmt.Errorf("%s is already running", name)
 	}
 	// A start already under way holds the engine while it asks this store
@@ -277,8 +296,8 @@ func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
 	// resolution and error handling, without starting anything else that
 	// happens to be down - another node halfway through its own change of
 	// build. Asked for by name, so no longer kept down.
-	s.eng.KeepDown(name, false)
-	return s.eng.AttachOne(ctx, seed, name)
+	eng.KeepDown(name, false)
+	return eng.AttachOne(ctx, seed, name)
 }
 
 // setFirmware changes which build a node will run next time it starts.
@@ -480,13 +499,15 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 	if err := s.setFirmware(name, b); err != nil {
 		return err
 	}
+	// The engine this change is for, taken here on the store's goroutine.
+	eng := s.eng
 	go func() {
 		announce := func(what string) {
 			s.setState(name, what)
 			_, _ = st.Do(ctx, "nodes.stats", nil)
 		}
 		announce("stopping")
-		if err := s.stopNode(name); err != nil {
+		if err := stopNodeOn(eng, name); err != nil {
 			// Not running is not a failure here: the point is to end up
 			// running the requested build.
 			_ = err
@@ -499,12 +520,12 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 		for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
 			time.Sleep(reflashWaitStep)
 		}
-		if err := s.startNode(ctx, name, seed); err != nil {
+		if err := s.startNodeOn(ctx, eng, name, seed); err != nil {
 			s.setState(name, "")
 			// Not down on purpose: it was meant to come back up, so the next
 			// Play or Start brings it, rather than treating it as switched off.
-			if s.eng != nil {
-				s.eng.KeepDown(name, false)
+			if eng != nil {
+				eng.KeepDown(name, false)
 			}
 			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
 				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})

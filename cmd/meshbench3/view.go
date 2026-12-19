@@ -5,12 +5,15 @@ package main
 
 // Node is one node as the map and the inspector draw it.
 type Node struct {
-	Name     string   `json:"name"`
-	Kind     string   `json:"kind"`
-	Lat      float64  `json:"lat"`
-	Lon      float64  `json:"lon"`
-	Board    string   `json:"board"`
-	Version  string   `json:"version"`
+	Name    string  `json:"name"`
+	Kind    string  `json:"kind"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Board   string  `json:"board"`
+	Version string  `json:"version"`
+	// Running is the build its process was started on, only when that is not
+	// Version: a pin waits for the next start.
+	Running  string   `json:"running,omitempty"`
 	Height   float64  `json:"height"`
 	TxDBm    float64  `json:"tx"`
 	Regions  []string `json:"regions"`
