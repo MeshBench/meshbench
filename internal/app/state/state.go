@@ -121,7 +121,9 @@ type Snapshot struct {
 	// when it is not, read on the store's goroutine so a window need not reach
 	// into the engine while a rebuild replaces it.
 	CapturePath string
-	Calibrated  bool
+	// Results are the checks scripts have recorded with test.record.
+	Results    []TestResult
+	Calibrated bool
 	// Observed is recent traffic on the real network; Residuals is the model
 	// measured against it.
 	Observed  []Observed

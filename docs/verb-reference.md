@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 317 verbs: 270 a script may call and
+The store registers 320 verbs: 273 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-317 say what they are for and 0 do not yet; the ones that
+320 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -5458,6 +5458,74 @@ Empty the schedule, which is what editing it amounts to: nothing removes a singl
 ```
 
 **Client** `wb.schedule.clear()`
+
+### `test.clear`
+
+Forget every recorded check, to start a new set of them on the same session.
+
+**Takes** nothing.
+
+**Answers** `cleared`. `cleared` is how many were forgotten. A results file already written beside a capture is left as it is.
+
+**Example** - start a new set of checks on the same session
+
+```json
+{"id":1,"method":"test.clear","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.tests.clear()`
+
+Planned, not written: no client defines `wb.tests` yet - a script's own checks, kept with the session and written beside a capture. Call the verb itself in the meantime.
+
+### `test.record`
+
+Keep one of a script's own checks with the session, pass or fail, so the verdict stays with the run and the capture it describes rather than only in the script's output.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `name` | string | required, primary | what was checked, as a reader should see it; refused when absent |
+| `pass` | bool | required | whether it passed; refused when absent |
+| `want` | string | optional | what was expected; a number or a list is kept as its JSON |
+| `got` | string | optional | what came back, kept the same way |
+| `note` | string | optional | anything else a reader needs, such as why a failure is expected |
+
+**Answers** `recorded`, `passed`, `failed`, `total`, `sidecar`, `sidecar_error`. The counts are of every result the session now holds. While a capture file is being written, every result so far is also written beside it as the capture's name with .results.json, rewritten at each record, and `sidecar` is that path; `sidecar_error` says why it could not be written. Each result is stamped with the run's simulated time.
+
+**Example** - record one check of a pull request
+
+```json
+{"id":1,"method":"test.record","params":{"got":"relayed","name":"R1 relays a flood scoped to the extra region","pass":true,"want":"relayed"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.tests.record(name, passed, want=, got=, note=)`
+
+Planned, not written: no client defines `wb.tests` yet - a script's own checks, kept with the session and written beside a capture. Call the verb itself in the meantime.
+
+### `test.results`
+
+List the checks scripts have recorded in this session, with how many passed and failed.
+
+**Takes** nothing.
+
+**Answers** `results`, `passed`, `failed`, `total`. `results` are in the order recorded, each with `name`, `pass`, `want`, `got`, `note` and `at_ms`.
+
+**Example** - read back every check recorded so far
+
+```json
+{"id":1,"method":"test.results","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.tests.results()`
+
+Planned, not written: no client defines `wb.tests` yet - a script's own checks, kept with the session and written beside a capture. Call the verb itself in the meantime.
 
 ## Machine resources
 

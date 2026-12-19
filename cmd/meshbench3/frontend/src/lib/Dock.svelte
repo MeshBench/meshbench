@@ -2,11 +2,13 @@
   // The Field's bottom dock: what the run has done, from the session's own
   // event log. Nothing here is drawn from anything but that log.
   import { D, S, run } from './store.svelte';
+  import { B } from './api';
   import NodesTable from './NodesTable.svelte';
   import Scoreboard from './Scoreboard.svelte';
+  import TestResults from './TestResults.svelte';
   import DockTools from './DockTools.svelte';
 
-  const TABS = ['Timeline', 'Events', 'Packet', 'Log', 'Nodes', 'Scoreboard'];
+  const TABS = ['Timeline', 'Events', 'Packet', 'Log', 'Nodes', 'Scoreboard', 'Checks'];
   // A reception that failed, whichever spelling it arrives in: the event log
   // says half-duplex, the run's counts HalfDuplex.
   const MISSES = new Set(['halfduplex', 'interference', 'collision', 'receiverbusy', 'floor', 'unclassified']);
@@ -81,6 +83,8 @@
       <NodesTable />
     {:else if S.dock === 'Scoreboard'}
       <Scoreboard />
+    {:else if S.dock === 'Checks'}
+      <TestResults results={D.view?.results ?? []} api={B} />
     {:else}
       {#each [...(D.log ?? [])].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
     {/if}

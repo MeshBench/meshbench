@@ -45,6 +45,7 @@ func Register(st *state.Store, s *Sim) {
 	registerBasemap(st, s)
 	registerPacket(st, s)
 	registerPacketJourney(st, s)
+	registerTestResults(st, s)
 	registerImport(st, s)
 	registerSchedule(st, s)
 	registerUIVerbs(st, s)

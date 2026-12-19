@@ -30,14 +30,15 @@
   import NetworkPanel from './NetworkPanel.svelte';
   import PacketHere from './PacketHere.svelte';
   import Scoreboard from './Scoreboard.svelte';
+  import TestResults from './TestResults.svelte';
   import TransportPanel from './TransportPanel.svelte';
   import ProjectPanel from './ProjectPanel.svelte';
   import CanvasPanel from './CanvasPanel.svelte';
   import SystemHere from './SystemHere.svelte';
   import WorkspacePanel from './WorkspacePanel.svelte';
   import Flows from './Flows.svelte';
-  import { B } from './api';
-  import { stateOf, crashOf, unsavedOf, lostOf, send as boardSend } from './board.svelte';
+  import { B, BB } from './api';
+  import { BV, stateOf, crashOf, unsavedOf, lostOf, send as boardSend } from './board.svelte';
 
   let goal = $derived(D.goals.find(g => g.id === S.flow));
   let item = $derived.by(() => { for (const m of D.modes) for (const g of m.groups) for (const it of g.items) if (it.id === S.item && m.id === S.mode) return it; return null; });
@@ -133,6 +134,7 @@
   {:else if S.lens === 'bench'}
     <header><small>Breadboard</small><h3>A network with no map</h3></header>
     <div class="pad"><p class="dim">Drag parts in from the left. Pull two nodes together and they hear each other; push them apart and the link weakens. Click a link to pin its strength.</p><p class="note">The breadboard is its own bench: nothing here changes your real network.</p></div>
+    {#if (BV.view?.results ?? []).length}<div class="pad"><h4>Checks recorded</h4><TestResults results={BV.view?.results ?? []} api={BB} /></div>{/if}
   {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}
     <FieldNode i={(S.sel as any).i} />
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}

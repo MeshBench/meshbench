@@ -103,6 +103,8 @@ type View struct {
 	// Capture is the file packets are being recorded to, empty when none
 	// is, so a recording is never left running unseen.
 	Capture string `json:"capture"`
+	// Results are the checks scripts have recorded with test.record.
+	Results []CheckResult `json:"results"`
 	// Ground is what elevation the answers stand on: terrain, partial or
 	// bare-earth, empty until a measurement has asked; GroundNote says what
 	// that does to them. Buildings is the footprint directory in force,
@@ -178,4 +180,14 @@ type Pin struct {
 	B      string  `json:"b"`
 	LossDB float64 `json:"loss_db"`
 	Note   string  `json:"note"`
+}
+
+// CheckResult is one check a script recorded, as the results list draws it.
+type CheckResult struct {
+	Name string `json:"name"`
+	Pass bool   `json:"pass"`
+	Want string `json:"want,omitempty"`
+	Got  string `json:"got,omitempty"`
+	Note string `json:"note,omitempty"`
+	AtMs uint32 `json:"at_ms"`
 }

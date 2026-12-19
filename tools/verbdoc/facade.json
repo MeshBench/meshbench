@@ -160,6 +160,9 @@
     "packet.open": "wb.packets.open(id, seek=)",
     "packet.close": "wb.packets.close()",
     "packet.journey": "wb.packets.journey(node= | id=)",
+    "test.record": "wb.tests.record(name, passed, want=, got=, note=)",
+    "test.results": "wb.tests.results()",
+    "test.clear": "wb.tests.clear()",
     "waterfall.capture": "wb.capture.waterfall(node)",
     "capture.file": "wb.capture.start(path)",
     "capture.stop": "wb.capture.stop()",
@@ -389,6 +392,7 @@
   },
   "planned": {
     "boards": "the board-probe verbs; node.device covers a board that is already placed",
+    "tests": "a script's own checks, kept with the session and written beside a capture",
     "replay": "flying a recorded day of traffic from a feeder node",
     "capture": "frame capture to a pcapng, and the Wireshark launch beside it",
     "endpoints": "the TCP and serial endpoints a node is served on",
@@ -542,6 +546,7 @@
         "provisioning",
         "schedule",
         "assert",
+        "test",
         "run"
       ]
     },

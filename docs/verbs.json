@@ -6578,6 +6578,82 @@
       "what": "hold the finished hillshade, and warn where most of the view was blank ground rather than flat ground",
       "answers": "Answers nothing: the shading goes into the snapshot the renderer reads."
     },
+    "test.clear": {
+      "what": "forget every recorded check, to start a new set of them on the same session",
+      "returns": [
+        "cleared"
+      ],
+      "answers": "`cleared` is how many were forgotten. A results file already written beside a capture is left as it is.",
+      "example": {
+        "params": {},
+        "what": "start a new set of checks on the same session"
+      }
+    },
+    "test.record": {
+      "what": "keep one of a script's own checks with the session, pass or fail, so the verdict stays with the run and the capture it describes rather than only in the script's output",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "what was checked, as a reader should see it; refused when absent"
+        },
+        {
+          "name": "pass",
+          "type": "bool",
+          "required": true,
+          "what": "whether it passed; refused when absent"
+        },
+        {
+          "name": "want",
+          "type": "string",
+          "what": "what was expected; a number or a list is kept as its JSON"
+        },
+        {
+          "name": "got",
+          "type": "string",
+          "what": "what came back, kept the same way"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "what": "anything else a reader needs, such as why a failure is expected"
+        }
+      ],
+      "returns": [
+        "recorded",
+        "passed",
+        "failed",
+        "total",
+        "sidecar",
+        "sidecar_error"
+      ],
+      "answers": "The counts are of every result the session now holds. While a capture file is being written, every result so far is also written beside it as the capture's name with .results.json, rewritten at each record, and `sidecar` is that path; `sidecar_error` says why it could not be written. Each result is stamped with the run's simulated time.",
+      "example": {
+        "params": {
+          "got": "relayed",
+          "name": "R1 relays a flood scoped to the extra region",
+          "pass": true,
+          "want": "relayed"
+        },
+        "what": "record one check of a pull request"
+      }
+    },
+    "test.results": {
+      "what": "list the checks scripts have recorded in this session, with how many passed and failed",
+      "returns": [
+        "results",
+        "passed",
+        "failed",
+        "total"
+      ],
+      "answers": "`results` are in the order recorded, each with `name`, `pass`, `want`, `got`, `note` and `at_ms`.",
+      "example": {
+        "params": {},
+        "what": "read back every check recorded so far"
+      }
+    },
     "tool.set": {
       "what": "choose what a click on the map does, so a script can place or measure without a hand on the mouse",
       "params": [

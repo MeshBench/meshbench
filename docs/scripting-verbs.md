@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**270**<!--verbdoc:public--> public verbs a script can call and
-**47**<!--verbdoc:internal--> internal callbacks it cannot, **317**<!--verbdoc:total-->
+**273**<!--verbdoc:public--> public verbs a script can call and
+**47**<!--verbdoc:internal--> internal callbacks it cannot, **320**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **270**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
-  the workbench keeps to itself, **317**<!--verbdoc:total--> registered in
+- **273**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
+  the workbench keeps to itself, **320**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -442,6 +442,9 @@ Two verbs are **not** in this table:
 | `run.save` | *a bare string*, `name` string | `path` | `wb.save_run(path)` |
 | `schedule.add` | *a bare string*, `node` string, `at_ms` number, `every_ms` number, `command` string | `sends` | `wb.schedule.add(node, command, at=, every=)` |
 | `schedule.clear` | — | `cleared` | `wb.schedule.clear()` |
+| `test.clear` | — | `cleared` | `wb.tests.clear()` - *planned*, no client defines `wb.tests` yet; call the verb |
+| `test.record` | *a bare string*, `name` string, `pass` bool, `want` string, `got` string, `note` string | `recorded`, `passed`, `failed`, `total`, `sidecar`, `sidecar_error` | `wb.tests.record(name, passed, want=, got=, note=)` - *planned*, no client defines `wb.tests` yet; call the verb |
+| `test.results` | — | `results`, `passed`, `failed`, `total` | `wb.tests.results()` - *planned*, no client defines `wb.tests` yet; call the verb |
 
 ### Machine resources
 

@@ -246,7 +246,7 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
-		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath,
+		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
 		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
 	for _, n := range s.Nodes {
@@ -424,4 +424,13 @@ func crashOf(c *state.NodeCrash) *Crash {
 		return nil
 	}
 	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix}
+}
+
+// resultsOf carries recorded checks across to the view.
+func resultsOf(rs []state.TestResult) []CheckResult {
+	out := make([]CheckResult, len(rs))
+	for i, r := range rs {
+		out[i] = CheckResult{Name: r.Name, Pass: r.Pass, Want: r.Want, Got: r.Got, Note: r.Note, AtMs: r.AtMs}
+	}
+	return out
 }
