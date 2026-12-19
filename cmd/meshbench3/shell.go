@@ -97,8 +97,13 @@ func (sh *shell) do(p any) (any, error) {
 			in[k] = text(raw[k])
 		}
 	}
-	if verb == "nodes.place" {
+	switch verb {
+	case "nodes.place":
 		return sh.placeOnBoard(in)
+	case "bench.clear":
+		return sh.clearBoard()
+	case "bench.close":
+		return sh.closeBoard()
 	}
 	r := sh.bench.Do(verb, in)
 	if !r.OK {
@@ -200,4 +205,40 @@ func partKind(k string) (string, bool) {
 		return "o", true
 	}
 	return "", false
+}
+
+// clearBoard takes every part and instrument off the Breadboard, as Start
+// from > Clear the bench does, and answers once the session has let them go.
+func (sh *shell) clearBoard() (any, error) {
+	if sh.b.app == nil {
+		return nil, fmt.Errorf("bench.clear: no window is open")
+	}
+	sh.b.app.Event.Emit("shell", ShellAsk{Verb: "shell.clear_bench", Params: map[string]any{}})
+	for i := 0; i < 120; i++ {
+		time.Sleep(250 * time.Millisecond)
+		if sh.bench.count() == 0 {
+			return map[string]any{"said": "cleared the breadboard", "value": map[string]any{"cleared": true}}, nil
+		}
+	}
+	return nil, fmt.Errorf("asked the window to clear the breadboard, and %d nodes were still on it thirty seconds later", sh.bench.count())
+}
+
+// closeBoard closes the Breadboard, as its tab's close button does: every
+// node on it stops and its session goes. Unsaved changes go with it; a script
+// that wants them saves first.
+func (sh *shell) closeBoard() (any, error) {
+	if sh.b.app == nil {
+		// Nothing draws it, so there is nothing to keep in step: close the
+		// session directly.
+		r := sh.bench.Close()
+		return map[string]any{"said": r.Said, "value": map[string]any{"closed": true}}, nil
+	}
+	sh.b.app.Event.Emit("shell", ShellAsk{Verb: "shell.close_bench", Params: map[string]any{}})
+	for i := 0; i < 240; i++ {
+		time.Sleep(250 * time.Millisecond)
+		if !sh.bench.isOpen() {
+			return map[string]any{"said": "closed the breadboard; every node on it has stopped", "value": map[string]any{"closed": true}}, nil
+		}
+	}
+	return nil, fmt.Errorf("asked the window to close the breadboard, and it was still open a minute later")
 }

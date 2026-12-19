@@ -6,7 +6,7 @@ import { Events } from '@wailsio/runtime';
 import { B } from './api';
 import { S, D, toast, UI, setScale, resetLayout } from './store.svelte';
 import { MT, camera } from './maptool.svelte';
-import { openNet, switchField, title, F } from './files.svelte';
+import { openNet, switchField, title, F, closeBoard } from './files.svelte';
 import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
 import { BS, openSavedBoard } from './boards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
@@ -97,6 +97,10 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
       }
     MB.nodes.push({ k, ...at, name, build: buildFor(k), ox: 0, oy: -150 });
   },
+  // bench.clear and bench.close, from a script: the same as Start from >
+  // Clear the bench and the tab's close button.
+  'shell.clear_bench': () => { emptyBoard(); },
+  'shell.close_bench': () => { if (F.board) closeBoard(); },
   'shell.select': p => {
     if (S.lens === 'bench') {
       const i = benchNode(p.node);

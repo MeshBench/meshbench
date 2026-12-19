@@ -3,7 +3,7 @@
   import CompareYear from './CompareYear.svelte';
   import BoardShelf from './BoardShelf.svelte';
   import { dismiss } from './dismiss';
-  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, pairs, key } from './bench.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, emptyBoard, pairs, key } from './bench.svelte';
   import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
@@ -295,7 +295,7 @@
             {#each Object.entries(TEMPLATES) as [id, t]}
               <button type="button" onclick={() => { loadTemplate(id); settle(); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
-            <button type="button" onclick={() => { MB.nodes = []; MB.pins = {}; tplOpen = false; }}><b>Empty bench</b><small>Start with nothing</small></button>
+            <button type="button" onclick={() => { emptyBoard(); tplOpen = false; }}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
           </div>
         {/if}
       </div>

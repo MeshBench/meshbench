@@ -67,6 +67,20 @@ func (bb *Breadboard) has(name string) bool {
 	return false
 }
 
+// count is how many nodes the session's side of the board has.
+func (bb *Breadboard) count() int {
+	bb.syncMu.Lock()
+	defer bb.syncMu.Unlock()
+	return len(bb.nodes)
+}
+
+// isOpen is whether the board has a session running.
+func (bb *Breadboard) isOpen() bool {
+	bb.smu.RLock()
+	defer bb.smu.RUnlock()
+	return bb.sess != nil
+}
+
 func inward(name string) string { return boardPrefix + name }
 
 func outwardName(name string) string { return strings.TrimPrefix(name, boardPrefix) }
