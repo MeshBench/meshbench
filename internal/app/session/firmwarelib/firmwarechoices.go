@@ -9,6 +9,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
 // registerFirmwareChoices answers "what could this node run instead", which
@@ -40,7 +41,7 @@ func registerFirmwareChoices(st *state.Store, s *session.Sim) {
 			return map[string]any{"node": name, "role": role,
 				"current": n.Firmware.Version, "board": n.Board,
 				"builds":       hostChoices(w.Library, role, n.Firmware.Version),
-				"board_builds": boardChoices(w.Library, role, n.Board, names)}, nil
+				"board_builds": boardChoices(withOlder(w.Library, older(p)), role, n.Board, names, older(p))}, nil
 		}
 		return nil, fmt.Errorf("no node called %s", name)
 	})
@@ -93,7 +94,40 @@ func releaseNumber(v string) string {
 // boardChoices is the newest build of role for each board that is known to
 // boot under emulation, the node's own board first. A board that has never
 // been watched booting is left out rather than offered to fail.
-func boardChoices(lib []state.FirmwareRow, role, own string, emulatable []string) []map[string]any {
+// older is the "older" parameter: every release of each board rather than its
+// newest, for somebody testing what an old repeater does.
+func older(p any) bool {
+	m, _ := p.(map[string]any)
+	v, _ := m["older"].(bool)
+	return v
+}
+
+// withOlder adds every release the catalogue has ever published to the
+// library's rows, which carry only the newest of each board, when all is set.
+// From the cache, so it answers at once; a machine that has never read the
+// catalogue offers what the library has.
+func withOlder(lib []state.FirmwareRow, all bool) []state.FirmwareRow {
+	if !all {
+		return lib
+	}
+	seen := map[string]bool{}
+	for _, r := range lib {
+		seen[r.Role+"|"+r.Version+"|"+r.Board] = true
+	}
+	out := append([]state.FirmwareRow(nil), lib...)
+	cat := &emulated.BoardCatalogue{CacheDir: firmware.DefaultCacheDir()}
+	for _, img := range cat.Kept() {
+		k := img.RoleName() + "|" + img.Version + "|" + img.Board
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, state.FirmwareRow{Role: img.RoleName(), Version: img.Version, Board: img.Board})
+	}
+	return out
+}
+
+func boardChoices(lib []state.FirmwareRow, role, own string, emulatable []string, all bool) []map[string]any {
 	ok := map[string]string{}
 	for _, b := range emulatable {
 		ok[boardKey(b)] = b
@@ -103,9 +137,15 @@ func boardChoices(lib []state.FirmwareRow, role, own string, emulatable []string
 		if r.Board == "" || r.Unavailable || baseRole(r.Role) != role || ok[boardKey(r.Board)] == "" {
 			continue
 		}
-		cur, seen := best[r.Board]
+		// Keyed by board alone for the newest of each, or by board and
+		// version for every release of each.
+		key := r.Board
+		if all {
+			key += "|" + r.Version
+		}
+		cur, seen := best[key]
 		if !seen || newerVersion(releaseNumber(r.Version), releaseNumber(cur.Version)) || r.Version == cur.Version && r.OnDisk && !cur.OnDisk {
-			best[r.Board] = r
+			best[key] = r
 		}
 	}
 	rows := make([]state.FirmwareRow, 0, len(best))
@@ -118,7 +158,10 @@ func boardChoices(lib []state.FirmwareRow, role, own string, emulatable []string
 		if oi != oj {
 			return oi
 		}
-		return rows[i].Board < rows[j].Board
+		if rows[i].Board != rows[j].Board {
+			return rows[i].Board < rows[j].Board
+		}
+		return newerVersion(releaseNumber(rows[i].Version), releaseNumber(rows[j].Version))
 	})
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {

@@ -42,8 +42,27 @@ func TestBoardChoicesPutTheNodesOwnBoardFirst(t *testing.T) {
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "Station_G2"},
 		{Role: "companion_radio_usb", Version: "v1.19.0", Board: "Heltec_v3"},
 	}
-	got := boardChoices(lib, "simple_repeater", "RAK4631", []string{"Heltec_v3", "RAK_4631"})
+	got := boardChoices(lib, "simple_repeater", "RAK4631", []string{"Heltec_v3", "RAK_4631"}, false)
 	if len(got) != 2 || got[0]["board"] != "RAK_4631" || got[0]["own"] != true || got[1]["version"] != "v1.19.0" {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestOlderReleasesListEveryVersionNewestFirst(t *testing.T) {
+	lib := []state.FirmwareRow{
+		{Role: "simple_repeater", Version: "v1.9.0", Board: "Heltec_v3"},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v3"},
+		{Role: "simple_repeater", Version: "v1.17.1", Board: "Heltec_v3"},
+	}
+	if got := boardChoices(lib, "simple_repeater", "Heltec_v3", []string{"Heltec_v3"}, false); len(got) != 1 || got[0]["version"] != "v1.19.0" {
+		t.Fatalf("newest only: %v", got)
+	}
+	got := boardChoices(lib, "simple_repeater", "Heltec_v3", []string{"Heltec_v3"}, true)
+	var vs []any
+	for _, r := range got {
+		vs = append(vs, r["version"])
+	}
+	if len(vs) != 3 || vs[0] != "v1.19.0" || vs[1] != "v1.17.1" || vs[2] != "v1.9.0" {
+		t.Fatalf("every release, newest first: %v", vs)
 	}
 }

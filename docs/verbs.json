@@ -402,7 +402,7 @@
         "boards",
         "mppt_efficiency"
       ],
-      "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it.",
+      "answers": "Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it. `missing_tools` lists the emulator tools the board needs that this machine has not got (resource.fetch with kind toolchain gets them), empty when it can run here now.",
       "example": {
         "params": {},
         "what": "list the boards to choose from"
@@ -2191,7 +2191,7 @@
       "answers": "Handed what was built, the source, the last lines and the log file. It answers nothing."
     },
     "firmware.choices": {
-      "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation",
+      "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest (or with older, every release) of that role for each board that boots under emulation",
       "params": [
         {
           "name": "node",
@@ -2199,6 +2199,11 @@
           "required": true,
           "primary": true,
           "what": "the node, by name; refused when absent, when no node has that name, or when the node runs no firmware"
+        },
+        {
+          "name": "older",
+          "type": "bool",
+          "what": "every release of each board, newest first, rather than only the newest; from the catalogue as last read, so it answers at once"
         }
       ],
       "returns": [

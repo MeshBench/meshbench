@@ -1516,7 +1516,7 @@ The boards a node can run on under emulation, each with what it shows, what can 
 
 **Takes** nothing.
 
-**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it.
+**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it. `missing_tools` lists the emulator tools the board needs that this machine has not got (resource.fetch with kind toolchain gets them), empty when it can run here now.
 
 **Example** - list the boards to choose from
 
@@ -2279,13 +2279,14 @@ Record a build that worked, with its last lines and log, for firmware.build_resu
 
 ### `firmware.choices`
 
-List the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation.
+List the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest (or with older, every release) of that role for each board that boots under emulation.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | the node, by name; refused when absent, when no node has that name, or when the node runs no firmware |
+| `older` | bool | optional | every release of each board, newest first, rather than only the newest; from the catalogue as last read, so it answers at once |
 
 **Answers** `node`, `role`, `current`, `board`, `builds`, `board_builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.
 

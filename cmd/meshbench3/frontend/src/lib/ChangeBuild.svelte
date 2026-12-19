@@ -9,15 +9,17 @@
 
   type Choice = { version: string; role: string; on_disk: boolean; bytes: number; current?: boolean; release?: boolean; newest?: boolean; board?: string; own?: boolean };
   let { node, onclose, unsaved = [], onsave }: { node: string; onclose: () => void; unsaved?: string[]; onsave?: () => Promise<void> | void } = $props();
-  let rows = $state<Choice[]>([]), boards = $state<Choice[]>([]), role = $state(''), pick = $state(''), all = $state(false), err = $state(''), working = $state(false);
+  let rows = $state<Choice[]>([]), boards = $state<Choice[]>([]), role = $state(''), pick = $state(''), all = $state(false), older = $state(false), err = $state(''), working = $state(false);
   // A pick names a host build by its version, a board build by board and version.
   const id = (c: Choice) => (c.board ? `${c.board}|${c.version}` : c.version);
 
   $effect(() => {
-    B.Do('firmware.choices', { node }).then(r => {
+    B.Do('firmware.choices', { node, older }).then(r => {
       if (!r.ok) { err = r.said; return; }
       const v = r.value as any;
       rows = v.builds ?? []; boards = v.board_builds ?? []; role = v.role ?? '';
+      // Showing older releases keeps what was picked.
+      if (pick && [...rows, ...boards].some(x => id(x) === pick)) return;
       const first = rows.find(x => x.newest && !x.current) ?? rows.find(x => !x.current) ?? rows[0];
       pick = first ? id(first) : '';
     });
@@ -78,6 +80,7 @@
             </details>
           {/if}
         </div>
+        <label class="tog"><input type="checkbox" bind:checked={older} /> Show older releases of each board</label>
       {/if}
       <label class="tog"><input type="checkbox" bind:checked={all} /> Every {word} on this network, not only {node}</label>
       {#if chosen && !chosen.on_disk}<DownloadBar k={dlKey(chosen.role, chosen.version, chosen.board)} retry={apply} />{/if}

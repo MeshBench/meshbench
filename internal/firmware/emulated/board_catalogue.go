@@ -208,6 +208,24 @@ func (c *BoardCatalogue) ListAll(ctx context.Context) ([]BoardImage, error) {
 	return nil, err
 }
 
+// Kept is the catalogue as it was last read, from the cache and never the
+// network, for an answer that has to come back at once. Nil when it has never
+// been read on this machine.
+func (c *BoardCatalogue) Kept() []BoardImage {
+	if c.CacheDir == "" {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(c.CacheDir, firmware.BoardDir, "published.json"))
+	if err != nil {
+		return nil
+	}
+	var out []BoardImage
+	if json.Unmarshal(b, &out) != nil {
+		return nil
+	}
+	return out
+}
+
 // walkReleases is the whole catalogue as GitHub has it now.
 func (c *BoardCatalogue) walkReleases(ctx context.Context) ([]BoardImage, error) {
 	var out []BoardImage

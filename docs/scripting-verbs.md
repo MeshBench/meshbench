@@ -232,7 +232,7 @@ Two verbs are **not** in this table:
 | `firmware.builds` | `device` string, `role` string, `source` string, `flash_only` bool | `builds`, `count` | `wb.firmware.source_builds(device, role, flash_only)` |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
 | `firmware.built_record` | — | — | *none* — the build worker telling the store what it built |
-| `firmware.choices` | *a bare string*, `node` string | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
+| `firmware.choices` | *a bare string*, `node` string, `older` bool | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |

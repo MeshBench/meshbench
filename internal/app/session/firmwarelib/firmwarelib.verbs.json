@@ -37,7 +37,7 @@
     }
   },
   "firmware.choices": {
-    "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest of that role for each board that boots under emulation",
+    "what": "list the builds one node could change to: its role's builds for this computer, newest release first, then builds of somebody's own; and the newest (or with older, every release) of that role for each board that boots under emulation",
     "params": [
       {
         "name": "node",
@@ -45,6 +45,12 @@
         "required": true,
         "primary": true,
         "what": "the node, by name; refused when absent, when no node has that name, or when the node runs no firmware"
+      },
+      {
+        "name": "older",
+        "type": "bool",
+        "required": false,
+        "what": "every release of each board, newest first, rather than only the newest; from the catalogue as last read, so it answers at once"
       }
     ],
     "returns": [
