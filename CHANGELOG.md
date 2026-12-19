@@ -54,8 +54,19 @@ Espressif's QEMU fork at -23.
 - **System › Simulation › ESP32 clock › Half speed** (`emu.esp32_half_speed`)
   runs an in-step ESP32 about twice as fast; power is priced at the rate it
   ran, and the firmware's own work takes twice as long.
+- **Test a branch or PR** (Breadboard › Start from): fetches and builds a
+  MeshCore branch or pull request, and puts the bench on it once every node
+  runs the build (`firmware.build_ref`).
+- **`packet.journey`**: who relayed a message, who heard it and stayed quiet,
+  and who never heard it. **`test.record`** keeps a script's own checks with
+  the session and writes them beside the capture. **`companion.raw_reply`**
+  reads what the firmware answered a raw command.
 
 ### Changed
+- **The Breadboard keeps its bench**: a build or link change restarts only
+  what it has to, the companion's app link reconnects by itself, settings a
+  restart would lose are shown, a reload keeps the drawing, and a failed build
+  keeps the compiler's own words.
 - **Chip model virtual-sx1262 v1.7.0** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard.
