@@ -190,6 +190,14 @@ export class Firmware {
     return (await this.library()).filter((b) => b.version.startsWith("local-"));
   }
 
+  /** The last build's outcome: `ok`, what was `built` or the `reason` it
+   *  stopped, the toolchain's last lines as `tail` and the whole `log` file. A
+   *  failed build also fails its job, so `build` throws; this is where to read
+   *  why. */
+  async buildResult() {
+    return (await this._wb.call("firmware.build_result")) || {};
+  }
+
   /** Pin every role that needs one to the newest build on this machine, and
    *  report what it chose.
    *

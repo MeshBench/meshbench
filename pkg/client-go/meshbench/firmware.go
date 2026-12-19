@@ -266,6 +266,16 @@ func (f Firmware) Build(ctx context.Context, checkout, role, label string) (Job,
 	return Job{w: f.w, id: out.Job}, nil
 }
 
+// BuildResult is the last build's outcome: "ok", what was "built" or the
+// "reason" it stopped, the toolchain's last lines as "tail" and the whole
+// "log" file. A failed build also fails its job, so waiting on it errors;
+// this is where to read why.
+func (f Firmware) BuildResult(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	err := f.w.CallInto(ctx, "firmware.build_result", nil, &out)
+	return out, err
+}
+
 // BuildAndWait is the same, blocking, for a caller with nothing else to do -
 // which is most of them.
 func (f Firmware) BuildAndWait(ctx context.Context, checkout string,

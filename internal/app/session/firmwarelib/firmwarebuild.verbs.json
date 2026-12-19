@@ -39,8 +39,26 @@
     }
   },
   "firmware.build_failed": {
-    "what": "put the reason a build stopped where somebody will see it, the compiler's own output having gone nowhere",
-    "answers": "Handed the failing role and the error as one string. It answers nothing: the sentence goes to the status line."
+    "what": "record why a build stopped, with the toolchain's last lines and where its whole log is, so the job and firmware.build_result can show it",
+    "answers": "Handed the failing role, the source, the reason, the last lines and the log file. It answers nothing; the reason also goes to the status line."
+  },
+  "firmware.build_result": {
+    "what": "the last build's outcome: whether it worked, what it built or why it stopped, the toolchain's last lines and where the whole log is",
+    "params": [],
+    "returns": [
+      "ok",
+      "source",
+      "built",
+      "role",
+      "reason",
+      "tail",
+      "log"
+    ],
+    "answers": "`ok` false with `reason` and `tail` for a build that failed; `ok` true with `built` for one that worked; `built` false and a `note` before anything has been built.",
+    "example": {
+      "params": {},
+      "what": "read why the last build failed"
+    }
   },
   "firmware.built": {
     "what": "say what a finished build produced, so a build nothing has named is not a build no picker offers",
@@ -48,5 +66,9 @@
       "built"
     ],
     "answers": "The builder hands it a role-to-result map, not named parameters, and anything else is refused. `built` is those roles and versions as one sorted list of strings."
+  },
+  "firmware.built_record": {
+    "what": "record a build that worked, with its last lines and log, for firmware.build_result",
+    "answers": "Handed what was built, the source, the last lines and the log file. It answers nothing."
   }
 }

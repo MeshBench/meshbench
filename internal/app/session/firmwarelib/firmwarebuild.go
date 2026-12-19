@@ -7,10 +7,14 @@
 package firmwarelib
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"os"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -57,42 +61,97 @@ func registerFirmwareBuild(st *state.Store, s *session.Sim) {
 }
 
 // buildFirmware runs the builds and reports through the job machinery.
+//
+// The toolchain's output is kept: all of it in a log file, and its last lines
+// with the result. A failure used to end the job, say one line and leave
+// nothing to read, so a build that did not compile looked exactly like one
+// that was never started.
 func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	ctx := context.Background()
-	_, _ = st.Do(ctx, "job.progress", state.Job{
-		ID: id, What: "building MeshCore from " + src, Total: len(roles)})
+	what := "building MeshCore from " + src
+	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: what, Total: len(roles)})
+
+	logPath := ""
+	var logFile *os.File
+	if f, err := os.CreateTemp("", "meshbench-build-*.log"); err == nil {
+		logFile, logPath = f, f.Name()
+		defer logFile.Close()
+	}
+	tail := &lineTail{max: buildTailLines}
+	var sink io.Writer = tail
+	if logFile != nil {
+		sink = io.MultiWriter(logFile, tail)
+	}
 
 	built := map[string]any{}
 	for i, role := range roles {
-		// The toolchain's own output goes nowhere.
-		//
-		// A compiler's stderr is thousands of lines and the workbench's status
-		// bar is one; putting it there would bury everything else the session
-		// has to say. What a caller needs is whether it worked and what came
-		// out, and on a failure the error carries the reason. `meshbench
-		// dev` is still the way to watch a build.
+		fmt.Fprintf(sink, "== %s from %s\n", role, src)
 		out, err := firmware.Build(ctx, firmware.BuildOptions{
-			Source: src, Role: role, Label: label,
+			Source: src, Role: role, Label: label, Log: sink,
 		})
 		if err != nil {
-			_, _ = st.Do(ctx, "job.done", id)
-			_, _ = st.Do(ctx, "firmware.build_failed",
-				fmt.Sprintf("%s: %v", role, err))
+			reason := fmt.Sprintf("%s: %v", role, err)
+			_, _ = st.Do(ctx, "job.progress", state.Job{ID: id,
+				What: "build failed - " + reason, Done: i, Total: len(roles),
+				Finished: true, Failed: true})
+			_, _ = st.Do(ctx, "firmware.build_failed", map[string]any{
+				"role": role, "source": src, "reason": reason,
+				"tail": tail.lines(), "log": logPath})
 			return
 		}
 		built[role] = map[string]any{
 			"version": out.Label, "role": out.Role,
 			"path": out.Path, "bytes": out.Bytes,
 		}
-		_, _ = st.Do(ctx, "job.progress", state.Job{
-			ID: id, What: "building MeshCore from " + src,
-			Done: i + 1, Total: len(roles)})
+		_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: what, Done: i + 1, Total: len(roles)})
 	}
 	_, _ = st.Do(ctx, "job.done", id)
+	_, _ = st.Do(ctx, "firmware.built_record", map[string]any{
+		"ok": true, "source": src, "built": built, "tail": tail.lines(), "log": logPath})
 	_, _ = st.Do(ctx, "firmware.built", built)
 	// The library last, so a caller that waits on the job and then reads it
 	// sees what was just built rather than what was there before.
 	_, _ = st.Do(ctx, "firmware.library", nil)
+}
+
+// buildTailLines is how much of the toolchain's output comes back with a
+// failure: enough for the compiler's error and the lines leading to it.
+const buildTailLines = 40
+
+// lineTail keeps the last max lines written to it.
+type lineTail struct {
+	mu      sync.Mutex
+	max     int
+	partial []byte
+	kept    []string
+}
+
+func (t *lineTail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.partial = append(t.partial, p...)
+	for {
+		i := bytes.IndexByte(t.partial, '\n')
+		if i < 0 {
+			break
+		}
+		t.kept = append(t.kept, strings.TrimRight(string(t.partial[:i]), "\r"))
+		t.partial = t.partial[i+1:]
+		if len(t.kept) > t.max {
+			t.kept = t.kept[len(t.kept)-t.max:]
+		}
+	}
+	return len(p), nil
+}
+
+func (t *lineTail) lines() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := append([]string(nil), t.kept...)
+	if len(t.partial) > 0 {
+		out = append(out, string(t.partial))
+	}
+	return out
 }
 
 func registerFirmwareBuildResults(st *state.Store, _ *session.Sim) {
@@ -116,7 +175,52 @@ func registerFirmwareBuildResults(st *state.Store, _ *session.Sim) {
 	})
 
 	st.HandleInternal("firmware.build_failed", func(w *state.World, p any) (any, error) {
-		w.Say("build failed: " + session.SoleString(p))
+		m, _ := p.(map[string]any)
+		reason, _ := m["reason"].(string)
+		if reason == "" {
+			reason = session.SoleString(p)
+		}
+		lastBuild.set(m)
+		w.Say("build failed: " + reason)
 		return nil, nil
 	})
+	st.HandleInternal("firmware.built_record", func(_ *state.World, p any) (any, error) {
+		m, _ := p.(map[string]any)
+		lastBuild.set(m)
+		return nil, nil
+	})
+
+	// The last build's outcome, for a window that missed the line it was said
+	// in: what failed, the toolchain's last lines and where the whole log is.
+	st.Handle("firmware.build_result", func(_ *state.World, _ any) (any, error) {
+		return lastBuild.get(), nil
+	})
+}
+
+// lastBuild is the most recent build's outcome.
+var lastBuild buildRecord
+
+type buildRecord struct {
+	mu sync.Mutex
+	m  map[string]any
+}
+
+func (r *buildRecord) set(m map[string]any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if m != nil {
+		if _, ok := m["ok"]; !ok {
+			m["ok"] = false
+		}
+	}
+	r.m = m
+}
+
+func (r *buildRecord) get() map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.m == nil {
+		return map[string]any{"built": false, "note": "nothing has been built in this session"}
+	}
+	return r.m
 }

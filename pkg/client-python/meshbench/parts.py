@@ -400,6 +400,13 @@ class Firmware(FirmwareSources):
         self._wb.job(got.get("job", "firmware-build")).wait(wait)
         return [b for b in self.library() if b.version.startswith("local-")]
 
+    def build_result(self) -> dict[str, Any]:
+        """The last build's outcome: ``ok``, what was ``built`` or the
+        ``reason`` it stopped, the toolchain's last lines as ``tail`` and the
+        whole ``log`` file. A failed build also fails its job, so ``build``
+        raises; this is where to read why."""
+        return self._wb.call("firmware.build_result") or {}
+
     def use_what_is_here(self) -> dict[Role, Build]:
         """Pin every role that needs one to the newest build on this machine.
 

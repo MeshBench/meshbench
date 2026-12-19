@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 312 verbs: 266 a script may call and
-46 the workbench calls on itself, which the socket refuses. Of those,
-312 say what they are for and 0 do not yet; the ones that
+The store registers 314 verbs: 267 a script may call and
+47 the workbench calls on itself, which the socket refuses. Of those,
+314 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2202,13 +2202,31 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **The workbench's own callback. The socket refuses it.**
 
-Put the reason a build stopped where somebody will see it, the compiler's own output having gone nowhere.
+Record why a build stopped, with the toolchain's last lines and where its whole log is, so the job and firmware.build_result can show it.
 
 **Takes** nothing.
 
-**Answers** Handed the failing role and the error as one string. It answers nothing: the sentence goes to the status line.
+**Answers** Handed the failing role, the source, the reason, the last lines and the log file. It answers nothing; the reason also goes to the status line.
 
 **Client** none: the build worker telling the store it failed
+
+### `firmware.build_result`
+
+The last build's outcome: whether it worked, what it built or why it stopped, the toolchain's last lines and where the whole log is.
+
+**Takes** nothing.
+
+**Answers** `ok`, `source`, `built`, `role`, `reason`, `tail`, `log`. `ok` false with `reason` and `tail` for a build that failed; `ok` true with `built` for one that worked; `built` false and a `note` before anything has been built.
+
+**Example** - read why the last build failed
+
+```json
+{"id":1,"method":"firmware.build_result","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.build_result()`
 
 ### `firmware.builds`
 
@@ -2246,6 +2264,18 @@ Say what a finished build produced, so a build nothing has named is not a build 
 **Answers** `built`. The builder hands it a role-to-result map, not named parameters, and anything else is refused. `built` is those roles and versions as one sorted list of strings.
 
 **Client** none: the build worker telling the store it finished
+
+### `firmware.built_record`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record a build that worked, with its last lines and log, for firmware.build_result.
+
+**Takes** nothing.
+
+**Answers** Handed what was built, the source, the last lines and the log file. It answers nothing.
+
+**Client** none: the build worker telling the store what it built
 
 ### `firmware.choices`
 
