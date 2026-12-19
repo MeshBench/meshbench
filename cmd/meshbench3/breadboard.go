@@ -225,11 +225,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 		bb.losses[k] = v
 		pinned++
 	}
-	// A pin or a part taken away rebuilds the engine, which takes the
-	// firmware down with it. A board that was running is brought back up, so
-	// moving a slider or removing a part reads as that rather than as
-	// switching the bench off.
-	if playing && (pinned > 0 || len(said) > 0 || deleted > 0) {
+	// A part taken away or a build changed takes firmware down; a board that
+	// was running is brought back up, so removing a part reads as that rather
+	// than as switching the bench off. A link changes in place and stops
+	// nothing, so it is not a reason to restart anything.
+	if playing && (len(said) > 0 || deleted > 0) {
 		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
 			return Result{Said: err.Error()}
 		}
@@ -240,6 +240,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 	}
 	if len(said) > 0 {
 		out += "; " + fmt.Sprint(said)
+	}
+	// Taking a part away still rebuilds the run, which restarts every node:
+	// said, so settings that were never saved are not lost without a word.
+	if deleted > 0 && playing {
+		out += "; taking a part away restarted the bench, so settings not saved on a node were lost"
 	}
 	return Result{OK: true, Said: out}
 }

@@ -415,3 +415,22 @@ func (e *Engine) LinkCachePairs() int {
 	defer e.mu.Unlock()
 	return len(e.linkCache)
 }
+
+// SetPinnedLinks replaces the measured losses on a running engine, in place.
+//
+// Pins used to be resolved only as nodes were added, so changing one meant
+// rebuilding the engine, and a rebuild takes every node's firmware down with
+// it: on a Breadboard, moving one link's slider restarted the whole bench and
+// lost every setting typed since it started. A pin is a number the path loss
+// is read from on every packet, so swapping the table is the whole change. The
+// emitter noise each receiver carries is summed from path losses and goes too.
+func (e *Engine) SetPinnedLinks(pins []scenario.PinnedLink) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.Config.PinnedLinks = pins
+	e.pinned = nil
+	for i, n := range e.nodes {
+		e.resolvePins(i, n.specRef().Name)
+	}
+	e.emitterNoise = map[int]float64{}
+}
