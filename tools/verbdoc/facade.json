@@ -304,6 +304,7 @@
     "firmware.built": "",
     "firmware.build_failed": "",
     "firmware.build_result": "wb.firmware.build_result()",
+    "firmware.build_ref": "wb.firmware.build_ref(ref, repo=, role=, label=)",
     "firmware.built_record": "",
     "infer.progress": "",
     "ui.keep_above": "wb.keep_above()",

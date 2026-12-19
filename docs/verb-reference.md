@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 316 verbs: 269 a script may call and
+The store registers 317 verbs: 270 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-316 say what they are for and 0 do not yet; the ones that
+317 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2186,7 +2186,7 @@ Compile a MeshCore checkout and put what comes out in the library, so one script
 | `role` | string | optional | build only this role; absent builds both `simple_repeater` and `companion_radio` from the one tree |
 | `label` | string | optional | what to call the result in the library and what a node then pins; absent names it after the checkout's git ref |
 
-**Answers** `building`, `source`, `job`. It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's own output is discarded.
+**Answers** `building`, `source`, `job`. It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's output goes to a log file; firmware.build_result gives its last lines and the file's path, and a failure also leaves the job marked failed.
 
 **Example** - build both roles from a working tree
 
@@ -2210,11 +2210,40 @@ Record why a build stopped, with the toolchain's last lines and where its whole 
 
 **Client** none: the build worker telling the store it failed
 
+### `firmware.build_ref`
+
+Fetch a branch or a pull request of MeshCore, or of any fork of it, and build it as firmware.build builds a checkout, so testing somebody's change does not start with cloning it by hand.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `ref` | string | required, primary | a branch or tag, or a pull request written #123, pr 123 or pull/123; refused when absent |
+| `repo` | string | optional | owner/name on GitHub, a URL, or a folder on this computer holding a git repository; absent is meshcore-dev/MeshCore |
+| `role` | string | optional | build only this role; absent builds both simple_repeater and companion_radio |
+| `label` | string | optional | what to call the result in the library; absent is pr123 for a pull request, or the branch name with anything but letters, digits, dots, dashes and underscores made a dash |
+
+**Answers** `building`, `repo`, `ref`, `label`, `job`, `checkout`. It answers as soon as the fetch has started. The one commit goes into checkouts/ under the firmware cache, replacing an earlier fetch of the same ref, and is then built under the same job, `firmware-build`; a fetch that fails ends the job failed and firmware.build_result gives git's own words. Builds land in the library under `label`. `checkout` is where the commit was put. Until it is done, firmware.build_result answers `pending` with that checkout as its `source`.
+
+**Example** - build pull request 4110's repeater to put on a bench
+
+```json
+{"id":1,"method":"firmware.build_ref","params":{"ref":"#4110","repo":"meshcore-dev/MeshCore","role":"simple_repeater"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.build_ref(ref, repo=, role=, label=)`
+
 ### `firmware.build_result`
 
 The last build's outcome: whether it worked, what it built or why it stopped, the toolchain's last lines and where the whole log is.
 
-**Takes** nothing.
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `full` | bool | optional | also answer the whole log as `text`, its last two megabytes where it is longer, for a window that cannot read the file |
 
 **Answers** `ok`, `source`, `built`, `role`, `reason`, `tail`, `log`. `ok` false with `reason` and `tail` for a build that failed; `ok` true with `built` for one that worked; `built` false and a `note` before anything has been built.
 

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**269**<!--verbdoc:public--> public verbs a script can call and
-**47**<!--verbdoc:internal--> internal callbacks it cannot, **316**<!--verbdoc:total-->
+**270**<!--verbdoc:public--> public verbs a script can call and
+**47**<!--verbdoc:internal--> internal callbacks it cannot, **317**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **269**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
-  the workbench keeps to itself, **316**<!--verbdoc:total--> registered in
+- **270**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
+  the workbench keeps to itself, **317**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -228,7 +228,8 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `firmware.build` | *a bare string*, `source` string, `from` string, `role` string, `label` string | `building`, `source`, `job` | `wb.firmware.build()` |
 | `firmware.build_failed` | — | — | *none* — the build worker telling the store it failed |
-| `firmware.build_result` | — | `ok`, `source`, `built`, `role`, `reason`, `tail`, `log` | `wb.firmware.build_result()` |
+| `firmware.build_ref` | *a bare string*, `ref` string, `repo` string, `role` string, `label` string | `building`, `repo`, `ref`, `label`, `job`, `checkout` | `wb.firmware.build_ref(ref, repo=, role=, label=)` |
+| `firmware.build_result` | `full` bool | `ok`, `source`, `built`, `role`, `reason`, `tail`, `log` | `wb.firmware.build_result()` |
 | `firmware.builds` | `device` string, `role` string, `source` string, `flash_only` bool | `builds`, `count` | `wb.firmware.source_builds(device, role, flash_only)` |
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
 | `firmware.built_record` | — | — | *none* — the build worker telling the store what it built |

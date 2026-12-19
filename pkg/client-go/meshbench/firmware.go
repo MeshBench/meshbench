@@ -266,6 +266,32 @@ func (f Firmware) Build(ctx context.Context, checkout, role, label string) (Job,
 	return Job{w: f.w, id: out.Job}, nil
 }
 
+// BuildRef fetches a branch, or a pull request written "#123", and builds
+// it. repo is owner/name on GitHub, a URL, or a folder on this computer, and
+// empty means meshcore-dev/MeshCore. It returns once the fetch has started,
+// with the job to wait on and the label the builds will carry: "pr123", or
+// the branch, unless label is given.
+func (f Firmware) BuildRef(ctx context.Context, repo, ref, role, label string) (Job, string, error) {
+	p := map[string]any{"ref": ref}
+	if repo != "" {
+		p["repo"] = repo
+	}
+	if role != "" {
+		p["role"] = role
+	}
+	if label != "" {
+		p["label"] = label
+	}
+	var out struct {
+		Job   string `json:"job"`
+		Label string `json:"label"`
+	}
+	if err := f.w.CallInto(ctx, "firmware.build_ref", p, &out); err != nil {
+		return Job{}, "", err
+	}
+	return Job{w: f.w, id: out.Job}, out.Label, nil
+}
+
 // BuildResult is the last build's outcome: "ok", what was "built" or the
 // "reason" it stopped, the toolchain's last lines as "tail" and the whole
 // "log" file. A failed build also fails its job, so waiting on it errors;

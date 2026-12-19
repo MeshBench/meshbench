@@ -30,7 +30,7 @@
       "source",
       "job"
     ],
-    "answers": "It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's own output is discarded.",
+    "answers": "It answers as soon as the build has started, because a role takes a minute or two. Watch the job named in `job`; what came out lands in the library on its own, and a failure reaches the status line with the role and the reason rather than being returned here. The toolchain's output goes to a log file; firmware.build_result gives its last lines and the file's path, and a failure also leaves the job marked failed.",
     "example": {
       "params": {
         "source": "/home/you/src/MeshCore"
@@ -44,7 +44,13 @@
   },
   "firmware.build_result": {
     "what": "the last build's outcome: whether it worked, what it built or why it stopped, the toolchain's last lines and where the whole log is",
-    "params": [],
+    "params": [
+      {
+        "name": "full",
+        "type": "bool",
+        "what": "also answer the whole log as `text`, its last two megabytes where it is longer, for a window that cannot read the file"
+      }
+    ],
     "returns": [
       "ok",
       "source",
@@ -70,5 +76,49 @@
   "firmware.built_record": {
     "what": "record a build that worked, with its last lines and log, for firmware.build_result",
     "answers": "Handed what was built, the source, the last lines and the log file. It answers nothing."
+  },
+  "firmware.build_ref": {
+    "what": "fetch a branch or a pull request of MeshCore, or of any fork of it, and build it as firmware.build builds a checkout, so testing somebody's change does not start with cloning it by hand",
+    "params": [
+      {
+        "name": "ref",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "a branch or tag, or a pull request written #123, pr 123 or pull/123; refused when absent"
+      },
+      {
+        "name": "repo",
+        "type": "string",
+        "what": "owner/name on GitHub, a URL, or a folder on this computer holding a git repository; absent is meshcore-dev/MeshCore"
+      },
+      {
+        "name": "role",
+        "type": "string",
+        "what": "build only this role; absent builds both simple_repeater and companion_radio"
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "what": "what to call the result in the library; absent is pr123 for a pull request, or the branch name with anything but letters, digits, dots, dashes and underscores made a dash"
+      }
+    ],
+    "returns": [
+      "building",
+      "repo",
+      "ref",
+      "label",
+      "job",
+      "checkout"
+    ],
+    "answers": "It answers as soon as the fetch has started. The one commit goes into checkouts/ under the firmware cache, replacing an earlier fetch of the same ref, and is then built under the same job, `firmware-build`; a fetch that fails ends the job failed and firmware.build_result gives git's own words. Builds land in the library under `label`. `checkout` is where the commit was put. Until it is done, firmware.build_result answers `pending` with that checkout as its `source`.",
+    "example": {
+      "params": {
+        "ref": "#4110",
+        "repo": "meshcore-dev/MeshCore",
+        "role": "simple_repeater"
+      },
+      "what": "build pull request 4110's repeater to put on a bench"
+    }
   }
 }

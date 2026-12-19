@@ -68,6 +68,7 @@ func register(st *state.Store, s *session.Sim) {
 	registerFirmwareScan(st, s)
 	registerFirmwareDetail(st, s)
 	registerFirmwareBuild(st, s)
+	registerFirmwareBuildRef(st, s)
 	registerFirmwareBuildResults(st, s)
 	registerFirmwarePick(st, s)
 	registerFirmwareSources(st, s)

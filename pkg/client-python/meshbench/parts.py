@@ -400,6 +400,32 @@ class Firmware(FirmwareSources):
         self._wb.job(got.get("job", "firmware-build")).wait(wait)
         return [b for b in self.library() if b.version.startswith("local-")]
 
+    def build_ref(
+        self,
+        ref: str,
+        repo: str = "meshcore-dev/MeshCore",
+        role: Role | str = "",
+        label: str = "",
+        wait: timedelta = JOB_WAIT,
+    ) -> list[Build]:
+        """Fetch a branch, or a pull request written ``#123``, and build it.
+
+        ``repo`` is owner/name on GitHub, a URL, or a folder on this computer.
+        The one commit is fetched into the firmware cache and built as
+        :meth:`build` builds a checkout; the result is labelled ``pr123`` or
+        after the branch unless ``label`` is given. Blocks until it is done and
+        returns the builds of that label.
+        """
+        p: dict[str, Any] = {"ref": ref, "repo": repo}
+        if role:
+            p["role"] = role
+        if label:
+            p["label"] = label
+        got = self._wb.call("firmware.build_ref", p) or {}
+        self._wb.job(got.get("job", "firmware-build")).wait(wait)
+        want = got.get("label", label)
+        return [b for b in self.library() if b.version == want]
+
     def build_result(self) -> dict[str, Any]:
         """The last build's outcome: ``ok``, what was ``built`` or the
         ``reason`` it stopped, the toolchain's last lines as ``tail`` and the

@@ -39,7 +39,7 @@ func TestAFailedBuildKeepsItsJobAndItsOutput(t *testing.T) {
 	for ctx.Err() == nil {
 		r, _ := store.Do(ctx, "firmware.build_result", nil)
 		m, _ := r.(map[string]any)
-		if m["ok"] == false {
+		if m["ok"] == false && m["source"] == src {
 			tail, _ := m["tail"].([]string)
 			if !strings.Contains(strings.Join(tail, "\n"), "POWER_RESETREAS_DOG_Msk") {
 				t.Fatalf("the compiler's error is not in the tail: %q", tail)

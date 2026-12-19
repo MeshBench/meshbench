@@ -54,6 +54,7 @@ func registerFirmwareBuild(st *state.Store, s *session.Sim) {
 		label, _ := session.NamedField(p, "label")
 
 		id := "firmware-build"
+		lastBuild.set(map[string]any{"pending": true, "source": src})
 		w.Say("building " + strings.Join(roles, " and ") + " from " + src)
 		go buildFirmware(st, id, src, label, roles)
 		return map[string]any{"building": roles, "source": src, "job": id}, nil
@@ -192,9 +193,32 @@ func registerFirmwareBuildResults(st *state.Store, _ *session.Sim) {
 
 	// The last build's outcome, for a window that missed the line it was said
 	// in: what failed, the toolchain's last lines and where the whole log is.
-	st.Handle("firmware.build_result", func(_ *state.World, _ any) (any, error) {
-		return lastBuild.get(), nil
+	st.Handle("firmware.build_result", func(_ *state.World, p any) (any, error) {
+		got := lastBuild.get()
+		if full, _ := session.BoolOf(p, "full"); full {
+			got["text"] = logText(got["log"])
+		}
+		return got, nil
 	})
+}
+
+// logText is a build log's contents, for Copy full log: the page cannot read
+// a file. The last two megabytes where it is longer, which is where the error
+// is.
+func logText(path any) string {
+	p, _ := path.(string)
+	if p == "" {
+		return ""
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	const most = 2 << 20
+	if len(b) > most {
+		b = b[len(b)-most:]
+	}
+	return string(b)
 }
 
 // lastBuild is the most recent build's outcome.
@@ -208,7 +232,8 @@ type buildRecord struct {
 func (r *buildRecord) set(m map[string]any) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if m != nil {
+	// A pending record has no outcome yet, so it is given none.
+	if m != nil && m["pending"] != true {
 		if _, ok := m["ok"]; !ok {
 			m["ok"] = false
 		}
@@ -222,5 +247,9 @@ func (r *buildRecord) get() map[string]any {
 	if r.m == nil {
 		return map[string]any{"built": false, "note": "nothing has been built in this session"}
 	}
-	return r.m
+	out := make(map[string]any, len(r.m)+1)
+	for k, v := range r.m {
+		out[k] = v
+	}
+	return out
 }
