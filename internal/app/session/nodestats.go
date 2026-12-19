@@ -171,6 +171,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			}
 			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
 		}
+		st.Unsaved, st.Lost = s.unsavedFor(st.Name, fw)
 		if fw != nil {
 			st.Running = true
 			st.Backend = fw.Backend.Kind()

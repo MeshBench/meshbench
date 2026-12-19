@@ -18,9 +18,9 @@
   import NodeRadio from './NodeRadio.svelte';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
-  let { n, onsend, bench = false, children, power }: {
-    n: Info; bench?: boolean; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
+  let { n, onsend, bench = false, children, power, onstartup }: {
+    n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
   const api = $derived(bench ? BB : B);
@@ -43,10 +43,10 @@
   const admins = $derived(bench ? [] : D.comps.filter(c => c.connected && c.ready && c.node !== n.name).map(c => c.node));
   let via = $state('');
   $effect(() => { if (via && !admins.includes(via)) via = ''; });
-  function command(text: string) {
+  async function command(text: string) {
     if (!text.trim()) return;
-    if (via) doit('companion.cli', { node: via, to: n.name, command: text });
-    else doit('console.type', { node: n.name, command: text });
+    if (via) await doit('companion.cli', { node: via, to: n.name, command: text });
+    else await doit('console.type', { node: n.name, command: text });
   }
   // The budget verb reads the selection, so this node is selected first.
   async function strongest() {
@@ -155,6 +155,13 @@
     <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
     {#if out}<NodeOutput node={n.name} {api} />
     {:else}
+      {#if n.unsaved?.length}
+        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
+          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
+      {:else if n.lost?.length}
+        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
+          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
+      {/if}
       <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
       {#if admins.length}
         <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
@@ -186,7 +193,7 @@
   {/if}
 </div>
 
-{#if changing}<ChangeBuild node={changing} onclose={() => (changing = '')} />{/if}
+{#if changing}<ChangeBuild node={changing} unsaved={n.unsaved ?? []} onclose={() => (changing = '')} onsave={() => command('region save')} />{/if}
 
 <style>
   /* Never squeezed by a tall tab below it, and kept in view while it scrolls. */
@@ -195,6 +202,8 @@
   .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .plain{margin:0;font-size:14px}
+  .keep{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:6px;font-size:12.5px}
+  .keep b{width:100%}.keep span{width:100%;color:var(--dim);font-family:var(--mono);font-size:11.5px}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:0}
   .kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:12px}
   .via{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:6px 0}.via select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink)}

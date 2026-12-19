@@ -4,7 +4,7 @@
   // says what it costs before it is made.
   import { BB } from './api';
   import { DEVICES, devOf, type BNode } from './bench.svelte';
-  import { stateOf } from './board.svelte';
+  import { stateOf, unsavedOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
@@ -38,7 +38,8 @@
   </button>
 
   {#if !onBoard}
-    <label class="fld">Build<select bind:value={n.build}>{#each builds as b}<option value={b}>{b}</option>{/each}</select></label>
+    <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
+    {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>
     {#if !n.board}<p class="note">Pick the board to emulate. Nothing changes until you do.</p>{/if}

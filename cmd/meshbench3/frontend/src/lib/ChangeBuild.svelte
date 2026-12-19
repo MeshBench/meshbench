@@ -8,7 +8,7 @@
   import DownloadBar from './DownloadBar.svelte';
 
   type Choice = { version: string; role: string; on_disk: boolean; bytes: number; current?: boolean; release?: boolean; newest?: boolean; board?: string; own?: boolean };
-  let { node, onclose }: { node: string; onclose: () => void } = $props();
+  let { node, onclose, unsaved = [], onsave }: { node: string; onclose: () => void; unsaved?: string[]; onsave?: () => Promise<void> | void } = $props();
   let rows = $state<Choice[]>([]), boards = $state<Choice[]>([]), role = $state(''), pick = $state(''), all = $state(false), err = $state(''), working = $state(false);
   // A pick names a host build by its version, a board build by board and version.
   const id = (c: Choice) => (c.board ? `${c.board}|${c.version}` : c.version);
@@ -54,6 +54,7 @@
 <div class="scrim" role="presentation" onclick={e => { if (e.target === e.currentTarget && !working) onclose(); }}>
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="cb-h">
     <div><small>Change build for</small><h3 id="cb-h">{node}</h3>{#if role}<small>{word} · runs on this computer</small>{/if}</div>
+    <p class="warn" role="note">{all ? `Every ${word || 'node of this kind'} restarts` : `${node} restarts`} on the build you pick. An open app link reconnects by itself.{#if unsaved.length}{' '}<b>{unsaved.length} {unsaved.length === 1 ? 'setting' : 'settings'} not saved will be lost</b> ({unsaved.join(' · ')}). <button type="button" class="lnk" onclick={() => onsave?.()}>Save first</button>{/if}</p>
     {#if err}<p class="bad">{err}</p>
     {:else if !rows.length}<p class="dim">Looking for builds…</p>
     {:else}
@@ -90,6 +91,7 @@
 </div>
 
 <style>
+  .warn{font-size:12.5px;margin:6px 0 10px;color:var(--dim)}.warn b{color:var(--ink)}.lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font-size:inherit}
   .scrim{position:fixed;inset:0;background:rgba(8,7,14,.6);display:grid;place-items:center;z-index:50}
   .box{width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 64px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:18px 20px;display:grid;gap:12px}
   h3{margin:2px 0;font-size:17px}

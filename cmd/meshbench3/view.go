@@ -13,7 +13,11 @@ type Node struct {
 	Version string  `json:"version"`
 	// Running is the build its process was started on, only when that is not
 	// Version: a pin waits for the next start.
-	Running  string   `json:"running,omitempty"`
+	Running string `json:"running,omitempty"`
+	// Unsaved are settings its firmware holds only in memory, and Lost those
+	// a restart has thrown away.
+	Unsaved  []string `json:"unsaved,omitempty"`
+	Lost     []string `json:"lost,omitempty"`
 	Height   float64  `json:"height"`
 	TxDBm    float64  `json:"tx"`
 	Regions  []string `json:"regions"`

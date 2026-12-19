@@ -125,6 +125,11 @@ type NodeStat struct {
 	// that had not happened. Board as well, as "version on board".
 	RunningFirmware string
 	Running         bool
+	// Unsaved are settings typed at it that its firmware holds only in memory
+	// - region changes before "region save" - and Lost those a restart has
+	// since thrown away. Shown so a restart never quietly undoes a setup.
+	Unsaved []string `json:",omitempty"`
+	Lost    []string `json:",omitempty"`
 	// Crash is what the board's own console said about falling over since it
 	// started, and the fix the workbench knows for it. Nil for a node that
 	// has not, or that has no console to say it on.
