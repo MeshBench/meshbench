@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
@@ -133,7 +134,7 @@ func silentCompanion(c *compSession, node string) error {
 func (s *Sim) companionFor(node string) (*compSession, *engine.Node, error) {
 	c, ok := s.comps[node]
 	if !ok {
-		return nil, nil, fmt.Errorf("%s is not connected; companion.connect first", node)
+		return nil, nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 	}
 	en, ok := s.eng.NodeByName(node)
 	if !ok || en.Firmware == nil {

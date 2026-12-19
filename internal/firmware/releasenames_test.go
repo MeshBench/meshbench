@@ -1,7 +1,11 @@
 package firmware
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -20,5 +24,30 @@ func TestReleaseAliases(t *testing.T) {
 		if got := ReleaseAliases(c.role, c.version); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s %s: %q, want %q", c.role, c.version, got, c.want)
 		}
+	}
+}
+
+// A native build asked for by its bare release is named as it is filed.
+func TestOnDiskNamesTheBuildAsItIsFiled(t *testing.T) {
+	dir := t.TempDir()
+	c := &NativeCatalogue{CacheDir: dir}
+	p := filepath.Join(dir, "native", "repeater-v1.17.1", fmt.Sprintf("meshcore-simple_repeater-%s-%s", runtime.GOOS, runtime.GOARCH))
+	if runtime.GOOS == "windows" {
+		p += ".exe"
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordChecksum(p, []byte("binary")); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.OnDisk("simple_repeater", "v1.17.1"); got != "repeater-v1.17.1" {
+		t.Fatalf("v1.17.1 is filed as %q", got)
+	}
+	if got := c.OnDisk("simple_repeater", "dev"); got != "dev" {
+		t.Fatalf("dev became %q", got)
 	}
 }

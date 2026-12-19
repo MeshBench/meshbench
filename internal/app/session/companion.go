@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 	"github.com/MeshBench/meshbench/internal/world/provider"
@@ -40,7 +41,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 			s.comps = map[string]*compSession{}
 		}
 		if _, already := s.comps[node]; already {
-			return nil, fmt.Errorf("%s is already connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is already connected", node))
 		}
 		// One holder at a time, and an outside client outranks us: connecting
 		// over a served port would steal it from whatever is attached, with
@@ -84,7 +85,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
 		if c.release != nil {
 			c.release()
@@ -119,7 +120,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
 		// Before the lock: Answered takes it too.
 		link := linkState(c)
@@ -282,7 +283,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		node, _ := stringField(p, "node")
 		c, ok := s.comps[node]
 		if !ok {
-			return nil, fmt.Errorf("%s is not connected", node)
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
 		}
 		idx := 0
 		if v, ok := namedNum(p, "channel"); ok {

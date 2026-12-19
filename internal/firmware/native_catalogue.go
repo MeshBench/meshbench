@@ -250,3 +250,18 @@ func DefaultCacheDir() string {
 	}
 	return filepath.Join(dir, "meshbench", "firmware")
 }
+
+// OnDisk is the name a native build of version is filed under, where only its
+// other spelling is on disk: v1.17.1 asked for a repeater is
+// repeater-v1.17.1. Anything else is answered as it was asked.
+func (c *NativeCatalogue) OnDisk(role, version string) string {
+	if _, ok := c.cachedBinary(role, version); ok {
+		return version
+	}
+	for _, alt := range ReleaseAliases(role, version)[1:] {
+		if _, ok := c.cachedBinary(role, alt); ok {
+			return alt
+		}
+	}
+	return version
+}

@@ -59,6 +59,20 @@ func statRows(stats []state.NodeStat) []map[string]any {
 			out[len(out)-1]["crash"] = map[string]any{
 				"count": c.Count, "last": c.Last, "reason": c.Reason, "fix": c.Fix}
 		}
+		// Region lines typed and not yet saved, and those a restart has lost,
+		// as the node's panel shows them. Absent where there are none, so a
+		// script tests for the key; the window had them and a script, the one
+		// most likely to restart nodes between tests, did not.
+		if len(n.Unsaved) > 0 {
+			out[len(out)-1]["unsaved"] = n.Unsaved
+		}
+		if len(n.Lost) > 0 {
+			out[len(out)-1]["lost"] = n.Lost
+		}
+		// The build still running where it differs from the one pinned.
+		if n.RunningFirmware != "" {
+			out[len(out)-1]["running_firmware"] = n.RunningFirmware
+		}
 		// The board's lamps, by pin, where something watches them. Absent
 		// rather than empty where nothing does, because "every lamp off" and
 		// "not watched" are different answers.

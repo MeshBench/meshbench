@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -84,9 +85,13 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 		sink = io.MultiWriter(logFile, tail)
 	}
 
+	// Which meshcore-native does the building matters as much as which
+	// MeshCore: an old copy fails on new MeshCore code with errors that look
+	// like MeshCore's, so the log names it.
+	script, _ := firmware.FindBuildScript()
 	built := map[string]any{}
 	for i, role := range roles {
-		fmt.Fprintf(sink, "== %s from %s\n", role, src)
+		fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
 		out, err := firmware.Build(ctx, firmware.BuildOptions{
 			Source: src, Role: role, Label: label, Log: sink,
 		})

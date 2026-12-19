@@ -65,7 +65,9 @@ func TestBuildRefFetchesTheBranchAndBuildsIt(t *testing.T) {
 	t.Setenv("MESHCORE_NATIVE", native)
 	t.Setenv("MESHCORE_CRYPTO", t.TempDir())
 	t.Setenv("MESHCORE_RADIOLIB", t.TempDir())
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
 
 	store := state.New(10)
 	session.Register(store, &session.Sim{})
