@@ -37,12 +37,43 @@ func registerCompanionRaw(st *state.Store, s *Sim) {
 		if len(b) == 0 {
 			return nil, fmt.Errorf("companion.raw needs bytes")
 		}
+		c.mu.Lock()
+		c.rawArmed, c.rawReply = true, nil
+		c.mu.Unlock()
 		if err := s.eng.CompanionStream(en).Type(compFrame(b)); err != nil {
 			return nil, err
 		}
 		c.note(fmt.Sprintf("raw: %d bytes", len(b)))
 		return map[string]any{"sent_bytes": len(b)}, nil
 	})
+	// The answer arrives once the firmware has read the bytes, which is after
+	// the engine has stepped, so it cannot be waited for inside companion.raw:
+	// the store's goroutine is the one that steps it.
+	st.Handle("companion.raw_reply", func(_ *state.World, p any) (any, error) {
+		node, _ := stringField(p, "node")
+		c, _, err := s.companionFor(node)
+		if err != nil {
+			return nil, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return rawReplyOf(c.rawReply, c.rawArmed), nil
+	})
+}
+
+// rawReplyOf is companion.raw_reply's answer: the response code by number and
+// by name, ok for anything but RESP_CODE_ERR, the firmware's error by name,
+// and the frame's bytes; or waiting while none has come back.
+func rawReplyOf(f *proto.Frame, armed bool) map[string]any {
+	if f == nil {
+		return map[string]any{"waiting": armed, "answered": false}
+	}
+	raw := make([]int, len(f.Raw))
+	for i, b := range f.Raw {
+		raw[i] = int(b)
+	}
+	return map[string]any{"answered": true, "waiting": false, "code": int(f.Code), "name": f.Code.String(),
+		"ok": f.Code != proto.RespErr, "error": f.Err, "bytes": raw}
 }
 
 // companionBootFrames is the clock and the modem, queued before anything

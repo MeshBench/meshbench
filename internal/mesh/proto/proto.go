@@ -68,6 +68,24 @@ const (
 	RespChannelInfo      Response = 18
 )
 
+// String is the response's name as MeshCore's companion protocol spells it,
+// without the RESP_CODE_ prefix, or its number where this package has no name.
+func (r Response) String() string {
+	names := map[Response]string{
+		RespOK: "OK", RespErr: "ERR", RespContactsStart: "CONTACTS_START", RespContact: "CONTACT",
+		RespEndOfContacts: "END_OF_CONTACTS", RespSelfInfo: "SELF_INFO", RespSent: "SENT",
+		RespContactMsgRecv: "CONTACT_MSG_RECV", RespChannelMsgRecv: "CHANNEL_MSG_RECV", RespCurrTime: "CURR_TIME",
+		RespNoMoreMessages: "NO_MORE_MESSAGES", RespExportContact: "EXPORT_CONTACT", RespBattAndStorage: "BATT_AND_STORAGE",
+		RespDeviceInfo: "DEVICE_INFO", RespPrivateKey: "PRIVATE_KEY", RespDisabled: "DISABLED",
+		RespContactMsgRecvV3: "CONTACT_MSG_RECV_V3", RespChannelMsgRecvV3: "CHANNEL_MSG_RECV_V3", RespChannelInfo: "CHANNEL_INFO",
+		RespDefaultFloodScope: "DEFAULT_FLOOD_SCOPE",
+	}
+	if n, ok := names[r]; ok {
+		return n
+	}
+	return fmt.Sprintf("%d", uint8(r))
+}
+
 // Push is an unsolicited frame: the firmware telling the client something
 // happened rather than answering a question.
 type Push uint8

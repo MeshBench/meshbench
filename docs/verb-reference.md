@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 314 verbs: 267 a script may call and
+The store registers 315 verbs: 268 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-314 say what they are for and 0 do not yet; the ones that
+315 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3088,7 +3088,7 @@ Put bytes of the caller's own choosing on a node's companion port, for when what
 | `bytes` | array | required | the payload, one number per byte; anything in the array that is not a number is dropped, and an empty or absent array is refused |
 | `at_ms` | number | optional | an instant of simulated time to run this at instead of now: the call is held and runs when the engine reaches it, so it lands at the same instant on any machine. Refused unless it is after now. Without it, a call made while the clock is playing lands wherever the clock happens to be, and sim.state then says the run cannot be reproduced |
 
-**Answers** `sent_bytes`, `queued`, `at_ms`, `now_ms`. `sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed.
+**Answers** `sent_bytes`, `queued`, `at_ms`, `now_ms`. `sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed. The firmware's answer comes back once it has read the bytes, which is after the engine steps, so it is read with companion.raw_reply: poll it until `answered`.
 
 **Example** - hand the firmware three bytes and see what it makes of them
 
@@ -3099,6 +3099,28 @@ Put bytes of the caller's own choosing on a node's companion port, for when what
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.companion.raw(bytes)`
+
+### `companion.raw_reply`
+
+Read what the firmware answered to the last companion.raw on a node: the first response frame after the bytes, pushes passing by.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the connected node; refused when nothing is connected to it |
+
+**Answers** `answered`, `waiting`, `code`, `name`, `ok`, `error`, `bytes`. `answered` is false and `waiting` true until a response arrives; `waiting` is false with nothing answered when no companion.raw has been sent. Once answered: `code` is the response code and `name` its RESP_CODE_ name (ERR, OK, SELF_INFO and so on), `ok` is false only for ERR, `error` says the firmware's error code in words ("firmware rejected the command as unsupported" for ERR_CODE_UNSUPPORTED_CMD), and the code itself is the frame's second byte, and `bytes` is the whole frame. A run that is paused does not step, so nothing is answered until it plays.
+
+**Example** - see whether the firmware took the frame
+
+```json
+{"id":1,"method":"companion.raw_reply","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.companion.raw(bytes)  (its answer)`
 
 ### `companion.read`
 

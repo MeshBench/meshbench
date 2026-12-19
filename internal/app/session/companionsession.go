@@ -60,6 +60,11 @@ type compSession struct {
 	// started is not reading its serial port yet, and the opening typed into
 	// it then is lost: the link sat there connected and never answered.
 	openedMs uint32
+	// rawArmed is set by companion.raw, and rawReply is the first response
+	// frame after it: what the firmware answered to the bytes typed. Pushes
+	// are not answers and pass by.
+	rawArmed bool
+	rawReply *proto.Frame
 	asks     int
 	// queued and awaiting are the requests the firmware has yet to answer:
 	// queued until it says it sent one, awaiting its ack after that.
@@ -135,6 +140,11 @@ func (c *compSession) Answered() bool {
 
 func (c *compSession) apply(f proto.Frame) {
 	c.rev++
+	if c.rawArmed && f.Push == 0 {
+		c.rawArmed = false
+		cp := f
+		c.rawReply = &cp
+	}
 	// A message is not pushed to us, only the news that one exists. Asking
 	// for it is a command, so it cannot be sent from here - this runs on the
 	// bridge's own goroutine, and typing into the bridge from inside its read

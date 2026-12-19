@@ -138,6 +138,7 @@
     "companion.configure": "node.companion.configure(...)",
     "companion.add_channel": "node.companion.add_channel(index)",
     "companion.raw": "node.companion.raw(bytes)",
+    "companion.raw_reply": "node.companion.raw(bytes)  (its answer)",
     "companion.cli": "node.companion.remote(to, command)",
     "companion.dm": "node.companion.dm(to, text)",
     "bench.serve": "node.serve(kind='tcp'|'serial'|'usb'|'ble', name=)",

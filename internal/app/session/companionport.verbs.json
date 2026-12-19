@@ -27,7 +27,7 @@
       "at_ms",
       "now_ms"
     ],
-    "answers": "`sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed.",
+    "answers": "`sent_bytes` counts what was framed and written, which is the numbers that survived, not the length of the array as it was passed. The firmware's answer comes back once it has read the bytes, which is after the engine steps, so it is read with companion.raw_reply: poll it until `answered`.",
     "example": {
       "params": {
         "bytes": [
@@ -38,6 +38,34 @@
         "node": "West Lomond"
       },
       "what": "hand the firmware three bytes and see what it makes of them"
+    }
+  },
+  "companion.raw_reply": {
+    "what": "read what the firmware answered to the last companion.raw on a node: the first response frame after the bytes, pushes passing by",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the connected node; refused when nothing is connected to it"
+      }
+    ],
+    "returns": [
+      "answered",
+      "waiting",
+      "code",
+      "name",
+      "ok",
+      "error",
+      "bytes"
+    ],
+    "answers": "`answered` is false and `waiting` true until a response arrives; `waiting` is false with nothing answered when no companion.raw has been sent. Once answered: `code` is the response code and `name` its RESP_CODE_ name (ERR, OK, SELF_INFO and so on), `ok` is false only for ERR, `error` says the firmware's error code in words (\"firmware rejected the command as unsupported\" for ERR_CODE_UNSUPPORTED_CMD), and the code itself is the frame's second byte, and `bytes` is the whole frame. A run that is paused does not step, so nothing is answered until it plays.",
+    "example": {
+      "params": {
+        "node": "West Lomond"
+      },
+      "what": "see whether the firmware took the frame"
     }
   }
 }
