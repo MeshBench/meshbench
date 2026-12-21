@@ -43,6 +43,8 @@ if [ ! -d "$mnt/MeshBench.app" ]; then
   bad "has no MeshBench.app in it"
 elif [ ! -x "$mnt/MeshBench.app/Contents/MacOS/meshbench" ]; then
   bad "carries a MeshBench.app with nothing to launch"
+elif [ ! -x "$mnt/MeshBench.app/Contents/MacOS/meshbench3" ]; then
+  bad "carries a MeshBench.app whose launcher opens a window that is not in it"
 fi
 
 # -L before readlink: a real directory named Applications would satisfy a

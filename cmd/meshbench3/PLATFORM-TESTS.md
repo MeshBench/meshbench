@@ -88,3 +88,7 @@ happen. Tick it per platform, with the build it was tried on.
 | 80 | Open a saved Breadboard whose parts run past the right edge; then reload the page | Opens zoomed out with every part in view; after the reload the same parts are drawn and the session still has all of them | browser build, 2026-12-19 | | |
 | 81 | Play, then a companion's Messages tab | The chat opens by itself; the status line says it connected | browser build, 2026-12-19 | | |
 | 82 | Test a branch or PR onto every repeater | The dialog says Starting N nodes on … and closes only when nodes.stats has each on the new build | browser build, 2026-12-19 | | |
+| 83 | Install from the installer (.msi, .dmg, .deb, AppImage) and open MeshBench from the Start menu, Launchpad or the desktop's launcher | The Guided start screen, in its own window with the MeshBench icon; no terminal window behind it | starts and answers a script (deb on Ubuntu 24.04; AppImage on Debian 12 and Fedora with no WebKitGTK); window not seen | starts and answers a script on an M4; window not seen | builds; not started |
+| 84 | Windows: the same on a computer with no WebView2 (an un-updated Windows 10) | Says WebView2 is needed and where to get it, rather than nothing happening | n/a | n/a | |
+| 85 | The window at 100%, 150% and 200% display scaling | Sharp text at each; nothing cut off | | | |
+| 86 | AppImage on a desktop with no WebKitGTK installed: open the Field map | Map tiles load (they come over HTTPS through the AppImage's own TLS module) | starts on both; tiles not seen | n/a | n/a |

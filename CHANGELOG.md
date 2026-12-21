@@ -28,6 +28,7 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
+- The installers carry the MeshBench window (`meshbench3`) and open it: the Start menu entry on Windows, the application on macOS, the launcher entry from the deb and the AppImage. `meshbench` beside it stays the command line, and `meshbench workbench` still opens the older window. The deb asks for WebKitGTK 4.1; the AppImage carries its own, with the helper programs and TLS module it needs, so it starts on a desktop that has none; on Windows it is drawn by WebView2. No release build had included the window before, nor the Linux VM's guest agent, which both binaries now embed.
 - A console of defmt binary records reads whole when the build names the ELF
   it was made from: the build's **Symbols** (`firmware.update` `symbols`)
   give the format strings, so each record shows as its timestamp, level and

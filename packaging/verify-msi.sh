@@ -132,7 +132,7 @@ holds "$(table Shortcut)" ProgramMenuFolder || bad "$msi makes no Start menu ent
 say "Start menu entry present"
 
 files=$(table File)
-for f in meshbench.exe installed-by-msi.txt; do
+for f in meshbench.exe meshbench3.exe installed-by-msi.txt; do
   holds "$files" "$f" || bad "$msi does not carry $f"
 done
 n=$(grep -c . <<<"$files")

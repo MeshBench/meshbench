@@ -438,6 +438,53 @@ jobs:
         working-directory: pkg/client-js
         run: node --test
 
+  # The window, cmd/meshbench3: its own module, so nothing above compiles it.
+  #
+  # It was built by hand for as long as it was nobody's default, and what that
+  # hid was found the first time a release tried to carry it: two pairs of
+  # files whose names differ only in case, which is one name on macOS, so its
+  # page could not be built there at all. This builds it the way a release
+  # does, through the same script, and runs what it has for tests.
+  window:
+    timeout-minutes: 20
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","lab-2404"]') || fromJSON('["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with: { go-version: '1.27', cache: false }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc pkg-config libgl1-mesa-dev xorg-dev \
+            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Build it as a release does
+        run: |
+          packaging/build-window.sh /tmp/meshbench3 0.0.0-dev-ci
+          /tmp/meshbench3 -version
+
+      - name: The page's own checks
+        working-directory: cmd/meshbench3/frontend
+        run: |
+          npm test
+          npx svelte-check --threshold error
+
+      - name: The bridge's tests
+        working-directory: cmd/meshbench3
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet -tags gtk3 .
+          go test -tags gtk3 -short -count=1 .
+
   # The race detector, on request.
   #
   # It has earned its keep here - a GPU-probe race crashed every startup, and

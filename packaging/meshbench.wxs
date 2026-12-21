@@ -174,18 +174,17 @@
       which is not a root at all. A real toolset writes the value Windows
       Installer defines, so the better answer is available again.
 
-      Both shortcuts pass "workbench". Nothing requires it any more - a bare
-      meshbench.exe opens the workbench since #503 - but naming it is the same
-      thing the .desktop file and the macOS wrapper do, and a shortcut that
-      states what it runs is one less thing to work out from the outside.
+      Both shortcuts open the window, meshbench3.exe, as the .desktop file and
+      the macOS wrapper do. meshbench.exe beside it is the command line:
+      headless runs, the clients' own launches, and the older window under
+      "workbench".
     -->
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="b41d6e02-3a55-4f18-9c27-7e4a0b6d9155" Bitness="always64">
         <Shortcut Id="StartMenuMeshBench"
                   Name="MeshBench"
                   Description="Plan and test MeshCore LoRa networks against real firmware"
-                  Target="[INSTALLDIR]meshbench.exe"
-                  Arguments="workbench"
+                  Target="[INSTALLDIR]meshbench3.exe"
                   WorkingDirectory="INSTALLDIR"
                   Icon="meshbench.ico"/>
         <RegistryValue Root="HKMU" Key="Software\MeshBench\MeshBench"
@@ -206,8 +205,7 @@
         <Shortcut Id="DesktopMeshBench"
                   Name="MeshBench"
                   Description="Plan and test MeshCore LoRa networks against real firmware"
-                  Target="[INSTALLDIR]meshbench.exe"
-                  Arguments="workbench"
+                  Target="[INSTALLDIR]meshbench3.exe"
                   WorkingDirectory="INSTALLDIR"
                   Icon="meshbench.ico"/>
         <RegistryValue Root="HKMU" Key="Software\MeshBench\MeshBench"

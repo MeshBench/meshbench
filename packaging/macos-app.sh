@@ -39,6 +39,11 @@ esac
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
+echo "--- the window"
+# First, because its script also builds the Linux VM's guest agent, which the
+# command-line binary below embeds as well.
+packaging/build-window.sh "$APP/Contents/MacOS/meshbench3" "$VER"
+
 echo "--- binary"
 # The CARTO key comes from the workflow's own environment, the same secret the
 # Linux and Windows builds are stamped with. Without it a downloaded macOS
@@ -88,13 +93,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Double-clicking the bundle opens the workbench, but the binary is the whole
-# CLI - so the bundle's executable is a two-line wrapper that supplies the
-# subcommand, rather than a second copy of a 35 MB binary.
+# Double-clicking the bundle opens the window, meshbench3. meshbench-bin beside
+# it is the command line: headless runs, the clients' own launches, and the
+# older window under "workbench".
 cat > "$APP/Contents/MacOS/meshbench" <<'SH'
 #!/bin/sh
 here=$(dirname "$0")
-exec "$here/meshbench-bin" workbench "$@"
+exec "$here/meshbench3" "$@"
 SH
 chmod +x "$APP/Contents/MacOS/meshbench"
 

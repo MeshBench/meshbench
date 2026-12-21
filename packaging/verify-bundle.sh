@@ -81,6 +81,13 @@ require() {
 # The chip is looked for by its own file name rather than by a tool name: a
 # shared library is named by its platform, and that is the name the emulator
 # will be handed.
+# The window, in every variant: it is what the launcher opens.
+if found=$(find_tool meshbench3); then
+  echo "verify-bundle: meshbench3 -> $found ($(wc -c <"$found" | tr -d ' ') bytes)"
+else
+  echo "::error::$platform bundle has no meshbench3, so its launcher opens nothing" >&2
+  fail=1
+fi
 require "$chipfile" "$chip" "no emulated board can start at all"
 
 # Renode's platform descriptions and our own peripherals. Renode reads them at

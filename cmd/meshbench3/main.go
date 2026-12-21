@@ -9,6 +9,7 @@ import (
 	"context"
 	"embed"
 	"flag"
+	"fmt"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"log"
 	"os"
@@ -38,7 +39,14 @@ func main() {
 	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
 	socket := flag.String("control-socket", "", "also answer scripts here: a unix socket path, or \"tcp\"; \"off\" for none")
+	showVersion := flag.Bool("version", false, "print which build this is, and exit")
 	flag.Parse()
+	if *showVersion {
+		// Before anything touches a display: a release is smoke-tested by
+		// asking this on a machine that has none.
+		fmt.Println(version.Detail())
+		return
+	}
 	lockstepByDefault()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
