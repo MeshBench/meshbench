@@ -485,5 +485,9 @@ func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Wri
 		SF:           radio.sf,
 		BandwidthKHz: radio.bandwidthHz / 1000,
 		CodingRate:   radio.codingRate,
+		// A build for a Linux board says so in its settings, and how it is
+		// started; everything else about the node is the same.
+		Linux:   firmware.LoadBuildSettings(path).Linux,
+		FreqMHz: radio.freqMHz,
 	}
 }

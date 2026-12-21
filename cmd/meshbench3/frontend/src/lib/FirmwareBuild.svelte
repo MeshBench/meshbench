@@ -4,6 +4,7 @@
   // use it, and asks again before it goes.
   import { B } from './api';
   import { toast } from './store.svelte';
+  import LinuxLaunch from './LinuxLaunch.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
   let { row, ondone }: { row: Row; ondone: () => void } = $props();
@@ -37,11 +38,12 @@
     <label><span>Notes</span><textarea rows="2" bind:value={notes} onchange={() => update({ notes })}></textarea></label>
     <dl>
       <dt>Role</dt><dd>{row.role.replace(/_/g, ' ')}</dd>
-      <dt>Runs as</dt><dd>{d.native ? 'this machine, natively' : `${row.board || 'a board'}, emulated`}</dd>
+      <dt>Runs as</dt><dd>{d.native ? (d.linux ? 'this machine, as a Linux board' : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
       {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
+      {#if d.native}<LinuxLaunch launch={d.linux ?? null} presets={d.linux_presets ?? []} placeholders={d.linux_placeholders ?? []} onsave={l => update({ linux: l })} />{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">

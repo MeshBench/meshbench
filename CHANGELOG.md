@@ -28,6 +28,8 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
+
+- A build for this machine can be a program made for a Linux board with an SX1262 on spidev, run unmodified: its settings (Linux program in its details, or `firmware.update linux`) give its command line, with the node's radio and wiring filled in, and the lines its radio uses; virtual-sx1262's preload library answers its radio and keeps its clock in step with the run. MeshCore's Linux port runs beside meshcore-native nodes and hears and is heard by them. Linux computers only for now, and it needs the chip model release that ships `libmeshbench-preload.so`.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
