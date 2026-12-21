@@ -68,6 +68,23 @@ func TestABinaryConsoleReadsAsItsLines(t *testing.T) {
 	}
 }
 
+// A board's ROM and bootloader print text before the first record, and it
+// reads as the text it is rather than as records cut into pieces.
+func TestTextBeforeTheFirstRecordStaysText(t *testing.T) {
+	boot := "I (44) boot: Loaded app from partition at offset 0x10000\r\n"
+	line := "radio ready"
+	payload := append([]byte{0x12, 0x00, byte(len(line))}, line...)
+	stream := append([]byte(boot), 0xFF, 0x00)
+	stream = append(stream, encode(payload)...)
+	stream = append(stream, 0x00)
+
+	var l binaryLog
+	got := l.feed(stream[:20]) + l.feed(stream[20:])
+	if want := boot + line + "\n"; got != want {
+		t.Fatalf("read %q, want %q", got, want)
+	}
+}
+
 // encode is defmt's rzCOBS encoder, written out for the test.
 func encode(data []byte) []byte {
 	var out []byte
