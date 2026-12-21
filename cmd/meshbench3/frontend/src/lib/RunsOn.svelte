@@ -7,6 +7,7 @@
   import { stateOf, unsavedOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
+  import NodeLinux from './NodeLinux.svelte';
   import { F } from './files.svelte';
   import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
 
@@ -45,6 +46,7 @@
 
   {#if !onBoard}
     <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
+    {#if n.build}<NodeLinux node={n.name} build={n.build} />{/if}
     {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>

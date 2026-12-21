@@ -5,6 +5,7 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
+  import LinuxLaunch from './LinuxLaunch.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
   let { row, ondone }: { row: Row; ondone: () => void } = $props();
@@ -56,7 +57,7 @@
     <label><span>Notes</span><textarea rows="2" bind:value={notes} onchange={() => update({ notes })}></textarea></label>
     <dl>
       <dt>Role</dt><dd>{row.role.replace(/_/g, ' ')}</dd>
-      <dt>Runs as</dt><dd>{d.native ? 'this machine, natively' : `${row.board || 'a board'}, emulated`}</dd>
+      <dt>Runs as</dt><dd>{d.native ? (d.linux ? (d.linux_runs_in === 'a Linux VM' ? 'a Linux VM on this computer' : 'this machine, as a Linux board') : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
@@ -64,6 +65,7 @@
       {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
         <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}
+      {#if d.native}<LinuxLaunch launch={d.linux ?? null} presets={d.linux_presets ?? []} placeholders={d.linux_placeholders ?? []} onsave={l => update({ linux: l })} />{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">

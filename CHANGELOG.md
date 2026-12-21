@@ -24,7 +24,7 @@ had changed in them - which is the gap this file exists to close.
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
-the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
+the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
@@ -61,6 +61,8 @@ Espressif's QEMU fork at -23.
   `firmware.watching`, `firmware.reload`): when the file it came from
   changes and settles, the build is taken again and the running nodes on it
   restart, so a firmware being built is on the bench when its build finishes.
+- A build for this machine can be a program made for a Linux board with an SX1262 on spidev, run unmodified: its settings (Linux program in its details, or `firmware.update linux`) give its command line, with the node's radio and wiring filled in, and the lines its radio uses; virtual-sx1262's preload library answers its radio and keeps its clock in step with the run. A node can carry its own command line and wiring for such a build (Own wiring in its Device tab, or `node.linux`), kept in the fixture. MeshCore's Linux port runs beside meshcore-native nodes and hears and is heard by them, and the same seed gives the same run. The library comes with the chip model, from virtual-sx1262 v1.8.0.
+- On Windows and macOS a build for a Linux board runs in a small Linux virtual machine, one for the bench, started the first time a Linux node needs it: QEMU's x86_64 build from our fork (using the Windows hypervisor where it is on) and an image put together on the computer from Ubuntu 26.04's kernel and C runtime and the chip model's preload library. Setup offers both as downloads and says which nodes need them; a build's details say where it runs. Its traffic is the same, transmission for transmission, as the same build run directly on Linux.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
@@ -186,6 +188,13 @@ Espressif's QEMU fork at -23.
   the Windows runs, and the phone side of Bluetooth advertising, are still
   open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
   device.
+
+### Fixed
+
+- **A native node is started on its own radio.** It was started on the run's
+  settings while the engine timed its transmissions by the node's, so a node
+  set apart from the run gave up on each send before the engine said it had
+  finished, and counted none as sent.
 
 ## [0.5.0] - 2026-12-11
 

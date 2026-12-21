@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**280**<!--verbdoc:public--> public verbs a script can call and
-**47**<!--verbdoc:internal--> internal callbacks it cannot, **327**<!--verbdoc:total-->
+**281**<!--verbdoc:public--> public verbs a script can call and
+**47**<!--verbdoc:internal--> internal callbacks it cannot, **328**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **280**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
-  the workbench keeps to itself, **327**<!--verbdoc:total--> registered in
+- **281**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
+  the workbench keeps to itself, **328**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -138,6 +138,7 @@ Two verbs are **not** in this table:
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `note` | `node.debug(wait=, port=, off=)` |
 | `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc` | `node.energy()` |
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
+| `node.linux` | *a bare string*, `node` string, `linux` object | `node`, `build`, `build_linux`, `own`, `runs` | `node.linux(launch=)` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
 | `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat` | `node.power(**supply)` |
@@ -237,7 +238,7 @@ Two verbs are **not** in this table:
 | `firmware.built_record` | — | — | *none* — the build worker telling the store what it built |
 | `firmware.choices` | *a bare string*, `node` string, `older` bool | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
-| `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes` | `wb.firmware.details(build)` |
+| `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes`, `linux`, `linux_presets`, `linux_placeholders`, `linux_runs_in` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |
 | `firmware.failed` | *a bare string*, `reason` string | — | *none* — the firmware starter reporting a failure |
 | `firmware.import` | *a bare string*, `path` string, `role` string, `board` string, `label` string, `version` string, `dialect` string, `source` string | `version`, `role`, `board`, `path`, `bytes` | `wb.firmware.import_(path, role, board=None, label="")` |
@@ -261,7 +262,7 @@ Two verbs are **not** in this table:
 | `firmware.start` | — | `starting` | `wb.firmware.start()` |
 | `firmware.started` | — | `running`, `playing` | *none* — the firmware starter reporting back |
 | `firmware.state` | — | `running`, `nodes`, `total`, `starting`, `failed` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
-| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `coproc_at_reset` bool, `dialect` string, `notes` string, `symbols` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|coproc_at_reset=\|notes=)` |
+| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `coproc_at_reset` bool, `dialect` string, `linux` object, `notes` string, `symbols` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|coproc_at_reset=\|notes=\|linux=)` |
 | `firmware.watch` | *a bare string*, `version` string, `role` string, `board` string, `on` bool | `version`, `board`, `source`, `watching` | `wb.firmware.watch(version, board=None, on=True)` |
 | `firmware.watching` | — | `builds`, `count` | `wb.firmware.watching()` |
 | `firmware.window` 🪟 | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board` | `wb.firmware.window(build)` |

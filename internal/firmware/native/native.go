@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -48,6 +49,12 @@ type Native struct {
 	// clones, in which every node drops every packet as its own echo and
 	// nothing is ever relayed.
 	WorkDir string
+
+	// Linux, where set, is a program built for a Linux board rather than for
+	// MeshBench's bridge: it is started with Linux's arguments under the
+	// preload library, and FreqMHz joins the radio settings it is told.
+	Linux   *firmware.LinuxLaunch
+	FreqMHz float64
 
 	// Log receives the node's stderr. Nil discards it. The firmware's own
 	// diagnostics are the only window into a native node, so a scenario that
@@ -133,6 +140,25 @@ func (n *Native) args(bridgeAddr string) []string {
 	return args
 }
 
+// command is the child, as a native build or as a Linux one is started.
+func (n *Native) command(ctx context.Context, path, bridgeAddr string) (*exec.Cmd, error) {
+	if n.Linux == nil {
+		return exec.CommandContext(ctx, path, n.args(bridgeAddr)...), nil
+	}
+	if err := n.Linux.Check(); err != nil {
+		return nil, err
+	}
+	preload, err := firmware.PreloadLibrary()
+	if err != nil {
+		return nil, err
+	}
+	radio := firmware.LinuxRadio{FreqMHz: n.FreqMHz, BandwidthKHz: n.BandwidthKHz, SF: n.SF, CodingRate: n.CodingRate}
+	args, env := n.Linux.Command(radio, n.WorkDir, bridgeAddr, preload, uint32(n.Seed))
+	cmd := exec.CommandContext(ctx, path, args...) //nolint:gosec // the build the operator pinned, with the arguments it asked for
+	cmd.Env = append(os.Environ(), env...)
+	return cmd, nil
+}
+
 func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 	path, err := firmware.FindNative(n.Path, n.Role)
 	if err != nil {
@@ -143,7 +169,10 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 	if n.cmd != nil {
 		return errors.New("firmware: native node already started")
 	}
-	cmd := exec.CommandContext(ctx, path, n.args(bridgeAddr)...)
+	cmd, err := n.command(ctx, path, bridgeAddr)
+	if err != nil {
+		return err
+	}
 	// The same attributes the emulated backend gives its children: a
 	// parent-death signal where the platform has one, and no console window
 	// on Windows, where every node is a console program and a national

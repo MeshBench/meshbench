@@ -206,7 +206,7 @@ var asks = map[string]bool{
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
-	"firmware.details": true, "firmware.update": true, "board.matrix": true, "board.probe": true,
+	"firmware.details": true, "firmware.update": true, "node.linux": true, "board.matrix": true, "board.probe": true,
 	"experiment.state": true, "firmware.sources": true, "firmware.sources.check": true,
 	"firmware.source.add": true, "firmware.source.remove": true, "firmware.builds": true,
 	"firmware.source.fetch": true, "firmware.inspect": true, "firmware.import_many": true,

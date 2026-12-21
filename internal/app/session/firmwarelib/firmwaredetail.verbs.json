@@ -37,9 +37,13 @@
       "coproc_at_reset",
       "card_required",
       "dialect",
-      "notes"
+      "notes",
+      "linux",
+      "linux_presets",
+      "linux_placeholders",
+      "linux_runs_in"
     ],
-    "answers": "Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at.",
+    "answers": "Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at. For a build for this machine, `linux` is how it is started as a program for a Linux board (null when it is a MeshBench native build), `linux_presets` the starting points offered for one, `linux_placeholders` what its command line may name, and `linux_runs_in` where such a program runs here: `this computer` on Linux, `a Linux VM` on Windows and macOS, which start it in a small virtual machine fetched under Setup.",
     "example": {
       "params": {
         "version": "repeater-v1.16.0"
@@ -98,6 +102,11 @@
         "what": "the console vocabulary the build speaks: meshcore for MeshCore's own, none for no console, or another name; absent leaves it alone. Anything but meshcore means nodes running this build are not provisioned, and an experiment arm that pins settings onto one is refused"
       },
       {
+        "name": "linux",
+        "type": "object",
+        "what": "run this build for this machine as an unmodified program for a Linux board with an SX1262, under virtual-sx1262's preload library: {args, env, spidev, gpiochip, dio1, busy, nss, reset}. args is its command line, with {data}, {freq_mhz}, {sf}, {bw_khz}, {cr}, {spidev}, {gpiochip}, {dio1}, {busy}, {nss} and {reset} filled in per node; env is extra KEY=value lines. null or false makes it a MeshBench native build again; refused on a board image, and where the four lines are not distinct or a path is missing. Linux computers only for now"
+      },
+      {
         "name": "notes",
         "type": "string",
         "what": "what the next person should know about this build"
@@ -117,13 +126,53 @@
       "repinned",
       "settings"
     ],
-    "answers": "The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required` and `notes` as they now stand. Refused for a build not on this machine, and refused while a node is running it.",
+    "answers": "The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required`, `dialect`, `notes` and `linux` as they now stand. Refused for a build not on this machine, and refused while a node is running it.",
     "example": {
       "params": {
         "notes": "the arm this study compares against",
         "version": "repeater-v1.16.0"
       },
       "what": "record what the next person should know about a build"
+    }
+  },
+  "node.linux": {
+    "what": "Give one node its own command line and wiring for its Linux build, or read which it starts with.",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the node"
+      },
+      {
+        "name": "linux",
+        "type": "object",
+        "what": "this node's own {args, env, spidev, gpiochip, dio1, busy, nss, reset}, in the shape firmware.update takes; null or false goes back to the build's. Absent only reads"
+      }
+    ],
+    "returns": [
+      "node",
+      "build",
+      "build_linux",
+      "own",
+      "runs"
+    ],
+    "answers": "`build_linux` is the launch the node's build carries (null when the build is not a Linux program), `own` the node's own, and `runs` the one its next start uses: its own where it has one and its build is a Linux program. Kept with the node, so a saved fixture carries it. A change takes effect at the node's next start. Refused for a node whose build is not a Linux program, and where the four lines are not distinct or a path is missing.",
+    "example": {
+      "params": {
+        "node": "Hat B",
+        "linux": {
+          "args": "-d {data} lora_nss={nss}",
+          "spidev": "/dev/spidev0.1",
+          "gpiochip": "/dev/gpiochip0",
+          "dio1": 16,
+          "busy": 20,
+          "nss": 7,
+          "reset": 18
+        }
+      },
+      "what": "a second program on the other chip select"
     }
   }
 }

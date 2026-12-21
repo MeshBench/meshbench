@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 327 verbs: 280 a script may call and
+The store registers 328 verbs: 281 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-327 say what they are for and 0 do not yet; the ones that
+328 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -646,6 +646,29 @@ Read the last frames that reached one node, one by one: when, from whom, the sig
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.heard()`
+
+### `node.linux`
+
+Give one node its own command line and wiring for its Linux build, or read which it starts with.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `linux` | object | optional | this node's own {args, env, spidev, gpiochip, dio1, busy, nss, reset}, in the shape firmware.update takes; null or false goes back to the build's. Absent only reads |
+
+**Answers** `node`, `build`, `build_linux`, `own`, `runs`. `build_linux` is the launch the node's build carries (null when the build is not a Linux program), `own` the node's own, and `runs` the one its next start uses: its own where it has one and its build is a Linux program. Kept with the node, so a saved fixture carries it. A change takes effect at the node's next start. Refused for a node whose build is not a Linux program, and where the four lines are not distinct or a path is missing.
+
+**Example** - a second program on the other chip select
+
+```json
+{"id":1,"method":"node.linux","params":{"linux":{"args":"-d {data} lora_nss={nss}","busy":20,"dio1":16,"gpiochip":"/dev/gpiochip0","nss":7,"reset":18,"spidev":"/dev/spidev0.1"},"node":"Hat B"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.linux(launch=)`
 
 ### `node.output`
 
@@ -2405,7 +2428,7 @@ Report everything known about one build: where it is, what it is, and what has b
 | `role` | string | optional | which role, when one label carries more than one |
 | `board` | string | optional | which board; absent means a build for this machine |
 
-**Answers** `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes`. Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at.
+**Answers** `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes`, `linux`, `linux_presets`, `linux_placeholders`, `linux_runs_in`. Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at. For a build for this machine, `linux` is how it is started as a program for a Linux board (null when it is a MeshBench native build), `linux_presets` the starting points offered for one, `linux_placeholders` what its command line may name, and `linux_runs_in` where such a program runs here: `this computer` on Linux, `a Linux VM` on Windows and macOS, which start it in a small virtual machine fetched under Setup.
 
 **Example** - find out where a build lives and what is running it
 
@@ -2879,10 +2902,11 @@ Rename a build, move it to another board or role, or change how it is run.
 | `card_required` | bool | optional | this firmware will not get far without storage in the board's slot, so every node running it is given a card whatever it would otherwise have had |
 | `coproc_at_reset` | bool | optional | start this build's coprocessors enabled, which the part does not do - for a firmware that traps inside its own exception vector and cannot be seen past |
 | `dialect` | string | optional | the console vocabulary the build speaks: meshcore for MeshCore's own, none for no console, or another name; absent leaves it alone. Anything but meshcore means nodes running this build are not provisioned, and an experiment arm that pins settings onto one is refused |
+| `linux` | object | optional | run this build for this machine as an unmodified program for a Linux board with an SX1262, under virtual-sx1262's preload library: {args, env, spidev, gpiochip, dio1, busy, nss, reset}. args is its command line, with {data}, {freq_mhz}, {sf}, {bw_khz}, {cr}, {spidev}, {gpiochip}, {dio1}, {busy}, {nss} and {reset} filled in per node; env is extra KEY=value lines. null or false makes it a MeshBench native build again; refused on a board image, and where the four lines are not distinct or a path is missing. Linux computers only for now |
 | `notes` | string | optional | what the next person should know about this build |
 | `symbols` | string | optional | the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF |
 
-**Answers** `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings`. The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required` and `notes` as they now stand. Refused for a build not on this machine, and refused while a node is running it.
+**Answers** `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings`. The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required`, `dialect`, `notes` and `linux` as they now stand. Refused for a build not on this machine, and refused while a node is running it.
 
 **Example** - record what the next person should know about a build
 
@@ -2892,7 +2916,7 @@ Rename a build, move it to another board or role, or change how it is run.
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=)`
+**Client** `wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=|linux=)`
 
 ### `firmware.watch`
 

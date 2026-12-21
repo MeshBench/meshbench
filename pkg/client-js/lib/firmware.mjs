@@ -76,7 +76,7 @@ export class Firmware {
    *  answers. */
   async update(build, {
     board = "", role = "", label, newRole, newBoard,
-    coprocAtReset, cardRequired, dialect, notes,
+    coprocAtReset, cardRequired, dialect, notes, linux,
   } = {}) {
     const p = buildID(build, { board, role });
     if (label !== undefined) p.label = label;
@@ -86,6 +86,7 @@ export class Firmware {
     if (cardRequired !== undefined) p.card_required = cardRequired;
     if (dialect !== undefined) p.dialect = dialect;
     if (notes !== undefined) p.notes = notes;
+    if (linux !== undefined) p.linux = linux;
     const moved = (await this._wb.call("firmware.update", p)) || {};
     // Read back under whatever it is called now, which is not what it was
     // called if this was a rename.

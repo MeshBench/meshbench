@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/firmware/native"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // AttachNative starts a real MeshCore build for every node that runs firmware.
@@ -211,15 +213,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 					stderr = f
 				}
 			}
-			backend = &native.Native{
-				Path:    path,
-				Role:    string(role),
-				WorkDir: dir,
-				Log:     stderr,
-				Seed:    nativeIdentitySeed(seed, n.specRef().Name),
-				SF:      e.Config.SF, BandwidthKHz: e.Config.BandwidthHz / 1000,
-				CodingRate: e.Config.CodingRate,
-			}
+			backend = e.nativeBackend(n.specRef(), path, dir, stderr, seed)
 		}
 		fw, err := firmware.Start(ctx, n.specRef().Name, backend)
 		if err != nil {
@@ -474,3 +468,49 @@ func bootOffsetMs(seed uint64, i int) uint32 {
 // millisecond, which eight seconds breaks just as thoroughly - and MeshCore
 // jitters its adverts on top of this anyway.
 const bootSpreadMs = 8_000
+
+// nativeBackend is a node's build for this machine, started on the node's own
+// radio: the one its transmissions are timed by. The run's was passed here
+// while phyOf timed the air by the node's, so a node set apart from the run's
+// settings estimated its airtime for one modulation while the engine held the
+// channel for another, and gave up on each send before the engine said it had
+// finished.
+func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Writer, seed uint64) firmware.Backend {
+	radio := e.phyOf(n)
+	linux := linuxLaunch(n, path)
+	// A build for a Linux board, on a computer that cannot run it directly,
+	// goes to the bench's Linux VM; everything else about it is the same.
+	if linux != nil && linuxvm.Wanted() {
+		return &linuxvm.Node{
+			Name: n.Name, Path: path, Launch: *linux, Log: stderr,
+			Radio: firmware.LinuxRadio{FreqMHz: radio.freqMHz, BandwidthKHz: radio.bandwidthHz / 1000,
+				SF: radio.sf, CodingRate: radio.codingRate},
+			Seed: uint32(nativeIdentitySeed(seed, n.Name)),
+		}
+	}
+	return &native.Native{
+		Path:         path,
+		Role:         string(n.Application()),
+		WorkDir:      dir,
+		Log:          stderr,
+		Seed:         nativeIdentitySeed(seed, n.Name),
+		SF:           radio.sf,
+		BandwidthKHz: radio.bandwidthHz / 1000,
+		CodingRate:   radio.codingRate,
+		// A build for a Linux board says so in its settings, and how it is
+		// started; everything else about the node is the same.
+		Linux:   linux,
+		FreqMHz: radio.freqMHz,
+	}
+}
+
+// linuxLaunch is how a Linux build is started on this node: the node's own
+// launch where it has one, the build's otherwise. A node's launch applies only
+// to a build that is a Linux program; it does not make a native build one.
+func linuxLaunch(n *scenario.Node, path string) *firmware.LinuxLaunch {
+	build := firmware.LoadBuildSettings(path).Linux
+	if build != nil && n.Firmware.Linux != nil {
+		return n.Firmware.Linux
+	}
+	return build
+}

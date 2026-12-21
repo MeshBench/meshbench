@@ -20,6 +20,7 @@ import (
 func registerFirmwareDetail(st *state.Store, s *session.Sim) {
 	registerFirmwareDetails(st, s)
 	registerFirmwareUpdate(st, s)
+	registerNodeLinux(st, s)
 }
 
 func registerFirmwareDetails(st *state.Store, s *session.Sim) {
@@ -42,6 +43,7 @@ func registerFirmwareDetails(st *state.Store, s *session.Sim) {
 			"source":          row.Settings.Source,
 			"watching":        row.Settings.Watch,
 		}
+		linuxDetails(out, row.Settings, row.Native)
 		if !row.Modified.IsZero() {
 			out["modified"] = row.Modified.UTC().Format("2006-01-02 15:04:05Z")
 		}
@@ -97,7 +99,18 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			repinned = repinFirmware(s, w, row, moved)
 		}
 
+		linux, setLinux, err := linuxOf(p)
+		if err != nil {
+			return nil, err
+		}
+		if setLinux && linux != nil && !in.Native {
+			return nil, session.BadParams("%s %s is an image for a board, not a program for "+
+				"this computer, so it cannot be started as a Linux build", in.Role, in.Version)
+		}
 		set := firmware.LoadBuildSettings(in.Path)
+		if setLinux {
+			set.Linux = linux
+		}
 		if on, ok := session.BoolOf(p, "coproc_at_reset"); ok {
 			set.CoprocAtReset = on
 		}
@@ -134,6 +147,7 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			"settings": map[string]any{
 				"coproc_at_reset": set.CoprocAtReset, "notes": set.Notes, "symbols": set.Symbols,
 				"card_required": set.CardRequired, "dialect": dialectName(set),
+				"linux": set.Linux,
 			},
 		}, nil
 	})

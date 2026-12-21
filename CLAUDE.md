@@ -90,6 +90,12 @@ internal/firmware/  running real firmware against the radio, native or emulated;
                       as a child process
   fakenative/         a stand-in for that child process, so the lifecycle
                       around it can be tested without a MeshCore build
+  linuxvm/            a build for a Linux board, on a computer that cannot run
+                      it directly: one small QEMU guest per bench, its agent
+                      and the bridges carried over one virtio-serial port
+    guest/              the agent, the guest's first process: starts and stops
+                        each node's program and carries its bridge
+    guestbin/           where go generate builds that agent for embedding
   emulated/           the emulator runner: the node, the flash images, and what
                       a published image boots against
     qemu/               the QEMU -machine argument, composed from a board's wiring

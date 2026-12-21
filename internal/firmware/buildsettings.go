@@ -51,6 +51,10 @@ type BuildSettings struct {
 	// refused, and a setting an experiment pinned would silently not apply.
 	Dialect string `json:"dialect,omitempty"`
 
+	// Linux, where set, says this build is a program for a Linux board and
+	// how it is started. See LinuxLaunch.
+	Linux *LinuxLaunch `json:"linux,omitempty"`
+
 	// Notes is whatever the person who imported it wanted the next person to
 	// know: where it came from, what it is for, what is wrong with it.
 	Notes string `json:"notes,omitempty"`

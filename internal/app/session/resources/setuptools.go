@@ -11,6 +11,7 @@
 package resources
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,7 +20,9 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/app/version"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 )
 
 // toolsFound is where each emulator tool would actually be started from, by the
@@ -115,8 +118,42 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 			"from a shell and inherits no shell environment, so a tool " +
 			"installed by a package manager is both invisible here and the " +
 			"wrong build. Native nodes need none of this.",
-		Rows: append(tools, softdevices...),
+		Rows: append(append(tools, softdevices...), linuxRow()),
 	}
+}
+
+// linuxRow is what a build for a Linux board is started under: a library that
+// comes with the chip model rather than a download of its own.
+func linuxRow() state.SetupRow {
+	row := state.SetupRow{Name: "linux-preload",
+		What: "runs a program built for a Linux board, unmodified, as a node: " +
+			"only builds with Linux program ticked need it"}
+	if linuxvm.Wanted() {
+		// Not run here at all: in the Linux VM, whose image carries the
+		// library, so this row is the VM's readiness rather than a file's.
+		row.What = "runs a program built for a Linux board, unmodified, as a node, " +
+			"in a small Linux virtual machine: only builds with Linux program ticked need it"
+		if _, image, err := linuxvm.Parts(); err == nil {
+			row.State, row.Where, row.Do = string(state.SetupReady), image,
+				"the VM's emulator and image are both here."
+		} else {
+			row.State, row.Do = string(state.SetupMissing), "fetch linux-vm and "+
+				"qemu-system-x86_64 above: a Linux build starts once both are here."
+		}
+		return row
+	}
+	p, err := firmware.PreloadLibrary()
+	switch {
+	case err == nil:
+		row.State, row.Where, row.Do = string(state.SetupReady), p, "found "+whereFound(p)+"."
+	case errors.Is(err, firmware.ErrLinuxHost):
+		row.State, row.Do = string(state.SetupBlocked), err.Error()+"."
+	default:
+		row.State = string(state.SetupMissing)
+		row.Do = "it arrives with the chip model: fetch virtual-sx1262 above, " +
+			"or set " + firmware.EnvPreload + " to use one built by hand."
+	}
+	return row
 }
 
 // toolRow is one tool, answered by the lookup first and the cache listing
@@ -169,6 +206,10 @@ func toolPurpose(tool string) string {
 			"every emulated node needs whatever its MCU"
 	case "renode":
 		return "the emulator the nRF52 boards are started under"
+	case "qemu-system-x86_64":
+		return "the emulator the Linux VM runs in, where a build for a Linux board starts"
+	case "linux-vm":
+		return "the Linux VM a build for a Linux board starts in"
 	default:
 		return "the emulator the ESP32 family is started under"
 	}

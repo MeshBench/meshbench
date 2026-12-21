@@ -27,9 +27,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/emulator-pins.env"
 
 case "$platform" in
-  linux-amd64)   qemu=$QEMU_ASSET_LINUX_AMD64;  renode=$RENODE_ASSET_LINUX_AMD64;  chip=$CHIPMODEL_ASSET_LINUX_AMD64;  chipfile=libvirtualsx1262.so ;;
-  darwin-arm64)  qemu=$QEMU_ASSET_DARWIN_ARM64; renode=$RENODE_ASSET_DARWIN_ARM64; chip=$CHIPMODEL_ASSET_DARWIN_ARM64; chipfile=libvirtualsx1262.dylib ;;
-  windows-amd64) qemu=$QEMU_ASSET_WINDOWS_AMD64; renode=$RENODE_ASSET_WINDOWS_AMD64; chip=$CHIPMODEL_ASSET_WINDOWS_AMD64; chipfile=libvirtualsx1262.dll ;;
+  linux-amd64)   qemux86=$QEMUX86_ASSET_LINUX_AMD64;   qemu=$QEMU_ASSET_LINUX_AMD64;  renode=$RENODE_ASSET_LINUX_AMD64;  chip=$CHIPMODEL_ASSET_LINUX_AMD64;  chipfile=libvirtualsx1262.so ;;
+  darwin-arm64)  qemux86=$QEMUX86_ASSET_DARWIN_ARM64;  qemu=$QEMU_ASSET_DARWIN_ARM64; renode=$RENODE_ASSET_DARWIN_ARM64; chip=$CHIPMODEL_ASSET_DARWIN_ARM64; chipfile=libvirtualsx1262.dylib ;;
+  windows-amd64) qemux86=$QEMUX86_ASSET_WINDOWS_AMD64; qemu=$QEMU_ASSET_WINDOWS_AMD64; renode=$RENODE_ASSET_WINDOWS_AMD64; chip=$CHIPMODEL_ASSET_WINDOWS_AMD64; chipfile=libvirtualsx1262.dll ;;
   *) echo "verify-bundle: unknown platform $platform" >&2; exit 2 ;;
 esac
 
@@ -40,7 +40,7 @@ esac
 # version, so it is matched on shape.
 find_tool() {
   local name=$1 sub cand p
-  for sub in "" qemu/bin qemu-meshbench/bin $(cd "$dir" 2>/dev/null && ls -d renode*-portable 2>/dev/null || true); do
+  for sub in "" qemu/bin qemu-meshbench/bin qemu-x86_64/qemu/bin $(cd "$dir" 2>/dev/null && ls -d renode*-portable 2>/dev/null || true); do
     for cand in "$name" "$name.exe"; do
       p=$dir${sub:+/$sub}/$cand
       # -e, so a symlink that points at nothing fails here rather than at a
@@ -97,11 +97,12 @@ fi
 if [ "$variant" = bundled ]; then
   require qemu-system-xtensa "$qemu" "ESP32 boards cannot emulate"
   require renode "$renode" "nRF52 boards cannot emulate"
+  require qemu-system-x86_64 "$qemux86" "a build for a Linux board cannot start in the Linux VM"
 else
   # A compact tree carries no emulators on purpose, and one that does is a
   # packaging mistake worth catching: it would ship as the small download and
   # cost the user the large one.
-  for unwanted in qemu-system-xtensa renode; do
+  for unwanted in qemu-system-xtensa renode qemu-system-x86_64; do
     if found=$(find_tool "$unwanted"); then
       echo "::error::a compact bundle carries $unwanted at $found" >&2
       fail=1

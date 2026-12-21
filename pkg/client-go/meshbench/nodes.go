@@ -334,6 +334,20 @@ func (n Node) ApplyFix(ctx context.Context) (string, error) {
 	return out.Fix, err
 }
 
+// Linux reads, or with launch sets, this node's own command line and wiring
+// for a build that is a program for a Linux board. A nil launch reads; pass
+// false to go back to the build's. The answer carries build_linux, own and
+// runs, the one its next start uses.
+func (n Node) Linux(ctx context.Context, launch any) (map[string]any, error) {
+	p := map[string]any{"node": n.name}
+	if launch != nil {
+		p["linux"] = launch
+	}
+	var out map[string]any
+	err := n.w.CallInto(ctx, "node.linux", p, &out)
+	return out, err
+}
+
 // Delete removes it from the scenario, and re-measures what is left.
 func (n Node) Delete(ctx context.Context) error {
 	return n.w.Do(ctx, "nodes.delete", map[string]any{"node": n.name})

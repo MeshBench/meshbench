@@ -426,6 +426,16 @@ export class Node {
    *  build. Refused for a node with no fix named. */
   async apply_fix() { return ((await this._wb.call("node.apply_fix", { node: this.name })) ?? {}).fix ?? ""; }
 
+  /** Read, or with `launch` set, this node's own command line and wiring for
+   *  a build that is a program for a Linux board: an object of args, env,
+   *  spidev, gpiochip, dio1, busy, nss and reset, or false to go back to the
+   *  build's. The answer carries build_linux, own and runs. */
+  async linux(launch) {
+    const p = { node: this.name };
+    if (launch !== undefined) p.linux = launch;
+    return (await this._wb.call("node.linux", p)) ?? {};
+  }
+
   // ---- waiting ---------------------------------------------------------
 
   /** Wait for its firmware process to be up.

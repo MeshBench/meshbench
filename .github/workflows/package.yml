@@ -481,6 +481,15 @@ jobs:
           packaging/fetch-emulator.sh MeshBench/renode "$RENODE_RELEASE" \
             "$RENODE_ASSET_DARWIN_ARM64" Renode "$EMU"
           (cd "$EMU" && for f in *.tar.xz *.tar.gz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
+          # The Linux VM's emulator, in a directory of its own: its archive's
+          # top level is qemu/ as well, and the two must not merge.
+          mkdir -p "$EMU/qemu-x86_64"
+          packaging/fetch-emulator.sh MeshBench/qemu "$QEMUX86_RELEASE" \
+            "$QEMUX86_ASSET_DARWIN_ARM64" "QEMU x86_64" "$EMU/qemu-x86_64"
+          (cd "$EMU/qemu-x86_64" && for f in *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
+          if [ -d "$EMU/qemu-x86_64/qemu" ]; then
+            ln -sf ../Resources/emulators/qemu-x86_64/qemu/bin/qemu-system-x86_64 "$APP/Contents/MacOS/qemu-system-x86_64"
+          fi
           # MeshBench looks for an executable file beside its own binary, so
           # the links live in MacOS/ and point into Resources/.
           if [ -d "$EMU/qemu" ]; then
@@ -738,6 +747,12 @@ jobs:
           for f in *.tar.gz *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done
           for f in *.zip; do [ -e "$f" ] || continue; unzip -q "$f" && rm "$f"; done
           cd ../..
+          # The Linux VM's emulator, in a directory of its own: its archive's
+          # top level is qemu/ as well, and the two must not merge.
+          mkdir -p dist/meshbench/qemu-x86_64
+          packaging/fetch-emulator.sh MeshBench/qemu "$QEMUX86_RELEASE" \
+            "$QEMUX86_ASSET_WINDOWS_AMD64" "QEMU x86_64" dist/meshbench/qemu-x86_64
+          (cd dist/meshbench/qemu-x86_64 && for f in *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
           echo bundled > dist/meshbench/VARIANT
 
           # What the zip actually carries, asked the way a node asks.
