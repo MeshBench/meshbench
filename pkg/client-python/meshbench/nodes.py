@@ -310,6 +310,21 @@ class Node:
         """
         self._wb.call("node.wipe", {"node": self.name})
 
+    def bootloader(self) -> dict:
+        """Which bootloader and SoftDevice this emulated nRF52 board holds,
+        and where they came from: ``from`` is ``maker``, ``update`` or
+        ``none``. A board keeps them when its application changes; ``fits``
+        is false when the pinned build needs another SoftDevice.
+        """
+        return self._wb.call("node.bootloader", {"node": self.name}) or {}
+
+    def restore_bootloader(self) -> None:
+        """Put the maker's bootloader and SoftDevice back from the node's next
+        start, as reflashing the factory image does. What the firmware stored
+        is kept.
+        """
+        self._wb.call("node.bootloader_restore", {"node": self.name})
+
     def apply_fix(self) -> str:
         """Make the fix this crashed board's row names under ``crash``, and
         start it again. Returns the fix made.

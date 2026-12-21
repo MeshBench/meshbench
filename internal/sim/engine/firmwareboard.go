@@ -90,6 +90,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			// boots into a fill pattern and looks like a broken emulator.
 			SoftDeviceDir:   emulated.SoftDeviceDir(),
 			BoardBootloader: emulated.BootloaderFor(board.Name, src),
+			MakerBootloader: emulated.BootloaderHex(board.Name),
 			Platform:        board.Renode.Platform,
 			SPIBase:         board.Renode.SPIBase,
 			RadioSCK:        board.Renode.RadioSCK,

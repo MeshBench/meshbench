@@ -28,6 +28,13 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
+- An emulated nRF52 board keeps its bootloader and SoftDevice when its build
+  changes, as a real one does, so an update that replaces them (a
+  SoftDevice-and-bootloader package sent over Bluetooth, then any application
+  after it) stays on the board. `node.bootloader` says which it holds and
+  where they came from; `node.bootloader_restore` puts the maker's back. Both
+  are on the node's Device tab. A Nordic Secure DFU package is refused by
+  name.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a

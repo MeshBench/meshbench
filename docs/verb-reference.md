@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 320 verbs: 273 a script may call and
+The store registers 322 verbs: 275 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-320 say what they are for and 0 do not yet; the ones that
+322 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -488,6 +488,50 @@ Open a node's board view: what its profile declares, what the firmware left in t
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.board_view(node)`
+
+### `node.bootloader`
+
+Say which bootloader and SoftDevice the board holds, and where they came from.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated nRF52 node |
+
+**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
+
+**Example**
+
+```json
+{"id":1,"method":"node.bootloader","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.bootloader()`
+
+### `node.bootloader_restore`
+
+Put the maker's bootloader and SoftDevice back on the board.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated nRF52 node |
+
+**Answers** `node`, `restored`, `note`. Deletes what an update installed beneath the application, as reflashing the board's factory image does, from the node's next start. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.
+
+**Example**
+
+```json
+{"id":1,"method":"node.bootloader_restore","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.restore_bootloader()`
 
 ### `node.card`
 

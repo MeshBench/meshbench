@@ -100,6 +100,17 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", kept)
 	}
 
+	// What the board holds beneath the application, over the maker's: a
+	// bootloader and SoftDevice an update put there stay when the build
+	// changes, as they do on the board.
+	board, err := e.boardRegions()
+	if err != nil {
+		return "", err
+	}
+	for _, r := range board {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+	}
+
 	// What the firmware stored last time, over the erased pages, when it was
 	// this same build: see NRF52840_NVMC.Keep. A different build is a board
 	// reflashed, and starts with nothing, as the QEMU boards do.

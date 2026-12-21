@@ -49,16 +49,16 @@ func (cs *connections) startUpdate(eng *engine.Engine, name, path string, say fu
 		return nil, fmt.Errorf("%s is already connected over Bluetooth, or being updated; "+
 			"bluetooth.disconnect it first", name)
 	}
-	c := &connection{node: name, eng: eng, state: stateUpdating, total: len(pkg.Image)}
+	c := &connection{node: name, eng: eng, state: stateUpdating, total: pkg.Size()}
 	cs.links[name] = c
-	go c.update(air, n.Firmware.Bridge.Type, pkg, say)
+	go c.update(air, n.Firmware.Bridge.TypeLine, pkg, say)
 	return c, nil
 }
 
 // update tells the application to offer its DFU service, connects to it,
 // sends it into its bootloader, connects to that and sends the image.
-func (c *connection) update(air *ble.Air, typeLine func([]byte) error, pkg ble.DFUPackage, say func(string)) {
-	if err := typeLine([]byte("start ota\r\n")); err != nil {
+func (c *connection) update(air *ble.Air, typeLine func(string) error, pkg ble.DFUPackage, say func(string)) {
+	if err := typeLine("start ota"); err != nil {
 		c.set(stateFailed, err.Error())
 		return
 	}
@@ -75,30 +75,48 @@ func (c *connection) update(air *ble.Air, typeLine func([]byte) error, pkg ble.D
 		c.failUpdate(errors.New("the application did not restart into its bootloader"), say)
 		return
 	}
+	done := 0
+	for i, part := range pkg.Parts {
+		if i > 0 {
+			say(fmt.Sprintf("%s: %s sent; sending the %s to the bootloader it restarted into",
+				c.node, pkg.Parts[i-1].Name(), part.Name()))
+		}
+		if err := c.sendPart(air, part, done); err != nil {
+			c.failUpdate(fmt.Errorf("the %s: %w", part.Name(), err), say)
+			return
+		}
+		done += len(part.Image)
+	}
+	c.set(stateUpdated, "")
+	say(fmt.Sprintf("%s: updated over Bluetooth; it is restarting into what it now holds", c.node))
+}
+
+// sendPart connects to the bootloader and takes it through one part. A part
+// that replaces the bootloader leaves the board restarting into the new one,
+// which is what the next part, if any, is sent to: a new bootloader that does
+// not offer the legacy DFU service is refused by name when it is dialled.
+func (c *connection) sendPart(air *ble.Air, part ble.DFUPart, before int) error {
 	boot, err := c.dfuOn(air)
 	if err != nil {
-		c.failUpdate(fmt.Errorf("the bootloader: %w", err), say)
-		return
+		return fmt.Errorf("the bootloader: %w", err)
 	}
-	err = boot.dfu.Send(pkg, func(sent, _ int) {
+	err = boot.dfu.Send(part, func(sent, _ int) {
 		c.mu.Lock()
-		c.sent = sent
+		c.sent = before + sent
 		c.mu.Unlock()
 	})
 	if err != nil {
 		boot.central.Link.Close()
-		c.failUpdate(err, say)
-		return
+		return err
 	}
-	// The new application need not advertise, so nothing may end the link
-	// from the board's side once it has gone.
+	// What the board restarts into need not advertise, so nothing may end
+	// the link from the board's side once it has gone.
 	select {
 	case <-boot.central.Link.Done():
 	case <-time.After(jumpWait):
 		boot.central.Link.Close()
 	}
-	c.set(stateUpdated, "")
-	say(fmt.Sprintf("%s: updated over Bluetooth; it is restarting into the new application", c.node))
+	return nil
 }
 
 // dfuLink is one connection with its DFU service open.

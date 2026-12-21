@@ -237,6 +237,9 @@ type EmulatedNode struct {
 	// straight into the application as a .uf2 flashed over USB leaves it. It
 	// is what takes an update over Bluetooth.
 	BoardBootloader string
+	// MakerBootloader is the board's own bootloader file whether or not this
+	// image boots behind it, for naming it and for putting it back.
+	MakerBootloader string
 
 	// Dir is where the socket and logs live for this node.
 	Dir string
@@ -358,14 +361,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
 
 	if e.Emulator == Renode {
-		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage(),
-			fmt.Sprintf("MESHBENCH_FLASH_KEEP_START=%d", e.storageStart()))
-		if e.BoardBootloader != "" {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
-		}
-		if e.QSPI != nil {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
-		}
+		e.radioEnv = append(e.radioEnv, e.renodeKeepEnv()...)
 		if err := e.startRenode(ctx, bridge); err != nil {
 			return err
 		}

@@ -28,7 +28,8 @@ var (
 	dfuPacket  = mustUUID("00001532-1212-efde-1523-785feabcd123")
 )
 
-// The control point's opcodes and the one image type sent here.
+// The control point's opcodes, and the image types a start names: a part of
+// an update package is a SoftDevice, a bootloader, both, or an application.
 const (
 	dfuStart       = 0x01
 	dfuInit        = 0x02
@@ -38,6 +39,8 @@ const (
 	dfuReceiptsReq = 0x08
 	dfuResponse    = 0x10
 	dfuReceipt     = 0x11
+	dfuSoftDevice  = 0x01
+	dfuBootloader  = 0x02
 	dfuApplication = 0x04
 )
 
@@ -52,14 +55,79 @@ const dfuEvery = 10
 // start answer is the slowest of them.
 const dfuWait = 60 * time.Second
 
-// DFUPackage is an update package's application: its init packet and image.
-type DFUPackage struct {
-	Init  []byte
-	Image []byte
+// DFUPart is one image of an update package, with its init packet and the
+// sizes the start announces: a SoftDevice and bootloader go as one image whose
+// two lengths the bootloader is told, so it knows where one ends.
+type DFUPart struct {
+	Type   byte
+	Init   []byte
+	Image  []byte
+	SDSize int
+	BLSize int
 }
 
-// ReadDFUPackage reads the application out of an adafruit-nrfutil package,
-// the .zip MeshCore publishes beside each nRF52 build.
+// Name is what the part replaces, in words.
+func (p DFUPart) Name() string {
+	switch p.Type {
+	case dfuSoftDevice | dfuBootloader:
+		return "SoftDevice and bootloader"
+	case dfuSoftDevice:
+		return "SoftDevice"
+	case dfuBootloader:
+		return "bootloader"
+	}
+	return "application"
+}
+
+// sizes is the start's second half: SoftDevice, bootloader and application
+// lengths, the ones this part does not carry left at zero.
+func (p DFUPart) sizes() []byte {
+	b := make([]byte, 12)
+	switch p.Type {
+	case dfuApplication:
+		binary.LittleEndian.PutUint32(b[8:], uint32(len(p.Image)))
+	case dfuBootloader:
+		binary.LittleEndian.PutUint32(b[4:], uint32(len(p.Image)))
+	case dfuSoftDevice:
+		binary.LittleEndian.PutUint32(b[0:], uint32(len(p.Image)))
+	default:
+		binary.LittleEndian.PutUint32(b[0:], uint32(p.SDSize))
+		binary.LittleEndian.PutUint32(b[4:], uint32(p.BLSize))
+	}
+	return b
+}
+
+// DFUPackage is an update package's parts in the order they are sent: what
+// the application runs on before the application, as adafruit-nrfutil sends
+// them, because a new application may need the new SoftDevice.
+type DFUPackage struct {
+	Parts []DFUPart
+}
+
+// Size is how many bytes the whole package sends.
+func (p DFUPackage) Size() int {
+	n := 0
+	for _, part := range p.Parts {
+		n += len(part.Image)
+	}
+	return n
+}
+
+// manifestEntry is one image in an adafruit-nrfutil manifest.
+type manifestEntry struct {
+	Bin    string `json:"bin_file"`
+	Dat    string `json:"dat_file"`
+	SDSize int    `json:"sd_size"`
+	BLSize int    `json:"bl_size"`
+	// Secure is where nrfutil's Secure DFU packages keep their sizes, and
+	// its presence is what marks one: a signed init packet for a bootloader
+	// speaking another protocol than the legacy one sent here.
+	Secure *struct{} `json:"info_read_only_metadata"`
+}
+
+// ReadDFUPackage reads an adafruit-nrfutil package: the .zip MeshCore
+// publishes beside each nRF52 build, or one that replaces a board's
+// SoftDevice and bootloader.
 func ReadDFUPackage(path string) (DFUPackage, error) {
 	z, err := zip.OpenReader(path)
 	if err != nil {
@@ -80,25 +148,43 @@ func ReadDFUPackage(path string) (DFUPackage, error) {
 	}
 	var m struct {
 		Manifest struct {
-			Application *struct {
-				Bin string `json:"bin_file"`
-				Dat string `json:"dat_file"`
-			} `json:"application"`
+			SoftDeviceBootloader *manifestEntry `json:"softdevice_bootloader"`
+			SoftDevice           *manifestEntry `json:"softdevice"`
+			Bootloader           *manifestEntry `json:"bootloader"`
+			Application          *manifestEntry `json:"application"`
 		} `json:"manifest"`
 	}
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return DFUPackage{}, fmt.Errorf("%s: its manifest does not read: %w", path, err)
 	}
-	app := m.Manifest.Application
-	if app == nil {
-		return DFUPackage{}, fmt.Errorf("%s updates no application (a bootloader or SoftDevice package is not sent here)", path)
-	}
 	var p DFUPackage
-	if p.Init, err = read(app.Dat); err != nil {
-		return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+	for _, e := range []struct {
+		entry *manifestEntry
+		kind  byte
+	}{
+		{m.Manifest.SoftDeviceBootloader, dfuSoftDevice | dfuBootloader},
+		{m.Manifest.SoftDevice, dfuSoftDevice},
+		{m.Manifest.Bootloader, dfuBootloader},
+		{m.Manifest.Application, dfuApplication},
+	} {
+		if e.entry == nil {
+			continue
+		}
+		if e.entry.Secure != nil {
+			return DFUPackage{}, fmt.Errorf("%s is a Nordic Secure DFU package, which only a board running "+
+				"Nordic's Secure DFU bootloader takes; this board's bootloader takes the legacy packages adafruit-nrfutil makes", path)
+		}
+		part := DFUPart{Type: e.kind, SDSize: e.entry.SDSize, BLSize: e.entry.BLSize}
+		if part.Init, err = read(e.entry.Dat); err != nil {
+			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+		}
+		if part.Image, err = read(e.entry.Bin); err != nil {
+			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+		}
+		p.Parts = append(p.Parts, part)
 	}
-	if p.Image, err = read(app.Bin); err != nil {
-		return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+	if len(p.Parts) == 0 {
+		return DFUPackage{}, fmt.Errorf("%s names no image to send", path)
 	}
 	return p, nil
 }
@@ -168,14 +254,13 @@ func (d *DFU) lastWord(op []byte) {
 	}()
 }
 
-// Send takes the bootloader through a whole update, saying how far it is.
-func (d *DFU) Send(p DFUPackage, progress func(sent, total int)) error {
-	if err := d.att.Write(d.control, []byte{dfuStart, dfuApplication}); err != nil {
+// Send takes the bootloader through one part of an update, saying how far it
+// is.
+func (d *DFU) Send(p DFUPart, progress func(sent, total int)) error {
+	if err := d.att.Write(d.control, []byte{dfuStart, p.Type}); err != nil {
 		return fmt.Errorf("starting the update: %w", err)
 	}
-	sizes := make([]byte, 12)
-	binary.LittleEndian.PutUint32(sizes[8:], uint32(len(p.Image)))
-	if err := d.att.WriteCommand(d.packet, sizes); err != nil {
+	if err := d.att.WriteCommand(d.packet, p.sizes()); err != nil {
 		return err
 	}
 	if err := d.answer(dfuStart); err != nil {
@@ -211,7 +296,7 @@ func (d *DFU) Send(p DFUPackage, progress func(sent, total int)) error {
 	if err := d.answer(dfuValidate); err != nil {
 		return err
 	}
-	// The bootloader resets into the new application, and the link with it.
+	// The bootloader resets into what it now holds, and the link goes with it.
 	d.lastWord([]byte{dfuActivate})
 	return nil
 }

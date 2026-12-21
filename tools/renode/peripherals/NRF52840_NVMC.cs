@@ -51,6 +51,7 @@ namespace Antmicro.Renode.Peripherals.MTD
         {
             keepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP");
             wholeKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_ALL");
+            boardKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_BOARD");
             ulong start;
             if(ulong.TryParse(Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_START"), out start)
                && start < KeepEnd)
@@ -273,19 +274,32 @@ namespace Antmicro.Renode.Peripherals.MTD
         // node next starts, as it is on the board, rather than only until then.
         // Written at that moment and no other, because a whole megabyte for
         // every filesystem write would be most of what the node did.
+        //
+        // The board's copy is the same flash with its UICR after it, kept per
+        // node rather than per build: a bootloader and SoftDevice an update
+        // installed stay on the board whatever it runs next, as on copper.
         private void KeepWhole()
         {
-            if(string.IsNullOrEmpty(wholeKeepPath))
+            if(string.IsNullOrEmpty(wholeKeepPath) && string.IsNullOrEmpty(boardKeepPath))
             {
                 return;
             }
             var settings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
             if(lastSettings == null || settings.SequenceEqual(lastSettings))
             {
+                lastSettings = settings;
                 return;
             }
             lastSettings = settings;
-            WriteKept(wholeKeepPath, sysbus.ReadBytes(FlashStart, (int)FlashSize));
+            var flash = sysbus.ReadBytes(FlashStart, (int)FlashSize);
+            if(!string.IsNullOrEmpty(wholeKeepPath))
+            {
+                WriteKept(wholeKeepPath, flash);
+            }
+            if(!string.IsNullOrEmpty(boardKeepPath))
+            {
+                WriteKept(boardKeepPath, flash.Concat(sysbus.ReadBytes(UicrStart, (int)UicrSize)).ToArray());
+            }
         }
 
         private void WriteKept(string path, byte[] bytes)
@@ -305,6 +319,7 @@ namespace Antmicro.Renode.Peripherals.MTD
 
         private readonly string keepPath;
         private readonly string wholeKeepPath;
+        private readonly string boardKeepPath;
         private byte[] lastSettings;
         private byte[] before;
         private IEnumRegisterField<ConfigMode> config;
