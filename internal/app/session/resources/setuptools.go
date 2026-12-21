@@ -11,6 +11,7 @@
 package resources
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,6 +20,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/app/version"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
@@ -115,8 +117,29 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 			"from a shell and inherits no shell environment, so a tool " +
 			"installed by a package manager is both invisible here and the " +
 			"wrong build. Native nodes need none of this.",
-		Rows: append(tools, softdevices...),
+		Rows: append(append(tools, softdevices...), linuxRow()),
 	}
+}
+
+// linuxRow is what a build for a Linux board is started under: a library that
+// comes with the chip model rather than a download of its own.
+func linuxRow() state.SetupRow {
+	row := state.SetupRow{Name: "linux-preload",
+		What: "runs a program built for a Linux board, unmodified, as a node: " +
+			"only builds with Linux program ticked need it"}
+	p, err := firmware.PreloadLibrary()
+	switch {
+	case err == nil:
+		row.State, row.Where, row.Do = string(state.SetupReady), p, "found "+whereFound(p)+"."
+	case errors.Is(err, firmware.ErrLinuxHost):
+		row.State, row.Do = string(state.SetupBlocked), err.Error()+"."
+	default:
+		row.State = string(state.SetupMissing)
+		row.Do = "it arrives with the chip model, from the virtual-sx1262 " +
+			"release that first carries libmeshbench-preload.so; the one this " +
+			"build fetches predates it. Set " + firmware.EnvPreload + " to use one built by hand."
+	}
+	return row
 }
 
 // toolRow is one tool, answered by the lookup first and the cache listing
