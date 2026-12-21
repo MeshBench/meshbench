@@ -10,7 +10,9 @@ import (
 	"fmt"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/console"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
 // consoleFor returns the buffer attached to a node's firmware, attaching one
@@ -38,7 +40,7 @@ func (s *Sim) consoleFor(name string) (*console.Buf, error) {
 	}
 	buf, seen := s.consoles[name]
 	if !seen || buf.Bridge != n.Firmware.Bridge {
-		buf = &console.Buf{Bridge: n.Firmware.Bridge}
+		buf = &console.Buf{Bridge: n.Firmware.Bridge, Defmt: defmtFor(n.Firmware.Backend)}
 		// The clock at the moment it is attached, not at the next step: a
 		// buffer created by the very command being typed would otherwise
 		// stamp that line 0.000 whatever the run had reached.
@@ -119,4 +121,23 @@ func registerConsole(st *state.Store, s *Sim) {
 			"node": name, "lines": len(w.Console), "tail": tail,
 		}, nil
 	})
+}
+
+// defmtFor is the format strings of the build a node runs, read from the ELF
+// its build names as its symbols, or nil. Read once per run: the console is
+// made when the run starts and the table does not change under it.
+func defmtFor(b firmware.Backend) *console.DefmtTable {
+	em, ok := b.(*emulated.EmulatedNode)
+	if !ok || em.Image == "" {
+		return nil
+	}
+	sym := firmware.LoadBuildSettings(em.Image).Symbols
+	if sym == "" {
+		return nil
+	}
+	t, err := console.LoadDefmt(sym)
+	if err != nil {
+		return nil
+	}
+	return t
 }

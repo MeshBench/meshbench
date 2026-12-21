@@ -2828,6 +2828,11 @@
           "name": "notes",
           "type": "string",
           "what": "what the next person should know about this build"
+        },
+        {
+          "name": "symbols",
+          "type": "string",
+          "what": "the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF"
         }
       ],
       "returns": [

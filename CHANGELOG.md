@@ -28,7 +28,12 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
-- An emulated nRF52 board keeps its bootloader and SoftDevice when its build
+-- A console of defmt binary records reads whole when the build names the ELF
+  it was made from: the build's **Symbols** (`firmware.update` `symbols`)
+  give the format strings, so each record shows as its timestamp, level and
+  the line as written, numbers included. Without it the console still shows
+  each record's text.
+ An emulated nRF52 board keeps its bootloader and SoftDevice when its build
   changes, as a real one does, so an update that replaces them (a
   SoftDevice-and-bootloader package sent over Bluetooth, then any application
   after it) stays on the board. `node.bootloader` says which it holds and

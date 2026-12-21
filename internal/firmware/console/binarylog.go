@@ -13,6 +13,7 @@ package console
 // table, not on the wire. What is on the wire is each string argument whole,
 // and mesh-rs logs its readable lines as one string apiece, so those come out
 // exactly; a line made of numbers alone has no text to show and is left out.
+// Given the firmware's ELF (DefmtTable), each record reads whole.
 
 import (
 	"bytes"
@@ -34,6 +35,9 @@ const (
 // binaryLog turns the stream into text a line at a time.
 type binaryLog struct {
 	pending []byte
+	// table is the firmware's format strings, where its build carries them;
+	// nil reads each record for its text alone.
+	table *DefmtTable
 }
 
 // feed takes what arrived and returns the text it completes. A record or a
@@ -71,7 +75,13 @@ func (l *binaryLog) next(out *bytes.Buffer) int {
 	}
 	// The marker is a record of its own, 0xFF ended by the zero after it.
 	if rec := b[:end]; len(rec) > 0 && (len(rec) != 1 || rec[0] != 0xFF) {
-		text(out, rzcobs(rec))
+		dec := rzcobs(rec)
+		if line, ok := l.table.Line(dec); ok {
+			out.WriteString(line)
+			out.WriteByte('\n')
+		} else {
+			text(out, dec)
+		}
 	}
 	return end + 1
 }

@@ -8,6 +8,7 @@
 package firmwarelib
 
 import (
+	"debug/elf"
 	"fmt"
 	"strings"
 
@@ -37,6 +38,7 @@ func registerFirmwareDetails(st *state.Store, s *session.Sim) {
 			"card_required":   row.Settings.CardRequired,
 			"dialect":         dialectName(row.Settings),
 			"notes":           row.Settings.Notes,
+			"symbols":         row.Settings.Symbols,
 		}
 		if !row.Modified.IsZero() {
 			out["modified"] = row.Modified.UTC().Format("2006-01-02 15:04:05Z")
@@ -100,6 +102,12 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 		if notes, ok := session.NamedField(p, "notes"); ok {
 			set.Notes = notes
 		}
+		if sym, ok := session.NamedField(p, "symbols"); ok {
+			if err := checkSymbols(sym); err != nil {
+				return nil, err
+			}
+			set.Symbols = sym
+		}
 		if on, ok := session.BoolOf(p, "card_required"); ok {
 			set.CardRequired = on
 		}
@@ -122,7 +130,7 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			"role": in.Role, "version": in.Version, "board": in.Board,
 			"path": in.Path, "renamed": renamed, "repinned": repinned,
 			"settings": map[string]any{
-				"coproc_at_reset": set.CoprocAtReset, "notes": set.Notes,
+				"coproc_at_reset": set.CoprocAtReset, "notes": set.Notes, "symbols": set.Symbols,
 				"card_required": set.CardRequired, "dialect": dialectName(set),
 			},
 		}, nil
@@ -275,4 +283,17 @@ func dialectName(set firmware.BuildSettings) string {
 		return firmware.DialectMeshCore
 	}
 	return set.Dialect
+}
+
+// checkSymbols refuses a symbols file that is not an ELF, which is all
+// that could carry defmt's format strings; empty clears it.
+func checkSymbols(path string) error {
+	if path == "" {
+		return nil
+	}
+	f, err := elf.Open(path)
+	if err != nil {
+		return fmt.Errorf("%s is not an ELF file, so it carries no symbols: %w", path, err)
+	}
+	return f.Close()
 }
