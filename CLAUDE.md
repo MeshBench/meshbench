@@ -411,6 +411,17 @@ optional CoreScope and Beacon feeds. Terrain caches permanently and has an
 offline mode that fails loudly; the feeds are all optional. Nothing in the
 simulation depends on anything we run.
 
+## The installer is all anybody installs
+
+**Everything works for somebody who installed MeshBench the usual way and
+nothing else**, on Windows, macOS and Linux. Whatever a feature needs beyond
+the installer - a tool, a library, a virtual machine image, a firmware's
+runtime - is fetched and set up by the resource manager (`resource.fetch`, a
+row in `setup.check`) on every platform it runs on. A feature that needs the
+person to install a package, run a command or use `sudo` is not finished.
+Where something genuinely cannot be fetched, `setup.check` and the manual say
+so in plain words, rather than leaving it to be discovered.
+
 ## Where each thing sits: session, bridge, page
 
 The redesigned interface in `cmd/meshbench3` is a Go process with a page drawn
