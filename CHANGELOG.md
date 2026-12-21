@@ -102,6 +102,13 @@ Espressif's QEMU fork at -23.
     every Ed25519 key it made came from 32 bits of its scalar.
   - The USB device controller's SHORTS register, which embassy-usb ends every
     control transfer through; enumeration stopped at the first descriptor.
+- **A node whose console carries binary log records is typed at in frames.**
+  mesh-rs logs defmt records on its USB port and takes its command line only
+  as companion frames, so every command, provisioning line and probe sent to
+  it as text was dropped. MeshBench recognises such a console from what the
+  node says, sends each command line as a `CMD_RUN_CLI_COMMAND` frame, and
+  shows the log and the answers as text, with a line in the console saying
+  so.
 - **`MESHBENCH_QEMU_COPROC_AT_RESET` no longer stops a classic ESP32
   booting.** Only the ESP32-S3 machine has the property, and QEMU refused to
   start any other given it.

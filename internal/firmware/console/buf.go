@@ -62,6 +62,9 @@ func (c *Buf) Write(p []byte) (int, error) {
 		if c.log == nil {
 			// What came before was a record read as text: a fragment.
 			c.log, c.partial = &binaryLog{}, ""
+			c.lines = append(c.lines, fmt.Sprintf("%8.3f  (%s)", float64(c.nowMs)/1000,
+				"this firmware logs binary records and takes commands as frames: "+
+					"its log is shown as text and what is typed here is sent framed"))
 		}
 		in = c.log.feed(p)
 	}
