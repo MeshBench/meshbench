@@ -51,6 +51,12 @@ namespace Antmicro.Renode.Peripherals.MTD
         {
             keepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP");
             wholeKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_ALL");
+            ulong start;
+            if(ulong.TryParse(Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_START"), out start)
+               && start < KeepEnd)
+            {
+                keepStart = start;
+            }
             DefineRegisters();
         }
 
@@ -246,8 +252,10 @@ namespace Antmicro.Renode.Peripherals.MTD
         // what the firmware stored is there when the node next starts (#565).
         // Renode builds flash from the image at every start, so without this
         // a board kept its preferences and identity only until it was stopped.
-        // The region is the Adafruit core's InternalFS on the nRF52840, which
-        // is where every nRF52 MeshCore build keeps its files.
+        // The region is every page from the end of the application to the
+        // bootloader, which MeshBench works out from the image: MeshCore keeps
+        // its files in the Adafruit core's InternalFS at the top of it, and
+        // mesh-rs its store lower down, and a board keeps whatever is there.
         private void Keep()
         {
             KeepWhole();
@@ -255,7 +263,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 return;
             }
-            WriteKept(keepPath, sysbus.ReadBytes(KeepStart, (int)KeepSize));
+            WriteKept(keepPath, sysbus.ReadBytes(keepStart, (int)(KeepEnd - keepStart)));
         }
 
         // KeepWhole writes the whole flash once the bootloader's settings page
@@ -301,8 +309,8 @@ namespace Antmicro.Renode.Peripherals.MTD
         private byte[] before;
         private IEnumRegisterField<ConfigMode> config;
 
-        private const ulong KeepStart = 0xED000;
-        private const ulong KeepSize = 0x7000;
+        private ulong keepStart = 0xED000;
+        private const ulong KeepEnd = 0xF4000;
         private const ulong SettingsPage = 0xFF000;
 
         private const ulong PageSize = 0x1000;

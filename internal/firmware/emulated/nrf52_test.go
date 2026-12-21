@@ -124,6 +124,18 @@ func TestFICRSaysHowBigTheFlashIs(t *testing.T) {
 	}
 }
 
+// A kept file of InternalFS alone, from before the region reached below it,
+// goes back where it was taken from.
+func TestKeptInternalFSFromAnOlderBenchGoesBackWhereItWas(t *testing.T) {
+	e := &EmulatedNode{Image: writeUF2(t, 0), Dir: t.TempDir()}
+	if err := os.WriteFile(e.keptStorage(), make([]byte, 0x7000), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if script, _ := e.renodeFlash(); !strings.Contains(script, e.keptStorage()+" 0xED000") {
+		t.Errorf("an older bench's files are not loaded where they were kept:\n%s", script)
+	}
+}
+
 // What the firmware stored goes back into flash at the next start of the same
 // build, and a different build starts with nothing (#565).
 func TestKeptStorageComesBackForTheSameBuild(t *testing.T) {
@@ -133,13 +145,14 @@ func TestKeptStorageComesBackForTheSameBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(script, "0xED000") {
+	if strings.Contains(script, e.keptStorage()) {
 		t.Fatalf("nothing was kept, yet storage is loaded:\n%s", script)
 	}
 	if err := os.WriteFile(e.keptStorage(), []byte{1}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if script, _ = e.renodeFlash(); !strings.Contains(script, e.keptStorage()+" 0xED000") {
+	// From the first page above the application, which here ends at 4 bytes.
+	if script, _ = e.renodeFlash(); !strings.Contains(script, e.keptStorage()+" 0x1000") {
 		t.Errorf("the kept storage is not loaded:\n%s", script)
 	}
 	other := &EmulatedNode{Image: writeUF2(t, 0x0), Dir: dir}

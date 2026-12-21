@@ -102,6 +102,11 @@ Espressif's QEMU fork at -23.
     every Ed25519 key it made came from 32 bits of its scalar.
   - The USB device controller's SHORTS register, which embassy-usb ends every
     control transfer through; enumeration stopped at the first descriptor.
+- **An emulated nRF52 keeps all of its flash above the application across a
+  restart**, not only MeshCore's 28 kB filesystem. A firmware that stores
+  elsewhere (mesh-rs keeps a 256 kB store at `0xB3000`) found its format
+  marker kept and its data gone, and reported its storage corrupt. A node's
+  files kept by an earlier build of MeshBench load where they always did.
 - **A node whose console carries binary log records is typed at in frames.**
   mesh-rs logs defmt records on its USB port and takes its command line only
   as companion frames, so every command, provisioning line and probe sent to

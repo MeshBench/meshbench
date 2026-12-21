@@ -358,7 +358,8 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
 
 	if e.Emulator == Renode {
-		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
+		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage(),
+			fmt.Sprintf("MESHBENCH_FLASH_KEEP_START=%d", e.storageStart()))
 		if e.BoardBootloader != "" {
 			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
 		}
