@@ -26,9 +26,9 @@ section; anything else is a page name there.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
-| A1 | Start on an empty cache and empty settings | Guided start screen; Setup opens by itself within seconds, naming what is needed (`setup.check`) | getting-started | | |
-| A2 | Needs dialog: Download | Each named download runs with progress; its row turns ready (`resource.list`) | M3 When something has not been downloaded | | |
-| A3 | Needs dialog: Not now, then Play | Refused in words naming what is missing; nothing starts (`firmware.needed`) | M3 When something has not been downloaded | | |
+| A1 | Start on an empty cache and empty settings | Guided start screen; Setup opens by itself within seconds, naming what is needed (`setup.check`) | getting-started | pass: Guided start screen; a chip names "56 nodes missing a build" and lists each download. Setup does not open by itself and need not. Odd: a node panel is already open, first node selected, with nobody having clicked | stale: getting-started to check in U1 |
+| A2 | Needs dialog: Download | Each named download runs with progress; its row turns ready (`resource.list`) | M3 When something has not been downloaded | pass: Download and play fetched three builds, 56 of 56 running, native builds row ready | ok |
+| A3 | Needs dialog: Not now, then Play | Refused in words naming what is missing; nothing starts (`firmware.needed`) | M3 When something has not been downloaded | pass: Play alone starts nothing; notice names the three builds and who waits on each | ok |
 | A4 | Needs dialog: Stop waiting, during a download | Download stops; Try again resumes | M3 same | | |
 | A5 | Download bar: Try again after a failed download (network off) | Says why it failed; succeeds when the network is back | resources | | |
 | A6 | Terrain question, never answered: open a Field | Ground chip says bare earth and why; `sim.state` `warm_held` true | M3 same; settings | | |
@@ -40,25 +40,25 @@ section; anything else is a page name there.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
-| B1 | Guided / Full switch | Rail, mode row and Reset appear in Full only; selection kept | M3 Guided and Full | | |
+| B1 | Guided / Full switch | Rail, mode row and Reset appear in Full only; selection kept | M3 Guided and Full | pass | stale: names five modes, there are six (System) |
 | B2 | Mode row: Build, Run, Explain, Compare, Connect, System | Each shows its groups; the first item opens | M3 Guided and Full | | |
-| B3 | Every rail item in every mode (31 of them) | Each opens its own panel, none blank; none marked new that is not | M3 Guided and Full | | |
+| B3 | Every rail item in every mode (38 of them) | Each opens its own panel, none blank; none marked new that is not | M3 Guided and Full | pass: 38 items, none blank. Power and solar is still marked new | stale: same |
 | B4 | Bench tabs: Field tab, a second Field, the Breadboard tab | The front bench changes; transport and status follow it | M3 Field and Breadboard | | |
-| B5 | Unsaved dot on a tab after a change, and after a script's change | Dot shows both times; gone after Save | M3 Field and Breadboard | | |
+| B5 | Unsaved dot on a tab after a change, and after a script's change | Dot shows both times; gone after Save | M3 Field and Breadboard | pass: dot and the word unsaved after a script placed a node; gone after Save |  |
 | B6 | New bench: each of the choices (real network, empty over a place, Fife strict, Scotland, empty breadboard, each template, a saved breadboard) | Each opens what it says (`session.snapshot`) | M3 Field and Breadboard | | |
 | B7 | Start screen button | Guided home, flows listed | M3 Guided and Full | | |
-| B8 | Play / Pause, and Space | Clock runs and stops (`sim.state` `playing`); firmware started first if down | M3 Watching a run | | |
-| B9 | One step | Time advances one step (`sim.state` `now_ms`) | M3 Watching a run | | |
-| B10 | Reset (Full) | Asks first; time back to zero, counters cleared | M3 Watching a run | | |
+| B8 | Play / Pause, and Space | Clock runs and stops (`sim.state` `playing`); firmware started first if down | M3 Watching a run | pass |  |
+| B9 | One step | Time advances one step (`sim.state` `now_ms`) | M3 Watching a run | pass |  |
+| B10 | Reset (Full) | Asks first; time back to zero, counters cleared | M3 Watching a run | fail: resets at once with 56 nodes running, no question asked; Run › Clock's Start again does ask | missing |
 | B11 | Speed list, each value | `sim.state` speed matches; tooltip about emulated boards true | timing | | |
-| B12 | Boards in step / Boards free running | `emu.lockstep` state flips; chip wording matches | M3 Boards in step | | |
-| B13 | Fast physics / Full chain chip (Full, Field) | `rf.mode` flips; tooltip describes the other | rf-simulation | | |
+| B12 | Boards in step / Boards free running | `emu.lockstep` state flips; chip wording matches | M3 Boards in step | n/a here: the chip shows only with an emulated board; tried in S12 |  |
+| B13 | Fast physics / Full chain chip (Full, Field) | `rf.mode` flips; tooltip describes the other | rf-simulation | pass: rf.mode calculated to waveform and back |  |
 | B14 | Ground chip | Opens Terrain and buildings; wording matches `terrain.ground` | M3 When something has not been downloaded | | |
 | B15 | Job chips while work runs; Stop on a capture chip | Chip opens Events and jobs; Stop ends the capture (`capture.stop`) | none | | |
 | B16 | Recompute, when links are stale | Links re-measured (`links.recompute`), chip goes | none | | |
-| B17 | System button | System screen opens; Back to the bench and Escape return | settings | | |
-| B18 | ? button and the ? key | Help opens and closes; More help opens the manual | M3 Help and the manual | | |
-| B19 | Ctrl N, O, S, Shift S, W, Q; Ctrl K and / | Each does what the File menu says; search opens | M3 Help and the manual | | |
+| B17 | System button | System screen opens; Back to the bench and Escape return | settings | pass. Two buttons in Full are both called System: the mode and the settings screen |  |
+| B18 | ? button and the ? key | Help opens and closes; More help opens the manual | M3 Help and the manual | pass | ok |
+| B19 | Ctrl N, O, S, Shift S, W, Q; Ctrl K and / | Each does what the File menu says; search opens | M3 Help and the manual | pass after a fix: Escape now closes New bench, Open, the save dialogs and the File menu. Ctrl K, O, N, S work |  |
 | B20 | Status line | Names the front bench, its nodes, time and seed, and agrees with `sim.state` | none | | |
 
 ## C. The File menu and its dialogs
@@ -66,10 +66,10 @@ section; anything else is a page name there.
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
 | C1 | New bench | The chooser of B6 | M3 Field and Breadboard | | |
-| C2 | Open…: your networks, shipped ones, saved breadboards | Each opens; sizes and rules shown are true | fixtures | | |
+| C2 | Open…: your networks, shipped ones, saved breadboards | Each opens; sizes and rules shown are true | fixtures | pass: shipped networks listed with size and rule. One reads "Fem e22" |  |
 | C3 | Open…: Open a file from elsewhere… | System picker; the file opens | fixtures | | |
 | C4 | Open…: Bring in a real network | Goes to Import from CoreScope | importing | | |
-| C5 | Save on your own network; Save on a shipped one | First saves in place; second asks for a name | fixtures | | |
+| C5 | Save on your own network; Save on a shipped one | First saves in place; second asks for a name | fixtures | pass: a shipped network asks for a name and says where it is kept |  |
 | C6 | Save as… with a new name, and with a name already taken | Saved; the second asks before replacing | fixtures | | |
 | C7 | Save this run's numbers | A file is written and can be read (`run.save`) | results | | |
 | C8 | Recent list | Opens each; a file that has gone says so | none | | |

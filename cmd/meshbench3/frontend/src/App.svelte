@@ -64,7 +64,7 @@
       else if ((mod && key === 'k') || (!typing && e.key === '/')) { e.preventDefault(); S.finder = true; (document.querySelector('.finder input') as HTMLInputElement | null)?.focus(); }
       else if (!typing && e.key === ' ' && !nothingOpen) { e.preventDefault(); toggle(); }
       else if (!typing && e.key === '?') help = !help;
-      else if (e.key === 'Escape') { S.ctx = null; help = false; S.form = ''; }
+      else if (e.key === 'Escape') { S.ctx = null; help = false; S.form = ''; chooser = false; F.open = false; F.ask = null; F.menu = false; }
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
