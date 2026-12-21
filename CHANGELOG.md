@@ -111,6 +111,10 @@ Espressif's QEMU fork at -23.
   Every P-256 signature check failed before.
 - A bootloader the MBR copies into place is kept with the board, not only one
   that changed the settings page.
+- An update over Bluetooth to a bootloader built on Nordic's SDK 11, such as
+  the Heltec T114's own, asks for a receipt every eight packets, which is what
+  its transport can hold. At ten, a bootloader that takes its time over each
+  packet ran out of room part way and answered 10 03 06.
 - Flash written one word at a time, as the MBR and a bootloader without its
   SoftDevice write it, runs at speed. Each write window compared and kept the
   whole megabyte, so copying a bootloader into place took longer than a

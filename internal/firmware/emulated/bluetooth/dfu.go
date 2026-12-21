@@ -47,8 +47,13 @@ const (
 // words, and 20 bytes is what fits the default ATT MTU.
 const dfuChunk = 20
 
-// dfuEvery is how many packets go before the bootloader confirms them.
-const dfuEvery = 10
+// dfuEvery is how many packets go before the bootloader confirms them, and
+// so the most it ever holds unwritten. Nordic's SDK 11 transport keeps eight
+// packets, and frees each only when its flash write is reported, which waits
+// behind whatever Bluetooth events are queued; a bootloader that spends time
+// on each packet - Heltec's waits 10 ms on its LED - runs out on the ninth
+// when more than eight can be in flight, and answers 10 03 06.
+const dfuEvery = 8
 
 // dfuWait is how long one answer may take; erasing the bank before the
 // start answer is the slowest of them.
