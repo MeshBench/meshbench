@@ -22,6 +22,47 @@ have caught it, and the row tried again.
 Docs column: `M3` is `pages/meshbench-3.md` in MeshBench/docs, followed by the
 section; anything else is a page name there.
 
+## The setup every run starts from
+
+A result means something only if the machine it came from can be described in
+one line. So every sitting starts from one of three named states, and the
+state is written in the Result beside the verdict.
+
+| State | What it is | How to get there |
+|---|---|---|
+| **Bare** | The operating system as installed, MeshBench never on it | A fresh virtual machine or container snapshot, or a new user account on a machine that has never had it system-wide. Restore the snapshot rather than uninstalling: an uninstall is itself under test (section W) |
+| **Fresh** | MeshBench installed from the candidate's own installer, never started | Bare, then the installer, nothing else. No package installed by hand, no environment variable set, no file copied in |
+| **Used** | Fresh, after the downloads of A2 and one saved Field and Breadboard | Kept as a second snapshot, so the long rows do not pay for the downloads every time |
+
+What "clean" covers, because a leftover in any of these changes what the
+window does on its next start:
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Downloads and caches | `~/.cache/meshbench` | `~/Library/Caches/meshbench` | `%LOCALAPPDATA%\meshbench` |
+| Settings | `~/.config/meshbench` | `~/Library/Application Support/meshbench` | `%APPDATA%\meshbench` |
+| The application | the package, or the AppImage file | `/Applications/MeshBench.app` | the install directory and its Start menu entry |
+| Left running | `meshbench3`, `meshbench`, `qemu-system-*`, `renode`, native firmware children | the same | the same, in Task Manager |
+
+Rules for a sitting:
+
+- **Never test on the cache you work in.** On Linux a throwaway pair of
+  `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` directories gives Fresh without a
+  virtual machine, for rows that are not about installing. Rows in A and W
+  need Bare, and Bare needs a snapshot.
+- **One candidate per sitting.** Write the build down first: `meshbench3
+  -version`, the installer's file name, and the operating system and its
+  version.
+- **Nothing by hand.** If a row only passes after a package was installed, a
+  command typed or a file moved, it fails, and what was needed is the finding.
+- **Check for leftovers before and after.** The process list empty of the
+  names above, and the two directories as the state says they should be. A
+  row that leaves an emulator running fails even if its own answer was right.
+- **One emulated board at a time**, and no other MeshBench running on the
+  machine: a second session changes timing and holds ports.
+- **Put it back.** Restore the snapshot at the end of the sitting, so the
+  next one starts from a state with a name.
+
 ## A. Starting up
 
 | # | Try | Expect | Docs | Result | Docs ok |
@@ -379,7 +420,8 @@ on an answer the person could act on, every wait says what it is waiting for,
 and nothing had to be done outside the window. Note where the route was hard
 to find even if it worked: that is a finding too.
 
-Each is done in the window. Where a row says so, do it again from a script
+Each starts from **Fresh** unless the row says otherwise, on the installed
+candidate, and is done in the window. Where a row says so, do it again from a script
 with the verbs alone, and the two answers have to agree.
 
 ### Planning and siting
@@ -443,3 +485,35 @@ with the verbs alone, and the two answers have to agree.
 | V30 | **Two people's files.** Save a Field and a Breadboard, send both to another machine with a fresh install, open them | They open, ask for the downloads they need, and run to the same picture; a build that only existed locally is named as missing | fixtures | | |
 | V31 | **The same job from a script.** Repeat V1, V7 and V13 with the Python or Node client only | The same numbers as the window gave, to the digit shown; anything the window knew that a verb could not answer is a failure of the row | scripting | | |
 | V32 | **Somebody who has never seen it.** Hand the installer to a person who knows mesh radio but not MeshBench, with only: "find out whether a repeater at your house would help" | They get an answer without being told where anything is. Write down every place they hesitated | getting-started, guided | | |
+
+## W. Installing, upgrading and removing
+
+Every row from Bare, on the system named. The installer is all that is
+installed: section T's rule, tried from the first double-click.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| W1 | Windows 11: run the `.msi`, compact | Installs without a console window; MeshBench in the Start menu with its icon; opening it shows the Guided start screen; no desktop icon unless asked for | getting-started | | |
+| W2 | Windows 11: the bundled `.msi` | As W1, and an emulated board boots with no emulator download offered | getting-started | | |
+| W3 | Windows 10 with no WebView2 | Says WebView2 is needed and where it comes from, rather than nothing happening | getting-started | | |
+| W4 | Windows: the `.zip`, unpacked to a folder with a space in its path and to a memory stick | `meshbench3.exe` opens the window; the README names it; nothing is written beside the executable | getting-started | | |
+| W5 | macOS, Apple silicon: the `.dmg`, dragged to Applications, opened from Launchpad | The first-open warning is the one the install notes describe; the window opens; the Dock shows the MeshBench icon and one entry, not two | getting-started, install notes | | |
+| W6 | macOS: `brew install --cask meshbench`, then `meshbench-bundled` | Each installs and opens; the second replaces the first rather than sitting beside it | getting-started | | |
+| W7 | Ubuntu 22.04 and 24.04: the `.deb` by double-click and by `apt install ./file.deb` | WebKitGTK arrives as a dependency; MeshBench in the launcher with its icon; the running window groups under that launcher entry | getting-started | | |
+| W8 | Debian 12, Fedora and one rolling distribution, with no WebKitGTK: the AppImage | Opens; the map's tiles load (its own TLS module); a file dialog opens; fonts are the brand's, not a fallback | getting-started | | |
+| W9 | AppImage started from another directory with a relative path to a saved network | The file opens: the working directory the person was in is honoured | reference-cli | | |
+| W10 | Linux: the plain `.tar.gz` on a machine without WebKitGTK 4.1 | `meshbench3` says what is missing in words; `meshbench` still runs headless | getting-started | | |
+| W11 | Every system: `meshbench3 -version` and `meshbench -version` after install | The same version, matching the installer's file name | reference-cli | | |
+| W12 | Every system: first start from Fresh, offline | The window opens and says what it could not fetch and how big it is; nothing hangs, and going online later needs no restart | M3 When something has not been downloaded | | |
+| W13 | Every system: first start from Fresh, online, press Play | A1 and A2 pass here, on the installed build, not on a developer build | getting-started | | |
+| W14 | Display at 100%, 150% and 200%, and on a second monitor at a different scale | Sharp text at each; nothing cut off; dragging the window across monitors keeps it readable | none | | |
+| W15 | A user name with a space and a non-ASCII letter in it | Caches, settings and saved files all work; every path the window shows is the real one | none | | |
+| W16 | A user without administrator rights | Installs per-user where the installer offers it; every in-app download and the Linux VM work without a password prompt, or the window says in words which one cannot | getting-started | | |
+| W17 | Upgrade: install the previous release, use it to state Used, then install the candidate over it | Settings, downloads, saved Fields and Breadboards survive; one copy installed, not two; the previous release's window is no longer what the launcher opens | release-channels | | |
+| W18 | Upgrade from inside: System, Updates, on the previous release pointed at the candidate's channel | Finds the candidate, fetches it beside the running build, and the next start is the candidate | release-channels | | |
+| W19 | Downgrade: the previous release over the candidate, on a Used machine | Either opens the candidate's saved files or says it cannot and why; never corrupts them | none | | |
+| W20 | Remove: the system's own uninstall on each system | The application, its launcher entry and its file associations are gone; the person's saved work, caches and settings are left, as the installed notes say | getting-started | | |
+| W21 | Remove everything: after W20, delete the directories in the table at the top | The machine matches Bare: no process, no file under the listed paths, no launcher entry, no Bluetooth or USB device left registered | resources | | |
+| W22 | Install again after W21 | Indistinguishable from W1, W5 or W7: nothing remembered | none | | |
+| W23 | Two versions side by side: the installed candidate and an unpacked archive of the previous release, started in turn | Each runs; they share the cache without one breaking the other's builds, or the window says the cache is from a newer version | none | | |
+
