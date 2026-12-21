@@ -219,6 +219,12 @@ func TestCoprocessorAtResetIsOptIn(t *testing.T) {
 	if !has(t, base().Arg("r"), "cp-at-reset=on") {
 		t.Error("the environment must be able to force it on for a board that did not ask")
 	}
+	classic := base()
+	classic.Machine = "esp32"
+	classic.CoprocAtReset = true
+	if has(t, classic.Arg("r"), "cp-at-reset=on") {
+		t.Error("only the S3 machine has the property; QEMU refuses to start any other given it")
+	}
 }
 
 // Octal PSRAM is a property of the part, and is declared only when the board has it.
