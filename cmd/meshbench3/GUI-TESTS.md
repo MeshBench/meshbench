@@ -63,6 +63,41 @@ Rules for a sitting:
 - **Put it back.** Restore the snapshot at the end of the sitting, so the
   next one starts from a state with a name.
 
+## What a failure owes the person
+
+Something going wrong is a normal part of using this, so it is tested like any
+other feature. Whenever a row in any section meets a failure, on purpose or
+not, it is marked against these five:
+
+1. **It is said.** In the window, where the person is looking, and it stays
+   until they have dealt with it or closed it. A message that fades on its own
+   is for good news only. Nothing goes only to a log or a terminal.
+2. **It is plain.** What happened and what it stops them doing, in words a
+   newcomer knows. An error code, a path or a verb may follow, never lead.
+3. **It is fixable from there.** One button that does the fix where the
+   application can (Download, Try again, Use this computer instead, Stop the
+   other one). Where it cannot, numbered steps short enough to follow without
+   leaving the window. "See the log" is not a fix.
+4. **The fix works.** Press it. The thing that failed then carries on by
+   itself, without the person finding their way back to where they were.
+5. **Nothing was lost.** The bench, the message being typed and the run are as
+   they were.
+
+A failure row passes only on all five. Write which number it fell on: `fail 3:
+says what is wrong, no button`.
+
+## What stops a release candidate
+
+| | Sections | Rule |
+|---|---|---|
+| **Must pass** | A, B, C, D, W, X, and V1, V7, V13, V20, V32 | One fail stops the candidate |
+| **Pass or written down** | E to T, and the rest of V and Y | A fail is fixed, or goes in the known limits in the manual in plain words |
+| **Before the manual is published** | U | Every page `ok` |
+
+Any of these stops it wherever it turns up: work lost, a wrong number shown as
+a right one, a hang with nothing said, a process left running after closing,
+or a step that needs a terminal.
+
 ## A. Starting up
 
 | # | Try | Expect | Docs | Result | Docs ok |
@@ -402,8 +437,8 @@ picture compared with the window, every verb named tried.
 
 | # | Page | Result |
 |---|------|--------|
-| U1 | index, getting-started, first-simulation | |
-| U2 | meshbench-3 (every section, every picture; `v3-events`, `v3-routes` and `v3-experiment` are named and missing) | |
+| U1 | index, getting-started, first-simulation, guided | |
+| U2 | meshbench-3 (every section, every picture) | |
 | U3 | concepts, what-it-does-not-do, rf-simulation, rf-chain, waveform, timing | |
 | U4 | firmware-library, firmware-development, firmware-integration, native-vs-emulated, emulation, board-view | |
 | U5 | importing, fixtures, studies, experiments, results, testing, testing-repeaters | |
@@ -489,7 +524,8 @@ with the verbs alone, and the two answers have to agree.
 ## W. Installing, upgrading and removing
 
 Every row from Bare, on the system named. The installer is all that is
-installed: section T's rule, tried from the first double-click.
+installed: CLAUDE.md's "The installer is all anybody installs", tried from the
+first double-click.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
@@ -512,8 +548,113 @@ installed: section T's rule, tried from the first double-click.
 | W17 | Upgrade: install the previous release, use it to state Used, then install the candidate over it | Settings, downloads, saved Fields and Breadboards survive; one copy installed, not two; the previous release's window is no longer what the launcher opens | release-channels | | |
 | W18 | Upgrade from inside: System, Updates, on the previous release pointed at the candidate's channel | Finds the candidate, fetches it beside the running build, and the next start is the candidate | release-channels | | |
 | W19 | Downgrade: the previous release over the candidate, on a Used machine | Either opens the candidate's saved files or says it cannot and why; never corrupts them | none | | |
-| W20 | Remove: the system's own uninstall on each system | The application, its launcher entry and its file associations are gone; the person's saved work, caches and settings are left, as the installed notes say | getting-started | | |
+| W20 | Remove: the system's own uninstall on each system | The application and its launcher entry are gone; the person's saved work, caches and settings are left, as the installed notes say | getting-started | | |
 | W21 | Remove everything: after W20, delete the directories in the table at the top | The machine matches Bare: no process, no file under the listed paths, no launcher entry, no Bluetooth or USB device left registered | resources | | |
 | W22 | Install again after W21 | Indistinguishable from W1, W5 or W7: nothing remembered | none | | |
 | W23 | Two versions side by side: the installed candidate and an unpacked archive of the previous release, started in turn | Each runs; they share the cache without one breaking the other's builds, or the window says the cache is from a newer version | none | | |
 
+## X. When it goes wrong
+
+Break it on purpose, as described, then judge it against "What a failure owes
+the person". The Fix column is the one-press way out that should be there.
+**Suspect** marks something the code suggests will fail; it has not been tried.
+
+### Downloads and the network
+
+| # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
+|---|----------|-----------------|-------------|------|--------|---------|
+| X1 | No network, fresh install, press Play | That the build could not be fetched because this computer is offline, not a host name or a socket error | Try again | M3 When something has not been downloaded | | |
+| X2 | Pull the network halfway through a build, a board image and an emulator | How far it got; what was waiting is still waiting | Try again, and the run then starts by itself | same | | |
+| X3 | GitHub refuses (rate limit) or answers with an error | That GitHub is refusing for now and when it is worth asking again | Try again; carry on with what is here | same | | |
+| X4 | A download arrives damaged (serve a wrong file through a proxy) | That the file was not the published one and was thrown away; the bad file is never used later. Suspect 2: the text is "checksum mismatch: got …" | Download it again | resources | | |
+| X5 | Disk fills during a download, a save, an export and a capture | How much was needed and how much is free; the previous save is intact. Suspect 1, 2: nothing checks free space | Open Downloads and setup to remove things; choose another place | resources | | |
+| X6 | A network that needs a proxy or a sign-in page | That something answered in place of GitHub, not "invalid character '<'" | Try again | tools | | |
+| X7 | Map tiles, buildings, weather or terrain server down, one at a time | Which one, and what still works without it; results say what ground they used | Try again; carry on flat, said on every result | M3 | | |
+| X8 | Import and live feed: a wrong address, a site that is not a feed, a feed with no nodes | Which of the three it was | Correct the address in place, text kept | importing | | |
+
+### Firmware and boards
+
+| # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
+|---|----------|-----------------|-------------|------|--------|---------|
+| X9 | Delete a build that nodes are pinned to, then Play | Which nodes, which build | Download it; Use another instead | firmware-library | | |
+| X10 | A build that crashes at once, native and emulated | That it crashed, how often, the last thing it said, in the node's own panel and on the map | The known fix; otherwise go back to the build that worked | M3 When a board keeps crashing | | |
+| X11 | A crash with no known fix | A plain sentence and where to go next. Suspect 3: it only points at the console | Go back to the last build; Copy a report | same | | |
+| X12 | A companion image on a repeater, an ESP32 image on an nRF52 board | Refused before it starts, naming what the file is and what the board needs | Show builds for this board | M3 Where firmware comes from | | |
+| X13 | A damaged, empty or renamed file through Browse… | What is wrong with the file | Choose another | firmware-library | | |
+| X14 | A pull request that does not build; a branch that does not exist; a repository that is private | The three told apart; for a build failure, the compiler's own first error at the top | Copy full log; change the branch in place | M3 When a build fails | | |
+| X15 | An emulator missing, removed while in use, or blocked by antivirus | Which emulator, which boards need it | Download it; Run on this computer instead | emulation | | |
+| X16 | Kill a node's process, the emulator, and the Linux VM from outside while running | The node shows stopped, with why; the others carry on | Start it again | M3 | | |
+| X17 | A third emulated board on a bench that takes two | Why the limit is there, and which board went back | Swap: choose which one stays | M3 Running a node on a real board | | |
+| X18 | A firmware start that never finishes | After 90 seconds, which nodes did not come up. Suspect 3: the Guided flow says so with no button | Start those again; carry on without them | guided | | |
+| X19 | An update over Bluetooth stopped halfway; a wrongly signed package | The board is still usable, or how to get it back; the refusal in words, not an opcode. Suspect 2 | Resume; Put the maker's back | M3 | | |
+
+### Phones, ports and other programs
+
+| # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
+|---|----------|-----------------|-------------|------|--------|---------|
+| X20 | Bluetooth off, absent, or permission refused (macOS asks once) | Which of the three | Open the system's Bluetooth settings; Use Wi-Fi instead | app-development | | |
+| X21 | Two nodes offered over one computer's Bluetooth | Which node has it now | Stop that one and serve this one | app-development | | |
+| X22 | Wrong pairing number typed on the phone; phone walks away mid-message | What the phone will show, and what to do on it | Show the number again; Connect again | app-development | | |
+| X23 | Plug in over USB on a machine without USB/IP | What cannot be done here and what can. Suspect 3, and against the installer rule: it names a package to install by hand | Fetch it; Use Wi-Fi or a serial port instead | app-development | | |
+| X24 | A TCP port already taken; a firewall in the way (Windows asks) | The port, and the program holding it if known | Use another port | app-development | | |
+| X25 | Two apps attach to one companion | Who holds it | Drop them | app-development | | |
+| X26 | Wireshark, an SDR program or a debugger not installed | What it is for and where it comes from | Save to a file instead | tools | | |
+
+### Files, settings and the window itself
+
+| # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
+|---|----------|-----------------|-------------|------|--------|---------|
+| X27 | Open a file that is damaged, empty, not a network, or written by a later MeshBench | Which of the four; the bench that was open is still open | Check for updates (later version); choose another | fixtures | | |
+| X28 | Open a file naming a build or board image this computer has not got | Exactly what is missing | Download; Use another instead | fixtures | | |
+| X29 | Save to a read-only folder, a full disk, or a memory stick pulled out | That it was not saved; the unsaved dot stays | Save somewhere else | fixtures | | |
+| X30 | A damaged settings file | That settings could not be read and are at their defaults; the old file is kept. Suspect 1: it is printed to a terminal the person never sees | Start with fresh settings | settings | | |
+| X31 | Kill MeshBench mid-run, start it again | That it did not close properly; the bench as last kept; no nodes left running from before | Restore; Start clean | M3 | | |
+| X32 | Start a second copy while one is open | Either both work, or the first comes forward and says so | Bring the open one forward | M3 | | |
+| X33 | The page itself fails (throw in a panel from the inspector in a development build) | The panel says it failed, and the rest of the window lives. Suspect 1: nothing catches it, so a blank or frozen window | Reload the window, bench kept | none | | |
+| X34 | Any refused action, with the person looking elsewhere for ten seconds | The reason is still there. Suspect 1: every message fades after 2.8 s, 5 s with a button, failures included | Close; Copy | none | | |
+| X35 | Five things fail at once (network pulled with five downloads going) | One message that names all five. Suspect 1: a new message replaces the one before | Try them all again | none | | |
+
+### Asking for something that cannot work
+
+| # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
+|---|----------|-----------------|-------------|------|--------|---------|
+| X36 | Play an empty bench; a bench of observers only | That there is nothing to run, and what to add | Add a repeater; Open a network | guided | | |
+| X37 | Watch a message travel with no companions, and with one | What is missing. Suspect 3: "Place one first" has no button | Add a companion here | guided | | |
+| X38 | Compare builds with none, and with one | How to get a second. Failed as D11 | Get another release, then carry on in the same step | guided | | |
+| X39 | Message two nodes with no path between them | That no route exists, and which gap is the nearest to closing, not only "Not at … yet" | Why can't these two hear each other? | guided | | |
+| X40 | A message that is lost on the air | After a sensible wait, that it was lost, where, and why | Send it again; Show where it died | guided, debugging | | |
+| X41 | An experiment with no senders, no time, or one arm; a sweep that would take hours | What is missing; how long it will take, before it starts | Fill it in for me; Fewer runs | experiments | | |
+| X42 | Coverage, routes or links over flat ground because terrain was refused | On the result itself: this is the kindest answer, and why | Download the ground and work it out again | studies | | |
+| X43 | A form filled with letters for a number, a height of 9000, a comma for a decimal point, a blank | Beside the field, before sending, with what it takes | The nearest value that works | none | | |
+| X44 | Reset, Delete, Clear, Wipe and Close, each pressed by accident | Asked first, or undone in one press. B10 failed: Reset does neither | Undo | M3 | | |
+
+### The help itself
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| X45 | Search the manual for the exact words of ten of the messages above | Each is found, with the way out beside it | all | | |
+| X46 | "Save the log for a bug report" after a failure | One file, with version, system and the failure in it, and no position, key, password or message text the person did not agree to send | M3 | | |
+| X47 | Show ten of the messages to somebody who does not know MeshBench: "what happened, and what would you press?" | Eight of ten right first time | none | | |
+
+## Y. Gaps in the sections above
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| Y1 | Place, rename, move and delete a node from its form, by keyboard alone | `nodes.list` agrees; delete asks or can be undone | M3 | | |
+| Y2 | Select several nodes: change, move and delete them together | All of them and only them; the count is stated first | M3 | | |
+| Y3 | Undo after each kind of change: place, delete, move, build, radio, import | One step back each time, or the window says this one cannot be undone before it is done | M3 | | |
+| Y4 | Names: 32 characters, emoji, Gaelic and Cyrillic letters, two the same, a leading space | Drawn whole or cut with "…"; two the same refused; saved and reopened unchanged | none | | |
+| Y5 | Sleep the computer mid-run and mid-download; wake it | Clock and downloads carry on; phone and USB connections come back or say they dropped | none | | |
+| Y6 | No usable GPU; a GPU driver that fails | Same answers, slower, and it says which is in use | settings | | |
+| Y7 | The slowest machine claimed to be supported: 8 GB, two cores | Fife strict runs; a network too large for it is warned about before it starts | getting-started | | |
+| Y8 | Wayland and X11; a second monitor unplugged with a popped-out panel on it | Windows open where they can be reached | M3 Windows beside the main one | | |
+| Y9 | Screen reader, contrast, reduced motion, and the map in the three common kinds of colour blindness | Controls named; links and node kinds told apart without colour | none | | |
+| Y10 | A trackpad (pinch, two-finger pan); keyboards where `/` or `?` needs Shift | Every gesture and shortcut has a way that works | none | | |
+| Y11 | A system set to another language, decimal comma, 12-hour clock and a non-UK time zone | Numbers are read and written the same way throughout; files move between machines unchanged | none | | |
+| Y12 | Watch the network from a fresh start, touching nothing | Only what the manual says is asked for; no update check before Allow; no name, position or file sent anywhere | settings | | |
+| Y13 | Windows SmartScreen and Defender, macOS Gatekeeper, on the real downloaded installer | What the person will see is in the manual, with a picture | getting-started | | |
+| Y14 | Every progress display over ten seconds | Says what it is doing and how far along; can be stopped; stopping leaves nothing half-done | M3 | | |
+| Y15 | Every technical word a newcomer meets in Guided (dBm, SNR, hop, flood, companion, seed) | Explained where it appears | guided, concepts | | |
+| Y16 | A network and settings saved by the older window | Open here with nothing lost | fixtures | | |
+| Y17 | `meshbench workbench` and MeshBench open together | No fight over the cache, ports or settings | getting-started | | |
+| Y18 | A file made to do harm: a path with `..`, a huge number of nodes, a script in a node's name | Refused or drawn as plain text | none | | |
