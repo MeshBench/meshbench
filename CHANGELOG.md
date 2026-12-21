@@ -102,7 +102,8 @@ Espressif's QEMU fork at -23.
 - The emulated nRF52840 reads as an nRF52840 (FICR part code 8, revision 2).
   It read as an unknown part, so a SoftDevice treated it as a chip without
   USB, never cleared the POWER USB events, and a bootloader that enabled their
-  interrupt spent its life in that handler.
+  interrupt spent its life in that handler. Nordic's secure bootloader's USB
+  now enumerates, and its serial DFU answers over the bench's USB device.
 - The emulated CryptoCell gives its identity and SRAM window and runs its
   RNG's DMA, which Nordic's bootloader library and MeshCore's init need; its
   subtraction carry means "nothing borrowed", as Arm's runtime reads it; and
@@ -110,6 +111,10 @@ Espressif's QEMU fork at -23.
   Every P-256 signature check failed before.
 - A bootloader the MBR copies into place is kept with the board, not only one
   that changed the settings page.
+- Flash written one word at a time, as the MBR and a bootloader without its
+  SoftDevice write it, runs at speed. Each write window compared and kept the
+  whole megabyte, so copying a bootloader into place took longer than a
+  board's start is allowed and the node was declared failed part way.
 - A Bluetooth link survives an advert that arrives late, and the bench waits
   for the board's reset before it connects to the bootloader.
 - POWER's EVENTS_POFWARN reads as zero rather than as a warning per read.
