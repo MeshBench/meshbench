@@ -111,6 +111,7 @@ i @%[1]s/peripherals/NRF52840_CryptoCell.cs
 i @%[1]s/peripherals/UsbdRegisters.cs
 i @%[1]s/peripherals/UsbCdcHost.cs
 i @%[1]s/peripherals/NRF52840_USBD.cs
+i @%[1]s/peripherals/NRF52840_GpioLatch.cs
 
 mach create "%[2]s"
 machine LoadPlatformDescription @%[3]s
@@ -140,6 +141,7 @@ machine LoadPlatformDescription @%[1]s/twim.repl
 machine LoadPlatformDescription @%[1]s/nvmc.repl
 machine LoadPlatformDescription @%[1]s/cryptocell.repl
 machine LoadPlatformDescription @%[1]s/usbd.repl
+machine LoadPlatformDescription @%[1]s/gpiolatch.repl
 %[6]smachine LoadPlatformDescription @%[4]s
 
 %[5]s

@@ -38,6 +38,7 @@
 // can look, so PKA_DONE is always set. A study of how long crypto takes on this
 // part would be measuring this file rather than the hardware.
 //
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Antmicro.Renode.Core;
@@ -68,10 +69,19 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
         public uint ReadDoubleWord(long offset)
         {
+            if(offset == HostIrr)
+            {
+                Watch(offset);
+                return symmetric.Read(offset) | (RngInt ? HostIrrRngInt : 0u);
+            }
             if(CryptoCellSymmetric.Owns(offset))
             {
                 Watch(offset);
                 return symmetric.Read(offset);
+            }
+            if(offset >= RngFirst && offset <= RngLast)
+            {
+                return ReadRng(offset);
             }
             switch(offset)
             {
@@ -114,6 +124,11 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             if(CryptoCellSymmetric.Owns(offset))
             {
                 symmetric.Write(offset, value);
+                return;
+            }
+            if(offset >= RngFirst && offset <= RngLast)
+            {
+                WriteRng(offset, value);
                 return;
             }
             if(offset < MemoryMapEnd)
@@ -176,7 +191,81 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             slots = 0;
             polling = -1;
             polls = 0;
+            ResetRng();
         }
+
+        // The true random number generator: what mesh-rs draws its boot
+        // entropy from, and panics without rather than make a key from
+        // nothing. The firmware enables the noise source, polls RNG_INT in
+        // HOST_IRR, reads RNG_ISR once and takes six words of EHR. Here a
+        // collection completes the moment the source is enabled, from the
+        // emulation's own seeded generator - the one Renode's nRF RNG uses -
+        // so a seeded run draws the same numbers. The health tests never
+        // fail: they test the ring oscillator, which this has not got.
+        private uint ReadRng(long offset)
+        {
+            switch(offset)
+            {
+                case RngImr:
+                    return rngImr;
+                case RngIsr:
+                    return rngIsr;
+                case TrngValid:
+                    return (rngIsr & RngEhrValid) != 0 ? 1u : 0u;
+                case RngBusy:
+                    return 0;
+            }
+            if(offset >= EhrData0 && offset < EhrData0 + 4 * ehr.Length)
+            {
+                return ehr[(offset - EhrData0) / 4];
+            }
+            uint value;
+            rngRegs.TryGetValue(offset, out value);
+            return value;
+        }
+
+        private void WriteRng(long offset, uint value)
+        {
+            switch(offset)
+            {
+                case RngImr:
+                    rngImr = value;
+                    return;
+                case RngIcr:
+                    rngIsr &= ~value;
+                    return;
+                case RngSwReset:
+                    if((value & 1) != 0)
+                    {
+                        ResetRng();
+                    }
+                    return;
+                case NoiseSource:
+                    rngRegs[offset] = value;
+                    if((value & 1) != 0)
+                    {
+                        var random = EmulationManager.Instance.CurrentEmulation.RandomGenerator;
+                        for(var i = 0; i < ehr.Length; i++)
+                        {
+                            ehr[i] = (uint)random.Next();
+                            ehr[i] ^= (uint)random.Next() << 16;
+                        }
+                        rngIsr |= RngEhrValid;
+                    }
+                    return;
+            }
+            rngRegs[offset] = value;
+        }
+
+        private void ResetRng()
+        {
+            rngRegs.Clear();
+            rngImr = 0x3F;
+            rngIsr = 0;
+            Array.Clear(ehr, 0, ehr.Length);
+        }
+
+        private bool RngInt => (rngIsr & ~rngImr & 0x1F) != 0;
 
         // --- the arithmetic ------------------------------------------------
 
@@ -207,8 +296,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             }
 
             var wordsInRegister = Words(lenId);
-            // A modular operation reads its operands at the *next* length, not
-            // its own.
+            // A modular operation reads its operands 64 bits wider than its own
+            // length, never past the register they sit in.
             //
             // That is what Arm's extra 64 bits are for. The firmware keeps field
             // elements unreduced - it adds with plain ADD at 320 bits, thousands
@@ -221,9 +310,15 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             // Ed25519 point decompression survives it because it reduces as it
             // goes; the scalar multiplication that follows does not, which is
             // why verification failed with every individual operation correct.
-            var operandWords = IsModular(op) ? Words(lenId + 1) : wordsInRegister;
-            var A = aImmediate ? new BigInteger(a) : Load(a, operandWords);
-            var B = bImmediate ? new BigInteger(b) : Load(b, operandWords);
+            //
+            // The width comes from the operation's own length plus those 64
+            // bits, not from the next entry in the size table. MeshCore writes
+            // that entry as exactly 64 bits more, so for it the two agree; mesh-rs
+            // writes only the modulus size and leaves the rest unset, and reading
+            // at the next entry gave it a one-word operand - every key it made
+            // came from 32 bits of its scalar.
+            var A = aImmediate ? new BigInteger(a) : Load(a, ModularWords(op, lenId, a));
+            var B = bImmediate ? new BigInteger(b) : Load(b, ModularWords(op, lenId, b));
             var N = Load((int)(slots & 0x1F), wordsInRegister);
             // The shift opcodes carry their count in the operand-2 field and
             // shift by one more than it says, which is how a zero-length shift
@@ -402,6 +497,32 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     return false;
             }
         }
+
+        // How many words a modular operation reads from one register: its
+        // length and the engine's two extra words, cut short where the next
+        // register starts, because the part cannot read a neighbour's value as
+        // the top of this one's.
+        private int ModularWords(uint op, int lenId, int reg)
+        {
+            var words = Words(lenId);
+            if(!IsModular(op))
+            {
+                return words;
+            }
+            words += ExtraWords;
+            var at = map[reg & 0x1F];
+            var room = sram.Length - (long)at;
+            foreach(var other in map)
+            {
+                if(other > at && other - at < room)
+                {
+                    room = other - at;
+                }
+            }
+            return (int)Math.Min(words, Math.Max(room, 1));
+        }
+
+        private const int ExtraWords = 2;
 
         private int Words(int lenId)
         {
@@ -659,6 +780,24 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private readonly uint[] map = new uint[32];
         private readonly uint[] bits = new uint[8];
         private readonly Dictionary<long, uint> other = new Dictionary<long, uint>();
+        private readonly Dictionary<long, uint> rngRegs = new Dictionary<long, uint>();
+        private readonly uint[] ehr = new uint[6];
+        private uint rngImr;
+        private uint rngIsr;
+
+        private const long RngFirst = 0x100;
+        private const long RngImr = 0x100;
+        private const long RngIsr = 0x104;
+        private const long RngIcr = 0x108;
+        private const long TrngValid = 0x110;
+        private const long EhrData0 = 0x114;
+        private const long NoiseSource = 0x12C;
+        private const long RngSwReset = 0x140;
+        private const long RngBusy = 0x1B8;
+        private const long RngLast = 0x1FC;
+        private const uint RngEhrValid = 1;
+        private const long HostIrr = 0xA00;
+        private const uint HostIrrRngInt = 1u << 10;
         private readonly Dictionary<long, int> said = new Dictionary<long, int>();
         private readonly Dictionary<uint, int> ops = new Dictionary<uint, int>();
         private readonly Dictionary<uint, int> seen = new Dictionary<uint, int>();

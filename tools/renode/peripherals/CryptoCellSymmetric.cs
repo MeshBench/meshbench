@@ -104,6 +104,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             }
             switch(offset)
             {
+                case ClkStatus:
+                    return ClockStatus();
                 case HostIrr:
                     return irr;
                 case HostImr:
@@ -527,6 +529,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 case AesClkEnable:
                 case HashClkEnable:
                 case DmaClkEnable:
+                case PkaClkEnable:
+                case ChachaClkEnable:
                 case CryptoCtl:
                 case HostEndian:
                 case AhbmSingles:
@@ -559,6 +563,24 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const long AesClkEnable = 0x810;
         private const long HashClkEnable = 0x818;
         private const long DmaClkEnable = 0x820;
+        private const long PkaClkEnable = 0x81C;
+        private const long ClkStatus = 0x824;
+        private const long ChachaClkEnable = 0x858;
+
+        // CLK_STATUS: a clock reads as running once its enable is set, which
+        // on the part takes a few cycles and here takes none. mesh-rs's CC310
+        // driver enables the PKA clock and waits on this before any
+        // public-key work; read as zero, it waited until its watchdog reset.
+        private uint ClockStatus()
+        {
+            uint On(long enable, int bit)
+            {
+                uint v;
+                return regs.TryGetValue(enable, out v) && (v & 1) != 0 ? 1u << bit : 0u;
+            }
+            return On(AesClkEnable, 0) | On(HashClkEnable, 2) | On(PkaClkEnable, 3)
+                | On(ChachaClkEnable, 7) | On(DmaClkEnable, 8);
+        }
         private const long CryptoCtl = 0x900;
         private const long CryptoBusy = 0x910;
         private const long HashBusy = 0x91C;
