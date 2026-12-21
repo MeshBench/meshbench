@@ -24,12 +24,12 @@ had changed in them - which is the gap this file exists to close.
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
-the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
+the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
 
-- A build for this machine can be a program made for a Linux board with an SX1262 on spidev, run unmodified: its settings (Linux program in its details, or `firmware.update linux`) give its command line, with the node's radio and wiring filled in, and the lines its radio uses; virtual-sx1262's preload library answers its radio and keeps its clock in step with the run. A node can carry its own command line and wiring for such a build (Own wiring in its Device tab, or `node.linux`), kept in the fixture. MeshCore's Linux port runs beside meshcore-native nodes and hears and is heard by them, and the same seed gives the same run. Linux computers only for now, and it needs the chip model release that ships `libmeshbench-preload.so`.
+- A build for this machine can be a program made for a Linux board with an SX1262 on spidev, run unmodified: its settings (Linux program in its details, or `firmware.update linux`) give its command line, with the node's radio and wiring filled in, and the lines its radio uses; virtual-sx1262's preload library answers its radio and keeps its clock in step with the run. A node can carry its own command line and wiring for such a build (Own wiring in its Device tab, or `node.linux`), kept in the fixture. MeshCore's Linux port runs beside meshcore-native nodes and hears and is heard by them, and the same seed gives the same run. Linux computers only for now; the library comes with the chip model, from virtual-sx1262 v1.8.0.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a

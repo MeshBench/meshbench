@@ -135,9 +135,8 @@ func linuxRow() state.SetupRow {
 		row.State, row.Do = string(state.SetupBlocked), err.Error()+"."
 	default:
 		row.State = string(state.SetupMissing)
-		row.Do = "it arrives with the chip model, from the virtual-sx1262 " +
-			"release that first carries libmeshbench-preload.so; the one this " +
-			"build fetches predates it. Set " + firmware.EnvPreload + " to use one built by hand."
+		row.Do = "it arrives with the chip model: fetch virtual-sx1262 above, " +
+			"or set " + firmware.EnvPreload + " to use one built by hand."
 	}
 	return row
 }

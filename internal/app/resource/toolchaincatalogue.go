@@ -23,7 +23,7 @@ package resource
 const (
 	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-23/"
 	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
-	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.7.0/"
+	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.0/"
 )
 
 // qemuArm64LinuxIsUntried is the one platform the fork builds and this does not
@@ -52,7 +52,7 @@ const qemuArm64LinuxIsUntried = "the fork publishes an aarch64 Linux build and "
 // before it clocks the next.
 var toolReleases = []toolRelease{{
 	Name:    "virtual-sx1262",
-	Version: "v1.7.0",
+	Version: "v1.8.0",
 	MCU:     "",
 	Why: "the SX1262 itself, which both emulators load and a native node links; " +
 		"every emulated node needs it, ESP32 or nRF52",
@@ -60,22 +60,22 @@ var toolReleases = []toolRelease{{
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    chipBase + "virtual-sx1262-linux-amd64.tar.gz",
-			SHA256: "b19f14db67141a743defd1f08ac42be8ffe8cdb4be6697e9d1503d1256c962b0",
-			Bytes:  54117, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "cf389469149ec719efa2be0dbd95c7754fafd61552d9e573da24d6c4c0cf182f",
+			Bytes:  85582, Kind: tarGzip, Magic: elfAMD64,
 			Root:   "virtual-sx1262-linux-amd64",
 			Binary: "virtual-sx1262-linux-amd64/lib/libvirtualsx1262.so",
 		},
 		"darwin/arm64": {
 			URL:    chipBase + "virtual-sx1262-macos-arm64.tar.gz",
-			SHA256: "d18a74a0f280f0db377ac803f9553aa496108681474f34822db779bc90180bc0",
-			Bytes:  39044, Kind: tarGzip, Magic: machARM64,
+			SHA256: "259779ecc8c03d48f96ffe44eb26a762f1b0ad860362129b08a1df3a1062e28d",
+			Bytes:  39330, Kind: tarGzip, Magic: machARM64,
 			Root:   "virtual-sx1262-macos-arm64",
 			Binary: "virtual-sx1262-macos-arm64/lib/libvirtualsx1262.dylib",
 		},
 		"windows/amd64": {
 			URL:    chipBase + "virtual-sx1262-windows-amd64.tar.gz",
-			SHA256: "bae7018cbf9ef598f278bbdb60343116b6d32a6d095437221979f3e0525536b0",
-			Bytes:  195978, Kind: tarGzip, Magic: peAMD64,
+			SHA256: "8295d3c6dae910cadf845e28fd765244026ebe2daadf316f9d91f36d24e7462a",
+			Bytes:  196232, Kind: tarGzip, Magic: peAMD64,
 			Root:   "virtual-sx1262-windows-amd64",
 			Binary: "virtual-sx1262-windows-amd64/lib/libvirtualsx1262.dll",
 		},
