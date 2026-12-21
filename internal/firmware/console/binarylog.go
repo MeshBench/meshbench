@@ -38,6 +38,9 @@ type binaryLog struct {
 	// table is the firmware's format strings, where its build carries them;
 	// nil reads each record for its text alone.
 	table *DefmtTable
+	// begun is whether the first record has been seen. What a board says
+	// before it - its ROM and bootloader - is text, and goes through as text.
+	begun bool
 }
 
 // feed takes what arrived and returns the text it completes. A record or a
@@ -45,6 +48,9 @@ type binaryLog struct {
 func (l *binaryLog) feed(p []byte) string {
 	l.pending = append(l.pending, p...)
 	var out bytes.Buffer
+	if !l.begun {
+		l.textUntilMarker(&out)
+	}
 	for len(l.pending) > 0 {
 		n := l.next(&out)
 		if n == 0 {
@@ -167,4 +173,23 @@ func rzcobs(enc []byte) []byte {
 		out[l], out[r] = out[r], out[l]
 	}
 	return out
+}
+
+// textUntilMarker passes on the plain text a board prints before its first
+// record, and begins reading records at the first byte that is not text. Not
+// the marker alone: a history cut short may no longer hold it.
+func (l *binaryLog) textUntilMarker(out *bytes.Buffer) {
+	i := 0
+	for i < len(l.pending) && isText(l.pending[i]) {
+		i++
+	}
+	out.Write(l.pending[:i])
+	l.pending = l.pending[i:]
+	if len(l.pending) > 0 {
+		l.begun = true
+	}
+}
+
+func isText(b byte) bool {
+	return b >= 0x20 && b < 0x7F || b == '\r' || b == '\n' || b == '\t'
 }
