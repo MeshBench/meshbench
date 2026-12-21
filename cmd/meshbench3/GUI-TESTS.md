@@ -369,3 +369,77 @@ picture compared with the window, every verb named tried.
 | U6 | settings, resources, release-channels, tools, sdr-observer, debugging | |
 | U7 | scripting, cookbook, reference-control, reference-cli, reference-go, reference-js, reference-python | |
 | U8 | architecture, app-development, agent-skills, quality-gates, golden-vectors, repositories | |
+
+## V. Whole jobs, start to finish
+
+The sections above try one control at a time. These try a job somebody
+actually sits down to do, across however many controls it takes, with nothing
+prepared beforehand except what the row says. A row passes when the job ends
+on an answer the person could act on, every wait says what it is waiting for,
+and nothing had to be done outside the window. Note where the route was hard
+to find even if it worked: that is a finding too.
+
+Each is done in the window. Where a row says so, do it again from a script
+with the verbs alone, and the two answers have to agree.
+
+### Planning and siting
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V1 | **A newcomer picks a site.** Fresh install, Guided. Open Fife strict, "Will a repeater here work?", try a hilltop, then a valley floor, then the hilltop with the Big kit | Three different answers that make sense against the terrain; the valley hears fewer; removing a site leaves the network as it was (`nodes.list` count unchanged) | guided | | |
+| V2 | **Fill a hole in coverage.** Full, Build, Coverage: network coverage, find the gap, ask the planner where the next node should go, place it there, recompute | The gap is visibly smaller; the planner's suggestion says why; both directions are reported for the new node's links | studies | | |
+| V3 | **Bring in a real network and trim it.** Import from a live feed, choose a study area by searching a place, prune outside it, save, reopen | Only nodes inside the area remain; positions with large uncertainty say so and do not get confident answers; the saved file reopens identically | importing | | |
+| V4 | **Model against the air.** With an imported network: Compare, Against the real network. Fetch what was heard, compare, read which links the model has too kind | Residuals per link with direction; the summary says the model is a best case; nothing is silently "corrected" | studies, results | | |
+| V5 | **A link that only works one way.** Give one end of a link a low-power board and the other a high mast. "Why can't these two hear each other?" | The verdict says which direction fails and by how much; the map does not draw it as a working link; the two budgets differ | guided | | |
+| V6 | **A directional antenna pointed wrong.** Put a yagi on a repeater, aim it at a neighbour, read the link; turn it 90 degrees, read it again | 20 dB or so lost off the boresight, in both the link budget and the coverage picture; the aim is shown on the map | M3 | | |
+
+### Traffic, regions and airtime
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V7 | **Why did my message not arrive?** Send a channel message across four or more hops on a busy network until one is lost. Find it in Events, open the packet, follow it node by node | The node where it died and the cause (collision, receiver busy, under the floor, not forwarded) are named without reading a log | debugging | | |
+| V8 | **A relay that is bad one hop along.** On a Breadboard, three repeaters in a row; pin the middle link to a few dB below the floor one way. Send repeatedly, then pin it just above | Loss follows the pinned figure; the scoreboard shows the retries' airtime; the link reads "No link" below zero, never "Barely" | M3 Field and Breadboard | | |
+| V9 | **A region tree.** Set a parent region and two child regions across a network, give repeaters the scopes in the order the firmware wants, send a scoped flood from each child and an unscoped one | Scoped floods stay inside their region and its parent; a repeater that declines says nothing on the air but Events says "not forwarded" with the region as the reason | M3, fixtures | | |
+| V10 | **Flood requests eating airtime.** Schedule a flood request from a companion every few minutes for a simulated day on Fife strict. Read the scoreboard for the two busiest repeaters | Airtime and duty per node, with the share that was relayed floods; the busiest repeaters are the high sites; the numbers match `nodes.stats` | first-simulation | | |
+| V11 | **One-byte path hashes colliding.** Two repeaters whose keys share a first byte, on different sides of the network. Send a direct message that routes via one of them with path hash 1, then with 2 | With one byte the route shown or taken is ambiguous and the window says so; with two it is not. Changing the setting is one control, not a console session | M3 | | |
+| V12 | **Change every repeater at once.** Run, Change many nodes: set an advert interval on all repeaters, then on a filtered set only | The count changed is stated before and after; a node that refused is listed with its reply; the filter matches what the map highlights | M3 | | |
+
+### Firmware
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V13 | **Is my change better?** Add a second repeater build (a release one version apart). Guided, "Is my firmware change better?", then open the full results | A verdict that says whether the difference beats the spread across seeds; the same arms and numbers in Compare, Experiment; with one build in the library the flow says how to get a second rather than stopping | guided, experiments | | |
+| V14 | **Test somebody's pull request.** Firmware library, test a branch or PR: build it, put it on every repeater of a small network, run the same traffic as the release | The dialog names the build and how many nodes are starting on it, and closes only when they are; a build that fails shows the compiler's own error | M3 Testing a branch or pull request | | |
+| V15 | **A behaviour change across versions.** Run one scoped flood and one unscoped flood on the same Breadboard under an older release and a newer one | The difference in what was forwarded is visible in Events and in the experiment's delivered column, per build | experiments | | |
+| V16 | **A fork's firmware, from its web flasher.** Add a firmware source by address, pick a build for a board, put it on a Breadboard device | The build knows its board and role; one that cannot run here says why before anything is downloaded | M3 Where firmware comes from | | |
+| V17 | **Firmware that is not MeshCore.** Load a build of another firmware for an emulated Heltec V3 or an nRF52 board and boot it beside two native nodes | It boots unmodified, its radio is heard by the natives, and nothing in the window assumes MeshCore's console; a defmt console reads as text when the build names its ELF | M3 | | |
+| V18 | **A build for a Linux board.** On Windows or macOS: pick a Linux build for a node. On Linux: the same | The small Linux VM is offered as a download with its size, starts once per bench, and the node runs; on Linux it runs directly. No command to type on any of the three | M3 A build for a Linux board | | |
+| V19 | **A board that keeps crashing.** Put a build on the wrong board | The window says the board is restarting and why it thinks so, offers the fix, and does not leave a node "running" that is not | M3 When a board keeps crashing | | |
+
+### Real things plugged in
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V20 | **A phone app over Bluetooth.** Guided, "Connect my phone app", Bluetooth, on an unmodified phone: pair, see contacts, send to another simulated companion and get a reply | The phone finds the node by name, pairing asks for the passkey the window shows, the message crosses the simulated mesh and the reply returns. Messages tab stands aside while the phone holds the node | guided, app-development | | |
+| V21 | **A desktop app over Wi-Fi and over serial.** The same companion on its TCP port, then on a virtual serial port | Each connects with the address or port the window shows, copied not retyped; disconnecting frees the node for the next | app-development | | |
+| V22 | **Flash a board from the web flasher.** A blank emulated board as a USB device, flashed from the browser flasher, then booted | The browser sees a board on a cable; the flash completes; the board boots the image that was flashed. Where the system cannot do this, the window says so up front | M3 | | |
+| V23 | **Update a repeater over the air.** OTA a new image to an emulated nRF52 repeater from a companion, first over a clean hop, then with a lossy relay in between | Progress in the window; the repeater restarts on the new version (`nodes.stats` version); over the lossy hop it finishes, slower, and says how many blocks were resent | M3 | | |
+| V24 | **Watch it in Wireshark and an SDR program.** Start a capture into Wireshark; attach an SDR program to an observer | Frames arrive dissected, not as raw UDP; the SDR shows the chirps at the right frequency; both say what to install if the tool is missing | tools, sdr-observer | | |
+
+### Power
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V25 | **Will a solar repeater get through winter?** A solar board at a northern latitude with a small panel and battery, under the traffic from V10. Compare, Power and solar: a year | The day it goes flat, or that it does not, with the panel and battery that would change the answer; weather is the place's measured year, and the page says so | M3 A year on solar | | |
+| V26 | **What does a setting cost in battery?** The same node at two advert intervals and with two builds | Charge per day for each, from the emulated hardware's own draw, not from a guess; a board with no power model says so rather than showing a figure | M3 Going flat | | |
+
+### Long and awkward
+
+| # | Job | A pass looks like | Docs | Result | Docs ok |
+|---|-----|-------------------|------|--------|---------|
+| V27 | **The big network, for an hour.** Scotland and Ireland, all firmware up, 64x for a simulated day, switching modes and tabs throughout | The window stays responsive; memory settles; the clock and Events keep up or say they are behind | getting-started | | |
+| V28 | **Offline.** Do V1 and V13 with the network cable out, after one earlier session online | Everything already fetched works; anything that needs the network says what it wanted and how big it is, and nothing hangs | M3 When something has not been downloaded | | |
+| V29 | **Interrupted.** Close the window during a download, during firmware start-up and during an experiment; reopen each time | No half-file is used as whole; the bench comes back as it was drawn; no emulator or firmware process is left running (check the process list) | resources | | |
+| V30 | **Two people's files.** Save a Field and a Breadboard, send both to another machine with a fresh install, open them | They open, ask for the downloads they need, and run to the same picture; a build that only existed locally is named as missing | fixtures | | |
+| V31 | **The same job from a script.** Repeat V1, V7 and V13 with the Python or Node client only | The same numbers as the window gave, to the digit shown; anything the window knew that a verb could not answer is a failure of the row | scripting | | |
+| V32 | **Somebody who has never seen it.** Hand the installer to a person who knows mesh radio but not MeshBench, with only: "find out whether a repeater at your house would help" | They get an answer without being told where anything is. Write down every place they hesitated | getting-started, guided | | |
