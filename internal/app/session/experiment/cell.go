@@ -182,7 +182,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 			if line.Comment {
 				continue
 			}
-			if err := en.Firmware.Bridge.Type([]byte(line.Command + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(line.Command); err != nil {
 				// Counted, not fatal.
 				//
 				// A companion's serial port speaks the binary companion
@@ -298,7 +298,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 		if !ok || en.Firmware == nil {
 			continue
 		}
-		if err := en.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+		if err := en.Firmware.Bridge.TypeLine("advert"); err != nil {
 			out.Err = "advert at " + n.Name + ": " + err.Error()
 			return out
 		}

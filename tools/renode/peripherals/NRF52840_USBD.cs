@@ -85,6 +85,7 @@ namespace Antmicro.Renode.Peripherals.USB
         public void Reset()
         {
             enabled = pullup = false;
+            shorts = 0;
             inten = eventCause = epDataStatus = usbAddr = 0;
             epInEnabled = epOutEnabled = 0;
             events = 0;
@@ -133,6 +134,7 @@ namespace Antmicro.Renode.Peripherals.USB
                 case Usbd.UsbAddress: return usbAddr;
                 case Usbd.Enable: return enabled ? 1u : 0u;
                 case Usbd.PullUp: return pullup ? 1u : 0u;
+                case Usbd.Shorts: return shorts;
                 case Usbd.EpInEnable: return epInEnabled;
                 case Usbd.EpOutEnable: return epOutEnabled;
                 case Usbd.FrameCounter: return frameCounter;
@@ -190,6 +192,19 @@ namespace Antmicro.Renode.Peripherals.USB
                 case Usbd.Ep0RcvOut: if(value != 0) { ArmEp0Out(); } return;
                 case Usbd.Ep0Status: if(value != 0) { host.ControlDone(); } return;
                 case Usbd.Ep0Stall: if(value != 0) { host.ControlStalled(); } return;
+                case Usbd.Shorts:
+                    // embassy-nrf ends an IN control transfer by setting
+                    // EP0DATADONE_EP0STATUS before its last packet and never
+                    // writes TASKS_EP0STATUS itself, so without the short the
+                    // status stage never happened and enumeration stalled at
+                    // the first descriptor. The two that start another DMA
+                    // are only noted: nothing here has been seen to use them.
+                    shorts = value;
+                    if((value & (ShortDataDoneStartIn | ShortDataDoneStartOut)) != 0)
+                    {
+                        this.Log(LogLevel.Warning, "USBD SHORTS 0x{0:X} asks for a DMA start this model does not chain", value);
+                    }
+                    return;
                 case Usbd.InterruptEnable: inten = value; break;
                 case Usbd.InterruptEnableSet: inten |= value; break;
                 case Usbd.InterruptEnableClear: inten &= ~value; break;
@@ -363,6 +378,10 @@ namespace Antmicro.Renode.Peripherals.USB
             {
                 host.ControlIn(data);
                 RaiseEvent(Usbd.EvEp0DataDone);
+                if((shorts & ShortDataDoneStatus) != 0)
+                {
+                    host.ControlDone();
+                }
                 return;
             }
             host.BulkIn(ep, data);
@@ -385,6 +404,14 @@ namespace Antmicro.Renode.Peripherals.USB
             this.Log(LogLevel.Debug, "endpoint {0} out, {1} bytes", ep, length);
             RaiseEvent(Usbd.EvStarted);
             RaiseEvent(Usbd.EvEndEpOut + ep);
+            if(ep == 0 && (shorts & ShortEndOutStatus) != 0)
+            {
+                host.ControlDone();
+            }
+            if(ep == 0 && (shorts & ShortEndOutRcvOut) != 0)
+            {
+                ArmEp0Out();
+            }
         }
 
         private void Frame()
@@ -417,6 +444,12 @@ namespace Antmicro.Renode.Peripherals.USB
         private void UpdateInterrupt() => IRQ.Set((events & inten) != 0);
 
         private const byte SetAddressRequest = 5;
+        private const uint ShortDataDoneStartIn = 1u << 0;
+        private const uint ShortDataDoneStartOut = 1u << 1;
+        private const uint ShortDataDoneStatus = 1u << 2;
+        private const uint ShortEndOutStatus = 1u << 3;
+        private const uint ShortEndOutRcvOut = 1u << 4;
+        private uint shorts;
 
         private static readonly byte[] Empty = new byte[0];
 

@@ -149,6 +149,7 @@ type Bridge struct {
 	// counts claims so a release can tell whether its own is still current.
 	claimed  bool
 	claimGen uint64
+	framed   bool // the console carries binary log records: see TypeLine
 
 	ln   net.Listener
 	node string

@@ -4,11 +4,10 @@ package bluetooth
 // DFU - the protocol of SDK 11, which the Adafruit bootloader and its forks
 // speak - and as a phone's DFU app does it.
 //
-// The application advertises a buttonless DFU service once it is told to
-// (MeshCore's `start ota`). Writing Start DFU to it makes the application
-// set GPREGRET and reset into its bootloader, which advertises the same
-// service and takes the image: start, the init packet, the image in 20-byte
-// writes with a receipt every few, validate, then activate and reset.
+// The board is put into its bootloader's update mode from the bench, and the
+// bootloader advertises the service and takes the image: start, the init
+// packet, the image in 20-byte writes with a receipt every few, validate,
+// then activate and reset.
 
 import (
 	"archive/zip"
@@ -28,7 +27,8 @@ var (
 	dfuPacket  = mustUUID("00001532-1212-efde-1523-785feabcd123")
 )
 
-// The control point's opcodes and the one image type sent here.
+// The control point's opcodes, and the image types a start names: a part of
+// an update package is a SoftDevice, a bootloader, both, or an application.
 const (
 	dfuStart       = 0x01
 	dfuInit        = 0x02
@@ -38,6 +38,8 @@ const (
 	dfuReceiptsReq = 0x08
 	dfuResponse    = 0x10
 	dfuReceipt     = 0x11
+	dfuSoftDevice  = 0x01
+	dfuBootloader  = 0x02
 	dfuApplication = 0x04
 )
 
@@ -45,21 +47,90 @@ const (
 // words, and 20 bytes is what fits the default ATT MTU.
 const dfuChunk = 20
 
-// dfuEvery is how many packets go before the bootloader confirms them.
-const dfuEvery = 10
+// dfuEvery is how many packets go before the bootloader confirms them, and
+// so the most it ever holds unwritten. Nordic's SDK 11 transport keeps eight
+// packets, and frees each only when its flash write is reported, which waits
+// behind whatever Bluetooth events are queued; a bootloader that spends time
+// on each packet - Heltec's waits 10 ms on its LED - runs out on the ninth
+// when more than eight can be in flight, and answers 10 03 06.
+const dfuEvery = 8
 
 // dfuWait is how long one answer may take; erasing the bank before the
 // start answer is the slowest of them.
 const dfuWait = 60 * time.Second
 
-// DFUPackage is an update package's application: its init packet and image.
-type DFUPackage struct {
-	Init  []byte
-	Image []byte
+// DFUPart is one image of an update package, with its init packet and the
+// sizes the start announces: a SoftDevice and bootloader go as one image whose
+// two lengths the bootloader is told, so it knows where one ends.
+type DFUPart struct {
+	Type   byte
+	Init   []byte
+	Image  []byte
+	SDSize int
+	BLSize int
 }
 
-// ReadDFUPackage reads the application out of an adafruit-nrfutil package,
-// the .zip MeshCore publishes beside each nRF52 build.
+// Name is what the part replaces, in words.
+func (p DFUPart) Name() string {
+	switch p.Type {
+	case dfuSoftDevice | dfuBootloader:
+		return "SoftDevice and bootloader"
+	case dfuSoftDevice:
+		return "SoftDevice"
+	case dfuBootloader:
+		return "bootloader"
+	}
+	return "application"
+}
+
+// sizes is the start's second half: SoftDevice, bootloader and application
+// lengths, the ones this part does not carry left at zero.
+func (p DFUPart) sizes() []byte {
+	b := make([]byte, 12)
+	switch p.Type {
+	case dfuApplication:
+		binary.LittleEndian.PutUint32(b[8:], uint32(len(p.Image)))
+	case dfuBootloader:
+		binary.LittleEndian.PutUint32(b[4:], uint32(len(p.Image)))
+	case dfuSoftDevice:
+		binary.LittleEndian.PutUint32(b[0:], uint32(len(p.Image)))
+	default:
+		binary.LittleEndian.PutUint32(b[0:], uint32(p.SDSize))
+		binary.LittleEndian.PutUint32(b[4:], uint32(p.BLSize))
+	}
+	return b
+}
+
+// DFUPackage is an update package's parts in the order they are sent: what
+// the application runs on before the application, as adafruit-nrfutil sends
+// them, because a new application may need the new SoftDevice.
+type DFUPackage struct {
+	Parts []DFUPart
+	// Secure is a package made for Nordic's Secure DFU, whose init packets
+	// a secure bootloader checks; otherwise it is for the legacy protocol.
+	Secure bool
+}
+
+// Size is how many bytes the whole package sends.
+func (p DFUPackage) Size() int {
+	n := 0
+	for _, part := range p.Parts {
+		n += len(part.Image)
+	}
+	return n
+}
+
+// manifestEntry is one image in an adafruit-nrfutil manifest.
+type manifestEntry struct {
+	Bin    string `json:"bin_file"`
+	Dat    string `json:"dat_file"`
+	SDSize int    `json:"sd_size"`
+	BLSize int    `json:"bl_size"`
+}
+
+// ReadDFUPackage reads an adafruit-nrfutil package: the .zip MeshCore
+// publishes beside each nRF52 build, or one that replaces a board's
+// SoftDevice and bootloader.
 func ReadDFUPackage(path string) (DFUPackage, error) {
 	z, err := zip.OpenReader(path)
 	if err != nil {
@@ -80,28 +151,51 @@ func ReadDFUPackage(path string) (DFUPackage, error) {
 	}
 	var m struct {
 		Manifest struct {
-			Application *struct {
-				Bin string `json:"bin_file"`
-				Dat string `json:"dat_file"`
-			} `json:"application"`
+			SoftDeviceBootloader *manifestEntry `json:"softdevice_bootloader"`
+			SoftDevice           *manifestEntry `json:"softdevice"`
+			Bootloader           *manifestEntry `json:"bootloader"`
+			Application          *manifestEntry `json:"application"`
 		} `json:"manifest"`
 	}
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return DFUPackage{}, fmt.Errorf("%s: its manifest does not read: %w", path, err)
 	}
-	app := m.Manifest.Application
-	if app == nil {
-		return DFUPackage{}, fmt.Errorf("%s updates no application (a bootloader or SoftDevice package is not sent here)", path)
-	}
 	var p DFUPackage
-	if p.Init, err = read(app.Dat); err != nil {
-		return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+	for _, e := range []struct {
+		entry *manifestEntry
+		kind  byte
+	}{
+		{m.Manifest.SoftDeviceBootloader, dfuSoftDevice | dfuBootloader},
+		{m.Manifest.SoftDevice, dfuSoftDevice},
+		{m.Manifest.Bootloader, dfuBootloader},
+		{m.Manifest.Application, dfuApplication},
+	} {
+		if e.entry == nil {
+			continue
+		}
+		part := DFUPart{Type: e.kind, SDSize: e.entry.SDSize, BLSize: e.entry.BLSize}
+		if part.Init, err = read(e.entry.Dat); err != nil {
+			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+		}
+		if part.Image, err = read(e.entry.Bin); err != nil {
+			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+		}
+		if secure := secureInit(part.Init); len(p.Parts) == 0 {
+			p.Secure = secure
+		} else if secure != p.Secure {
+			return DFUPackage{}, fmt.Errorf("%s mixes legacy and Secure DFU init packets", path)
+		}
+		p.Parts = append(p.Parts, part)
 	}
-	if p.Image, err = read(app.Bin); err != nil {
-		return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+	if len(p.Parts) == 0 {
+		return DFUPackage{}, fmt.Errorf("%s names no image to send", path)
 	}
 	return p, nil
 }
+
+// ErrNoDFUService is a board that is advertising but offers no update
+// service of the protocol asked for.
+var ErrNoDFUService = errors.New("bluetooth: the board is not in its bootloader's update mode")
 
 // DFU is the DFU service on one connection.
 type DFU struct {
@@ -152,11 +246,8 @@ func OpenDFU(att *ATT) (*DFU, error) {
 		}
 		return d, nil
 	}
-	return nil, errors.New("bluetooth: the board offers no DFU service: type start ota on its console first")
+	return nil, fmt.Errorf("%w: it offers no legacy DFU service", ErrNoDFUService)
 }
-
-// Jump asks a running application to restart into its bootloader.
-func (d *DFU) Jump() { d.lastWord([]byte{dfuStart, dfuApplication}) }
 
 // lastWord writes to the control point and leaves the board to restart. The
 // control point takes only a write request, and the link goes with the
@@ -168,14 +259,13 @@ func (d *DFU) lastWord(op []byte) {
 	}()
 }
 
-// Send takes the bootloader through a whole update, saying how far it is.
-func (d *DFU) Send(p DFUPackage, progress func(sent, total int)) error {
-	if err := d.att.Write(d.control, []byte{dfuStart, dfuApplication}); err != nil {
+// Send takes the bootloader through one part of an update, saying how far it
+// is.
+func (d *DFU) Send(p DFUPart, progress func(sent, total int)) error {
+	if err := d.att.Write(d.control, []byte{dfuStart, p.Type}); err != nil {
 		return fmt.Errorf("starting the update: %w", err)
 	}
-	sizes := make([]byte, 12)
-	binary.LittleEndian.PutUint32(sizes[8:], uint32(len(p.Image)))
-	if err := d.att.WriteCommand(d.packet, sizes); err != nil {
+	if err := d.att.WriteCommand(d.packet, p.sizes()); err != nil {
 		return err
 	}
 	if err := d.answer(dfuStart); err != nil {
@@ -211,7 +301,7 @@ func (d *DFU) Send(p DFUPackage, progress func(sent, total int)) error {
 	if err := d.answer(dfuValidate); err != nil {
 		return err
 	}
-	// The bootloader resets into the new application, and the link with it.
+	// The bootloader resets into what it now holds, and the link goes with it.
 	d.lastWord([]byte{dfuActivate})
 	return nil
 }
@@ -278,4 +368,16 @@ func dfuStatus(s byte) string {
 		return "the operation failed"
 	}
 	return fmt.Sprintf("status %d", s)
+}
+
+// secureInit says whether an init packet is Secure DFU's: a protobuf message
+// whose one top-level field, the command or the signed command, runs exactly
+// to its end. A manifest need not say which protocol its package is for, and
+// the legacy init packet is a fixed structure that does not read that way.
+func secureInit(b []byte) bool {
+	if len(b) < 2 || (b[0] != 0x0A && b[0] != 0x12) {
+		return false
+	}
+	n, used := binary.Uvarint(b[1:])
+	return used > 0 && uint64(len(b)) == 1+uint64(used)+n
 }

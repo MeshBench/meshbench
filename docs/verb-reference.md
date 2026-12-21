@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 320 verbs: 273 a script may call and
+The store registers 322 verbs: 275 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-320 say what they are for and 0 do not yet; the ones that
+322 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -488,6 +488,50 @@ Open a node's board view: what its profile declares, what the firmware left in t
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.board_view(node)`
+
+### `node.bootloader`
+
+Say which bootloader and SoftDevice the board holds, and where they came from.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated nRF52 node |
+
+**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
+
+**Example**
+
+```json
+{"id":1,"method":"node.bootloader","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.bootloader()`
+
+### `node.bootloader_restore`
+
+Put the maker's bootloader and SoftDevice back on the board.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated nRF52 node |
+
+**Answers** `node`, `restored`. Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.
+
+**Example**
+
+```json
+{"id":1,"method":"node.bootloader_restore","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.restore_bootloader()`
 
 ### `node.card`
 
@@ -1378,16 +1422,16 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 
 ### `bluetooth.update`
 
-Update an nRF52 board's MeshCore over Bluetooth, as a phone's DFU app does: tell it to start its update service, restart it into its bootloader, and send the image.
+Update an nRF52 board over Bluetooth, as a phone's DFU app does: restart it into its bootloader's update mode and send the package, application, bootloader or SoftDevice.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the board to update; refused when absent, when the node is not running, when it is not an nRF52 board (an ESP32 board updates over Wi-Fi, from the web page start ota opens), when it booted without its bootloader (fetch it with resource.fetch, kind bootloader, then restart the node), when MeshBench has no bootloader for its board yet, or when it is already connected over Bluetooth or being updated |
-| `path` | string | required | the update package: the .zip MeshCore publishes beside each nRF52 build, holding manifest.json, the image and its init packet; refused when it is not one, or updates no application |
+| `node` | string | required, primary | the board to update; refused when absent, when the node is not running, when it is not an nRF52 board (an ESP32 board updates over Wi-Fi, from the web page start ota opens), when MeshBench has no bootloader for its board yet, when it booted without its bootloader (fetch it with resource.fetch, kind bootloader, then restart the node), when its bootloader speaks neither update protocol MeshBench does, or when it is already connected over Bluetooth or being updated |
+| `path` | string | required | the update package: a .zip holding manifest.json and, for each part, its image and init packet - an application, a bootloader, a SoftDevice, or a SoftDevice and bootloader together. Refused when it is not one, and when it is made for the other update protocol than the board's bootloader takes (node.bootloader says which: legacy for the Adafruit bootloader and its forks, secure for Nordic's Secure DFU) |
 
-**Answers** `node`, `state`, `why`, `address`, `paired`, `sent`, `total`. It answers as soon as the update is started, with `state` updating and `total` the image's size in bytes. The workbench types `start ota` on the board's console, connects to the update service the board then advertises, sends it into its bootloader, connects to that and sends the image; `bluetooth.state` follows `sent` as the bootloader confirms what it received. The bootloader checks the image against its init packet before it keeps it, and `state` ends updated as the bootloader starts the new build, or failed with the step the bootloader refused and why. The bootloader jumps to the new build rather than resetting the chip, so the board's USB console is quiet until `board.reset`; the board keeps the new build through resets and restarts until it is pinned to another or wiped. `bluetooth.disconnect` stops it; a board stopped part way keeps its old build, because the bootloader only marks the new one valid once all of it is checked.
+**Answers** `node`, `state`, `why`, `address`, `paired`, `sent`, `total`. It answers as soon as the update is started, with `state` updating and `total` the package's size in bytes. The workbench restarts the board into its bootloader's update mode the way an application asks to be, through the retained register the bootloader reads and a soft reset, so it works whatever the board is running; it then connects to the update service the bootloader advertises and sends each part, in the order the bootloader needs them, with `bluetooth.state` following `sent` as the bootloader confirms what it received. Either protocol is spoken: the legacy one adafruit-nrfutil's packages use, and Nordic's Secure DFU, whose bootloader checks the package's signature before it takes a byte of the image. A part that replaces the bootloader or SoftDevice is copied into place by the bootloader after a reset, which takes the emulated board a few minutes; the next part waits for it. `state` ends updated once the bootloader has the last part, or failed with the step the bootloader refused and why. The board keeps what was installed through resets and restarts: an application until it is pinned to another or wiped, a bootloader and SoftDevice until `node.bootloader_restore` puts the maker's back. `bluetooth.disconnect` stops it. A bootloader with one bank erases the application before it receives the new one, as on the board, so an update stopped part way leaves the board waiting in its bootloader for another.
 
 **Example** - update a RAK4631 repeater to another release over Bluetooth
 
@@ -2763,6 +2807,7 @@ Rename a build, move it to another board or role, or change how it is run.
 | `coproc_at_reset` | bool | optional | start this build's coprocessors enabled, which the part does not do - for a firmware that traps inside its own exception vector and cannot be seen past |
 | `dialect` | string | optional | the console vocabulary the build speaks: meshcore for MeshCore's own, none for no console, or another name; absent leaves it alone. Anything but meshcore means nodes running this build are not provisioned, and an experiment arm that pins settings onto one is refused |
 | `notes` | string | optional | what the next person should know about this build |
+| `symbols` | string | optional | the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF |
 
 **Answers** `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings`. The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required` and `notes` as they now stand. Refused for a build not on this machine, and refused while a node is running it.
 

@@ -4,6 +4,7 @@
   // use it, and asks again before it goes.
   import { B } from './api';
   import { toast } from './store.svelte';
+  import { pickOpen } from './parts.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
   let { row, ondone }: { row: Row; ondone: () => void } = $props();
@@ -22,6 +23,11 @@
   async function update(p: Record<string, any>) {
     const r = await B.Ask('firmware.update', { ...id, ...p });
     toast(r.said); ondone();
+  }
+  // The ELF the image was built from, for a console that logs with defmt.
+  async function symbols() {
+    const p = await pickOpen('Symbols (ELF)', '*');
+    if (p) await update({ symbols: p });
   }
   async function del() {
     if (!sure) { sure = true; return; }
@@ -42,6 +48,7 @@
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
       {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
+      {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">
@@ -57,6 +64,7 @@
   input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
   dl{display:grid;grid-template-columns:70px 1fr;gap:4px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
   .p{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;color:var(--dim)}
+  .symrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}
   .sw{display:flex;gap:6px;align-items:center}
   .danger{border-color:var(--fail);color:var(--fail)}
   .note{margin:0}

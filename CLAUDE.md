@@ -248,7 +248,9 @@ tools/              what builds, generates and drives it, none of it shipped
                         watch unit, the USB device controller and the host at
                         the other end of it, the radio, AES-CCM, and the RTC, TIMER
                         and PPI the SoftDevice's Bluetooth timing needs,
-                        and the PWM a board's bootloader drives its LED with
+                        the PWM a board's bootloader drives its LED with,
+                        the GPIO latch, and the wires that put each SPI device
+                        on the pins it is soldered to
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
     btsig/              the signatures that find Espressif's Bluetooth
@@ -408,6 +410,17 @@ The only thing that crosses the network is *data*: terrain tiles, and the
 optional CoreScope and Beacon feeds. Terrain caches permanently and has an
 offline mode that fails loudly; the feeds are all optional. Nothing in the
 simulation depends on anything we run.
+
+## The installer is all anybody installs
+
+**Everything works for somebody who installed MeshBench the usual way and
+nothing else**, on Windows, macOS and Linux. Whatever a feature needs beyond
+the installer - a tool, a library, a virtual machine image, a firmware's
+runtime - is fetched and set up by the resource manager (`resource.fetch`, a
+row in `setup.check`) on every platform it runs on. A feature that needs the
+person to install a package, run a command or use `sudo` is not finished.
+Where something genuinely cannot be fetched, `setup.check` and the manual say
+so in plain words, rather than leaving it to be discovered.
 
 ## Where each thing sits: session, bridge, page
 

@@ -282,8 +282,8 @@ func (s *Sim) askRepeaterRadio(name string) (*scenarioRadio, string, error) {
 			"next steps, so call this again once it has", nil
 	}
 	s.radioAsked[name] = buf.Mark()
-	for _, q := range []string{"get radio\r\n", "get tx\r\n"} {
-		if err := en.Firmware.Bridge.Type([]byte(q)); err != nil {
+	for _, q := range []string{"get radio", "get tx"} {
+		if err := en.Firmware.Bridge.TypeLine(q); err != nil {
 			delete(s.radioAsked, name)
 			return nil, "", err
 		}

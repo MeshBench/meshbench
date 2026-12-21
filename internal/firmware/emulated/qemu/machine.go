@@ -83,8 +83,10 @@ func (c Config) Arg(bridge string) string {
 	// property of the firmware being looked at rather than of the hardware -
 	// the same board runs an image that needs it and one that does not. The
 	// environment forces it on for everything, for a script that is looking
-	// rather than configuring.
-	if c.CoprocAtReset || CoprocAtReset() {
+	// rather than configuring - but only on the S3, the one machine with the
+	// property: QEMU refuses to start any other machine handed it, and every
+	// classic ESP32 failed to boot while the variable was set.
+	if (c.CoprocAtReset || CoprocAtReset()) && c.Machine == "esp32s3" {
 		machine += ",cp-at-reset=on"
 	}
 	if c.ButtonPath != "" {

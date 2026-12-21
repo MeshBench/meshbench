@@ -19,6 +19,11 @@ var heltecT114Board = Board{
 	Renode: &RenodeWiring{
 		Platform: "platforms/cpus/nrf52840.repl",
 		SPIBase:  0x4002F000,
+		// variant.h: PIN_SPI_SCK 19 (the radio, P0.19, also P_LORA_SCLK in
+		// platformio.ini) and PIN_SPI1_SCK 40 (the ST7789, P1.08). mesh-rs's
+		// board.rs drives the same P0.19 from SPIM2 rather than SPIM3.
+		RadioSCK: 19,
+		PanelSCK: 40,
 		NssPort:  "gpio0",
 		// Heltec's HT-n5262 bootloader 0.9.0 (Heltec_nRF52, bootloader/HT-n5262):
 		// its USB device descriptor reads 239A:0071.

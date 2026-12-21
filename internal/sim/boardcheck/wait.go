@@ -25,7 +25,7 @@ const cutShortDetail = "the probe was cut off before this phase's budget ran out
 // wrong - and every caller reports it as a harness fault rather than blaming
 // the capability being measured.
 func setSenderClock(sender *engine.Node, unixSecs int64) error {
-	return sender.Firmware.Bridge.Type([]byte(fmt.Sprintf("time %d\r\n", unixSecs)))
+	return sender.Firmware.Bridge.TypeLine(fmt.Sprintf("time %d", unixSecs))
 }
 
 // rxSilence explains an rx phase that ended without the board hearing the

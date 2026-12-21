@@ -228,7 +228,7 @@ func provisionAll(eng *engine.Engine, nodes []scenario.Node,
 			if line.Comment {
 				continue
 			}
-			if err := en.Firmware.Bridge.Type([]byte(line.Command + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(line.Command); err != nil {
 				break
 			}
 			sent = true

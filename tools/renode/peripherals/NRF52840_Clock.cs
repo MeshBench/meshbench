@@ -123,6 +123,11 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             Registers.LfClkStarted.Define(this)
                 .WithFlag(0, out lfclkStarted, name: "EVENTS_LFCLKSTARTED")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
+            // POWER's brown-out warning. A bench supply does not sag, so it
+            // never fires; Nordic's SoftDevice reads it on every pass of its
+            // idle loop, and with no register here each read was a warning.
+            Registers.PowerFailWarning.Define(this)
+                .WithFlag(0, name: "EVENTS_POFWARN");
             Registers.CalibrationDone.Define(this)
                 .WithFlag(0, out calibrationDone, name: "EVENTS_DONE")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
@@ -314,6 +319,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             CalTimerStop = 0x018,
             HfClkStarted = 0x100,
             LfClkStarted = 0x104,
+            PowerFailWarning = 0x108,
             CalibrationDone = 0x10C,
             CalTimerTimeout = 0x110,
             UsbDetected = 0x11C,

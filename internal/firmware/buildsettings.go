@@ -54,6 +54,11 @@ type BuildSettings struct {
 	// Notes is whatever the person who imported it wanted the next person to
 	// know: where it came from, what it is for, what is wrong with it.
 	Notes string `json:"notes,omitempty"`
+
+	// Symbols is the ELF the image was made from, whose defmt format strings
+	// turn a binary log back into the lines the firmware's author wrote. The
+	// image on a board carries none of them: defmt keeps them on the host.
+	Symbols string `json:"symbols,omitempty"`
 }
 
 // SpeaksMeshCore reports whether provisioning can be sent to this build.

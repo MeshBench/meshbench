@@ -57,6 +57,22 @@ namespace Antmicro.Renode.Peripherals.Timers
                 };
             }
 
+            // OVRFLW: a timer wrapping at the same limit as the compare
+            // timers, so the event lands on the tick COUNTER reads zero.
+            // embassy-nrf counts its time in half periods from this and
+            // COMPARE[3]; without it the clock it keeps jumps back by the
+            // whole counter at every wrap.
+            overflowTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "overflow", eventEnabled: true, limit: 0xFFFFFF);
+            overflowTimer.LimitReached += () =>
+            {
+                overflowEvent.Value = true;
+                if(overflowEventEnabled)
+                {
+                    EventTriggered?.Invoke((uint)Register.Overflow);
+                }
+                UpdateInterrupts();
+            };
+
             tickTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "tick", eventEnabled: true, limit: 0x1);
             tickTimer.LimitReached += () =>
             {
@@ -87,6 +103,8 @@ namespace Antmicro.Renode.Peripherals.Timers
                 timer.Reset();
             }
             tickTimer.Reset();
+            overflowTimer.Reset();
+            overflowEventEnabled = false;
             IRQ.Unset();
         }
 
@@ -116,6 +134,7 @@ namespace Antmicro.Renode.Peripherals.Timers
                 {
                     timer.Enabled = global.Value;
                 }
+                overflowTimer.Enabled = global.Value;
             }
 
             // due to optimization reasons we try to keep
@@ -162,13 +181,14 @@ namespace Antmicro.Renode.Peripherals.Timers
                                 timer.Value = 0;
                             }
                             tickTimer.Value = 0;
+                            overflowTimer.Value = 0;
                         }
                     })
                     .WithReservedBits(1, 31)
                 },
                 {(long)Register.InterruptEnableSet, new DoubleWordRegister(this)
                     .WithFlag(0, out tickInterruptEnabled, FieldMode.Set | FieldMode.Read, name: "TICK")
-                    .WithTaggedFlag("OVRFLW", 1)
+                    .WithFlag(1, out overflowInterruptEnabled, FieldMode.Set | FieldMode.Read, name: "OVRFLW")
                     .WithReservedBits(2, 14)
                     .WithFlags(16, numberOfEvents, out compareInterruptEnabled, FieldMode.Set | FieldMode.Read, name: "COMPARE")
                     .WithChangeCallback((_, __) =>
@@ -181,7 +201,9 @@ namespace Antmicro.Renode.Peripherals.Timers
                     .WithFlag(0, name: "TICK",
                           writeCallback: (_, value) => tickInterruptEnabled.Value &= !value,
                           valueProviderCallback: _ => tickInterruptEnabled.Value)
-                    .WithTaggedFlag("OVRFLW", 1)
+                    .WithFlag(1, name: "OVRFLW",
+                          writeCallback: (_, value) => overflowInterruptEnabled.Value &= !value,
+                          valueProviderCallback: _ => overflowInterruptEnabled.Value)
                     .WithReservedBits(2, 14)
                     .WithFlags(16, numberOfEvents, name: "COMPARE",
                           writeCallback: (j, _, value) => compareInterruptEnabled[j].Value &= !value,
@@ -209,24 +231,38 @@ namespace Antmicro.Renode.Peripherals.Timers
                             timer.Divider = value + 1;
                         }
                         tickTimer.Divider = value + 1;
+                        overflowTimer.Divider = value + 1;
                     })
                     .WithReservedBits(12, 20)
                 },
                 {(long)Register.EventEnable, new DoubleWordRegister(this)
+                   .WithFlag(1, name: "OVRFLW",
+                         writeCallback: (_, val) => overflowEventEnabled = val,
+                         valueProviderCallback: _ => overflowEventEnabled)
                    .WithFlags(16, numberOfEvents, out compareEventEnabled, name: "COMPARE")
                 },
                 {(long)Register.EventSet, new DoubleWordRegister(this)
                    .WithTaggedFlag("TICK", 0)
-                   .WithTaggedFlag("OVRFLW", 1)
+                   .WithFlag(1, name: "OVRFLW",
+                         writeCallback: (_, val) => overflowEventEnabled |= val,
+                         valueProviderCallback: _ => overflowEventEnabled)
                    .WithReservedBits(2, 14)
                    .WithFlags(16, numberOfEvents,
                          writeCallback: (i, _, val) => compareEventEnabled[i].Value |= val,
                          valueProviderCallback: (i, _) => compareEventEnabled[i].Value)
                 },
                 {(long)Register.EventClear, new DoubleWordRegister(this)
+                   .WithFlag(1, name: "OVRFLW",
+                         writeCallback: (_, val) => overflowEventEnabled &= !val,
+                         valueProviderCallback: _ => overflowEventEnabled)
                    .WithFlags(16, numberOfEvents,
                          writeCallback: (i, _, val) => compareEventEnabled[i].Value &= !val,
                          valueProviderCallback: (i, _) => compareEventEnabled[i].Value)
+                },
+                {(long)Register.Overflow, new DoubleWordRegister(this)
+                   .WithFlag(0, out overflowEvent, name: "EVENTS_OVRFLW")
+                   .WithReservedBits(1, 31)
+                   .WithWriteCallback((_, __) => UpdateInterrupts())
                 },
                 {(long)Register.Tick, new DoubleWordRegister(this)
                    .WithFlag(0, out tickEvent, name: "EVENTS_TICK")
@@ -280,6 +316,7 @@ namespace Antmicro.Renode.Peripherals.Timers
             }
 
             flag |= tickEvent.Value && tickInterruptEnabled.Value;
+            flag |= overflowEvent.Value && overflowInterruptEnabled.Value;
             IRQ.Set(flag);
         }
 
@@ -293,6 +330,10 @@ namespace Antmicro.Renode.Peripherals.Timers
         private readonly IFlagRegisterField[] compareReached;
 
         private readonly LimitTimer tickTimer;
+        private readonly LimitTimer overflowTimer;
+        private IFlagRegisterField overflowEvent;
+        private IFlagRegisterField overflowInterruptEnabled;
+        private bool overflowEventEnabled;
         private readonly ComparingTimer[] innerTimers;
 
         private readonly IMachine machine;

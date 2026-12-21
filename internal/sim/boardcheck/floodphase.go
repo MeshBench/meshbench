@@ -141,7 +141,7 @@ func probeFlood(ctx context.Context, e *engine.Engine, report BoardReport,
 		// class is established by the branch that knows.
 		deaf := false
 		gotIt := false
-		if err := sender.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+		if err := sender.Firmware.Bridge.TypeLine("advert"); err != nil {
 			report.set(Flood, Failed, "could not command the sender: "+err.Error())
 			return report
 		}

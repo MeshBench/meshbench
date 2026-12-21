@@ -74,7 +74,7 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 				continue
 			}
 			for _, line := range pr.CommandsFor(n) {
-				if err := en.Firmware.Bridge.Type([]byte(line + "\r\n")); err != nil {
+				if err := en.Firmware.Bridge.TypeLine(line); err != nil {
 					return nil, fmt.Errorf("%s: %w", n.Name, err)
 				}
 			}

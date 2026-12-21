@@ -1,0 +1,6 @@
+// LATCH and DETECTMODE on both GPIO ports, which Renode leaves as tags.
+// embassy-nrf finds the pin that fired GPIOTE's PORT event by reading LATCH,
+// so without this any Input::wait_for_* on an nRF52 waits for ever.
+gpiolatch: GPIOPort.NRF52840_GpioLatch @ sysbus 0x4F002000
+    port0: gpio0
+    port1: gpio1

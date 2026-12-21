@@ -217,10 +217,14 @@ type EmulatedNode struct {
 	// so without the pin the chip takes bytes for ever and executes no command.
 	Platform string
 	SPIBase  uint32
-	NssPort  string
-	NssPin   int
-	IrqPort  string
-	IrqPin   int
+	// RadioSCK and PanelSCK are where the radio's and the panel's clocks are
+	// wired, so a firmware that drives them from another controller still
+	// reaches them; zero where the board does not record them.
+	RadioSCK, PanelSCK int
+	NssPort            string
+	NssPin             int
+	IrqPort            string
+	IrqPin             int
 
 	// SoftDeviceDir is the cache the Nordic SoftDevice was fetched into.
 	//
@@ -233,6 +237,9 @@ type EmulatedNode struct {
 	// straight into the application as a .uf2 flashed over USB leaves it. It
 	// is what takes an update over Bluetooth.
 	BoardBootloader string
+	// MakerBootloader is the board's own bootloader file whether or not this
+	// image boots behind it, for naming it and for putting it back.
+	MakerBootloader string
 
 	// Dir is where the socket and logs live for this node.
 	Dir string
@@ -354,13 +361,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
 
 	if e.Emulator == Renode {
-		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
-		if e.BoardBootloader != "" {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
-		}
-		if e.QSPI != nil {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
-		}
+		e.radioEnv = append(e.radioEnv, e.renodeKeepEnv()...)
 		if err := e.startRenode(ctx, bridge); err != nil {
 			return err
 		}

@@ -408,6 +408,16 @@ export class Node {
    *  it. */
   async wipe() { await this._wb.call("node.wipe", { node: this.name }); }
 
+  /** Which bootloader and SoftDevice this emulated nRF52 board holds, and
+   *  where they came from: `from` is `maker`, `update` or `none`. A board
+   *  keeps them when its application changes; `fits` is false when the pinned
+   *  build needs another SoftDevice. */
+  async bootloader() { return (await this._wb.call("node.bootloader", { node: this.name })) ?? {}; }
+
+  /** Restart this node with the maker's bootloader and SoftDevice back, as
+   *  reflashing the factory image does. What the firmware stored is kept. */
+  async restore_bootloader() { await this._wb.call("node.bootloader_restore", { node: this.name }); }
+
   /** Make the fix this crashed board's row names under `crash`, and start it
    *  again. Resolves to the fix made.
    *

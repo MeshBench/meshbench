@@ -110,7 +110,7 @@ func (s *Sim) saySend(snd state.Send) error {
 		return fmt.Errorf("its firmware is not running")
 	}
 	if !fixture.SpeaksCompanion(n.Spec().Kind) {
-		return n.Firmware.Bridge.Type([]byte(cmd + "\r\n"))
+		return n.Firmware.Bridge.TypeLine(cmd)
 	}
 	return s.runCompanionLine(snd.Node, cmd)
 }

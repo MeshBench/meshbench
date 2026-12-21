@@ -43,19 +43,21 @@ func (e *EmulatedNode) renodeScript(conPort int, bridge string) (string, error) 
 radiospi: SPI.NRF52840_SPI @ sysbus 0x%X
     easyDMA: true
 
-lora: Radio.VirtualSX1262 @ radiospi
+%slora: Radio.VirtualSX1262 @ spiwires %d
     engineHost: "%s"
     enginePort: %d
     IRQ -> %s@%d
 
 %s:
     %d -> lora@0
-`, renode.EasyDMASPI(e.SPIBase), e.SPIBase, engineHost, enginePort, e.IrqPort,
+`, renode.EasyDMASPI(e.SPIBase), e.SPIBase, renode.Wires(e.SPIBase, e.RadioSCK, e.PanelSCK,
+		e.PanelCS != 0 && renode.HasPanel(e.SPIBase, e.PanelPort, e.PanelWidth, e.PanelHgt)),
+		renode.RadioAt(e.RadioSCK), engineHost, enginePort, e.IrqPort,
 		e.IrqPin, e.NssPort, e.NssPin)
 	// A colour panel has a select line of its own; an I2C display has an
 	// address instead.
 	if e.PanelCS != 0 {
-		wiring += renode.Panel(e.SPIBase, e.PanelPort, e.PanelWidth, e.PanelHgt,
+		wiring += renode.Panel(e.SPIBase, e.PanelSCK, e.PanelPort, e.PanelWidth, e.PanelHgt,
 			e.PanelCS, e.PanelDC, e.NssPort)
 	} else {
 		wiring += renode.Oled(e.PanelPort, e.PanelAddr, e.PanelWidth, e.PanelHgt, e.PanelOffset)
@@ -111,6 +113,8 @@ i @%[1]s/peripherals/NRF52840_CryptoCell.cs
 i @%[1]s/peripherals/UsbdRegisters.cs
 i @%[1]s/peripherals/UsbCdcHost.cs
 i @%[1]s/peripherals/NRF52840_USBD.cs
+i @%[1]s/peripherals/NRF52840_GpioLatch.cs
+i @%[1]s/peripherals/MeshBenchSpiWires.cs
 
 mach create "%[2]s"
 machine LoadPlatformDescription @%[3]s
@@ -140,13 +144,14 @@ machine LoadPlatformDescription @%[1]s/twim.repl
 machine LoadPlatformDescription @%[1]s/nvmc.repl
 machine LoadPlatformDescription @%[1]s/cryptocell.repl
 machine LoadPlatformDescription @%[1]s/usbd.repl
+machine LoadPlatformDescription @%[1]s/gpiolatch.repl
 %[6]smachine LoadPlatformDescription @%[4]s
 
 %[5]s
-%[9]sradiospi.lora Connect
+%[9]s%[11]s Connect
 %[8]s%[7]s%[10]s`, SupportDir(), firmware.SafeNodeName(e.NodeName), e.Platform, repl, flash,
 		renode.UnregisterStockSPI(), renode.RenodeTrace(),
-		renode.ConsoleTerminal(conPort, e.ConsoleOnUSB), idle, e.renodeStart())
+		renode.ConsoleTerminal(conPort, e.ConsoleOnUSB), idle, e.renodeStart(), renode.RadioPath)
 	if err := os.WriteFile(script, []byte(body), 0o644); err != nil {
 		return "", err
 	}

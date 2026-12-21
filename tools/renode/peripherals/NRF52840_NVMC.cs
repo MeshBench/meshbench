@@ -51,6 +51,13 @@ namespace Antmicro.Renode.Peripherals.MTD
         {
             keepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP");
             wholeKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_ALL");
+            boardKeepPath = Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_BOARD");
+            ulong start;
+            if(ulong.TryParse(Environment.GetEnvironmentVariable("MESHBENCH_FLASH_KEEP_START"), out start)
+               && start < KeepEnd)
+            {
+                keepStart = start;
+            }
             DefineRegisters();
         }
 
@@ -185,6 +192,10 @@ namespace Antmicro.Renode.Peripherals.MTD
                 var run = Math.Min(PageSize, start + size - at);
                 sysbus.WriteBytes(blank, at, (int)run);
             }
+            if(start < FlashStart + FlashSize)
+            {
+                Changed(start, size);
+            }
         }
 
         // Programming only clears bits: a one written over a zero leaves the
@@ -199,85 +210,131 @@ namespace Antmicro.Renode.Peripherals.MTD
         // zeros; no firmware here does that.
         public override void Reset()
         {
+            // A reset is how an MBR copy of a new bootloader ends, so what it
+            // copied is kept here rather than one word at a time as it went.
+            FlushWhole();
             base.Reset();
-            before = null;
+            open = false;
         }
 
+        // Every window is paid for by the firmware's own speed: the MBR, and a
+        // bootloader writing without its SoftDevice, open one for each word,
+        // and a bootloader copy is tens of thousands of them. So the snapshot
+        // goes into buffers kept between windows, the comparison runs a page
+        // at a time and looks at bytes only where a page differs, and what it
+        // finds is a range, which decides what is kept.
         private void BeginProgramming()
         {
-            before = sysbus.ReadBytes(FlashStart, (int)FlashSize);
-            if(lastSettings == null)
-            {
-                lastSettings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
-            }
+            before = before ?? new byte[FlashSize];
+            now = now ?? new byte[FlashSize];
+            sysbus.ReadBytes(FlashStart, (int)FlashSize, before, 0);
+            open = true;
         }
 
         private void EndProgramming()
         {
-            if(before == null)
+            if(!open)
             {
                 return;
             }
-            var now = sysbus.ReadBytes(FlashStart, (int)FlashSize);
-            var start = -1;
-            for(var i = 0; i <= now.Length; i++)
+            open = false;
+            sysbus.ReadBytes(FlashStart, (int)FlashSize, now, 0);
+            for(var page = 0; page < now.Length; page += (int)PageSize)
             {
-                var wrong = i < now.Length && (now[i] & before[i]) != now[i];
-                if(wrong)
+                var was = new ReadOnlySpan<byte>(before, page, (int)PageSize);
+                if(was.SequenceEqual(new ReadOnlySpan<byte>(now, page, (int)PageSize)))
                 {
-                    now[i] &= before[i];
-                    if(start < 0)
-                    {
-                        start = i;
-                    }
+                    continue;
                 }
-                else if(start >= 0)
+                Changed((ulong)page, PageSize);
+                var fixedAny = false;
+                for(var i = page; i < page + (int)PageSize; i++)
                 {
-                    var run = new byte[i - start];
-                    Array.Copy(now, start, run, 0, run.Length);
-                    sysbus.WriteBytes(run, FlashStart + (ulong)start, run.Length);
-                    start = -1;
+                    var kept = (byte)(now[i] & before[i]);
+                    fixedAny |= kept != now[i];
+                    now[i] = kept;
+                }
+                if(fixedAny)
+                {
+                    sysbus.WriteBytes(now, FlashStart + (ulong)page, page, (int)PageSize);
                 }
             }
-            before = null;
+        }
+
+        private void Changed(ulong start, ulong size)
+        {
+            var end = start + size;
+            fsChanged |= start < KeepEnd && end > keepStart;
+            if(end <= BootloaderStart())
+            {
+                return;
+            }
+            // The settings page and the MBR's parameter page are where a
+            // transfer is committed or a copy is recorded, and a node stopped
+            // just after either has to come back to it, so those are kept at
+            // once. They are written a handful of times an update.
+            if(end > MbrParamsPage)
+            {
+                wholeNow = true;
+            }
+            wholeChanged = true;
         }
 
         // Keep writes the filesystem's pages to the node's own directory, so
         // what the firmware stored is there when the node next starts (#565).
         // Renode builds flash from the image at every start, so without this
         // a board kept its preferences and identity only until it was stopped.
-        // The region is the Adafruit core's InternalFS on the nRF52840, which
-        // is where every nRF52 MeshCore build keeps its files.
+        // The region is every page from the end of the application to the
+        // bootloader, which MeshBench works out from the image: MeshCore keeps
+        // its files in the Adafruit core's InternalFS at the top of it, and
+        // mesh-rs its store lower down, and a board keeps whatever is there.
         private void Keep()
         {
-            KeepWhole();
-            if(string.IsNullOrEmpty(keepPath))
+            if(wholeNow)
+            {
+                FlushWhole();
+            }
+            if(!fsChanged || string.IsNullOrEmpty(keepPath))
             {
                 return;
             }
-            WriteKept(keepPath, sysbus.ReadBytes(KeepStart, (int)KeepSize));
+            fsChanged = false;
+            WriteKept(keepPath, sysbus.ReadBytes(keepStart, (int)(KeepEnd - keepStart)));
         }
 
-        // KeepWhole writes the whole flash once the bootloader's settings page
-        // has changed. That page is where a bootloader commits an application
-        // it has received, or marks one it is about to replace as invalid, so
-        // an update over the air - or one stopped part way - is there when the
-        // node next starts, as it is on the board, rather than only until then.
-        // Written at that moment and no other, because a whole megabyte for
-        // every filesystem write would be most of what the node did.
-        private void KeepWhole()
+        // The whole flash, with its UICR after it, kept per node rather than
+        // per build once the bootloader's part of it - the bootloader, its
+        // settings page and the MBR's parameter page - has changed: a
+        // bootloader and SoftDevice an update installed stay on the board
+        // whatever it runs next, as on copper, and an update stopped part way
+        // is there when the node next starts. Not on every filesystem write,
+        // because a whole megabyte each time would be most of what the node did.
+        private void FlushWhole()
         {
-            if(string.IsNullOrEmpty(wholeKeepPath))
+            var due = wholeChanged;
+            wholeChanged = false;
+            wholeNow = false;
+            if(!due || (string.IsNullOrEmpty(wholeKeepPath) && string.IsNullOrEmpty(boardKeepPath)))
             {
                 return;
             }
-            var settings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
-            if(lastSettings == null || settings.SequenceEqual(lastSettings))
+            var flash = sysbus.ReadBytes(FlashStart, (int)FlashSize);
+            if(!string.IsNullOrEmpty(wholeKeepPath))
             {
-                return;
+                WriteKept(wholeKeepPath, flash);
             }
-            lastSettings = settings;
-            WriteKept(wholeKeepPath, sysbus.ReadBytes(FlashStart, (int)FlashSize));
+            if(!string.IsNullOrEmpty(boardKeepPath))
+            {
+                WriteKept(boardKeepPath, flash.Concat(sysbus.ReadBytes(UicrStart, (int)UicrSize)).ToArray());
+            }
+        }
+
+        // Where UICR says the bootloader starts. A board with no bootloader
+        // address set has only its settings page.
+        private ulong BootloaderStart()
+        {
+            var start = (ulong)sysbus.ReadDoubleWord(UicrStart + BootloaderAddr);
+            return start >= SettingsPage || start < FlashStart ? SettingsPage : start;
         }
 
         private void WriteKept(string path, byte[] bytes)
@@ -297,13 +354,20 @@ namespace Antmicro.Renode.Peripherals.MTD
 
         private readonly string keepPath;
         private readonly string wholeKeepPath;
-        private byte[] lastSettings;
+        private readonly string boardKeepPath;
         private byte[] before;
+        private byte[] now;
+        private bool open;
+        private bool fsChanged;
+        private bool wholeChanged;
+        private bool wholeNow;
         private IEnumRegisterField<ConfigMode> config;
 
-        private const ulong KeepStart = 0xED000;
-        private const ulong KeepSize = 0x7000;
+        private ulong keepStart = 0xED000;
+        private const ulong KeepEnd = 0xF4000;
         private const ulong SettingsPage = 0xFF000;
+        private const ulong MbrParamsPage = 0xFE000;
+        private const ulong BootloaderAddr = 0x14;
 
         private const ulong PageSize = 0x1000;
         private const ulong FlashStart = 0x0;

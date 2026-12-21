@@ -28,6 +28,25 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
+-- A console of defmt binary records reads whole when the build names the ELF
+  it was made from: the build's **Symbols** (`firmware.update` `symbols`)
+  give the format strings, so each record shows as its timestamp, level and
+  the line as written, numbers included. Without it the console still shows
+  each record's text.
+ An emulated nRF52 board keeps its bootloader and SoftDevice when its build
+  changes, as a real one does, so an update that replaces them (a
+  SoftDevice-and-bootloader package sent over Bluetooth, then any application
+  after it) stays on the board. `node.bootloader` says which it holds and
+  where they came from; `node.bootloader_restore` puts the maker's back. Both
+  are on the node's Device tab, which also says which update protocol the
+  bootloader speaks.
+- `bluetooth.update` speaks Nordic Secure DFU as well as the legacy protocol,
+  so a board behind a secure bootloader (mesh-rs's fleet bootloader) takes a
+  signed package, and the bootloader checks its signature on the emulated
+  CryptoCell. It puts the board into update mode the way an application asks
+  to be, through GPREGRET and a soft reset, rather than typing `start ota`,
+  so it works whatever the board runs; and it refuses a package made for the
+  other protocol by name.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
@@ -72,6 +91,81 @@ Espressif's QEMU fork at -23.
   air now rather than the last frame heard.
 - **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
   record, and a classic ESP32 that comes back from a software reset.
+- **An emulated nRF52's SPI devices follow the pins they are wired to.** The
+  radio and the colour panel answer whichever SPI controller the firmware
+  points at their clock pin, not only the one the board's own firmware uses,
+  so a Heltec T114 image that drives its SX1262 from SPIM2 reaches the radio.
+  The pins are in the board profile (`RadioSCK`, `PanelSCK`); a board without
+  them keeps one device per controller.
+- **A board's bootloader is only booted under an image built for its
+  SoftDevice.** An image linked for another SoftDevice boots on its own, as
+  on a board whose firmware installed its own bootloader: Heltec's T114
+  bootloader is built for s140 6.1.1, and pairing it with the 7.x an image at
+  0x27000 needs left the board waiting in DFU mode.
+
+### Fixed
+- The emulated nRF52840 reads as an nRF52840 (FICR part code 8, revision 2).
+  It read as an unknown part, so a SoftDevice treated it as a chip without
+  USB, never cleared the POWER USB events, and a bootloader that enabled their
+  interrupt spent its life in that handler. Nordic's secure bootloader's USB
+  now enumerates, and its serial DFU answers over the bench's USB device.
+- The emulated CryptoCell gives its identity and SRAM window and runs its
+  RNG's DMA, which Nordic's bootloader library and MeshCore's init need; its
+  subtraction carry means "nothing borrowed", as Arm's runtime reads it; and
+  its multiply-accumulate reads its addend as wide as its other operands.
+  Every P-256 signature check failed before.
+- A bootloader the MBR copies into place is kept with the board, not only one
+  that changed the settings page.
+- A pinned build boots behind Nordic's Secure Bootloader. The build is laid
+  in flash as a programmer would lay it, and the bootloader is given the
+  record `nrfutil settings generate` writes beside it - the application's size
+  and CRC, built on the record the board already holds - where it was given an
+  Adafruit bootloader's, which it cannot read, and so waited in DFU mode. A
+  bootloader that does not name itself is told apart by its code alone, not by
+  the records above it, which change with every update.
+- An update over Bluetooth to a bootloader built on Nordic's SDK 11, such as
+  the Heltec T114's own, asks for a receipt every eight packets, which is what
+  its transport can hold. At ten, a bootloader that takes its time over each
+  packet ran out of room part way and answered 10 03 06.
+- Flash written one word at a time, as the MBR and a bootloader without its
+  SoftDevice write it, runs at speed. Each write window compared and kept the
+  whole megabyte, so copying a bootloader into place took longer than a
+  board's start is allowed and the node was declared failed part way.
+- A Bluetooth link survives an advert that arrives late, and the bench waits
+  for the board's reset before it connects to the bootloader.
+- POWER's EVENTS_POFWARN reads as zero rather than as a warning per read.
+- **nRF52 firmware written in Rust with embassy now runs on the emulated
+  boards** (mesh-rs on the SenseCAP Solar P1, XIAO nRF52840 and Heltec T114).
+  Six gaps in the Renode models, none of which MeshCore's Arduino builds reach:
+  - RTC1 has the part's four compare channels and an overflow event, which
+    embassy-nrf's clock counts from; its timers never fired.
+  - GPIO LATCH and DETECTMODE are modelled, so a wait on a pin through GPIOTE's
+    PORT event finds the pin that fired (it waited for ever on the radio's
+    BUSY line).
+  - The CryptoCell's random number generator, which mesh-rs takes its boot
+    entropy from and panics without.
+  - The CryptoCell's CLK_STATUS reports the clocks that are enabled.
+  - A modular PKA operation reads its operands at its own length plus the
+    engine's 64 extra bits, never past the register. Read at the next entry in
+    the size table, which mesh-rs leaves unset, the operand was one word, and
+    every Ed25519 key it made came from 32 bits of its scalar.
+  - The USB device controller's SHORTS register, which embassy-usb ends every
+    control transfer through; enumeration stopped at the first descriptor.
+- **An emulated nRF52 keeps all of its flash above the application across a
+  restart**, not only MeshCore's 28 kB filesystem. A firmware that stores
+  elsewhere (mesh-rs keeps a 256 kB store at `0xB3000`) found its format
+  marker kept and its data gone, and reported its storage corrupt. A node's
+  files kept by an earlier build of MeshBench load where they always did.
+- **A node whose console carries binary log records is typed at in frames.**
+  mesh-rs logs defmt records on its USB port and takes its command line only
+  as companion frames, so every command, provisioning line and probe sent to
+  it as text was dropped. MeshBench recognises such a console from what the
+  node says, sends each command line as a `CMD_RUN_CLI_COMMAND` frame, and
+  shows the log and the answers as text, with a line in the console saying
+  so.
+- **`MESHBENCH_QEMU_COPROC_AT_RESET` no longer stops a classic ESP32
+  booting.** Only the ESP32-S3 machine has the property, and QEMU refused to
+  start any other given it.
 
 ### Known limits
 - Virtual USB and the computer's Bluetooth advertising are tested on Linux;

@@ -102,7 +102,7 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 		report.set(Power, Untested, "could not read the console: "+err.Error())
 		return report
 	}
-	if err := under.Firmware.Bridge.Type([]byte("clock\r\n")); err != nil {
+	if err := under.Firmware.Bridge.TypeLine("clock"); err != nil {
 		// No console, so ask over the air instead.
 		//
 		// A board booted under Renode has no console at all and cannot be
@@ -129,7 +129,7 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 			return report
 		}
 		_ = e.Run(ctx, e.NowMs()+1_000)
-		if err := sender.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+		if err := sender.Firmware.Bridge.TypeLine("advert"); err != nil {
 			report.set(Power, Untested, "could not command the sender: "+err.Error())
 			return report
 		}
@@ -160,7 +160,7 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 		report.set(Power, Untested, "could not read the console: "+err.Error())
 		return report
 	}
-	if err := under.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+	if err := under.Firmware.Bridge.TypeLine("advert"); err != nil {
 		report.set(Power, Untested, "no way to ask it: "+err.Error())
 		return report
 	}

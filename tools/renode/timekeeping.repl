@@ -7,8 +7,11 @@ rtc0: Timers.NRF52840_RealTimeCounter @ sysbus 0x4000B000
     numberOfEvents: 3
     -> nvic@11
 
+// Four compare channels, as on the part (RTC0 has three): embassy-nrf
+// keeps its half-period marker in CC[3], and with three its timers never
+// fired at all.
 rtc1: Timers.NRF52840_RealTimeCounter @ sysbus 0x40011000
-    numberOfEvents: 3
+    numberOfEvents: 4
     -> nvic@17
 
 rtc2: Timers.NRF52840_RealTimeCounter @ sysbus 0x40024000

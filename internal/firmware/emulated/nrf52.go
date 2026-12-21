@@ -17,11 +17,15 @@ import (
 // stands in for a flashed board.
 const (
 	nrf52FlashBytes = 1024 * 1024
-	// nrf52StorageBase is where the Adafruit core's InternalFS starts.
+	// nrf52StorageBase is where the Adafruit core's InternalFS starts, the
+	// lowest a node's kept storage ever begins.
 	nrf52StorageBase = 0xED000
-	nrf52UICRBase    = 0x10001000
-	nrf52UICRBytes   = 0x1000
-	nrf52FICRBase    = 0x10000000
+	// nrf52StorageEnd is where the board's bootloader starts, and the kept
+	// storage ends.
+	nrf52StorageEnd = 0xF4000
+	nrf52UICRBase   = 0x10001000
+	nrf52UICRBytes  = 0x1000
+	nrf52FICRBase   = 0x10000000
 )
 
 // SoftDeviceHex finds the fetched SoftDevice for a version, or "" if it is not
@@ -96,11 +100,36 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", kept)
 	}
 
+	// What the board holds beneath the application, over the maker's: a
+	// bootloader and SoftDevice an update put there stay when the build
+	// changes, as they do on the board.
+	board, err := e.boardRegions()
+	if err != nil {
+		return "", err
+	}
+	for _, r := range board {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+	}
+	secure, err := e.secureSettingsRegions(regions, board != nil)
+	if err != nil {
+		return "", err
+	}
+	for _, r := range secure {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+	}
+
 	// What the firmware stored last time, over the erased pages, when it was
 	// this same build: see NRF52840_NVMC.Keep. A different build is a board
 	// reflashed, and starts with nothing, as the QEMU boards do.
+	//
+	// A file kept before the region reached below InternalFS is InternalFS
+	// alone, and goes back where it always did.
 	if kept := e.keptStorage(); fileExists(kept) {
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", kept, nrf52StorageBase)
+		at := e.storageStart()
+		if fi, err := os.Stat(kept); err == nil && fi.Size() == nrf52StorageEnd-nrf52StorageBase {
+			at = nrf52StorageBase
+		}
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", kept, at)
 	}
 
 	// SP and PC come from the vector table of whatever boots first, which is
@@ -137,6 +166,9 @@ type flashRegion struct {
 // flashPlan is everything that goes into flash, in the order it is laid down.
 type flashPlan struct {
 	parts []flashRegion
+	// app is the application alone, from its first byte, for a bootloader
+	// that records what it may start.
+	app []byte
 }
 
 // flashRegions is where the image is taken apart, and where a missing
@@ -180,12 +212,12 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 	}
 	// Underneath the application, and first, so the MBR's vector table is what
 	// the CPU takes its stack pointer and entry from.
-	last := plan.parts[len(plan.parts)-1]
 	plan.parts = append(under.parts, plan.parts...)
 	if e.BoardBootloader == "" {
 		return plan, nil
 	}
-	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
+	plan.app = laidFrom(regions, base)
+	plan.parts = append(plan.parts, appValid(uint32(len(plan.app))))
 	return plan, nil
 }
 
@@ -218,9 +250,14 @@ func (e *EmulatedNode) ficrWrites() string {
 		0x108: 0x00002004, // INFO.PACKAGE - aQFN73
 		0x10C: 0x00000040, // INFO.RAM - 256 kB
 		0x110: 0x00000100, // INFO.FLASH - 1 MB
-		// The two the MeshCore boot path reads. Non-zero deliberately.
-		0x130: 0x00000001,
-		0x134: 0x00000001,
+		// The part and revision codes Nordic's errata tables and SoftDevices
+		// key on: 8 is the nRF52840, 3 its revision 2, the one on the boards
+		// emulated here. Zero breaks MeshCore's boot path, and any other part
+		// code is a chip without USB: a SoftDevice then leaves the POWER USB
+		// events uncleared while a bootloader has their interrupts on, and
+		// the board spends the rest of its life in that handler.
+		0x130: 0x00000008,
+		0x134: 0x00000003,
 	}
 	for i := uint32(0); i < 4; i++ {
 		regs[0x080+4*i] = 0x11111111 * (i + 1) // ER[0..3]
@@ -272,6 +309,33 @@ func SoftDeviceDir() string {
 		return filepath.Join("meshbench", "softdevice")
 	}
 	return filepath.Join(dir, "meshbench", "softdevice")
+}
+
+// storageStart is where the flash a node keeps between starts begins: the
+// first page above its application, so whatever the firmware stores there
+// survives, wherever it chose to put it. MeshCore keeps its files in the
+// Adafruit core's InternalFS, 28 kB below the bootloader; mesh-rs keeps a
+// 256 kB store at 0xB3000; a board keeps both, and so does this. Never above
+// InternalFS's start, so a MeshCore build keeps what it always kept.
+func (e *EmulatedNode) storageStart() uint32 {
+	start := uint32(nrf52StorageBase)
+	if !strings.EqualFold(filepath.Ext(e.Image), ".uf2") {
+		return start
+	}
+	regions, err := SplitUF2(e.Image)
+	if err != nil {
+		return start
+	}
+	var end uint32
+	for _, r := range regions {
+		if top := r.Addr + uint32(len(r.Data)); r.Addr < nrf52StorageBase && top > end {
+			end = top
+		}
+	}
+	if end = (end + 0xFFF) &^ 0xFFF; end != 0 && end < start {
+		start = end
+	}
+	return start
 }
 
 // keptStorage is where this node's filesystem is kept between starts, named for

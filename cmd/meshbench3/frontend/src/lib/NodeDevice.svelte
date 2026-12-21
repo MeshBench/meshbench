@@ -45,6 +45,27 @@
   let card = $state<any>(null);
   let boot = $state<string[]>([]);
   let dbg = $state<any>(null);
+  // What the board holds beneath its application, asked of the node while it
+  // runs: a refusal (not running, not an nRF52) leaves the section away.
+  let held = $state<any>(null), sure = $state(false);
+  $effect(() => {
+    named; const r = running;
+    untrack(() => {
+      sure = false;
+      if (!emulated || !r) { held = null; return; }
+      api.Do('node.bootloader', { node }).then((x: any) => (held = x.ok ? x.value : null));
+    });
+  });
+  async function restore() {
+    sure = false;
+    const v = await ask('node.bootloader_restore');
+    if (v) toast(`${node} restarted behind its maker's bootloader`);
+  }
+  const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', none: 'None' };
+  const PROTOCOL: Record<string, string> = {
+    legacy: 'Over Bluetooth, as Adafruit packages',
+    secure: 'Over Bluetooth, signed (Nordic Secure DFU)',
+  };
 
   async function ask(verb: string, extra: Record<string, string> = {}) {
     const r = await api.Do(verb, { node, ...extra });
@@ -83,6 +104,26 @@
     <h4>Its screen</h4>
     {#if shot}<img class="shot" src={shot} alt="{node}'s display, live" />{:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
     <p class="row">{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></p>
+  </section>
+{/if}
+{#if held}
+  <section>
+    <h4>Beneath the application</h4>
+    <dl>
+      <dt>Bootloader</dt><dd>{held.bootloader || 'None'}</dd>
+      <dt>SoftDevice</dt><dd>{held.softdevice || 'None'}</dd>
+      <dt>Came from</dt><dd>{FROM[held.from] ?? held.from}</dd>
+      {#if held.protocol}<dt>Takes updates</dt><dd>{PROTOCOL[held.protocol] ?? held.protocol}</dd>{/if}
+    </dl>
+    {#if held.note}<p class="warn">{held.note}</p>{/if}
+    {#if held.from === 'update'}
+      {#if sure}
+        <p class="row">Restart it with its maker's bootloader back? What it stored is kept.<button type="button" class="btn" onclick={restore}>Put it back</button><button type="button" class="btn ghost" onclick={() => (sure = false)}>Cancel</button></p>
+      {:else}
+        <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
+      {/if}
+    {/if}
+    <p class="note">The board keeps these when its build changes; only an update replaces them.</p>
   </section>
 {/if}
 {#if wiring && Object.keys(wiring).length}

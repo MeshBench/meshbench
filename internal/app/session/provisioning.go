@@ -157,7 +157,7 @@ func (s *Sim) ApplyRegionsLive(name string, old []string, n scenario.Node) bool 
 		return false
 	}
 	for _, cmd := range cmds {
-		if err := en.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
+		if err := en.Firmware.Bridge.TypeLine(cmd); err != nil {
 			break
 		}
 	}
