@@ -3,7 +3,7 @@
 <script lang="ts">
   // A breadboard instrument, wired by a jumper to one node.
   import { MB, W, INSTRUMENTS, supply, fed, fmtHour, type Widget } from './bench.svelte';
-  import { chosen } from './recorder.svelte';
+  import { chosen } from './recording.svelte';
   import { SERIES, valueOf } from './channels.svelte';
   import { P } from './power.svelte';
   import CompareCard from './CompareCard.svelte';

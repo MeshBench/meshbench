@@ -8,7 +8,7 @@
   import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
-  import { drawing, keepDrawing, restoreDrawing } from './boards.svelte';
+  import { drawing, keepDrawing, restoreDrawing } from './savedboards.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
@@ -16,7 +16,7 @@
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
-  import { sample } from './recorder.svelte';
+  import { sample } from './recording.svelte';
   import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';

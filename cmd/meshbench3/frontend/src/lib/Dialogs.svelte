@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BS, listBoards, openSavedBoard } from './boards.svelte';
+  import { BS, listBoards, openSavedBoard } from './savedboards.svelte';
   $effect(() => { if (F.open) listBoards(); });
   // The File menu's dialogs: Open, a name, and the one question asked before
   // something unsaved would be lost.

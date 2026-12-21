@@ -4,7 +4,7 @@
   // the ones chosen, where each node's current goes, and the exports. Words
   // are kept to labels; what a label leaves out is in its tip.
   import { MB, W, SPANS, fed, type Widget } from './bench.svelte';
-  import { available, chosen, preset, PRESETS, saveCsv, saveImage } from './recorder.svelte';
+  import { available, chosen, preset, PRESETS, saveCsv, saveImage } from './recording.svelte';
   import { SERIES, type Reading } from './channels.svelte';
   import { P } from './power.svelte';
 

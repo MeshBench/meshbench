@@ -73,7 +73,7 @@ export async function openElsewhere() {
 // shipped one is never overwritten, so it asks.
 export async function save(as = false) {
   F.menu = false;
-  if (S.lens === 'bench' && F.board) return (await import('./boards.svelte')).saveBoard(as);
+  if (S.lens === 'bench' && F.board) return (await import('./savedboards.svelte')).saveBoard(as);
   if (!fieldOpen()) return toast('Nothing is open to save');
   if (!as) {
     const r = await B.Save('');

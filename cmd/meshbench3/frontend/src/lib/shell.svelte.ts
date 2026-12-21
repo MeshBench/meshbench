@@ -8,7 +8,7 @@ import { S, D, toast, UI, setScale, resetLayout } from './store.svelte';
 import { MT, camera } from './maptool.svelte';
 import { openNet, switchField, title, F, closeBoard } from './files.svelte';
 import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
-import { BS, openSavedBoard } from './boards.svelte';
+import { BS, openSavedBoard } from './savedboards.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
 type Ask = { verb: string; params: Record<string, any> | null };

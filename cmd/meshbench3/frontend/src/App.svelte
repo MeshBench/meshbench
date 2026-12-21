@@ -3,7 +3,7 @@
   import { listenShell } from './lib/shell.svelte';
   import { D, S, T, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady } from './lib/store.svelte';
   import { MB, TEMPLATES, loadTemplate, emptyBoard } from './lib/bench.svelte';
-  import { BS, listBoards, openSavedBoard } from './lib/boards.svelte';
+  import { BS, listBoards, openSavedBoard } from './lib/savedboards.svelte';
   import MapView from './lib/MapView.svelte';
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
