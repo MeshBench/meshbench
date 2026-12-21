@@ -16,6 +16,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/native"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // AttachNative starts a real MeshCore build for every node that runs firmware.
@@ -211,15 +212,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 					stderr = f
 				}
 			}
-			backend = &native.Native{
-				Path:    path,
-				Role:    string(role),
-				WorkDir: dir,
-				Log:     stderr,
-				Seed:    nativeIdentitySeed(seed, n.specRef().Name),
-				SF:      e.Config.SF, BandwidthKHz: e.Config.BandwidthHz / 1000,
-				CodingRate: e.Config.CodingRate,
-			}
+			backend = e.nativeBackend(n.specRef(), path, dir, stderr, seed)
 		}
 		fw, err := firmware.Start(ctx, n.specRef().Name, backend)
 		if err != nil {
@@ -474,3 +467,23 @@ func bootOffsetMs(seed uint64, i int) uint32 {
 // millisecond, which eight seconds breaks just as thoroughly - and MeshCore
 // jitters its adverts on top of this anyway.
 const bootSpreadMs = 8_000
+
+// nativeBackend is a node's build for this machine, started on the node's own
+// radio: the one its transmissions are timed by. The run's was passed here
+// while phyOf timed the air by the node's, so a node set apart from the run's
+// settings estimated its airtime for one modulation while the engine held the
+// channel for another, and gave up on each send before the engine said it had
+// finished.
+func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Writer, seed uint64) *native.Native {
+	radio := e.phyOf(n)
+	return &native.Native{
+		Path:         path,
+		Role:         string(n.Application()),
+		WorkDir:      dir,
+		Log:          stderr,
+		Seed:         nativeIdentitySeed(seed, n.Name),
+		SF:           radio.sf,
+		BandwidthKHz: radio.bandwidthHz / 1000,
+		CodingRate:   radio.codingRate,
+	}
+}

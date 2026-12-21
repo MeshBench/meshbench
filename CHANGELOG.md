@@ -79,6 +79,13 @@ Espressif's QEMU fork at -23.
   open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
   device.
 
+### Fixed
+
+- **A native node is started on its own radio.** It was started on the run's
+  settings while the engine timed its transmissions by the node's, so a node
+  set apart from the run gave up on each send before the engine said it had
+  finished, and counted none as sent.
+
 ## [0.5.0] - 2026-12-11
 
 The Seeed SenseCAP Solar P1 under emulation, with its QSPI flash and the
