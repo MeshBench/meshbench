@@ -13,7 +13,9 @@ import (
 func TestACommandLineIsTypedTheWayTheConsoleTakesIt(t *testing.T) {
 	var in bytes.Buffer
 	b := &Bridge{node: "Text", consoleIn: &in}
-	b.ConsoleSink().Write([]byte("MeshCore v1.19.0\r\n"))
+	if _, err := b.ConsoleSink().Write([]byte("MeshCore v1.19.0\r\n")); err != nil {
+		t.Fatal(err)
+	}
 	if err := b.TypeLine("advert"); err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +25,9 @@ func TestACommandLineIsTypedTheWayTheConsoleTakesIt(t *testing.T) {
 
 	in.Reset()
 	b = &Bridge{node: "Framed", consoleIn: &in}
-	b.ConsoleSink().Write([]byte{0xFF, 0x00, 0x00, 0x12, 0x34, 0x7c, 0x00})
+	if _, err := b.ConsoleSink().Write([]byte{0xFF, 0x00, 0x00, 0x12, 0x34, 0x7c, 0x00}); err != nil {
+		t.Fatal(err)
+	}
 	if err := b.TypeLine("advert"); err != nil {
 		t.Fatal(err)
 	}

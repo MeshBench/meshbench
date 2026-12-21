@@ -70,7 +70,7 @@ func (l *binaryLog) next(out *bytes.Buffer) int {
 		return 0
 	}
 	// The marker is a record of its own, 0xFF ended by the zero after it.
-	if rec := b[:end]; len(rec) > 0 && !(len(rec) == 1 && rec[0] == 0xFF) {
+	if rec := b[:end]; len(rec) > 0 && (len(rec) != 1 || rec[0] != 0xFF) {
 		text(out, rzcobs(rec))
 	}
 	return end + 1
