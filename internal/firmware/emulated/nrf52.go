@@ -110,6 +110,13 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	for _, r := range board {
 		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
 	}
+	secure, err := e.secureSettingsRegions(regions, board != nil)
+	if err != nil {
+		return "", err
+	}
+	for _, r := range secure {
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+	}
 
 	// What the firmware stored last time, over the erased pages, when it was
 	// this same build: see NRF52840_NVMC.Keep. A different build is a board
@@ -159,6 +166,9 @@ type flashRegion struct {
 // flashPlan is everything that goes into flash, in the order it is laid down.
 type flashPlan struct {
 	parts []flashRegion
+	// app is the application alone, from its first byte, for a bootloader
+	// that records what it may start.
+	app []byte
 }
 
 // flashRegions is where the image is taken apart, and where a missing
@@ -202,12 +212,12 @@ func (e *EmulatedNode) flashRegions() (flashPlan, error) {
 	}
 	// Underneath the application, and first, so the MBR's vector table is what
 	// the CPU takes its stack pointer and entry from.
-	last := plan.parts[len(plan.parts)-1]
 	plan.parts = append(under.parts, plan.parts...)
 	if e.BoardBootloader == "" {
 		return plan, nil
 	}
-	plan.parts = append(plan.parts, appValid(last.addr+uint32(len(last.data))-base))
+	plan.app = laidFrom(regions, base)
+	plan.parts = append(plan.parts, appValid(uint32(len(plan.app))))
 	return plan, nil
 }
 

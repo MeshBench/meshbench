@@ -102,12 +102,15 @@ func bootloaderSoftDevice(path string) string {
 
 // nrf52BootloaderBase is where the Adafruit bootloader and its forks sit on an
 // nRF52840, nrf52MBREnd where the SoftDevice starts above Nordic's MBR,
-// nrf52BootSettings the page where it records what it flashed, and
-// nrf52GPREGRET the retained register an application asks it for DFU by.
+// nrf52MBRParams the MBR's parameter page, which Nordic's Secure Bootloader
+// also keeps its settings' backup in, nrf52BootSettings the page where a
+// bootloader records what it flashed, and nrf52GPREGRET the retained
+// register an application asks it for DFU by.
 const (
 	nrf52GPREGRET       = 0x4000051C
 	nrf52MBREnd         = 0x1000
 	nrf52BootloaderBase = 0xF4000
+	nrf52MBRParams      = 0xFE000
 	nrf52BootSettings   = 0xFF000
 )
 
@@ -197,8 +200,12 @@ func KeptApplication(dir string) (uint32, []byte, bool) {
 		return 0, nil, false
 	}
 	settings := flash[nrf52BootSettings:]
-	size := binary.LittleEndian.Uint32(settings[8:])
-	if binary.LittleEndian.Uint16(settings) != 0x01 || size == 0 {
+	valid, size := binary.LittleEndian.Uint16(settings) == 0x01, binary.LittleEndian.Uint32(settings[8:])
+	if held := heldSettings(flash); held != nil {
+		valid = binary.LittleEndian.Uint32(held[ssBank0Code:]) == bankValidApp
+		size = binary.LittleEndian.Uint32(held[ssBank0Size:])
+	}
+	if !valid || size == 0 {
 		return 0, nil, false
 	}
 	// The application starts where the SoftDevice ends, which is the base

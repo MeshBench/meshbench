@@ -91,7 +91,9 @@ func bootloaderIn(flash []byte) string {
 	if len(flash) < nrf52BootSettings {
 		return ""
 	}
-	region := flash[nrf52BootloaderBase:nrf52BootSettings]
+	// The code alone: the pages above it are records - the MBR's, the
+	// settings and their backup - that change with every update.
+	region := flash[nrf52BootloaderBase:nrf52MBRParams]
 	if erased(region) {
 		return ""
 	}

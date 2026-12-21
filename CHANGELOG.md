@@ -111,6 +111,13 @@ Espressif's QEMU fork at -23.
   Every P-256 signature check failed before.
 - A bootloader the MBR copies into place is kept with the board, not only one
   that changed the settings page.
+- A pinned build boots behind Nordic's Secure Bootloader. The build is laid
+  in flash as a programmer would lay it, and the bootloader is given the
+  record `nrfutil settings generate` writes beside it - the application's size
+  and CRC, built on the record the board already holds - where it was given an
+  Adafruit bootloader's, which it cannot read, and so waited in DFU mode. A
+  bootloader that does not name itself is told apart by its code alone, not by
+  the records above it, which change with every update.
 - An update over Bluetooth to a bootloader built on Nordic's SDK 11, such as
   the Heltec T114's own, asks for a receipt every eight packets, which is what
   its transport can hold. At ten, a bootloader that takes its time over each
