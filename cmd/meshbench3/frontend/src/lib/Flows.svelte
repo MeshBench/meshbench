@@ -40,12 +40,13 @@
   $effect(() => { if (!from && comps.length) { from = comps[0]; to = comps[1] ?? comps[0]; } });
   let sentAt = $state(0);
   const arrived = $derived((D.comps.find(c => c.node === to)?.msgs ?? []).filter(m => !m.mine && m.text.includes(text.slice(0, 40))));
-  // up waits for the named nodes' firmware, starting the run if it has not
-  // been; a companion with no firmware has no port to connect to.
+  // up has the run playing and the named nodes' firmware up. Playing even
+  // when the firmware already is: a paused run carries nothing, and a message
+  // sent into one waits at "0.0 s since sending" for as long as anybody looks.
   async function up(names: string[]) {
     const running = () => names.every(x => D.nodes.find(n => n.name === x)?.state === 'running');
-    if (running()) return true;
     if (!S.playing) { if (!(await ensureReady(B))) return false; await call('sim.play'); }
+    if (running()) return true;
     for (let i = 0; i < 180 && !running(); i++) await new Promise(r => setTimeout(r, 500));
     if (!running()) err = 'The firmware did not come up within 90 seconds.';
     return running();
