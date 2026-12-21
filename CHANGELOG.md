@@ -72,6 +72,39 @@ Espressif's QEMU fork at -23.
   air now rather than the last frame heard.
 - **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
   record, and a classic ESP32 that comes back from a software reset.
+- **An emulated nRF52's SPI devices follow the pins they are wired to.** The
+  radio and the colour panel answer whichever SPI controller the firmware
+  points at their clock pin, not only the one the board's own firmware uses,
+  so a Heltec T114 image that drives its SX1262 from SPIM2 reaches the radio.
+  The pins are in the board profile (`RadioSCK`, `PanelSCK`); a board without
+  them keeps one device per controller.
+- **A board's bootloader is only booted under an image built for its
+  SoftDevice.** An image linked for another SoftDevice boots on its own, as
+  on a board whose firmware installed its own bootloader: Heltec's T114
+  bootloader is built for s140 6.1.1, and pairing it with the 7.x an image at
+  0x27000 needs left the board waiting in DFU mode.
+
+### Fixed
+- **nRF52 firmware written in Rust with embassy now runs on the emulated
+  boards** (mesh-rs on the SenseCAP Solar P1, XIAO nRF52840 and Heltec T114).
+  Six gaps in the Renode models, none of which MeshCore's Arduino builds reach:
+  - RTC1 has the part's four compare channels and an overflow event, which
+    embassy-nrf's clock counts from; its timers never fired.
+  - GPIO LATCH and DETECTMODE are modelled, so a wait on a pin through GPIOTE's
+    PORT event finds the pin that fired (it waited for ever on the radio's
+    BUSY line).
+  - The CryptoCell's random number generator, which mesh-rs takes its boot
+    entropy from and panics without.
+  - The CryptoCell's CLK_STATUS reports the clocks that are enabled.
+  - A modular PKA operation reads its operands at its own length plus the
+    engine's 64 extra bits, never past the register. Read at the next entry in
+    the size table, which mesh-rs leaves unset, the operand was one word, and
+    every Ed25519 key it made came from 32 bits of its scalar.
+  - The USB device controller's SHORTS register, which embassy-usb ends every
+    control transfer through; enumeration stopped at the first descriptor.
+- **`MESHBENCH_QEMU_COPROC_AT_RESET` no longer stops a classic ESP32
+  booting.** Only the ESP32-S3 machine has the property, and QEMU refused to
+  start any other given it.
 
 ### Known limits
 - Virtual USB and the computer's Bluetooth advertising are tested on Linux;
