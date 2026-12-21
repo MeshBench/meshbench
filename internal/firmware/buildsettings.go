@@ -59,6 +59,15 @@ type BuildSettings struct {
 	// turn a binary log back into the lines the firmware's author wrote. The
 	// image on a board carries none of them: defmt keeps them on the host.
 	Symbols string `json:"symbols,omitempty"`
+	// Source is the file the build was imported from, and Watch says the
+	// workbench takes it again whenever that file changes, restarting the
+	// nodes running it, so a firmware being built is on the bench as soon as
+	// the build finishes.
+	Source string `json:"source,omitempty"`
+	Watch  bool   `json:"watch,omitempty"`
+	// SourceSum is the SHA-256 of Source as it was last taken, so a change
+	// made while the workbench was closed is taken when it next opens.
+	SourceSum string `json:"source_sum,omitempty"`
 }
 
 // SpeaksMeshCore reports whether provisioning can be sent to this build.

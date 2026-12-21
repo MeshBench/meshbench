@@ -2457,6 +2457,11 @@
           "name": "dialect",
           "type": "string",
           "what": "the console vocabulary the image speaks: meshcore, absent included, for MeshCore's own; none for a firmware with no console; or the name of another. A node running a build that is not MeshCore's is not sent provisioning, which it would refuse line by line"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "the file the build came from, where path is a copy made of it (an Intel HEX or ELF image stored as a UF2); absent, it is path. Recorded with the build, and what firmware.watch watches"
         }
       ],
       "returns": [
@@ -2475,6 +2480,81 @@
           "role": "simple_repeater"
         },
         "what": "test a local change against a published build"
+      }
+    },
+    "firmware.import_many": {
+      "what": "import several of somebody's own builds at once, each checked as firmware.inspect checks it, and optionally pin each to the nodes it fits",
+      "params": [
+        {
+          "name": "items",
+          "type": "array",
+          "required": true,
+          "primary": true,
+          "what": "the files, each an object with its path and, optionally, the board, role and label to import it as; what is left out is what firmware.inspect would answer"
+        },
+        {
+          "name": "pin",
+          "type": "bool",
+          "what": "pin each imported build to the nodes on the bench it fits: the nodes on its board running its application, or for a build for this machine the nodes not emulated"
+        },
+        {
+          "name": "apply",
+          "type": "bool",
+          "what": "with pin, restart running nodes on the new build now rather than at their next start"
+        },
+        {
+          "name": "watch",
+          "type": "bool",
+          "what": "watch each imported build's file and take it again when it changes, restarting the nodes running it, as firmware.watch does"
+        }
+      ],
+      "returns": [
+        "imported",
+        "refused",
+        "rows"
+      ],
+      "answers": "Each row has the `file`, the `version` it was stored under (absent where it was refused), the `board` and `role`, `why` it was refused, and the nodes it was `pinned` to. A file that will not run as chosen is refused with the same reason firmware.inspect gives, and the others are imported regardless. Intel HEX and ARM ELF images are stored as the UF2 an nRF52 board starts from.",
+      "example": {
+        "params": {
+          "items": [
+            {
+              "board": "Seeed_XIAO_nRF52840",
+              "path": "/home/you/builds/xiao_repeater.hex",
+              "role": "simple_repeater"
+            }
+          ],
+          "pin": true
+        },
+        "what": "import a build and put the XIAO repeaters on it"
+      }
+    },
+    "firmware.inspect": {
+      "what": "say what each of some firmware files is, what it would be imported as, whether it runs there, and which nodes on the bench it fits, without importing anything",
+      "params": [
+        {
+          "name": "paths",
+          "type": "array",
+          "primary": true,
+          "what": "files or folders; a folder is read for the build files in it, five levels down, at most 200"
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "what": "files with a choice made for them, each an object with its path and, optionally, the board, role and label to judge it as, and skip: true for one left out of the import, which claims no node"
+        }
+      ],
+      "returns": [
+        "rows",
+        "count"
+      ],
+      "answers": "Each row has the `path` and `file`; `facts`, read from the file's bytes (its `format`: uf2, bin, hex, elf, zip, exe or unknown, the `chip` it is built for, its `base` address and `image` size in flash, whether it is a `host` program and for which `os`, whether an ESP32 image carries its `partitions`, what an update `package` carries, and `what`, one line); the `board` it would go on, guessed from its name, the bench and the chip when not chosen, and every board in `boards` it starts on; the `role` and `label`; `runs`, and `why` not; and the `nodes` it fits. A node runs one build, so where two files fit the same node the first in the list has it, and the later one names it under `taken`, with the file that has it. Refused only where no path is given or no build file is found.",
+      "example": {
+        "params": {
+          "paths": [
+            "/home/you/MeshCore/.pio/build"
+          ]
+        },
+        "what": "see what a build folder holds before importing it"
       }
     },
     "firmware.installed": {
@@ -2553,6 +2633,42 @@
         "builds"
       ],
       "answers": "Handed the fetch's own list, not named parameters, and anything else is refused. `published` is how many builds the catalogue offered and `builds` how many rows the library holds once they are merged with what is on disk."
+    },
+    "firmware.reload": {
+      "what": "take a build again from the file it was imported from, now, and restart every running node on it",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the build's version or label"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "its role, where two builds share the label"
+        },
+        {
+          "name": "board",
+          "type": "string",
+          "what": "its board, where two builds share the label"
+        }
+      ],
+      "returns": [
+        "version",
+        "board",
+        "source",
+        "restarted"
+      ],
+      "answers": "`restarted` names the running nodes restarted on the new build; a node that is stopped takes it when it next starts. The board keeps what its firmware stored, as a board reflashed keeps its storage. The new file is judged as firmware.inspect judges it, and refused, leaving the build as it was, where it no longer runs on the build's board or on this computer. Refused for a build not imported from a file.",
+      "example": {
+        "params": {
+          "board": "Xiao_nrf52",
+          "version": "my-fix"
+        },
+        "what": "put the bench on the build just made"
+      }
     },
     "firmware.rescan": {
       "what": "ask the catalogue what is published again, which is how a build nobody has downloaded becomes offerable",
@@ -2851,6 +2967,60 @@
           "version": "repeater-v1.16.0"
         },
         "what": "record what the next person should know about a build"
+      }
+    },
+    "firmware.watch": {
+      "what": "take a build again whenever the file it was imported from changes, and restart the nodes running it, so a firmware being built is on the bench as soon as its build finishes",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the build's version or label"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "its role, where two builds share the label"
+        },
+        {
+          "name": "board",
+          "type": "string",
+          "what": "its board, where two builds share the label; empty for a build for this machine"
+        },
+        {
+          "name": "on",
+          "type": "bool",
+          "what": "false stops watching; absent or true starts"
+        }
+      ],
+      "returns": [
+        "version",
+        "board",
+        "source",
+        "watching"
+      ],
+      "answers": "The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
+      "example": {
+        "params": {
+          "board": "Xiao_nrf52",
+          "role": "simple_repeater",
+          "version": "my-fix"
+        },
+        "what": "keep the bench on the build PlatformIO is writing"
+      }
+    },
+    "firmware.watching": {
+      "what": "list the builds being watched, and the files they are taken from",
+      "returns": [
+        "builds",
+        "count"
+      ],
+      "answers": "Each build has its `version`, `role`, `board`, the `source` file, and `source_sum`, the SHA-256 of that file as it was last taken.",
+      "example": {
+        "params": {},
+        "what": "see which builds reload themselves"
       }
     },
     "firmware.window": {

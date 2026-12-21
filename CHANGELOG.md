@@ -28,12 +28,12 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
--- A console of defmt binary records reads whole when the build names the ELF
+- A console of defmt binary records reads whole when the build names the ELF
   it was made from: the build's **Symbols** (`firmware.update` `symbols`)
   give the format strings, so each record shows as its timestamp, level and
   the line as written, numbers included. Without it the console still shows
   each record's text.
- An emulated nRF52 board keeps its bootloader and SoftDevice when its build
+- An emulated nRF52 board keeps its bootloader and SoftDevice when its build
   changes, as a real one does, so an update that replaces them (a
   SoftDevice-and-bootloader package sent over Bluetooth, then any application
   after it) stays on the board. `node.bootloader` says which it holds and
@@ -47,6 +47,20 @@ Espressif's QEMU fork at -23.
   to be, through GPREGRET and a soft reset, rather than typing `start ota`,
   so it works whatever the board runs; and it refuses a package made for the
   other protocol by name.
+- Your own builds by Browse, one file or a whole folder: System > Firmware >
+  **Browse…** and **Browse a folder…** read every file before anything is
+  imported (`firmware.inspect`) - UF2 family, ESP32 chip and partition table,
+  ELF machine, Intel HEX, update packages, programs for this computer - and
+  show which board and application each is, whether it runs there and why
+  not, and the nodes on the bench it fits, the first file in the table having
+  a node where two fit it. **Import** (`firmware.import_many`) imports the
+  ticked ones and can pin them; Intel HEX and ARM ELF images are stored as
+  UF2. The old **Import my build…** button sent no role and was always
+  refused.
+- **Auto-reload on change** for an imported build (`firmware.watch`,
+  `firmware.watching`, `firmware.reload`): when the file it came from
+  changes and settles, the build is taken again and the running nodes on it
+  restart, so a firmware being built is on the bench when its build finishes.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a

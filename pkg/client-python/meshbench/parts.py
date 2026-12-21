@@ -293,6 +293,44 @@ class Firmware(FirmwareSources):
             p["dialect"] = dialect
         return Build.parse(self._wb.call("firmware.import", p) or {})
 
+    def inspect(self, *paths: str) -> list[dict[str, Any]]:
+        """Say what each file or folder of builds is, what it would be imported
+        as, whether it runs there and which nodes it fits, importing nothing.
+        The dry run behind ``import_many``."""
+        return list((self._wb.call("firmware.inspect", {"paths": list(paths)}) or {}).get("rows") or [])
+
+    def import_many(
+        self, items: list[dict[str, str]], pin: bool = False, apply: bool = False
+    ) -> dict[str, Any]:
+        """Import several builds at once. Each item is a path with, optionally,
+        the board, role and label; what is left out is answered as ``inspect``
+        answers it. ``pin`` puts each on the nodes it fits, ``apply`` restarts
+        the running ones on it now."""
+        return self._wb.call("firmware.import_many", {"items": items, "pin": pin, "apply": apply}) or {}
+
+    def watch(self, version: str, board: str | None = None, on: bool = True, role: str = "") -> dict[str, Any]:
+        """Take a build again whenever the file it was imported from changes,
+        and restart the nodes running it; ``on=False`` stops."""
+        p: dict[str, Any] = {"version": version, "on": on}
+        if board is not None:
+            p["board"] = board
+        if role:
+            p["role"] = role
+        return self._wb.call("firmware.watch", p) or {}
+
+    def watching(self) -> list[dict[str, Any]]:
+        """The builds being watched, and the files they are taken from."""
+        return list((self._wb.call("firmware.watching", {}) or {}).get("builds") or [])
+
+    def reload(self, version: str, board: str | None = None, role: str = "") -> dict[str, Any]:
+        """Take a build again from its file now, restarting the running nodes on it."""
+        p: dict[str, Any] = {"version": version}
+        if board is not None:
+            p["board"] = board
+        if role:
+            p["role"] = role
+        return self._wb.call("firmware.reload", p) or {}
+
     def delete(self, build: Build) -> str:
         """Remove a build from the cache, and say what was removed.
 

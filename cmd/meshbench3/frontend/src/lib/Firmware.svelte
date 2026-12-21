@@ -4,7 +4,8 @@
   // the machine, not to one network, which is why this is a System section.
   import { B } from './api';
   import { D, toast } from './store.svelte';
-  import { pickOpen } from './parts.svelte';
+  import { pickBuilds } from './parts.svelte';
+  import ImportBuilds from './ImportBuilds.svelte';
   import FirmwareBuild from './FirmwareBuild.svelte';
   import Boards from './Boards.svelte';
   import FirmwareSources from './FirmwareSources.svelte';
@@ -33,9 +34,11 @@
     await read();
   }
   const going = (role: string, version: string, board = '') => { const d = DL[dlKey(role, version, board)]; return !!d && !d.finished; };
-  async function importBuild() {
-    const p = await pickOpen('Import my build', '*');
-    if (p) await say(B.Ask('firmware.import', { path: p }));
+  // The files or the folder chosen, read in the table below before importing.
+  let picked = $state<string[]>([]);
+  async function browse(folder: boolean) {
+    const p = await pickBuilds(folder);
+    if (p.length) picked = p;
   }
   const key = (r: Row) => `${r.role}|${r.version}|${r.board}`;
   const shown = $derived(rows.filter(r => !q.trim() || `${r.role} ${r.version} ${r.board}`.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => b.in_use - a.in_use || Number(b.on_disk) - Number(a.on_disk) || a.version.localeCompare(b.version)));
@@ -58,9 +61,11 @@
   {:else}<p class="ok">Every node in the open network has its build on this machine.</p>{/each}
   <div class="bar">
     <input bind:value={q} placeholder="Search builds" aria-label="Search builds" />
-    <button type="button" class="btn" onclick={importBuild}>Import my build…</button>
+    <button type="button" class="btn" onclick={() => browse(false)}>Browse…</button>
+    <button type="button" class="btn" onclick={() => browse(true)}>Browse a folder…</button>
     <button type="button" class="btn" onclick={() => say(B.Ask('firmware.rescan', {}))}>Look for new releases</button>
   </div>
+  {#if picked.length}<ImportBuilds paths={picked} ondone={() => { picked = []; read(); }} />{/if}
   <div class="list">
     {#each shown as r (key(r))}
       <button type="button" class="row" aria-expanded={open === key(r)} onclick={() => (open = open === key(r) ? '' : key(r))}>
