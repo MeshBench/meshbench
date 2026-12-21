@@ -22,6 +22,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/version"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 )
 
 // toolsFound is where each emulator tool would actually be started from, by the
@@ -127,6 +128,20 @@ func linuxRow() state.SetupRow {
 	row := state.SetupRow{Name: "linux-preload",
 		What: "runs a program built for a Linux board, unmodified, as a node: " +
 			"only builds with Linux program ticked need it"}
+	if linuxvm.Wanted() {
+		// Not run here at all: in the Linux VM, whose image carries the
+		// library, so this row is the VM's readiness rather than a file's.
+		row.What = "runs a program built for a Linux board, unmodified, as a node, " +
+			"in a small Linux virtual machine: only builds with Linux program ticked need it"
+		if _, image, err := linuxvm.Parts(); err == nil {
+			row.State, row.Where, row.Do = string(state.SetupReady), image,
+				"the VM's emulator and image are both here."
+		} else {
+			row.State, row.Do = string(state.SetupMissing), "fetch linux-vm and "+
+				"qemu-system-x86_64 above: a Linux build starts once both are here."
+		}
+		return row
+	}
 	p, err := firmware.PreloadLibrary()
 	switch {
 	case err == nil:
@@ -191,6 +206,10 @@ func toolPurpose(tool string) string {
 			"every emulated node needs whatever its MCU"
 	case "renode":
 		return "the emulator the nRF52 boards are started under"
+	case "qemu-system-x86_64":
+		return "the emulator the Linux VM runs in, where a build for a Linux board starts"
+	case "linux-vm":
+		return "the Linux VM a build for a Linux board starts in"
 	default:
 		return "the emulator the ESP32 family is started under"
 	}

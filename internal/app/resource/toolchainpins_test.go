@@ -87,6 +87,11 @@ var pinPrefix = map[string]string{
 	"renode":             "RENODE",
 }
 
+// onDemandOnly are tools no release bundle carries, so there is no bundle for
+// the pins to agree with: the Linux VM is fetched under Setup on the computers
+// that need it, and only there.
+var onDemandOnly = map[string]bool{"linux-vm": true, "qemu-system-x86_64": true}
+
 // pinPlatform is the pins' spelling of a Go platform key.
 func pinPlatform(goPlatform string) string {
 	return strings.ToUpper(strings.ReplaceAll(goPlatform, "/", "_"))
@@ -95,6 +100,9 @@ func pinPlatform(goPlatform string) string {
 func TestPinsAndCatalogueNameTheSameAssets(t *testing.T) {
 	pins := readPins(t)
 	for _, rel := range toolReleases {
+		if onDemandOnly[rel.Name] {
+			continue
+		}
 		prefix, ok := pinPrefix[rel.Name]
 		if !ok {
 			t.Errorf("%s has no pins; add it to packaging/emulator-pins.env", rel.Name)

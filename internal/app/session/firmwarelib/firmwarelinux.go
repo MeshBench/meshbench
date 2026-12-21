@@ -7,6 +7,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -48,6 +49,12 @@ func linuxDetails(out map[string]any, set firmware.BuildSettings, native bool) {
 	out["linux"] = set.Linux
 	out["linux_presets"] = firmware.LinuxPresets
 	out["linux_placeholders"] = firmware.LinuxPlaceholders
+	// Where such a build runs on this computer: directly, or in the Linux VM
+	// where this is not a Linux computer.
+	out["linux_runs_in"] = "this computer"
+	if linuxvm.Wanted() {
+		out["linux_runs_in"] = "a Linux VM"
+	}
 }
 
 // registerNodeLinux is one node's own Linux launch: what its build says, what

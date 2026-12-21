@@ -24,6 +24,9 @@ const (
 	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-23/"
 	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
 	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.0/"
+	// The Linux VM's emulator, a release of its own: it carries the x86_64
+	// builds alone, so the ESP32 emulator above stays where it is.
+	qemuX86Base = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-24/"
 )
 
 // qemuArm64LinuxIsUntried is the one platform the fork builds and this does not
@@ -158,6 +161,72 @@ var toolReleases = []toolRelease{{
 	},
 }}
 
+// linuxVMRelease is the image a program built for a Linux board runs in on a
+// computer that cannot run it directly. Assembled here from published parts
+// (see linuxvmimage.go), so its asset is the same on every platform: what
+// differs is only whether this computer needs it.
+var linuxVMRelease = toolRelease{
+	Name:    "linux-vm",
+	Version: "ubuntu-26.04",
+	MCU:     LinuxVMNeed,
+	Why: "a small Linux for the virtual machine a build for a Linux board runs in " +
+		"on Windows and macOS: Ubuntu's kernel and C runtime, and the chip model's " +
+		"Linux host, put together on this computer",
+	Terms: linuxVMTerms,
+	Assets: map[string]toolAsset{
+		"windows/amd64": linuxVMAsset,
+		"darwin/arm64":  linuxVMAsset,
+		// Offered on Linux too, where nothing needs it, so the VM can be
+		// tried on the machine it is developed on.
+		"linux/amd64": linuxVMAsset,
+	},
+	Unsupported: map[string]string{
+		"darwin/amd64": "no x86_64 emulator is published for Intel Macs",
+	},
+}
+
+// LinuxVMNeed is what a node needing the Linux VM is counted under, in place
+// of a microcontroller: ToolsFor(LinuxVMNeed) is what such a node cannot
+// start without.
+const LinuxVMNeed = "linux-vm"
+
+var linuxVMAsset = toolAsset{
+	Bytes: linuxVMBytes(), Kind: assembled, Root: "linux-vm",
+	Binary: "linux-vm/initramfs.gz",
+}
+
+// qemuX86Release is the emulator the Linux VM runs in.
+var qemuX86Release = toolRelease{
+	Name:    "qemu-system-x86_64",
+	Version: "v9.2.2-meshbench-sx1262-24",
+	MCU:     LinuxVMNeed,
+	Why: "the emulator the Linux VM runs in, our QEMU fork's x86_64 build; on " +
+		"Windows it uses the Windows hypervisor where it is turned on",
+	Terms: qemuTerms,
+	Assets: map[string]toolAsset{
+		"windows/amd64": {
+			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_24-x86_64-w64-mingw32.tar.xz",
+			SHA256: "b81b9d3a17c4f216a5fa70b2722442709fd44eb82cdc58182800666dea139129",
+			Bytes:  19072836, Kind: tarXZ, Magic: peAMD64, Into: "qemu-x86_64",
+			Root: "qemu-x86_64", Binary: "qemu-x86_64/qemu/bin/qemu-system-x86_64.exe",
+		},
+		"darwin/arm64": {
+			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_24-aarch64-apple-darwin.tar.xz",
+			SHA256: "5c3dbabf363aead7b2e820caf1a5285508fa6ca92fbcc171eb621d0ae365a515",
+			Bytes:  4686560, Kind: tarXZ, Magic: machARM64, Into: "qemu-x86_64",
+			Root: "qemu-x86_64", Binary: "qemu-x86_64/qemu/bin/qemu-system-x86_64",
+		},
+	},
+	Unsupported: map[string]string{
+		"linux/amd64": "a Linux computer runs a build for a Linux board directly, " +
+			"so needs no VM; to try the VM here anyway, set MESHBENCH_LINUX_VM and " +
+			"point MESHBENCH_LINUX_VM_QEMU at a QEMU built with x86_64-softmmu",
+		"darwin/amd64": "no x86_64 emulator is published for Intel Macs",
+	},
+}
+
+func init() { toolReleases = append(toolReleases, qemuX86Release, linuxVMRelease) }
+
 // The terms each tool arrives under, readable before the download rather than
 // after it. The full texts are in the application's own Licences window and in
 // every release bundle's LICENCES directory; what belongs here is the part
@@ -176,6 +245,12 @@ const (
 		"beside the binaries. It is run as a separate process and is never linked " +
 		"into MeshBench, so the two sit beside each other as aggregation rather " +
 		"than as one work."
+	linuxVMTerms = "Put together on this computer from Ubuntu 26.04's own packages, " +
+		"fetched from Ubuntu's archive: the Linux kernel (GPL-2.0), the GNU C " +
+		"library (LGPL-2.1) and GCC's runtime libraries (GPL-3.0 with the runtime " +
+		"exception), whose sources Ubuntu publishes beside them; with " +
+		"virtual-sx1262's preload library (MIT) and MeshBench's own guest agent " +
+		"(GPL-3.0-or-later). It runs inside QEMU, as a separate process."
 	renodeTerms = "Renode is MIT, from Antmicro, and this is the meshbench branch " +
 		"of MeshBench/renode, which is public. The portable package carries a .NET " +
 		"runtime (MIT, Microsoft) and renode-infrastructure (MIT, with LGPL parts) " +

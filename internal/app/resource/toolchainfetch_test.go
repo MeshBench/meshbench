@@ -417,3 +417,31 @@ func TestFetchingWhatThisPlatformCannotHaveIsRefused(t *testing.T) {
 		t.Fatalf("a fetch with no build for this machine was accepted: %v", err)
 	}
 }
+
+// Both QEMU builds unpack to qemu/, so the x86_64 one goes into a directory of
+// its own: installing it must leave the ESP32 emulator where it was.
+func TestAnArchiveWithItsOwnDirectoryLeavesTheOtherQEMU(t *testing.T) {
+	dir := t.TempDir()
+	esp := filepath.Join(dir, "qemu/bin/qemu-system-xtensa")
+	writeFake(t, esp, elfAMD64, 2048)
+	body := tarXZBytes(t, map[string][]byte{
+		"qemu/bin/qemu-system-x86_64": fakeExec(elfAMD64, 2048),
+	})
+	rel := toolRelease{
+		Name: "qemu-system-x86_64", Version: "test", Why: "w", Terms: "t",
+		Assets: map[string]toolAsset{platform(): {
+			URL: "https://example.invalid/q.tar.xz", SHA256: digest(body),
+			Bytes: int64(len(body)), Kind: tarXZ, Magic: elfAMD64, Into: "qemu-x86_64",
+			Root: "qemu-x86_64", Binary: "qemu-x86_64/qemu/bin/qemu-system-x86_64",
+		}},
+	}
+	if _, err := fetchOne(t, dir, rel, body); err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if !fileExists(esp) {
+		t.Error("installing the x86_64 emulator took the ESP32 one away")
+	}
+	if !fileExists(filepath.Join(dir, "qemu-x86_64/qemu/bin/qemu-system-x86_64")) {
+		t.Error("the x86_64 emulator is not in its own directory")
+	}
+}

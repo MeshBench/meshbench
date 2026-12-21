@@ -31,6 +31,9 @@ func (t *Toolchain) Fetch(ctx context.Context, name, _ string,
 	if err := os.MkdirAll(t.Dir, 0o755); err != nil {
 		return err
 	}
+	if a.Kind == assembled {
+		return t.assembleLinuxVM(ctx, rel, progress)
+	}
 
 	tmp, err := t.download(ctx, rel, a, progress)
 	if err != nil {
@@ -84,7 +87,11 @@ func (t *Toolchain) install(rel toolRelease, a toolAsset, tmp string) error {
 	if err := os.RemoveAll(root); err != nil {
 		return err
 	}
-	if err := extractArchive(tmp, t.Dir, a.Kind); err != nil {
+	dest := t.Dir
+	if a.Into != "" {
+		dest = filepath.Join(t.Dir, a.Into)
+	}
+	if err := extractArchive(tmp, dest, a.Kind); err != nil {
 		return err
 	}
 	inner := filepath.Join(t.Dir, filepath.FromSlash(a.Binary))

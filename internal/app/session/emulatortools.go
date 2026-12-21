@@ -14,8 +14,11 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // EmulatorToolsNeeded counts the nodes here that cannot boot without each
@@ -27,8 +30,22 @@ import (
 // own MCU field rather than a list of board names kept anywhere.
 func (s *Sim) EmulatorToolsNeeded() map[string]int {
 	needed := map[string]int{}
+	var installed []firmware.Installed
 	for _, n := range s.Nodes() {
 		if !n.Firmware.Emulated() {
+			// A build for a Linux board needs no emulator where it runs as
+			// it is, and the Linux VM's two parts where it cannot.
+			if !linuxvm.Wanted() {
+				continue
+			}
+			if installed == nil {
+				installed = firmware.ListInstalled(firmware.DefaultCacheDir())
+			}
+			if isLinuxBuild(n, installed) {
+				for _, name := range resource.ToolsFor(resource.LinuxVMNeed) {
+					needed[name]++
+				}
+			}
 			continue
 		}
 		for _, name := range boardTools(n.Firmware.Board) {
@@ -36,6 +53,18 @@ func (s *Sim) EmulatorToolsNeeded() map[string]int {
 		}
 	}
 	return needed
+}
+
+// isLinuxBuild is whether a node runs a build marked as a program for a Linux
+// board, found the way its console dialect is.
+func isLinuxBuild(n scenario.Node, installed []firmware.Installed) bool {
+	for _, in := range installed {
+		if in.Board == n.Firmware.Board && in.Version == n.Firmware.Version &&
+			sameRole(in.Role, string(n.Firmware.Role)) {
+			return firmware.LoadBuildSettings(in.Path).Linux != nil
+		}
+	}
+	return false
 }
 
 // boardTools is what one board's MCU has to have, and nothing where the board

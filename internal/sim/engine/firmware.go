@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/firmware/native"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -474,8 +475,19 @@ const bootSpreadMs = 8_000
 // settings estimated its airtime for one modulation while the engine held the
 // channel for another, and gave up on each send before the engine said it had
 // finished.
-func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Writer, seed uint64) *native.Native {
+func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Writer, seed uint64) firmware.Backend {
 	radio := e.phyOf(n)
+	linux := linuxLaunch(n, path)
+	// A build for a Linux board, on a computer that cannot run it directly,
+	// goes to the bench's Linux VM; everything else about it is the same.
+	if linux != nil && linuxvm.Wanted() {
+		return &linuxvm.Node{
+			Name: n.Name, Path: path, Launch: *linux, Log: stderr,
+			Radio: firmware.LinuxRadio{FreqMHz: radio.freqMHz, BandwidthKHz: radio.bandwidthHz / 1000,
+				SF: radio.sf, CodingRate: radio.codingRate},
+			Seed: uint32(nativeIdentitySeed(seed, n.Name)),
+		}
+	}
 	return &native.Native{
 		Path:         path,
 		Role:         string(n.Application()),
@@ -487,7 +499,7 @@ func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Wri
 		CodingRate:   radio.codingRate,
 		// A build for a Linux board says so in its settings, and how it is
 		// started; everything else about the node is the same.
-		Linux:   linuxLaunch(n, path),
+		Linux:   linux,
 		FreqMHz: radio.freqMHz,
 	}
 }
