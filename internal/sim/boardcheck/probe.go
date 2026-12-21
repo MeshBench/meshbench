@@ -182,7 +182,7 @@ func Probe(ctx context.Context, board, version string) (report BoardReport) {
 	// It is turned down so the listener cannot hear it, leaving the board the
 	// only path between the two. See probeGeometry for the levels.
 	if sender0, ok0 := e.NodeByName("bc-sender"); ok0 && sender0.Firmware != nil {
-		if sender0.Firmware.Bridge.Type([]byte("set tx -9\r\n")) == nil {
+		if sender0.Firmware.Bridge.TypeLine("set tx -9") == nil {
 			_ = e.Run(ctx, e.NowMs()+1_000)
 		}
 	}
@@ -271,7 +271,7 @@ func Probe(ctx context.Context, board, version string) (report BoardReport) {
 		// two are not the board's doing.
 		fromSender := map[uint64]bool{}
 		misses := map[uint64]string{}
-		if err := sender.Firmware.Bridge.Type([]byte("advert\r\n")); err == nil {
+		if err := sender.Firmware.Bridge.TypeLine("advert"); err == nil {
 			_, rxOutcome := waitForEvent(ctx, e, advertBudgetMs, func(ev engine.Event) bool {
 				switch {
 				case ev.Kind == "tx" && ev.From == "bc-sender":

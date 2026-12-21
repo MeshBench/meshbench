@@ -66,7 +66,7 @@ func registerConsole(st *state.Store, s *Sim) {
 		mark := buf.Mark()
 		buf.Echo(cmd)
 		n, _ := s.eng.NodeByName(name)
-		if err := n.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
+		if err := n.Firmware.Bridge.TypeLine(cmd); err != nil {
 			return nil, err
 		}
 		s.noteTyped(name, n.Firmware, cmd)

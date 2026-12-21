@@ -33,6 +33,9 @@ type Buf struct {
 	mu      sync.Mutex
 	lines   []string
 	partial string
+	// log reads a console of binary records as text, once the bridge has
+	// seen that this node's is one.
+	log *binaryLog
 }
 
 // MaxLines is how much scrollback a node keeps.
@@ -50,10 +53,19 @@ const MaxLines = 2000
 const MaxPartial = 4096
 
 func (c *Buf) Write(p []byte) (int, error) {
+	framed := c.Bridge != nil && c.Bridge.Framed()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.partial += strings.ReplaceAll(string(p), "\r\n", "\n")
+	in := string(p)
+	if framed {
+		if c.log == nil {
+			// What came before was a record read as text: a fragment.
+			c.log, c.partial = &binaryLog{}, ""
+		}
+		in = c.log.feed(p)
+	}
+	c.partial += strings.ReplaceAll(in, "\r\n", "\n")
 	for {
 		i := strings.IndexByte(c.partial, '\n')
 		if i < 0 {

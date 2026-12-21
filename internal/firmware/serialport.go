@@ -45,7 +45,15 @@ func (b *Bridge) Console(w io.Writer) {
 	// of it is about to be stamped with the clock as it arrives, which is now
 	// and not when the node said it, and an unlabelled boot chain carrying the
 	// current time is a worse answer than none.
-	_, _ = w.Write([]byte("-- " + node + " said this before the console was opened --\n"))
+	//
+	// As a note where the writer takes one, so the label never lands inside a
+	// console of binary records and reads as part of one.
+	label := node + " said this before the console was opened"
+	if n, ok := w.(interface{ Note(string) }); ok {
+		n.Note(label)
+	} else {
+		_, _ = w.Write([]byte("-- " + label + " --\n"))
+	}
 	_, _ = w.Write(held)
 }
 
@@ -66,6 +74,7 @@ func (b *Bridge) writeConsole(p []byte) {
 		return
 	}
 	b.mu.Lock()
+	b.noteFramed(p)
 	w := b.console
 	if w == nil {
 		b.backlog = append(b.backlog, p...)

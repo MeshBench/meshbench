@@ -33,7 +33,7 @@ func registerRegionsReadback(st *state.Store, s *Sim) {
 		mark := buf.Mark()
 		for _, cmd := range []string{"region list allowed", "region default"} {
 			buf.Echo(cmd)
-			if err := en.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(cmd); err != nil {
 				return nil, err
 			}
 		}

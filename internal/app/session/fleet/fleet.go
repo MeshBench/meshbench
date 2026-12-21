@@ -63,7 +63,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 			mark := buf.Mark()
 			buf.Echo(cmd)
 			en, _ := s.Engine().NodeByName(name)
-			if err := en.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(cmd); err != nil {
 				replies[name] = "send failed: " + err.Error()
 				continue
 			}

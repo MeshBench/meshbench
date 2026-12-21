@@ -104,6 +104,14 @@ const (
 	PushNewAdvert     Push = 0x8A
 )
 
+// CmdRunCLICommand carries one line for the node's own command line, as typed
+// at its serial port (CMD_RUN_CLI_COMMAND), on a link that takes nothing but
+// frames; the answer comes back as RespCLIReply frames.
+const CmdRunCLICommand Command = 66
+
+// RespCLIReply is the text answering a CmdRunCLICommand (RESP_CODE_CLI_REPLY).
+const RespCLIReply Response = 29
+
 // txtTypePlain is the only message type the firmware accepts on the channel
 // send path; anything else answers ERR_CODE_UNSUPPORTED_CMD.
 const txtTypePlain = 0
