@@ -94,6 +94,11 @@
         "name": "dialect",
         "type": "string",
         "what": "the console vocabulary the image speaks: meshcore, absent included, for MeshCore's own; none for a firmware with no console; or the name of another. A node running a build that is not MeshCore's is not sent provisioning, which it would refuse line by line"
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "what": "the file the build came from, where path is a copy made of it (an Intel HEX or ELF image stored as a UF2); absent, it is path. Recorded with the build, and what firmware.watch watches"
       }
     ],
     "returns": [

@@ -37,6 +37,8 @@ func registerFirmwareDetails(st *state.Store, s *session.Sim) {
 			"card_required":   row.Settings.CardRequired,
 			"dialect":         dialectName(row.Settings),
 			"notes":           row.Settings.Notes,
+			"source":          row.Settings.Source,
+			"watching":        row.Settings.Watch,
 		}
 		if !row.Modified.IsZero() {
 			out["modified"] = row.Modified.UTC().Format("2006-01-02 15:04:05Z")

@@ -154,6 +154,42 @@ export class Firmware {
     return (await this._wb.call("firmware.import", p)) || {};
   }
 
+  /** Say what each file or folder of builds is, what it would be imported as,
+   *  whether it runs there and which nodes it fits, importing nothing. The
+   *  dry run behind `importMany`. */
+  async inspect(...paths) {
+    return ((await this._wb.call("firmware.inspect", { paths })) || {}).rows || [];
+  }
+
+  /** Import several builds at once, each `{path, board, role, label}` with
+   *  anything left out answered as `inspect` answers it; `pin` puts each on
+   *  the nodes it fits, `apply` restarts the running ones on it now. */
+  async importMany(items, { pin = false, apply = false } = {}) {
+    return (await this._wb.call("firmware.import_many", { items, pin, apply })) || {};
+  }
+
+  /** Take a build again whenever the file it was imported from changes, and
+   *  restart the nodes running it; `on: false` stops. */
+  async watch(version, { board, role, on = true } = {}) {
+    const p = { version, on };
+    if (board !== undefined) p.board = board;
+    if (role) p.role = role;
+    return (await this._wb.call("firmware.watch", p)) || {};
+  }
+
+  /** The builds being watched, and the files they are taken from. */
+  async watching() {
+    return ((await this._wb.call("firmware.watching", {})) || {}).builds || [];
+  }
+
+  /** Take a build again from its file now, restarting the running nodes on it. */
+  async reload(version, { board, role } = {}) {
+    const p = { version };
+    if (board !== undefined) p.board = board;
+    if (role) p.role = role;
+    return (await this._wb.call("firmware.reload", p)) || {};
+  }
+
   /** Remove a build from the cache, and say what was removed.
    *
    *  By path, and the workbench refuses any path outside the firmware cache. A

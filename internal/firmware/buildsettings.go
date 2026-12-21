@@ -54,6 +54,16 @@ type BuildSettings struct {
 	// Notes is whatever the person who imported it wanted the next person to
 	// know: where it came from, what it is for, what is wrong with it.
 	Notes string `json:"notes,omitempty"`
+
+	// Source is the file the build was imported from, and Watch says the
+	// workbench takes it again whenever that file changes, restarting the
+	// nodes running it, so a firmware being built is on the bench as soon as
+	// the build finishes.
+	Source string `json:"source,omitempty"`
+	Watch  bool   `json:"watch,omitempty"`
+	// SourceSum is the SHA-256 of Source as it was last taken, so a change
+	// made while the workbench was closed is taken when it next opens.
+	SourceSum string `json:"source_sum,omitempty"`
 }
 
 // SpeaksMeshCore reports whether provisioning can be sent to this build.

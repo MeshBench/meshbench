@@ -21,6 +21,7 @@ import (
 // fillLibrary puts every build there is into the world: what is on disk, what
 // is published, and what the scenario is running.
 func fillLibrary(s *session.Sim, w *state.World) {
+	startWatching(s)
 	rows := map[string]*state.FirmwareRow{}
 	key := func(role, version, board string) string {
 		return role + "\x00" + version + "\x00" + board

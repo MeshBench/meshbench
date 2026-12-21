@@ -37,6 +37,22 @@ export async function pickOpen(title: string, pattern: string): Promise<string> 
   });
 }
 
+// pickBuilds asks for firmware files, several at once, or for a folder of
+// them; the fallback, where the system has no dialog, takes one path.
+export async function pickBuilds(folder: boolean): Promise<string[]> {
+  try {
+    const p: unknown = await Dialogs.OpenFile({
+      Title: folder ? 'Import a folder of builds' : 'Import your own builds',
+      CanChooseFiles: !folder, CanChooseDirectories: folder, AllowsMultipleSelection: !folder,
+      Filters: folder ? [] : [{ DisplayName: 'Firmware (.uf2, .bin, .hex, .elf, .zip, programs)', Pattern: '*' }],
+    } as any);
+    if (Array.isArray(p)) return p as string[];
+    if (typeof p === 'string') return p ? [p] : [];
+  } catch { /* as above */ }
+  const one = await pickOpen(folder ? 'Import a folder of builds' : 'Import your own builds', '*');
+  return one ? [one] : [];
+}
+
 // clockOf is a simulated time as the tables show it; zero is never.
 export function clockOf(ms: number) {
   if (!ms) return 'never';

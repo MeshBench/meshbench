@@ -23,6 +23,19 @@
     const r = await B.Ask('firmware.update', { ...id, ...p });
     toast(r.said); ondone();
   }
+  // Taking it again from the file it came from, now or whenever that file
+  // changes: firmware.reload and firmware.watch.
+  async function watch(on: boolean) {
+    const r = await B.Ask('firmware.watch', { ...id, board: row.board, on });
+    toast(r.ok ? (on ? 'Auto-reload on' : 'Auto-reload off') : r.said);
+    if (r.ok) d.watching = on;
+  }
+  async function reload() {
+    const r = await B.Ask('firmware.reload', { ...id, board: row.board });
+    const n = ((r.value as any)?.restarted ?? []).length;
+    toast(r.ok ? `Reloaded${n ? `; restarting ${n} ${n === 1 ? 'node' : 'nodes'}` : ''}` : r.said);
+    ondone();
+  }
   async function del() {
     if (!sure) { sure = true; return; }
     const r = await B.Ask('firmware.delete', { path: row.path });
@@ -42,9 +55,12 @@
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
       {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
+      {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
+        <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">
+      {#if d.source}<button type="button" class="btn" onclick={reload}>Reload now</button>{/if}
       <button type="button" class="btn" class:danger={sure} onclick={del}>{sure ? `Delete it${row.in_use ? `, though ${row.in_use} ${row.in_use === 1 ? 'node uses' : 'nodes use'} it` : ''}` : 'Delete'}</button>
       {#if sure}<button type="button" class="btn ghost" onclick={() => (sure = false)}>Keep it</button>{/if}
     </div>

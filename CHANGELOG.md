@@ -28,7 +28,21 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
-- **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
+-- Your own builds by Browse, one file or a whole folder: System > Firmware >
+  **Browse…** and **Browse a folder…** read every file before anything is
+  imported (`firmware.inspect`) - UF2 family, ESP32 chip and partition table,
+  ELF machine, Intel HEX, update packages, programs for this computer - and
+  show which board and application each is, whether it runs there and why
+  not, and the nodes on the bench it fits, the first file in the table having
+  a node where two fit it. **Import** (`firmware.import_many`) imports the
+  ticked ones and can pin them; Intel HEX and ARM ELF images are stored as
+  UF2. The old **Import my build…** button sent no role and was always
+  refused.
+- **Auto-reload on change** for an imported build (`firmware.watch`,
+  `firmware.watching`, `firmware.reload`): when the file it came from
+  changes and settles, the build is taken again and the running nodes on it
+  restart, so a firmware being built is on the bench when its build finishes.
+ **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
   script reads what the window shows.

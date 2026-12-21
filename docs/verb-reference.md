@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 320 verbs: 273 a script may call and
+The store registers 325 verbs: 278 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-320 say what they are for and 0 do not yet; the ones that
+325 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2427,6 +2427,7 @@ Put somebody's own build into the library, which is how a change is tested again
 | `label` | string | optional | what the library will know it by and what a node pins; absent, it is stamped with a timestamp so a second import does not replace the first in place |
 | `version` | string | optional | an older name for `label`, read only when `label` is absent, because scripts written against it are already out in the world |
 | `dialect` | string | optional | the console vocabulary the image speaks: meshcore, absent included, for MeshCore's own; none for a firmware with no console; or the name of another. A node running a build that is not MeshCore's is not sent provisioning, which it would refuse line by line |
+| `source` | string | optional | the file the build came from, where path is a copy made of it (an Intel HEX or ELF image stored as a UF2); absent, it is path. Recorded with the build, and what firmware.watch watches |
 
 **Answers** `version`, `role`, `board`, `path`, `bytes`. `version` is the label the build was stored under, which is the timestamp when none was given and is what `firmware.set` then has to be handed.
 
@@ -2439,6 +2440,54 @@ Put somebody's own build into the library, which is how a change is tested again
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.firmware.import_(path, role, board=None, label="")`
+
+### `firmware.import_many`
+
+Import several of somebody's own builds at once, each checked as firmware.inspect checks it, and optionally pin each to the nodes it fits.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `items` | array | required, primary | the files, each an object with its path and, optionally, the board, role and label to import it as; what is left out is what firmware.inspect would answer |
+| `pin` | bool | optional | pin each imported build to the nodes on the bench it fits: the nodes on its board running its application, or for a build for this machine the nodes not emulated |
+| `apply` | bool | optional | with pin, restart running nodes on the new build now rather than at their next start |
+| `watch` | bool | optional | watch each imported build's file and take it again when it changes, restarting the nodes running it, as firmware.watch does |
+
+**Answers** `imported`, `refused`, `rows`. Each row has the `file`, the `version` it was stored under (absent where it was refused), the `board` and `role`, `why` it was refused, and the nodes it was `pinned` to. A file that will not run as chosen is refused with the same reason firmware.inspect gives, and the others are imported regardless. Intel HEX and ARM ELF images are stored as the UF2 an nRF52 board starts from.
+
+**Example** - import a build and put the XIAO repeaters on it
+
+```json
+{"id":1,"method":"firmware.import_many","params":{"items":[{"board":"Seeed_XIAO_nRF52840","path":"/home/you/builds/xiao_repeater.hex","role":"simple_repeater"}],"pin":true}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.import_many(items, pin=False, apply=False)`
+
+### `firmware.inspect`
+
+Say what each of some firmware files is, what it would be imported as, whether it runs there, and which nodes on the bench it fits, without importing anything.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `paths` | array | optional, primary | files or folders; a folder is read for the build files in it, five levels down, at most 200 |
+| `items` | array | optional | files with a choice made for them, each an object with its path and, optionally, the board, role and label to judge it as, and skip: true for one left out of the import, which claims no node |
+
+**Answers** `rows`, `count`. Each row has the `path` and `file`; `facts`, read from the file's bytes (its `format`: uf2, bin, hex, elf, zip, exe or unknown, the `chip` it is built for, its `base` address and `image` size in flash, whether it is a `host` program and for which `os`, whether an ESP32 image carries its `partitions`, what an update `package` carries, and `what`, one line); the `board` it would go on, guessed from its name, the bench and the chip when not chosen, and every board in `boards` it starts on; the `role` and `label`; `runs`, and `why` not; and the `nodes` it fits. A node runs one build, so where two files fit the same node the first in the list has it, and the later one names it under `taken`, with the file that has it. Refused only where no path is given or no build file is found.
+
+**Example** - see what a build folder holds before importing it
+
+```json
+{"id":1,"method":"firmware.inspect","params":{"paths":["/home/you/MeshCore/.pio/build"]}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.inspect(*paths)`
 
 ### `firmware.installed`
 
@@ -2524,6 +2573,30 @@ Take the catalogue's answer when it lands and rebuild the library on it, because
 **Answers** `published`, `builds`. Handed the fetch's own list, not named parameters, and anything else is refused. `published` is how many builds the catalogue offered and `builds` how many rows the library holds once they are merged with what is on disk.
 
 **Client** none: the catalogue fetch landing its answer; wb.firmware.scan() asks for one
+
+### `firmware.reload`
+
+Take a build again from the file it was imported from, now, and restart every running node on it.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `version` | string | required, primary | the build's version or label |
+| `role` | string | optional | its role, where two builds share the label |
+| `board` | string | optional | its board, where two builds share the label |
+
+**Answers** `version`, `board`, `source`, `restarted`. `restarted` names the running nodes restarted on the new build; a node that is stopped takes it when it next starts. The board keeps what its firmware stored, as a board reflashed keeps its storage. The new file is judged as firmware.inspect judges it, and refused, leaving the build as it was, where it no longer runs on the build's board or on this computer. Refused for a build not imported from a file.
+
+**Example** - put the bench on the build just made
+
+```json
+{"id":1,"method":"firmware.reload","params":{"board":"Xiao_nrf52","version":"my-fix"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.reload(version, board=None)`
 
 ### `firmware.rescan`
 
@@ -2775,6 +2848,49 @@ Rename a build, move it to another board or role, or change how it is run.
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=)`
+
+### `firmware.watch`
+
+Take a build again whenever the file it was imported from changes, and restart the nodes running it, so a firmware being built is on the bench as soon as its build finishes.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `version` | string | required, primary | the build's version or label |
+| `role` | string | optional | its role, where two builds share the label |
+| `board` | string | optional | its board, where two builds share the label; empty for a build for this machine |
+| `on` | bool | optional | false stops watching; absent or true starts |
+
+**Answers** `version`, `board`, `source`, `watching`. The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.
+
+**Example** - keep the bench on the build PlatformIO is writing
+
+```json
+{"id":1,"method":"firmware.watch","params":{"board":"Xiao_nrf52","role":"simple_repeater","version":"my-fix"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.watch(version, board=None, on=True)`
+
+### `firmware.watching`
+
+List the builds being watched, and the files they are taken from.
+
+**Takes** nothing.
+
+**Answers** `builds`, `count`. Each build has its `version`, `role`, `board`, the `source` file, and `source_sum`, the SHA-256 of that file as it was last taken.
+
+**Example** - see which builds reload themselves
+
+```json
+{"id":1,"method":"firmware.watching","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.watching()`
 
 ### `firmware.window`
 

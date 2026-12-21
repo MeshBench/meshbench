@@ -104,13 +104,22 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		// What the build speaks travels with it, so a third-party firmware is
-		// not sent MeshCore's provisioning the first time it is run.
+		// not sent MeshCore's provisioning the first time it is run. Where it
+		// came from too, so it can be taken again when that file changes.
+		set := firmware.LoadBuildSettings(img.URL)
 		if d, ok := session.NamedField(p, "dialect"); ok && normalDialect(d) != "" {
-			set := firmware.LoadBuildSettings(img.URL)
 			set.Dialect = normalDialect(d)
-			if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
-				return nil, err
-			}
+		}
+		set.Source, _ = session.NamedField(p, "source")
+		if set.Source == "" {
+			set.Source = path
+		}
+		if abs, err := filepath.Abs(set.Source); err == nil {
+			set.Source = abs
+		}
+		set.SourceSum, _ = fileSum(set.Source)
+		if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
+			return nil, err
 		}
 		fillLibrary(s, w)
 		w.Say("imported " + img.Version + " as " + role)

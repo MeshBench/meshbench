@@ -36,6 +36,15 @@ func SplitUF2(path string) ([]Region, error) {
 	if err != nil {
 		return nil, fmt.Errorf("firmware: reading the UF2: %w", err)
 	}
+	regions, err := splitUF2(data)
+	if err != nil {
+		return nil, fmt.Errorf("firmware: %s: %w", path, err)
+	}
+	return regions, nil
+}
+
+// splitUF2 is SplitUF2 on bytes already read.
+func splitUF2(data []byte) ([]Region, error) {
 	var regions []Region
 	for off := 0; off+uf2Block <= len(data); off += uf2Block {
 		b := data[off : off+uf2Block]
@@ -46,7 +55,7 @@ func SplitUF2(path string) ([]Region, error) {
 		addr := binary.LittleEndian.Uint32(b[12:])
 		n := binary.LittleEndian.Uint32(b[16:])
 		if n > uf2Block-32 {
-			return nil, fmt.Errorf("firmware: %s: a UF2 block claims %d payload bytes", path, n)
+			return nil, fmt.Errorf("a UF2 block claims %d payload bytes", n)
 		}
 		chunk := b[32 : 32+n]
 		if last := len(regions) - 1; last >= 0 &&
@@ -57,7 +66,7 @@ func SplitUF2(path string) ([]Region, error) {
 		regions = append(regions, Region{Addr: addr, Data: append([]byte(nil), chunk...)})
 	}
 	if len(regions) == 0 {
-		return nil, fmt.Errorf("firmware: %s carries no UF2 blocks", path)
+		return nil, fmt.Errorf("it carries no UF2 blocks")
 	}
 	return regions, nil
 }
