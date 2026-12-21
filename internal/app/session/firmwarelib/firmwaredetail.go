@@ -19,6 +19,7 @@ import (
 func registerFirmwareDetail(st *state.Store, s *session.Sim) {
 	registerFirmwareDetails(st, s)
 	registerFirmwareUpdate(st, s)
+	registerNodeLinux(st, s)
 }
 
 func registerFirmwareDetails(st *state.Store, s *session.Sim) {

@@ -320,6 +320,18 @@ class Node:
         """
         return (self._wb.call("node.apply_fix", {"node": self.name}) or {}).get("fix", "")
 
+    def linux(self, launch=None) -> dict:
+        """Read, or with ``launch`` set, this node's own command line and
+        wiring for a build that is a program for a Linux board. ``launch`` is
+        a dict of args, env, spidev, gpiochip, dio1, busy, nss and reset, or
+        False to go back to the build's. The answer carries ``build_linux``,
+        ``own`` and ``runs``, the one its next start uses.
+        """
+        p = {"node": self.name}
+        if launch is not None:
+            p["linux"] = launch
+        return self._wb.call("node.linux", p) or {}
+
     def card(
         self,
         *,

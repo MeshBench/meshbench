@@ -6,6 +6,7 @@
   import { toast, openForm } from './store.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
+  import NodeLinux from './NodeLinux.svelte';
 
   let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
   // How the board is put together, as its profile records it: the session's
@@ -92,6 +93,7 @@
     <p class="note">From the board's profile, read off the vendor's documentation.</p>
   </section>
 {/if}
+{#if !emulated}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}
@@ -108,6 +110,7 @@
 {/if}
 
 <style>
+  .lnx:not(:has(dl)){display:none}
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
   pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}

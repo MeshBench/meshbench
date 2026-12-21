@@ -4,9 +4,11 @@
   // it starts from a preset; nothing is saved until Save.
   type Launch = { args: string; env: string; spidev: string; gpiochip: string; dio1: number; busy: number; nss: number; reset: number };
   type Preset = { name: string; launch: Launch };
-  let { launch, presets, placeholders, onsave }: {
+  const TIP = "Run this as an unmodified program built for a Linux board with an SX1262 on spidev. MeshBench answers its radio and clock through virtual-sx1262's preload library. Linux computers only for now.";
+  let { launch, presets, placeholders, onsave, term = 'Linux', label = 'Linux program', tip = TIP, base = null }: {
     launch: Launch | null; presets: Preset[]; placeholders: string[];
     onsave: (l: Launch | false) => void;
+    term?: string; label?: string; tip?: string; base?: Launch | null;
   } = $props();
 
   let on = $state(false);
@@ -20,7 +22,7 @@
 
   function toggle(e: Event) {
     on = (e.currentTarget as HTMLInputElement).checked;
-    if (on && !launch && presets.length) l = { ...presets[0].launch };
+    if (on && !launch) l = base ? { ...base } : presets.length ? { ...presets[0].launch } : l;
     if (!on && launch) onsave(false);
   }
   function usePreset(e: Event) {
@@ -29,10 +31,10 @@
   }
 </script>
 
-<dt>Linux</dt>
+<dt>{term}</dt>
 <dd>
-  <label class="sw" title="Run this as an unmodified program built for a Linux board with an SX1262 on spidev. MeshBench answers its radio and clock through virtual-sx1262's preload library. Linux computers only for now.">
-    <input type="checkbox" checked={on} onchange={toggle} /> Linux program
+  <label class="sw" title={tip}>
+    <input type="checkbox" checked={on} onchange={toggle} /> {label}
   </label>
   {#if on}
     <div class="lx">
@@ -56,11 +58,12 @@
 
 <style>
   .sw{display:flex;gap:6px;align-items:center}
-  .lx{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .lx{display:flex;flex-direction:column;gap:6px;margin-top:6px;container-type:inline-size}
   .lx label{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center}
+  @container (max-width:300px){.lx > label{grid-template-columns:1fr;gap:2px}}
   .lx span{color:var(--dim)}
-  .pins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .pins label{grid-template-columns:auto 1fr}
+  .pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+  .pins label{grid-template-columns:48px 1fr}
   input,textarea,select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:inherit;font-size:13px;min-width:0}
   textarea{font-family:var(--mono);font-size:11.5px}
   .hint{margin:0;color:var(--dim);font-size:11.5px}

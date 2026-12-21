@@ -332,6 +332,7 @@ class Firmware(FirmwareSources):
         card_required: bool | None = None,
         dialect: str | None = None,
         notes: str | None = None,
+        linux: dict | bool | None = None,
     ) -> BuildDetails:
         """Rename a build, move it to another board or role, or change how it
         is run.
@@ -357,6 +358,8 @@ class Firmware(FirmwareSources):
             p["coproc_at_reset"] = coproc_at_reset
         if card_required is not None:
             p["card_required"] = card_required
+        if linux is not None:
+            p["linux"] = linux
         if dialect is not None:
             p["dialect"] = dialect
         if notes is not None:

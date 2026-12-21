@@ -3882,6 +3882,46 @@
         "what": "see the signal of what a node heard last"
       }
     },
+    "node.linux": {
+      "what": "Give one node its own command line and wiring for its Linux build, or read which it starts with.",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node"
+        },
+        {
+          "name": "linux",
+          "type": "object",
+          "what": "this node's own {args, env, spidev, gpiochip, dio1, busy, nss, reset}, in the shape firmware.update takes; null or false goes back to the build's. Absent only reads"
+        }
+      ],
+      "returns": [
+        "node",
+        "build",
+        "build_linux",
+        "own",
+        "runs"
+      ],
+      "answers": "`build_linux` is the launch the node's build carries (null when the build is not a Linux program), `own` the node's own, and `runs` the one its next start uses: its own where it has one and its build is a Linux program. Kept with the node, so a saved fixture carries it. A change takes effect at the node's next start. Refused for a node whose build is not a Linux program, and where the four lines are not distinct or a path is missing.",
+      "example": {
+        "params": {
+          "linux": {
+            "args": "-d {data} lora_nss={nss}",
+            "busy": 20,
+            "dio1": 16,
+            "gpiochip": "/dev/gpiochip0",
+            "nss": 7,
+            "reset": 18,
+            "spidev": "/dev/spidev0.1"
+          },
+          "node": "Hat B"
+        },
+        "what": "a second program on the other chip select"
+      }
+    },
     "node.output": {
       "what": "read what a node's serial port, emulator or radio model has printed",
       "params": [

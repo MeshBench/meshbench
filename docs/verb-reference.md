@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 320 verbs: 273 a script may call and
+The store registers 321 verbs: 274 a script may call and
 47 the workbench calls on itself, which the socket refuses. Of those,
-320 say what they are for and 0 do not yet; the ones that
+321 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -602,6 +602,29 @@ Read the last frames that reached one node, one by one: when, from whom, the sig
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.heard()`
+
+### `node.linux`
+
+Give one node its own command line and wiring for its Linux build, or read which it starts with.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `linux` | object | optional | this node's own {args, env, spidev, gpiochip, dio1, busy, nss, reset}, in the shape firmware.update takes; null or false goes back to the build's. Absent only reads |
+
+**Answers** `node`, `build`, `build_linux`, `own`, `runs`. `build_linux` is the launch the node's build carries (null when the build is not a Linux program), `own` the node's own, and `runs` the one its next start uses: its own where it has one and its build is a Linux program. Kept with the node, so a saved fixture carries it. A change takes effect at the node's next start. Refused for a node whose build is not a Linux program, and where the four lines are not distinct or a path is missing.
+
+**Example** - a second program on the other chip select
+
+```json
+{"id":1,"method":"node.linux","params":{"linux":{"args":"-d {data} lora_nss={nss}","busy":20,"dio1":16,"gpiochip":"/dev/gpiochip0","nss":7,"reset":18,"spidev":"/dev/spidev0.1"},"node":"Hat B"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.linux(launch=)`
 
 ### `node.output`
 
@@ -2775,7 +2798,7 @@ Rename a build, move it to another board or role, or change how it is run.
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=)`
+**Client** `wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=|linux=)`
 
 ### `firmware.window`
 

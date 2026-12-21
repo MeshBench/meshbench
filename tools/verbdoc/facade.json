@@ -113,7 +113,7 @@
     "firmware.import": "wb.firmware.import_(path, role, board=None, label=\"\")",
     "firmware.delete": "wb.firmware.delete(build)",
     "firmware.details": "wb.firmware.details(build)",
-    "firmware.update": "wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=)",
+    "firmware.update": "wb.firmware.update(build, label=|new_role=|coproc_at_reset=|notes=|linux=)",
     "firmware.window": "wb.firmware.window(build)",
     "firmware.wipe": "wb.firmware.wipe()",
     "firmware.set": "wb.firmware.use(version, role=|node=)",
@@ -338,7 +338,8 @@
     "firmware.builds": "wb.firmware.source_builds(device, role, flash_only)",
     "firmware.source.fetch": "wb.firmware.fetch(source, file)",
     "firmware.sources.read": "",
-    "firmware.source.fetched": ""
+    "firmware.source.fetched": "",
+    "node.linux": "node.linux(launch=)"
   },
   "no_facade": {
     "node.reflashed": "the store telling itself a reflash finished",

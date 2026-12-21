@@ -134,6 +134,10 @@ type BuildChange struct {
 	// provisioning.
 	Dialect *string
 	Notes   *string
+	// Linux starts a build for this machine as a program for a Linux board:
+	// a map of args, env, spidev, gpiochip, dio1, busy, nss and reset, or
+	// false to make it a MeshBench native build again. Nil leaves it alone.
+	Linux any
 }
 
 // Update renames a build, moves it to another board or role, or changes how it
@@ -160,6 +164,9 @@ func (f Firmware) Update(ctx context.Context, id BuildID, c BuildChange) (BuildD
 	}
 	if c.Notes != nil {
 		p["notes"] = *c.Notes
+	}
+	if c.Linux != nil {
+		p["linux"] = c.Linux
 	}
 	var moved struct {
 		Role    Role   `json:"role"`

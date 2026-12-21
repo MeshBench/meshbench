@@ -3,6 +3,7 @@ package scenario
 import (
 	"fmt"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/rf/antenna"
 	"github.com/MeshBench/meshbench/internal/world/sdr"
@@ -160,6 +161,12 @@ type FirmwareRef struct {
 	// whatever a flasher writes onto it. Role and Version say nothing then;
 	// the chip keeps what was written between starts, as a board does.
 	Blank bool `json:"blank,omitempty"`
+
+	// Linux is this node's own command line and wiring, where its build is a
+	// program for a Linux board and this node is not wired the way the build
+	// says: two of the same program on different radio hats, say. Nil runs
+	// it as the build is set up.
+	Linux *firmware.LinuxLaunch `json:"linux,omitempty"`
 }
 
 // Companion resolves a firmware reference to its plain role and transport,

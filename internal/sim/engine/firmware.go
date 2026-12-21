@@ -487,7 +487,18 @@ func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Wri
 		CodingRate:   radio.codingRate,
 		// A build for a Linux board says so in its settings, and how it is
 		// started; everything else about the node is the same.
-		Linux:   firmware.LoadBuildSettings(path).Linux,
+		Linux:   linuxLaunch(n, path),
 		FreqMHz: radio.freqMHz,
 	}
+}
+
+// linuxLaunch is how a Linux build is started on this node: the node's own
+// launch where it has one, the build's otherwise. A node's launch applies only
+// to a build that is a Linux program; it does not make a native build one.
+func linuxLaunch(n *scenario.Node, path string) *firmware.LinuxLaunch {
+	build := firmware.LoadBuildSettings(path).Linux
+	if build != nil && n.Firmware.Linux != nil {
+		return n.Firmware.Linux
+	}
+	return build
 }
