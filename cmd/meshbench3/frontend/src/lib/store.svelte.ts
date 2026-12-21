@@ -137,7 +137,7 @@ export function goTo(mode: string, item: string) {
 export function startFlow(id: string) {
   S.home = false; S.guided = true; S.flow = id; S.step = 0; S.ghost = null; S.lens = 'map';
   if (id === 'mini') { S.flow = ''; S.lens = 'bench'; S.sel = { kind: 'none' }; return; }
-  if (id === 'link') { let w = -1; D.links.forEach((l, k) => { if (l[3] > 0 && (w < 0 || l[3] < D.links[w][3])) w = k; }); if (w >= 0) S.sel = { kind: 'link', i: w }; }
+  if (id === 'link') { const w = weakestLink(); if (w >= 0) S.sel = { kind: 'link', i: w }; }
   if (id === 'msg') S.sel = { kind: 'node', i: Math.max(0, D.nodes.findIndex(n => n.kind === 'companion')) };
   if (id === 'app') { S.flow = ''; S.sel = { kind: 'node', i: D.nodes.findIndex(n => n.kind === 'companion') }; S.ntab = 'Connect'; }
 }
@@ -158,7 +158,10 @@ export function pathBetween(a: number, b: number): number[] {
   if (!(b in prev)) return [a, b];
   const p: number[] = []; for (let x = b; x !== -1; x = prev[x]) p.unshift(x); return p;
 }
-export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 0 ? 'Weak' : 'Barely'; }
+// weakestLink is the link with the least to spare that still closes both
+// ways, which is where "why can't these two hear each other" starts.
+export function weakestLink() { let w = -1; D.links.forEach((l, k) => { if (l[3] > 0 && (w < 0 || l[3] < D.links[w][3])) w = k; }); return w; }
+export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 0 ? 'Weak' : 'No link'; }
 
 // The speeds the clock offers, shared by the top bar and the Clock panel;
 // the fastest means as fast as this machine can.

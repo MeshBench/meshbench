@@ -82,20 +82,20 @@ section; anything else is a page name there.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
-| D1 | Start screen: each flow card, and the three "Or open" buttons | Each starts its flow or opens its network | first-simulation | | |
-| D2 | Will a repeater here work?: click the map | A ghost site; step two offers kits | first-simulation | | |
-| D3 | Same: each kit, and "Something else" | A node is placed with that kit (`nodes.list`) | first-simulation | | |
-| D4 | Same: read the answer | Links in both directions agree with `link.pair` | first-simulation | | |
-| D5 | Same: Show the ground it covers | Raster drawn (`coverage.compute`), no-data share stated | studies | | |
-| D6 | Same: Open it as a node; Keep it; Remove it and try another spot | Node panel opens; kept node survives Done; removed node is gone | first-simulation | | |
-| D7 | Watch a message travel: pick From and To, type, send | Firmware starts, message sent (`companion.send`), hops light, the story names each relay | first-simulation | | |
+| D1 | Start screen: each flow card, and the three "Or open" buttons | Each starts its flow or opens its network | first-simulation | pass: six goals and three "Or open" buttons | missing: the manual has one sentence on Guided and none of the six flows |
+| D2 | Will a repeater here work?: click the map | A ghost site; step two offers kits | first-simulation | pass: Next stays off until the map is clicked; the spot can be moved |  |
+| D3 | Same: each kit, and "Something else" | A node is placed with that kit (`nodes.list`) | first-simulation | pass: three kits; a node is placed (59 to 60) |  |
+| D4 | Same: read the answer | Links in both directions agree with `link.pair` | first-simulation | pass: "It hears 2 nodes, 2 strongly", both directions required |  |
+| D5 | Same: Show the ground it covers | Raster drawn (`coverage.compute`), no-data share stated | studies | pass: raster computed; the status line says bare earth while terrain is partly here |  |
+| D6 | Same: Open it as a node; Keep it; Remove it and try another spot | Node panel opens; kept node survives Done; removed node is gone | first-simulation | pass: removed node is gone, flow returns to step 1 |  |
+| D7 | Watch a message travel: pick From and To, type, send | Firmware starts, message sent (`companion.send`), hops light, the story names each relay | first-simulation | pass: firmware brought up (57 of 57), message arrived, 15 dB SNR, 5.3 s into the run |  |
 | D8 | Same: Send it again | A second message, new packet id | first-simulation | | |
-| D9 | Why can't these two hear each other?: click a link | Verdict in words, both directions | concepts | | |
-| D10 | Same: Open the link tools | Link panel opens on that pair | M3 Routes | | |
-| D11 | Is my firmware change better?: Build A, Build B, a test, run | Experiment defined and run (`experiment.state`); verdict with spread | experiments | | |
+| D9 | Why can't these two hear each other?: click a link | Verdict in words, both directions | concepts | fail, fixed: verdict and both budgets are right (-9.3 dB each way, term by term), but a link that does not close was labelled "Barely", and any link clicked was called "the weakest one that still works" |  |
+| D10 | Same: Open the link tools | Link panel opens on that pair | M3 Routes | pass |  |
+| D11 | Is my firmware change better?: Build A, Build B, a test, run | Experiment defined and run (`experiment.state`); verdict with spread | experiments | fail: with one repeater build in the library the flow says "Pick two different builds" and stops, with no way offered to get a second |  |
 | D12 | Same: Open the full results | Compare › Experiment, Results | experiments | | |
-| D13 | Try an idea quickly | A Breadboard opens | M3 Field and Breadboard | | |
-| D14 | Connect my phone app | Walks to a companion's Connect tab | M3 Running a node on a real board | | |
+| D13 | Try an idea quickly | A Breadboard opens | M3 Field and Breadboard | pass: an empty Breadboard opens beside the Field |  |
+| D14 | Connect my phone app | Walks to a companion's Connect tab | M3 Running a node on a real board | pass: the first companion's Connect tab, four ways to attach |  |
 | D15 | Back, Done, Start over in every flow, at every step | No step is lost or doubled; Done returns to the start screen | none | | |
 | D16 | Each flow with nothing downloaded | The flow says what is needed and offers it | M3 When something has not been downloaded | | |
 
