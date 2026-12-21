@@ -319,9 +319,9 @@ class Node:
         return self._wb.call("node.bootloader", {"node": self.name}) or {}
 
     def restore_bootloader(self) -> None:
-        """Put the maker's bootloader and SoftDevice back from the node's next
-        start, as reflashing the factory image does. What the firmware stored
-        is kept.
+        """Restart this node with the maker's bootloader and SoftDevice back,
+        as reflashing the factory image does. What the firmware stored is
+        kept.
         """
         self._wb.call("node.bootloader_restore", {"node": self.name})
 

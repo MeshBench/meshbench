@@ -142,15 +142,19 @@ type BootloaderState struct {
 	From string `json:"from"`
 	// Fits is false when the pinned build is linked for another SoftDevice,
 	// which this board cannot run behind what it holds.
-	Fits bool   `json:"fits"`
-	Note string `json:"note"`
+	Fits bool `json:"fits"`
+	// Protocol is how the bootloader takes an update over the air: legacy
+	// or secure DFU, or "" for none MeshBench speaks.
+	Protocol DFUProtocol `json:"protocol"`
+	Note     string      `json:"note"`
 }
 
 // BootloaderHeld says what the board holds beneath its application.
 func (e *EmulatedNode) BootloaderHeld() BootloaderState {
 	base, _ := UF2Base(e.Image)
 	if flash := e.boardFlash(); flash != nil {
-		st := BootloaderState{Bootloader: bootloaderIn(flash), From: "update", Fits: boardFits(flash, base)}
+		st := BootloaderState{Bootloader: bootloaderIn(flash), From: "update", Fits: boardFits(flash, base),
+			Protocol: dfuProtocolIn(flash)}
 		if sd, ok := softDeviceIn(flash); ok {
 			st.SoftDevice = sd.Name()
 		}
@@ -167,7 +171,8 @@ func (e *EmulatedNode) BootloaderHeld() BootloaderState {
 		return BootloaderState{From: "none", Fits: true,
 			Note: "This board boots without a bootloader: none has been fetched for it in Resources."}
 	}
-	st := BootloaderState{Bootloader: bootloaderIn(maker), From: "maker", Fits: boardFits(maker, base)}
+	st := BootloaderState{Bootloader: bootloaderIn(maker), From: "maker", Fits: boardFits(maker, base),
+		Protocol: dfuProtocolIn(maker)}
 	if sd, ok := softDeviceIn(maker); ok {
 		st.SoftDevice = sd.Name()
 	}

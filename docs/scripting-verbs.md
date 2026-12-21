@@ -131,8 +131,8 @@ Two verbs are **not** in this table:
 | `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi` | `node.antenna` |
 | `node.apply_fix` | *a bare string*, `node` string | `node`, `fix`, `restarted` | `node.apply_fix()` |
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
-| `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `note` | `node.bootloader()` |
-| `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored`, `note` | `node.restore_bootloader()` |
+| `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note` | `node.bootloader()` |
+| `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored` | `node.restore_bootloader()` |
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `note` | `node.debug(wait=, port=, off=)` |

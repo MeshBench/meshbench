@@ -16,9 +16,10 @@
       "softdevice",
       "from",
       "fits",
+      "protocol",
       "note"
     ],
-    "answers": "`bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.",
+    "answers": "`bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.",
     "example": {
       "params": {
         "node": "West Lomond"
@@ -38,10 +39,9 @@
     ],
     "returns": [
       "node",
-      "restored",
-      "note"
+      "restored"
     ],
-    "answers": "Deletes what an update installed beneath the application, as reflashing the board's factory image does, from the node's next start. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.",
+    "answers": "Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.",
     "example": {
       "params": {
         "node": "West Lomond"

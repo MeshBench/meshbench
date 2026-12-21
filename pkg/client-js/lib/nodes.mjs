@@ -414,9 +414,8 @@ export class Node {
    *  build needs another SoftDevice. */
   async bootloader() { return (await this._wb.call("node.bootloader", { node: this.name })) ?? {}; }
 
-  /** Put the maker's bootloader and SoftDevice back from the node's next
-   *  start, as reflashing the factory image does. What the firmware stored is
-   *  kept. */
+  /** Restart this node with the maker's bootloader and SoftDevice back, as
+   *  reflashing the factory image does. What the firmware stored is kept. */
   async restore_bootloader() { await this._wb.call("node.bootloader_restore", { node: this.name }); }
 
   /** Make the fix this crashed board's row names under `crash`, and start it

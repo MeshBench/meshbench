@@ -33,8 +33,15 @@ Espressif's QEMU fork at -23.
   SoftDevice-and-bootloader package sent over Bluetooth, then any application
   after it) stays on the board. `node.bootloader` says which it holds and
   where they came from; `node.bootloader_restore` puts the maker's back. Both
-  are on the node's Device tab. A Nordic Secure DFU package is refused by
-  name.
+  are on the node's Device tab, which also says which update protocol the
+  bootloader speaks.
+- `bluetooth.update` speaks Nordic Secure DFU as well as the legacy protocol,
+  so a board behind a secure bootloader (mesh-rs's fleet bootloader) takes a
+  signed package, and the bootloader checks its signature on the emulated
+  CryptoCell. It puts the board into update mode the way an application asks
+  to be, through GPREGRET and a soft reset, rather than typing `start ota`,
+  so it works whatever the board runs; and it refuses a package made for the
+  other protocol by name.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
@@ -92,6 +99,20 @@ Espressif's QEMU fork at -23.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- The emulated nRF52840 reads as an nRF52840 (FICR part code 8, revision 2).
+  It read as an unknown part, so a SoftDevice treated it as a chip without
+  USB, never cleared the POWER USB events, and a bootloader that enabled their
+  interrupt spent its life in that handler.
+- The emulated CryptoCell gives its identity and SRAM window and runs its
+  RNG's DMA, which Nordic's bootloader library and MeshCore's init need; its
+  subtraction carry means "nothing borrowed", as Arm's runtime reads it; and
+  its multiply-accumulate reads its addend as wide as its other operands.
+  Every P-256 signature check failed before.
+- A bootloader the MBR copies into place is kept with the board, not only one
+  that changed the settings page.
+- A Bluetooth link survives an advert that arrives late, and the bench waits
+  for the board's reset before it connects to the bootloader.
+- POWER's EVENTS_POFWARN reads as zero rather than as a warning per read.
 - **nRF52 firmware written in Rust with embassy now runs on the emulated
   boards** (mesh-rs on the SenseCAP Solar P1, XIAO nRF52840 and Heltec T114).
   Six gaps in the Renode models, none of which MeshCore's Arduino builds reach:

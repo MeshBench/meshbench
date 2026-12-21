@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	ble "github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
@@ -15,6 +16,11 @@ const (
 	stateUpdating = "updating"
 	stateUpdated  = "updated"
 )
+
+// copyWait is how long a bootloader that has taken a new bootloader may take
+// to copy it into place and start it: the MBR copies a word at a time, which
+// an emulated board takes minutes over.
+const copyWait = 10 * time.Minute
 
 // jumpWait is how long an application gets to restart into its bootloader
 // and drop the link on its way.
@@ -39,8 +45,15 @@ func (cs *connections) startUpdate(eng *engine.Engine, name, path string, say fu
 			"Bluetooth: fetch the %s bootloader in Resources (resource.fetch), then restart the node", name, n.Spec().Firmware.Board)
 	}
 	air, _ := airOf(n).(*ble.Air) // updateReadiness answered for an nRF52's air
+	board, _ := n.Firmware.Backend.(updateMode)
+	if board == nil {
+		return nil, fmt.Errorf("%s cannot be put into its bootloader from the bench", name)
+	}
 	pkg, err := ble.ReadDFUPackage(path)
 	if err != nil {
+		return nil, err
+	}
+	if err := packageFits(name, pkg, board.UpdateProtocol()); err != nil {
 		return nil, err
 	}
 	cs.mu.Lock()
@@ -51,28 +64,15 @@ func (cs *connections) startUpdate(eng *engine.Engine, name, path string, say fu
 	}
 	c := &connection{node: name, eng: eng, state: stateUpdating, total: pkg.Size()}
 	cs.links[name] = c
-	go c.update(air, n.Firmware.Bridge.TypeLine, pkg, say)
+	go c.update(air, board.EnterUpdateMode, pkg, say)
 	return c, nil
 }
 
-// update tells the application to offer its DFU service, connects to it,
-// sends it into its bootloader, connects to that and sends the image.
-func (c *connection) update(air *ble.Air, typeLine func(string) error, pkg ble.DFUPackage, say func(string)) {
-	if err := typeLine("start ota"); err != nil {
-		c.set(stateFailed, err.Error())
-		return
-	}
-	app, err := c.dfuOn(air)
-	if err != nil {
+// update puts the board into its bootloader's update mode, as its DFU
+// button does, and sends each part of the package to the bootloader it finds.
+func (c *connection) update(air *ble.Air, enter func() error, pkg ble.DFUPackage, say func(string)) {
+	if err := enter(); err != nil {
 		c.failUpdate(err, say)
-		return
-	}
-	app.dfu.Jump()
-	select {
-	case <-app.central.Link.Done():
-	case <-time.After(jumpWait):
-		app.central.Link.Close()
-		c.failUpdate(errors.New("the application did not restart into its bootloader"), say)
 		return
 	}
 	done := 0
@@ -81,7 +81,7 @@ func (c *connection) update(air *ble.Air, typeLine func(string) error, pkg ble.D
 			say(fmt.Sprintf("%s: %s sent; sending the %s to the bootloader it restarted into",
 				c.node, pkg.Parts[i-1].Name(), part.Name()))
 		}
-		if err := c.sendPart(air, part, done); err != nil {
+		if err := c.sendPart(air, part, done, i > 0, pkg.Secure); err != nil {
 			c.failUpdate(fmt.Errorf("the %s: %w", part.Name(), err), say)
 			return
 		}
@@ -95,10 +95,16 @@ func (c *connection) update(air *ble.Air, typeLine func(string) error, pkg ble.D
 // that replaces the bootloader leaves the board restarting into the new one,
 // which is what the next part, if any, is sent to: a new bootloader that does
 // not offer the legacy DFU service is refused by name when it is dialled.
-func (c *connection) sendPart(air *ble.Air, part ble.DFUPart, before int) error {
-	boot, err := c.dfuOn(air)
+func (c *connection) sendPart(air *ble.Air, part ble.DFUPart, before int, after, secure bool) error {
+	// After a part that replaced the bootloader, the old one copies the new
+	// into place before it starts, which an emulated board takes minutes over.
+	wait := advertWait
+	if after {
+		wait = copyWait
+	}
+	boot, err := c.dfuOn(air, wait, secure)
 	if err != nil {
-		return fmt.Errorf("the bootloader: %w", err)
+		return fmt.Errorf("reaching the bootloader: %w", err)
 	}
 	err = boot.dfu.Send(part, func(sent, _ int) {
 		c.mu.Lock()
@@ -119,27 +125,33 @@ func (c *connection) sendPart(air *ble.Air, part ble.DFUPart, before int) error 
 	return nil
 }
 
+// dfuSender takes a bootloader through one part of a package, in whichever
+// protocol it speaks.
+type dfuSender interface {
+	Send(ble.DFUPart, func(sent, total int)) error
+}
+
 // dfuLink is one connection with its DFU service open.
 type dfuLink struct {
 	central *ble.Central
-	dfu     *ble.DFU
+	dfu     dfuSender
 }
 
 // dfuOn connects to whatever the board is advertising and opens its DFU
 // service, pairing first where the service asks for it. A board without a
 // screen pairs with no PIN.
-func (c *connection) dfuOn(air *ble.Air) (dfuLink, error) {
-	central, err := air.Dial(advertWait)
+func (c *connection) dfuOn(air *ble.Air, wait time.Duration, secure bool) (dfuLink, error) {
+	central, err := air.Dial(wait)
 	if err != nil {
 		return dfuLink{}, err
 	}
 	c.mu.Lock()
 	c.central = central
 	c.mu.Unlock()
-	dfu, err := ble.OpenDFU(central.ATT)
+	dfu, err := openSender(central.ATT, secure)
 	if errors.Is(err, ble.ErrNeedsPairing) {
 		if err = central.Secure(0); err == nil {
-			dfu, err = ble.OpenDFU(central.ATT)
+			dfu, err = openSender(central.ATT, secure)
 		}
 	}
 	if err != nil {
@@ -147,6 +159,46 @@ func (c *connection) dfuOn(air *ble.Air) (dfuLink, error) {
 		return dfuLink{}, err
 	}
 	return dfuLink{central: central, dfu: dfu}, nil
+}
+
+// openSender opens the DFU service of the protocol the package was made for,
+// naming the mismatch when the bootloader speaks the other one: a part that
+// replaced the bootloader can leave one that does.
+func openSender(att *ble.ATT, secure bool) (dfuSender, error) {
+	if secure {
+		d, err := ble.OpenSecureDFU(att)
+		if errors.Is(err, ble.ErrNoDFUService) {
+			return nil, fmt.Errorf("%w; the package is a Secure DFU one, which only a secure bootloader takes", err)
+		}
+		return d, err
+	}
+	d, err := ble.OpenDFU(att)
+	if errors.Is(err, ble.ErrNoDFUService) {
+		return nil, fmt.Errorf("%w; the package is a legacy one, which only a bootloader speaking legacy DFU takes", err)
+	}
+	return d, err
+}
+
+// updateMode is a board MeshBench can put into its bootloader's update mode.
+type updateMode interface {
+	UpdateProtocol() emulated.DFUProtocol
+	EnterUpdateMode() error
+}
+
+// packageFits refuses a package made for the other protocol than the board's
+// bootloader speaks, before anything is sent.
+func packageFits(name string, pkg ble.DFUPackage, speaks emulated.DFUProtocol) error {
+	switch {
+	case speaks == "":
+		return fmt.Errorf("%s's bootloader offers no update over the air that MeshBench speaks", name)
+	case pkg.Secure && speaks != emulated.DFUSecure:
+		return fmt.Errorf("this is a Nordic Secure DFU package, and %s's bootloader takes legacy DFU packages "+
+			"(adafruit-nrfutil's) only", name)
+	case !pkg.Secure && speaks != emulated.DFULegacy:
+		return fmt.Errorf("this is a legacy DFU package, and %s's bootloader takes Nordic Secure DFU packages "+
+			"(signed, nrfutil's) only", name)
+	}
+	return nil
 }
 
 func (c *connection) failUpdate(err error, say func(string)) {

@@ -11,8 +11,12 @@ type Bootloader struct {
 	From string `json:"from"`
 	// Fits is false when the pinned build needs another SoftDevice and so
 	// boots on its own.
-	Fits bool   `json:"fits"`
-	Note string `json:"note"`
+	Fits bool `json:"fits"`
+	// Protocol is the update protocol the bootloader takes over the air:
+	// "legacy" (adafruit-nrfutil's packages), "secure" (Nordic Secure DFU)
+	// or empty when the image says neither.
+	Protocol string `json:"protocol"`
+	Note     string `json:"note"`
 }
 
 // Bootloader says which bootloader and SoftDevice the board holds, and where
@@ -22,8 +26,8 @@ func (n Node) Bootloader(ctx context.Context) (Bootloader, error) {
 	return out, n.w.CallInto(ctx, "node.bootloader", map[string]any{"node": n.name}, &out)
 }
 
-// RestoreBootloader puts the maker's bootloader and SoftDevice back from the
-// node's next start, as reflashing the factory image does. What the firmware
+// RestoreBootloader restarts the node with the maker's bootloader and
+// SoftDevice back, as reflashing the factory image does. What the firmware
 // stored is kept.
 func (n Node) RestoreBootloader(ctx context.Context) error {
 	return n.w.Do(ctx, "node.bootloader_restore", map[string]any{"node": n.name})

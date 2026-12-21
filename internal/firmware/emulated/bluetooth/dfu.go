@@ -4,11 +4,10 @@ package bluetooth
 // DFU - the protocol of SDK 11, which the Adafruit bootloader and its forks
 // speak - and as a phone's DFU app does it.
 //
-// The application advertises a buttonless DFU service once it is told to
-// (MeshCore's `start ota`). Writing Start DFU to it makes the application
-// set GPREGRET and reset into its bootloader, which advertises the same
-// service and takes the image: start, the init packet, the image in 20-byte
-// writes with a receipt every few, validate, then activate and reset.
+// The board is put into its bootloader's update mode from the bench, and the
+// bootloader advertises the service and takes the image: start, the init
+// packet, the image in 20-byte writes with a receipt every few, validate,
+// then activate and reset.
 
 import (
 	"archive/zip"
@@ -102,6 +101,9 @@ func (p DFUPart) sizes() []byte {
 // them, because a new application may need the new SoftDevice.
 type DFUPackage struct {
 	Parts []DFUPart
+	// Secure is a package made for Nordic's Secure DFU, whose init packets
+	// a secure bootloader checks; otherwise it is for the legacy protocol.
+	Secure bool
 }
 
 // Size is how many bytes the whole package sends.
@@ -119,10 +121,6 @@ type manifestEntry struct {
 	Dat    string `json:"dat_file"`
 	SDSize int    `json:"sd_size"`
 	BLSize int    `json:"bl_size"`
-	// Secure is where nrfutil's Secure DFU packages keep their sizes, and
-	// its presence is what marks one: a signed init packet for a bootloader
-	// speaking another protocol than the legacy one sent here.
-	Secure *struct{} `json:"info_read_only_metadata"`
 }
 
 // ReadDFUPackage reads an adafruit-nrfutil package: the .zip MeshCore
@@ -170,16 +168,17 @@ func ReadDFUPackage(path string) (DFUPackage, error) {
 		if e.entry == nil {
 			continue
 		}
-		if e.entry.Secure != nil {
-			return DFUPackage{}, fmt.Errorf("%s is a Nordic Secure DFU package, which only a board running "+
-				"Nordic's Secure DFU bootloader takes; this board's bootloader takes the legacy packages adafruit-nrfutil makes", path)
-		}
 		part := DFUPart{Type: e.kind, SDSize: e.entry.SDSize, BLSize: e.entry.BLSize}
 		if part.Init, err = read(e.entry.Dat); err != nil {
 			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
 		}
 		if part.Image, err = read(e.entry.Bin); err != nil {
 			return DFUPackage{}, fmt.Errorf("%s: %w", path, err)
+		}
+		if secure := secureInit(part.Init); len(p.Parts) == 0 {
+			p.Secure = secure
+		} else if secure != p.Secure {
+			return DFUPackage{}, fmt.Errorf("%s mixes legacy and Secure DFU init packets", path)
 		}
 		p.Parts = append(p.Parts, part)
 	}
@@ -188,6 +187,10 @@ func ReadDFUPackage(path string) (DFUPackage, error) {
 	}
 	return p, nil
 }
+
+// ErrNoDFUService is a board that is advertising but offers no update
+// service of the protocol asked for.
+var ErrNoDFUService = errors.New("bluetooth: the board is not in its bootloader's update mode")
 
 // DFU is the DFU service on one connection.
 type DFU struct {
@@ -238,11 +241,8 @@ func OpenDFU(att *ATT) (*DFU, error) {
 		}
 		return d, nil
 	}
-	return nil, errors.New("bluetooth: the board offers no DFU service: type start ota on its console first")
+	return nil, fmt.Errorf("%w: it offers no legacy DFU service", ErrNoDFUService)
 }
-
-// Jump asks a running application to restart into its bootloader.
-func (d *DFU) Jump() { d.lastWord([]byte{dfuStart, dfuApplication}) }
 
 // lastWord writes to the control point and leaves the board to restart. The
 // control point takes only a write request, and the link goes with the
@@ -363,4 +363,16 @@ func dfuStatus(s byte) string {
 		return "the operation failed"
 	}
 	return fmt.Sprintf("status %d", s)
+}
+
+// secureInit says whether an init packet is Secure DFU's: a protobuf message
+// whose one top-level field, the command or the signed command, runs exactly
+// to its end. A manifest need not say which protocol its package is for, and
+// the legacy init packet is a fixed structure that does not read that way.
+func secureInit(b []byte) bool {
+	if len(b) < 2 || (b[0] != 0x0A && b[0] != 0x12) {
+		return false
+	}
+	n, used := binary.Uvarint(b[1:])
+	return used > 0 && uint64(len(b)) == 1+uint64(used)+n
 }

@@ -59,9 +59,13 @@
   async function restore() {
     sure = false;
     const v = await ask('node.bootloader_restore');
-    if (v) toast(`${node}: the maker's bootloader is back from its next start`);
+    if (v) toast(`${node} restarted behind its maker's bootloader`);
   }
   const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', none: 'None' };
+  const PROTOCOL: Record<string, string> = {
+    legacy: 'Over Bluetooth, as Adafruit packages',
+    secure: 'Over Bluetooth, signed (Nordic Secure DFU)',
+  };
 
   async function ask(verb: string, extra: Record<string, string> = {}) {
     const r = await api.Do(verb, { node, ...extra });
@@ -109,11 +113,12 @@
       <dt>Bootloader</dt><dd>{held.bootloader || 'None'}</dd>
       <dt>SoftDevice</dt><dd>{held.softdevice || 'None'}</dd>
       <dt>Came from</dt><dd>{FROM[held.from] ?? held.from}</dd>
+      {#if held.protocol}<dt>Takes updates</dt><dd>{PROTOCOL[held.protocol] ?? held.protocol}</dd>{/if}
     </dl>
     {#if held.note}<p class="warn">{held.note}</p>{/if}
     {#if held.from === 'update'}
       {#if sure}
-        <p class="row">Put the maker's bootloader back from its next start? What it stored is kept.<button type="button" class="btn" onclick={restore}>Put it back</button><button type="button" class="btn ghost" onclick={() => (sure = false)}>Cancel</button></p>
+        <p class="row">Restart it with its maker's bootloader back? What it stored is kept.<button type="button" class="btn" onclick={restore}>Put it back</button><button type="button" class="btn ghost" onclick={() => (sure = false)}>Cancel</button></p>
       {:else}
         <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
       {/if}

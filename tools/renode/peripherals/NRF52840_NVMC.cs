@@ -213,9 +213,9 @@ namespace Antmicro.Renode.Peripherals.MTD
         private void BeginProgramming()
         {
             before = sysbus.ReadBytes(FlashStart, (int)FlashSize);
-            if(lastSettings == null)
+            if(lastBootloaderArea == null)
             {
-                lastSettings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
+                lastBootloaderArea = BootloaderArea();
             }
         }
 
@@ -267,13 +267,16 @@ namespace Antmicro.Renode.Peripherals.MTD
             WriteKept(keepPath, sysbus.ReadBytes(keepStart, (int)(KeepEnd - keepStart)));
         }
 
-        // KeepWhole writes the whole flash once the bootloader's settings page
-        // has changed. That page is where a bootloader commits an application
-        // it has received, or marks one it is about to replace as invalid, so
-        // an update over the air - or one stopped part way - is there when the
-        // node next starts, as it is on the board, rather than only until then.
-        // Written at that moment and no other, because a whole megabyte for
-        // every filesystem write would be most of what the node did.
+        // KeepWhole writes the whole flash once the bootloader's part of it -
+        // the bootloader, its settings page and the MBR's parameter page - has
+        // changed. The settings page is where a bootloader commits an
+        // application it has received, or marks one it is about to replace as
+        // invalid, and the bootloader itself changes when the MBR copies in a
+        // new one, which touches no settings at all. So an update over the
+        // air, or one stopped part way, is there when the node next starts,
+        // as it is on the board, rather than only until then. Written at
+        // those moments and no other, because a whole megabyte for every
+        // filesystem write would be most of what the node did.
         //
         // The board's copy is the same flash with its UICR after it, kept per
         // node rather than per build: a bootloader and SoftDevice an update
@@ -284,13 +287,13 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 return;
             }
-            var settings = sysbus.ReadBytes(SettingsPage, (int)PageSize);
-            if(lastSettings == null || settings.SequenceEqual(lastSettings))
+            var area = BootloaderArea();
+            if(lastBootloaderArea == null || area.SequenceEqual(lastBootloaderArea))
             {
-                lastSettings = settings;
+                lastBootloaderArea = area;
                 return;
             }
-            lastSettings = settings;
+            lastBootloaderArea = area;
             var flash = sysbus.ReadBytes(FlashStart, (int)FlashSize);
             if(!string.IsNullOrEmpty(wholeKeepPath))
             {
@@ -300,6 +303,18 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 WriteKept(boardKeepPath, flash.Concat(sysbus.ReadBytes(UicrStart, (int)UicrSize)).ToArray());
             }
+        }
+
+        // From where UICR says the bootloader starts to the end of flash. A
+        // board with no bootloader address set has only its settings page.
+        private byte[] BootloaderArea()
+        {
+            var start = (ulong)sysbus.ReadDoubleWord(UicrStart + BootloaderAddr);
+            if(start >= SettingsPage || start < FlashStart)
+            {
+                start = SettingsPage;
+            }
+            return sysbus.ReadBytes(start, (int)(FlashStart + FlashSize - start));
         }
 
         private void WriteKept(string path, byte[] bytes)
@@ -320,13 +335,14 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly string keepPath;
         private readonly string wholeKeepPath;
         private readonly string boardKeepPath;
-        private byte[] lastSettings;
+        private byte[] lastBootloaderArea;
         private byte[] before;
         private IEnumRegisterField<ConfigMode> config;
 
         private ulong keepStart = 0xED000;
         private const ulong KeepEnd = 0xF4000;
         private const ulong SettingsPage = 0xFF000;
+        private const ulong BootloaderAddr = 0x14;
 
         private const ulong PageSize = 0x1000;
         private const ulong FlashStart = 0x0;

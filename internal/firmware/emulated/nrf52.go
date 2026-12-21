@@ -240,9 +240,14 @@ func (e *EmulatedNode) ficrWrites() string {
 		0x108: 0x00002004, // INFO.PACKAGE - aQFN73
 		0x10C: 0x00000040, // INFO.RAM - 256 kB
 		0x110: 0x00000100, // INFO.FLASH - 1 MB
-		// The two the MeshCore boot path reads. Non-zero deliberately.
-		0x130: 0x00000001,
-		0x134: 0x00000001,
+		// The part and revision codes Nordic's errata tables and SoftDevices
+		// key on: 8 is the nRF52840, 3 its revision 2, the one on the boards
+		// emulated here. Zero breaks MeshCore's boot path, and any other part
+		// code is a chip without USB: a SoftDevice then leaves the POWER USB
+		// events uncleared while a bootloader has their interrupts on, and
+		// the board spends the rest of its life in that handler.
+		0x130: 0x00000008,
+		0x134: 0x00000003,
 	}
 	for i := uint32(0); i < 4; i++ {
 		regs[0x080+4*i] = 0x11111111 * (i + 1) // ER[0..3]

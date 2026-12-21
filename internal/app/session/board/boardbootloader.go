@@ -27,18 +27,26 @@ func registerBoardBootloader(st *state.Store, s *session.Sim) {
 		}
 		st := held.BootloaderHeld()
 		return map[string]any{"node": name, "bootloader": st.Bootloader, "softdevice": st.SoftDevice,
-			"from": st.From, "fits": st.Fits, "note": st.Note}, nil
+			"from": st.From, "fits": st.Fits, "protocol": st.Protocol, "note": st.Note}, nil
 	})
+	// Restarted around the forgetting, as a board is reflashed powered down:
+	// a bootloader still running would write itself back the next time it
+	// recorded anything.
 	st.Handle("node.bootloader_restore", func(w *state.World, p any) (any, error) {
 		name, held, err := bootloaderOf(s, p, "node.bootloader_restore")
 		if err != nil {
 			return nil, err
 		}
+		if err := s.StopFirmware(w, name, "putting its maker's bootloader back"); err != nil {
+			return nil, err
+		}
 		if err := held.RestoreBootloader(); err != nil {
 			return nil, err
 		}
-		return map[string]any{"node": name, "restored": true,
-			"note": "the maker's bootloader is back from the node's next start: restart it to boot behind it"}, nil
+		if err := s.StartFirmware(w, name, "behind its maker's bootloader"); err != nil {
+			return nil, err
+		}
+		return map[string]any{"node": name, "restored": true}, nil
 	})
 }
 

@@ -244,13 +244,29 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     rngRegs[offset] = value;
                     if((value & 1) != 0)
                     {
-                        var random = EmulationManager.Instance.CurrentEmulation.RandomGenerator;
                         for(var i = 0; i < ehr.Length; i++)
                         {
-                            ehr[i] = (uint)random.Next();
-                            ehr[i] ^= (uint)random.Next() << 16;
+                            ehr[i] = RandomWord();
                         }
                         rngIsr |= RngEhrValid;
+                    }
+                    return;
+                // The other way to collect entropy: the engine's DMA copies
+                // samples into its own SRAM and says so with DMA_DONE, which
+                // is the only interrupt Nordic's runtime unmasks for it. A
+                // count of zero is the largest the field allows.
+                case RngDmaEnable:
+                    rngRegs[offset] = value;
+                    if((value & 1) != 0)
+                    {
+                        var samples = Get(rngRegs, RngDmaSamples);
+                        var words = (samples == 0 ? 256u : samples) * (uint)ehr.Length;
+                        var at = Get(rngRegs, RngDmaSramAddr);
+                        for(uint i = 0; i < words; i++)
+                        {
+                            symmetric.PutSram(at + 4 * i, RandomWord());
+                        }
+                        rngIsr |= RngDmaDone;
                     }
                     return;
             }
@@ -265,7 +281,19 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             Array.Clear(ehr, 0, ehr.Length);
         }
 
-        private bool RngInt => (rngIsr & ~rngImr & 0x1F) != 0;
+        private bool RngInt => (rngIsr & ~rngImr & 0x3F) != 0;
+
+        private static uint RandomWord()
+        {
+            var random = EmulationManager.Instance.CurrentEmulation.RandomGenerator;
+            return (uint)random.Next() ^ ((uint)random.Next() << 16);
+        }
+
+        private static uint Get(Dictionary<long, uint> regs, long offset)
+        {
+            uint v;
+            return regs.TryGetValue(offset, out v) ? v : 0;
+        }
 
         // --- the arithmetic ------------------------------------------------
 
@@ -352,9 +380,12 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 // Res = OpA * OpB + OpC mod N. The no-reduction variant is
                 // allowed to leave a few extra bits on rather than doing the
                 // last conditional subtraction; a fully reduced answer is
-                // inside that allowance, so both reduce.
+                // inside that allowance, so both reduce. The addend is an
+                // operand like the other two, read as wide: the firmware
+                // hands it over unreduced as often as them, and its top
+                // words cut off made every P-256 signature check fail.
                 case OpModMlac:
-                case OpModMlacNr: result = Reduce(A * B + Load(c, wordsInRegister), N); break;
+                case OpModMlacNr: result = Reduce(A * B + Load(c, ModularWords(op, lenId, c)), N); break;
                 case OpModInv: result = Invert(B, N); break;
                 // Division leaves the remainder behind in its own first
                 // operand - Res = OpA / OpB, OpA = OpA mod OpB. A caller that
@@ -381,22 +412,25 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             // MULHIGH is the exception the documentation calls out: its result
             // is one word wider than the operation by design, and the register
             // slots are mapped with the headroom to hold it.
-            // A result wider than the register is how this machine reports a
-            // carry; the register keeps the low words, as the hardware does.
-            // MULHIGH is the exception the documentation calls out: its result
-            // is one word wider than the operation by design, and the register
-            // slots are mapped with the headroom to hold it.
             var outWords = op == OpMulHigh ? wordsInRegister + 1 : wordsInRegister;
             var span = BigInteger.One << (outWords * 32);
-            if(result.Sign < 0)
+            var negative = result.Sign < 0;
+            if(negative)
             {
                 result += span;
-                carry = true;
             }
             else if(result >= span)
             {
                 result %= span;
                 carry = true;
+            }
+            // A subtraction's carry is the ARM core's: set when nothing was
+            // borrowed. Arm's ECDSA verification takes r and s only when both
+            // r - 1 and (n - 1) - r leave it set; the other sense refused every
+            // signature at its first range check.
+            if(op == OpSub)
+            {
+                carry = !negative;
             }
 
             // Differential tracing: every operation with its operands, so the
@@ -425,6 +459,10 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             if(carry)
             {
                 status |= 1u << StatusAluCarry;
+            }
+            if(negative)
+            {
+                status |= 1u << StatusAluSignOut;
             }
             if(!discard)
             {
@@ -764,6 +802,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const uint OpModMlacNr = 0x19;
         private const uint OpReduction = 0x1B;
 
+        private const int StatusAluSignOut = 8;
         private const int StatusAluCarry = 9;
         private const int StatusAluOutZero = 12;
         private const int StatusDivByZero = 14;
@@ -796,6 +835,10 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const long RngBusy = 0x1B8;
         private const long RngLast = 0x1FC;
         private const uint RngEhrValid = 1;
+        private const uint RngDmaDone = 1u << 5;
+        private const long RngDmaEnable = 0x1C8;
+        private const long RngDmaSramAddr = 0x1D0;
+        private const long RngDmaSamples = 0x1D4;
         private const long HostIrr = 0xA00;
         private const uint HostIrrRngInt = 1u << 10;
         private readonly Dictionary<long, int> said = new Dictionary<long, int>();

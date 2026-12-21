@@ -63,10 +63,17 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
         // The symmetric half of the register file: the AES block at 0x400, the
         // hash block at 0x640, clocks, CRYPTO_CTL, the host interrupt registers
-        // and the two DMA channels. The PKA below 0x100 stays with its owner.
+        // and the two DMA channels, and the window onto the engine's SRAM. The
+        // PKA below 0x100 stays with its owner.
         public static bool Owns(long offset)
         {
-            return offset >= 0x400 && offset < 0xE00;
+            return (offset >= 0x400 && offset < 0xE00) || (offset >= SramData && offset <= SramDataReady);
+        }
+
+        // Where the RNG's DMA leaves its samples.
+        public void PutSram(uint addr, uint value)
+        {
+            sram[(addr / 4) % sram.Length] = value;
         }
 
         public void Reset()
@@ -82,6 +89,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             imr = 0;
             dstAddr = 0;
             dstLen = 0;
+            Array.Clear(sram, 0, sram.Length);
+            sramAddr = sramLatch = 0;
         }
 
         public uint Read(long offset)
@@ -128,6 +137,28 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 case FifoInEmpty:
                 case DoutFifoEmpty:
                 case CcIsIdle:
+                    return 1;
+                // What the part says it is. Nordic's bootloader CC310 library
+                // reads both before anything else and refuses to start on
+                // any other: the top byte of VERSION is the product, 0xF0 a
+                // CC310, and the signature is the nRF52840's instance of one.
+                // Refused there, every signature it is asked to check fails.
+                case Version:
+                    return 0xF0000000;
+                case HostSignature:
+                    return 0x20E00000;
+                // The engine's own SRAM, reached a word at a time through
+                // this window. A read hands back what the one before it
+                // fetched and starts the next fetch, which is why the firmware
+                // reads once to start and again to get its word. A board that
+                // passed the identity check above writes a pattern here and
+                // reads it back before anything else.
+                case SramData:
+                    var fetched = sramLatch;
+                    sramLatch = sram[(sramAddr / 4) % sram.Length];
+                    sramAddr += 4;
+                    return fetched;
+                case SramDataReady:
                     return 1;
             }
             uint value;
@@ -190,6 +221,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     {
                         FinishHash();
                     }
+                    return;
+                case SramAddr:
+                    sramAddr = value;
+                    return;
+                case SramData:
+                    sram[(sramAddr / 4) % sram.Length] = value;
+                    sramAddr += 4;
                     return;
                 case DstLliWord0:
                     dstAddr = value;
@@ -584,11 +622,16 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const long CryptoCtl = 0x900;
         private const long CryptoBusy = 0x910;
         private const long HashBusy = 0x91C;
+        private const long Version = 0x928;
         private const long GhashBusy = 0x980;
         private const long HostIrr = 0xA00;
         private const long HostImr = 0xA04;
         private const long HostIcr = 0xA08;
         private const long HostEndian = 0xA0C;
+        private const long HostSignature = 0xA24;
+        private const long SramData = 0xF00;
+        private const long SramAddr = 0xF04;
+        private const long SramDataReady = 0xF08;
         private const long CcIsIdle = 0xA7C;
         private const long AhbmSingles = 0xB00;
         private const long AhbmHprot = 0xB04;
@@ -643,6 +686,10 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private uint irr;
         private uint imr;
         private uint dstAddr;
+        // How far the window reaches before it wraps; nothing here needs to
+        // know the part's real size, only that a word written is read back.
+        private readonly uint[] sram = new uint[1024];
+        private uint sramAddr, sramLatch;
         private uint dstLen;
     }
 }
