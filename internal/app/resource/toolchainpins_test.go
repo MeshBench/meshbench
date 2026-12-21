@@ -85,12 +85,13 @@ var pinPrefix = map[string]string{
 	"virtual-sx1262":     "CHIPMODEL",
 	"qemu-system-xtensa": "QEMU",
 	"renode":             "RENODE",
+	"qemu-system-x86_64": "QEMUX86",
 }
 
 // onDemandOnly are tools no release bundle carries, so there is no bundle for
-// the pins to agree with: the Linux VM is fetched under Setup on the computers
-// that need it, and only there.
-var onDemandOnly = map[string]bool{"linux-vm": true, "qemu-system-x86_64": true}
+// the pins to agree with. The Linux VM's image is put together on the
+// computer that needs it, from Ubuntu's packages, rather than redistributed.
+var onDemandOnly = map[string]bool{"linux-vm": true}
 
 // pinPlatform is the pins' spelling of a Go platform key.
 func pinPlatform(goPlatform string) string {
