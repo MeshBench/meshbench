@@ -135,6 +135,14 @@ type RenodeWiring struct {
 	// SPIBase is where the controller the radio hangs off lives.
 	SPIBase uint32
 
+	// RadioSCK and PanelSCK are the pins the radio's and the colour panel's
+	// clock lines are soldered to, in the flat numbering (P1.x is 32+x), or
+	// zero where nobody has recorded them. SPIBase says which controller the
+	// board's own firmware drives each from; another firmware may pick another
+	// controller for the same pins, and with these recorded the device follows
+	// the pin it is wired to rather than staying on one controller.
+	RadioSCK, PanelSCK int
+
 	// NssPort and NssPin are the GPIO carrying chip select: the port as Renode
 	// names it, and the pin within that port. On a RAK4631 the radio's NSS is
 	// P1.10, which is pin 42 in the flat numbering the Arduino core uses.

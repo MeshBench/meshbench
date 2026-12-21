@@ -248,7 +248,9 @@ tools/              what builds, generates and drives it, none of it shipped
                         watch unit, the USB device controller and the host at
                         the other end of it, the radio, AES-CCM, and the RTC, TIMER
                         and PPI the SoftDevice's Bluetooth timing needs,
-                        and the PWM a board's bootloader drives its LED with
+                        the PWM a board's bootloader drives its LED with,
+                        the GPIO latch, and the wires that put each SPI device
+                        on the pins it is soldered to
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
     btsig/              the signatures that find Espressif's Bluetooth

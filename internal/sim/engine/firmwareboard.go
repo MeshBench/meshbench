@@ -89,9 +89,11 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			// The refusal names it, because the alternative is a node that
 			// boots into a fill pattern and looks like a broken emulator.
 			SoftDeviceDir:   emulated.SoftDeviceDir(),
-			BoardBootloader: emulated.BootloaderHex(board.Name),
+			BoardBootloader: emulated.BootloaderFor(board.Name, src),
 			Platform:        board.Renode.Platform,
 			SPIBase:         board.Renode.SPIBase,
+			RadioSCK:        board.Renode.RadioSCK,
+			PanelSCK:        board.Renode.PanelSCK,
 			NssPort:         board.Renode.NssPort,
 			NssPin:          board.Renode.NssPin,
 			IrqPort:         board.Renode.IrqPort,

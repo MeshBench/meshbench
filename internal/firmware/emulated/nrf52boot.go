@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 // blankRegions is a board out of the box: the MBR, the SoftDevice and the
@@ -135,6 +136,45 @@ func BootloaderHex(board string) string {
 	}
 	sort.Strings(found)
 	return found[len(found)-1]
+}
+
+// BootloaderFor is the board's bootloader to boot an image behind, or "" to
+// boot the image on its own.
+//
+// "" where the image is linked for a different SoftDevice from the one the
+// bootloader was built with. A bootloader and its SoftDevice are installed
+// together, so a board holding that bootloader cannot be running that image:
+// a firmware that wants another SoftDevice installs its own bootloader first,
+// as mesh-rs does on a Heltec T114 (Heltec's HT-n5262 is built for s140 6.1.1,
+// mesh-rs for 7.3.0 behind Nordic's Secure Bootloader). Pairing the two anyway
+// gives a combination no real board is in, and the bootloader rightly refuses
+// to start the application. Without a model of the firmware's own bootloader
+// the faithful choice is the image alone, as for a board whose bootloader has
+// not been fetched.
+func BootloaderFor(board, image string) string {
+	path := BootloaderHex(board)
+	if path == "" || !strings.EqualFold(filepath.Ext(image), ".uf2") {
+		return path
+	}
+	base, err := UF2Base(image)
+	if err != nil {
+		return path
+	}
+	want, known := softDeviceBase[base]
+	have := bootloaderSoftDevice(path)
+	if !known || have == "" || sameSoftDevice(have, want) {
+		return path
+	}
+	return ""
+}
+
+// sameSoftDevice compares two of the spellings above, where "7.x" is any 7.
+func sameSoftDevice(a, b string) bool {
+	major := func(v string) string { return strings.SplitN(v, ".", 2)[0] }
+	if strings.HasSuffix(a, ".x") || strings.HasSuffix(b, ".x") {
+		return major(a) == major(b)
+	}
+	return a == b
 }
 
 // KeptApplication is the application a board's bootloader last committed to

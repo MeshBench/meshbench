@@ -217,10 +217,14 @@ type EmulatedNode struct {
 	// so without the pin the chip takes bytes for ever and executes no command.
 	Platform string
 	SPIBase  uint32
-	NssPort  string
-	NssPin   int
-	IrqPort  string
-	IrqPin   int
+	// RadioSCK and PanelSCK are where the radio's and the panel's clocks are
+	// wired, so a firmware that drives them from another controller still
+	// reaches them; zero where the board does not record them.
+	RadioSCK, PanelSCK int
+	NssPort            string
+	NssPin             int
+	IrqPort            string
+	IrqPin             int
 
 	// SoftDeviceDir is the cache the Nordic SoftDevice was fetched into.
 	//
