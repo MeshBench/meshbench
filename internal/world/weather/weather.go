@@ -65,7 +65,7 @@ func (a Archive) Year(ctx context.Context, lat, lon float64, year int) ([]energy
 	if b, err := json.Marshal(hs); err == nil {
 		_ = os.MkdirAll(filepath.Dir(path), 0o755)
 		_ = os.WriteFile(path, b, 0o644)
-		if old := a.oldPath(cell, year); old != "" {
+		for _, old := range a.oldPaths(cell, year) {
 			_ = os.Remove(old)
 		}
 	}
@@ -90,17 +90,21 @@ func (a Archive) path(c Cell, year int) (string, error) {
 
 // cacheForm names the decoded form a cached year was written in. A cache
 // holds decoded hours, so a change to decoding is a new name: years kept
-// before the radiation was moved to the hour it covers read an hour early.
-const cacheForm = "hour-start"
+// before the diffuse share was asked for read as having no sky at all.
+const cacheForm = "sun-and-sky"
 
-// oldPath is where a year was cached before cacheForm, removed once the year
-// is fetched again so the stale copy does not sit in the cache for ever.
-func (a Archive) oldPath(c Cell, year int) string {
+// oldPaths are where a year was cached before cacheForm, removed once the year
+// is fetched again so the stale copies do not sit in the cache for ever.
+func (a Archive) oldPaths(c Cell, year int) []string {
 	p, err := a.path(c, year)
 	if err != nil {
-		return ""
+		return nil
 	}
-	return filepath.Join(filepath.Dir(p), fmt.Sprintf("%d.json", year))
+	dir := filepath.Dir(p)
+	return []string{
+		filepath.Join(dir, fmt.Sprintf("%d.json", year)),
+		filepath.Join(dir, fmt.Sprintf("%d-hour-start.json", year)),
+	}
 }
 
 func (a Archive) fetch(ctx context.Context, c Cell, year int) ([]energy.Hour, error) {
@@ -111,7 +115,7 @@ func (a Archive) fetch(ctx context.Context, c Cell, year int) ([]energy.Hour, er
 	q := url.Values{}
 	q.Set("latitude", fmt.Sprintf("%.1f", c.Lat))
 	q.Set("longitude", fmt.Sprintf("%.1f", c.Lon))
-	q.Set("hourly", "temperature_2m,shortwave_radiation")
+	q.Set("hourly", "temperature_2m,shortwave_radiation,diffuse_radiation")
 	q.Set("start_date", fmt.Sprintf("%d-01-01", year))
 	q.Set("end_date", fmt.Sprintf("%d-12-31", year))
 	q.Set("timezone", "GMT")
@@ -158,13 +162,14 @@ func decode(r io.Reader) ([]energy.Hour, error) {
 			Time []int64    `json:"time"`
 			Temp []*float64 `json:"temperature_2m"`
 			Sun  []*float64 `json:"shortwave_radiation"`
+			Sky  []*float64 `json:"diffuse_radiation"`
 		} `json:"hourly"`
 	}
 	if err := json.NewDecoder(r).Decode(&raw); err != nil {
 		return nil, fmt.Errorf("weather archive: decoding: %w", err)
 	}
 	h := raw.Hourly
-	if len(h.Temp) != len(h.Time) || len(h.Sun) != len(h.Time) {
+	if len(h.Temp) != len(h.Time) || len(h.Sun) != len(h.Time) || len(h.Sky) != len(h.Time) {
 		return nil, errors.New("weather archive: hourly series differ in length")
 	}
 	out := make([]energy.Hour, 0, 8760)
@@ -182,10 +187,15 @@ func decode(r io.Reader) ([]energy.Hour, error) {
 		// the 10:00 figure is 09:00 to 10:00. Hour i here is i to i+1, so it
 		// takes the next stamp's. Read as its own stamp's, measured light
 		// came an hour early and met the wrong sun angle.
-		if i+1 < len(h.Sun) && h.Sun[i+1] != nil {
-			cur.GHIWM2 = *h.Sun[i+1]
-		} else if i+1 >= len(h.Sun) {
-			cur.GHIWM2 = 0 // the last hour of the year is night
+		if i+1 >= len(h.Sun) {
+			cur.GHIWM2, cur.DiffuseWM2 = 0, 0 // the last hour of the year is night
+		} else {
+			if h.Sun[i+1] != nil {
+				cur.GHIWM2 = *h.Sun[i+1]
+			}
+			if h.Sky[i+1] != nil {
+				cur.DiffuseWM2 = *h.Sky[i+1]
+			}
 		}
 		out, last = append(out, cur), cur
 	}

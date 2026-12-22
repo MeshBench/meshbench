@@ -155,12 +155,11 @@ func runEnergy(_ context.Context, args []string) error {
 		Battery: energy.Battery{Chemistry: energy.LiIon, CapacityMAh: *batteryMAh, Cells: 1, CutoffV: 3.1},
 		Panel: energy.Panel{PeakW: *panelW, TiltDeg: *tilt, AzimuthDeg: 180,
 			SoilingFactor: 0.8, ChargeEfficiency: 0.95},
-		Load:       energy.SX1262Load(),
-		Duty:       energy.DutyFromAirtime(1, 0, 1000, *alwaysOn),
-		TxPowerDBm: *txDBm,
-		CloudByMonth: [12]float64{0.75, 0.72, 0.68, 0.62, 0.58, 0.58,
-			0.60, 0.62, 0.65, 0.72, 0.78, 0.80},
-		TempCByMonth: [12]float64{1, 1, 3, 5, 8, 11, 13, 13, 10, 7, 3, 1},
+		Load:         energy.SX1262Load(),
+		Duty:         energy.DutyFromAirtime(1, 0, 1000, *alwaysOn),
+		TxPowerDBm:   *txDBm,
+		SkyByMonth:   energy.AverageSky,
+		TempCByMonth: energy.AverageTempC,
 	}
 	res, err := energy.SimulateYear(site)
 	if err != nil {
@@ -181,7 +180,7 @@ func runEnergy(_ context.Context, args []string) error {
 	default:
 		fmt.Println("Survives the year.")
 	}
-	fmt.Println("\nCloud cover is a monthly mean for a British winter, not measured data for")
-	fmt.Println("this site. Receive current, not transmit power, is what usually decides this.")
+	fmt.Println("\nThe weather is a central Scottish average, month by month, not measured data")
+	fmt.Println("for this site. Receive current, not transmit power, is what usually decides this.")
 	return nil
 }

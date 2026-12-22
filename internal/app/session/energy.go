@@ -10,24 +10,10 @@
 package session
 
 import (
-	"errors"
-	"os"
-	"sync/atomic"
-
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
-
-// EnergyEnabled reports whether the solar site study is switched on. It is off
-// by default: the model is not yet trusted (#254), and a plausible-looking
-// worst-day figure from an untrusted model is worse than none. Set
-// MESHBENCH_ENERGY to any non-empty value to run the work in progress.
-func EnergyEnabled() bool { return os.Getenv("MESHBENCH_ENERGY") != "" || energyOn.Load() }
-
-// energyOn is the same switch thrown from a window or a script, for whoever
-// has read the caveat and wants the numbers anyway.
-var energyOn atomic.Bool
 
 // Supply is what powers one node, where it differs from the stated hilltop:
 // its battery, its panel as mounted, and a year of measured weather at its
@@ -41,7 +27,7 @@ type Supply struct {
 	// NoBattery is a board with no cells fitted, for the same reason: a zero
 	// capacity reads as "not said" and takes the default pack.
 	NoBattery bool
-	// Hours is a measured year (8760 of them) or nil for the stated months.
+	// Hours is a measured year (8760 of them) or nil for the average months.
 	Hours []energy.Hour
 	// WeatherYear is which year Hours is, for saying so.
 	WeatherYear int
@@ -91,18 +77,9 @@ func DefaultBattery() energy.Battery { return defaultBattery }
 // DefaultPanel is the panel counterpart of DefaultBattery.
 func DefaultPanel() energy.Panel { return defaultPanel }
 
-// StatedWeather is the monthly cloud and temperature the year falls back on
-// without a measured year, so the live ledger and the year agree.
-func StatedWeather() (cloud, tempC [12]float64) { return ukCloud, ukTempC }
-
 // NodeLoad is the current a node draws by radio state, the same figures the
 // year is run on.
 func NodeLoad() energy.Load { return defaultLoad }
-
-// ErrEnergyDisabled is what the energy verbs return while the feature is off,
-// so a script gets a reason rather than a wrong number.
-var ErrEnergyDisabled = errors.New(
-	"energy monitoring is not ready and is disabled; energy.enable turns the unfinished model on for this session")
 
 // A typical UK hilltop repeater, stated here so that changing it is a decision
 // rather than a discovery. These are the defaults the panel starts from; the
@@ -121,11 +98,6 @@ var (
 	// Without it a transmission cost nothing, and two builds that differ only
 	// in how much they send came out identical.
 	defaultLoad = energy.Load{SleepUA: 20, IdleMA: 12, RxMA: 14, TxMA: energy.SX1262TxCurrentMA}
-	// Scotland, monthly mean cloud cover and temperature. Not climate data -
-	// that is a separate problem - but stated numbers rather than an implied
-	// clear sky, which would make every site look like it works.
-	ukCloud = [12]float64{0.75, 0.72, 0.68, 0.62, 0.58, 0.60, 0.62, 0.63, 0.65, 0.70, 0.76, 0.78}
-	ukTempC = [12]float64{4, 4, 6, 8, 11, 14, 16, 16, 13, 10, 6, 4}
 )
 
 // EnergyFor simulates a year at one node, using the duty cycle the run
@@ -155,8 +127,8 @@ func energyYear(n scenario.Node, dutyPct, drawMA float64, sp Supply) (*state.Ene
 		Duty:         energy.Duty{TxFraction: tx, RxFraction: 1 - tx},
 		TxPowerDBm:   n.TxPowerDBm,
 		DrawMA:       drawMA,
-		CloudByMonth: ukCloud,
-		TempCByMonth: ukTempC,
+		SkyByMonth:   energy.AverageSky,
+		TempCByMonth: energy.AverageTempC,
 	}
 	res, err := energy.SimulateYear(site)
 	if err != nil {

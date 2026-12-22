@@ -341,7 +341,6 @@
     "node.power": "node.power(**supply)",
     "node.channels": "node.channels()",
     "node.heard": "node.heard()",
-    "energy.enable": "wb.study.energy_enable(on)",
     "power.weather": "",
     "power.year": "node.power_year(duty_pct)",
     "firmware.sources": "wb.firmware.sources()",

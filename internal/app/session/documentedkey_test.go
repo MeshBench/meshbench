@@ -20,7 +20,6 @@ import (
 // and none of those is a headless two-node session. What none of them may do is
 // refuse a name that was given.
 func TestTheDocumentedKeyIsReadWhenSomethingElseIsBesideIt(t *testing.T) {
-	t.Setenv("MESHBENCH_ENERGY", "1")
 	store, ctx := openedFixture(t)
 	name := store.Snapshot().Nodes[0].Name
 

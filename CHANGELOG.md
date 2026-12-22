@@ -170,6 +170,12 @@ Espressif's QEMU fork at -23.
   under it. An observer is shown as listening rather than not started.
 - A node whose program ends while the run is paused shows as stopped at once,
   and starting the firmware starts it again.
+- **A year on solar** is on for everybody. The light on a panel is checked month
+  by month against PVGIS, the European Commission's solar service: a panel
+  tilted south read up to a third low in midwinter, and now agrees within 8%.
+  The average months used before a real year has come down gave half the winter
+  light and half as much again in summer, and are now that service's record.
+  `energy.enable` and `MESHBENCH_ENERGY` are gone, with nothing left to switch.
 - Saving never writes one network over another that a script had closed.
 - The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
   and restarted for ever.

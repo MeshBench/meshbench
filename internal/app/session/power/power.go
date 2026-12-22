@@ -44,7 +44,7 @@ type wiring struct {
 // wiringOf is a node's wiring, made with the defaults on first use.
 func wiringOf(wired map[string]*wiring, name string) *wiring {
 	if wired[name] == nil {
-		wired[name] = &wiring{day: darkestDay(time.Now()), weather: "stated months: no real day fetched yet"}
+		wired[name] = &wiring{day: darkestDay(time.Now()), weather: "average months: no real day fetched yet"}
 	}
 	return wired[name]
 }
@@ -135,9 +135,6 @@ func registerPower(st *state.Store, s *session.Sim) {
 	// names, or - named none - at the draw this run measured for it, which
 	// is how the bench's comparison runs two firmwares through one site.
 	st.Handle("power.year", func(w *state.World, p any) (any, error) {
-		if !session.EnergyEnabled() {
-			return nil, session.ErrEnergyDisabled
-		}
 		name := session.PrimaryString(p, "node")
 		for _, n := range s.Nodes() {
 			if n.Name != name {
@@ -161,10 +158,10 @@ func registerPower(st *state.Store, s *session.Sim) {
 			return nil, nil
 		}
 		if d.err != nil {
-			// Said in the status line too: a run on the stated months that
+			// Said in the status line too: a run on the average months that
 			// looks like a run on a real day is the mistake to prevent.
-			wr.weather = "stated months: " + d.err.Error()
-			w.Say(fmt.Sprintf("%s: no measured weather (%v); using the stated months", d.node, d.err))
+			wr.weather = "average months: " + d.err.Error()
+			w.Say(fmt.Sprintf("%s: no measured weather (%v); using the average months", d.node, d.err))
 			return nil, nil //nolint:nilerr // a failed fetch falls back and says so; it is not this verb failing
 		}
 		sp := s.Supply(d.node)

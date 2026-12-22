@@ -13,7 +13,6 @@ func TestTheYearComesBackInTheAnswer(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", d)
 	t.Setenv("APPDATA", d)
-	t.Setenv("MESHBENCH_ENERGY", "1")
 	st, _ := session.Boot(session.Options{NoPrefs: true, Headless: true})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

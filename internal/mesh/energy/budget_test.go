@@ -19,12 +19,11 @@ func perthshire() energy.Site {
 			PeakW: 10, TiltDeg: 55, AzimuthDeg: 180,
 			SoilingFactor: 0.8, ChargeEfficiency: 0.95,
 		},
-		Load:       energy.SX1262Load(),
-		Duty:       energy.Duty{TxFraction: 0.001, RxFraction: 0.999},
-		TxPowerDBm: 22,
-		CloudByMonth: [12]float64{0.75, 0.72, 0.68, 0.62, 0.58, 0.58,
-			0.60, 0.62, 0.65, 0.72, 0.78, 0.80},
-		TempCByMonth: [12]float64{1, 1, 3, 5, 8, 11, 13, 13, 10, 7, 3, 1},
+		Load:         energy.SX1262Load(),
+		Duty:         energy.Duty{TxFraction: 0.001, RxFraction: 0.999},
+		TxPowerDBm:   22,
+		SkyByMonth:   energy.AverageSky,
+		TempCByMonth: energy.AverageTempC,
 	}
 }
 
@@ -76,8 +75,8 @@ func TestOvercastStillHarvests(t *testing.T) {
 	p := perthshire().Panel
 	sun := energy.SunAt(56.72, -3.72, 355, 12.25)
 
-	clear := p.HarvestW(sun, 0)
-	overcast := p.HarvestW(sun, 1)
+	clear := p.HarvestW(sun, energy.Sky{Light: 1, Diffuse: 0.15})
+	overcast := p.HarvestW(sun, energy.Sky{Light: 0.25, Diffuse: 1})
 	if overcast <= 0 {
 		t.Fatal("an overcast winter day harvests nothing at all — diffuse is missing")
 	}
@@ -93,7 +92,7 @@ func TestOvercastStillHarvests(t *testing.T) {
 // error in the incidence cosine gets wrong while every other test still passes.
 func TestNightHarvestsNothing(t *testing.T) {
 	p := perthshire().Panel
-	if w := p.HarvestW(energy.SunAt(56.72, -3.72, 355, 0.5), 0.5); w != 0 {
+	if w := p.HarvestW(energy.SunAt(56.72, -3.72, 355, 0.5), energy.Sky{Light: 1, Diffuse: 0.5}); w != 0 {
 		t.Errorf("harvested %.3f W at midnight in December", w)
 	}
 }
@@ -238,6 +237,7 @@ func TestFlatPanelFailsWhereTiltedOneSurvives(t *testing.T) {
 // budget must show it: same site, horizon added, strictly worse worst-case.
 func TestTerrainHorizonCostsHarvest(t *testing.T) {
 	site := perthshire()
+	site.Battery.CapacityMAh, site.Panel.PeakW = 2200, 1.5
 	clear, err := energy.SimulateYear(site)
 	if err != nil {
 		t.Fatal(err)

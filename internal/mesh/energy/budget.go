@@ -20,10 +20,10 @@ type Site struct {
 	// costs that, whatever a typical board's figures say.
 	DrawMA float64
 
-	// Weather, per month, as mean cloud cover in [0,1] and mean temperature.
-	// Twelve entries. Real climate data belongs here eventually (MSIM-20's
-	// sibling problem); until then a scenario supplies its own.
-	CloudByMonth [12]float64
+	// Weather, per month, as the average sky and the mean temperature.
+	// Twelve entries, for a site with no measured year: an average has no dark
+	// fortnight in it, so it is kinder to a battery than a real winter.
+	SkyByMonth   [12]Sky
 	TempCByMonth [12]float64
 
 	// Horizon, if set, is the terrain's elevation angle at an azimuth, in
@@ -32,17 +32,18 @@ type Site struct {
 	// but below the horizon, only diffuse skylight reaches the panel.
 	Horizon func(azimuthDeg float64) float64
 	// Hours, when it holds a whole year (8760 of them, from 1 January 00:00
-	// UTC), is measured weather and replaces the cloud and temperature
+	// UTC), is measured weather and replaces the sky and temperature
 	// tables: a real December, dark weeks and bright ones, rather than its
 	// average.
 	Hours []Hour
 }
 
 // Hour is one hour of measured weather: the mean light on flat ground over the
-// hour, and the temperature.
+// hour, how much of that was diffuse, and the temperature.
 type Hour struct {
-	GHIWM2 float64
-	TempC  float64
+	GHIWM2     float64
+	DiffuseWM2 float64
+	TempC      float64
 }
 
 // avgMA is the node's average current: as measured where it was, otherwise
@@ -72,23 +73,21 @@ func (s Site) dayTempC(day int) float64 {
 
 // harvestW is the panel's output for one hour of one day, and what it would
 // have been with no hill in the way.
-func (s Site) harvestW(sun Sun, day, hour int, cloud float64) (got, open float64) {
+func (s Site) harvestW(sun Sun, day, hour int, sky Sky) (got, open float64) {
 	behind := s.Horizon != nil && sun.ElevationDeg > 0 && sun.ElevationDeg < s.Horizon(sun.AzimuthDeg)
 	if s.measured() {
-		ghi := s.Hours[(day-1)*24+hour].GHIWM2
-		open = s.Panel.fromGHIW(sun, day, ghi, false)
+		h := s.Hours[(day-1)*24+hour]
+		open = s.Panel.fromHour(sun, h, false)
 		if behind {
 			// Behind the hill only the sky's share arrives.
-			return s.Panel.fromGHIW(sun, day, ghi, true), open
+			return s.Panel.fromHour(sun, h, true), open
 		}
 		return open, open
 	}
-	open = s.Panel.HarvestW(sun, cloud)
+	open = s.Panel.HarvestW(sun, sky)
 	if behind {
 		// Behind the hill: the direct beam is gone, the sky is not.
-		// Full-overcast harvest is the closest honest stand-in for
-		// diffuse-only light.
-		return s.Panel.HarvestW(sun, 1), open
+		return s.Panel.fromSky(sun, sky, true), open
 	}
 	return open, open
 }
@@ -159,7 +158,7 @@ func (s Site) year(start float64) (YearResult, error) {
 
 	for day := 1; day <= 365; day++ {
 		month := monthOf(day)
-		cloud := s.CloudByMonth[month]
+		sky := s.SkyByMonth[month]
 		tempC := s.dayTempC(day)
 
 		avgMA := s.avgMA()
@@ -171,7 +170,7 @@ func (s Site) year(start float64) (YearResult, error) {
 
 		for hour := 0.0; hour < 24; hour++ {
 			sun := SunAt(s.LatDeg, s.LonDeg, day, hour+0.5)
-			harvestW, openW := s.harvestW(sun, day, int(hour), cloud)
+			harvestW, openW := s.harvestW(sun, day, int(hour), sky)
 			drawW := avgMA / 1000 * packV
 
 			d.HarvestWh += harvestW
@@ -206,19 +205,29 @@ func (s Site) year(start float64) (YearResult, error) {
 	return res, nil
 }
 
+// coldestMonthC is the mean temperature of the site's coldest month.
+func (s Site) coldestMonthC() float64 {
+	var sum, days [12]float64
+	for day := 1; day <= 365; day++ {
+		m := monthOf(day)
+		sum[m] += s.dayTempC(day)
+		days[m]++
+	}
+	coldest := math.Inf(1)
+	for m := range sum {
+		coldest = min(coldest, sum[m]/days[m])
+	}
+	return coldest
+}
+
 // autonomy is days from full with no harvest, at the coldest month.
 func autonomy(s Site) float64 {
-	coldest := 0
-	for m := 1; m < 12; m++ {
-		if s.TempCByMonth[m] < s.TempCByMonth[coldest] {
-			coldest = m
-		}
-	}
+	coldestC := s.coldestMonthC()
 	avgMA := s.avgMA()
 	if avgMA <= 0 {
 		return math.Inf(1)
 	}
-	capacityMAh := s.Battery.CapacityAt(s.TempCByMonth[coldest], avgMA)
+	capacityMAh := s.Battery.CapacityAt(coldestC, avgMA)
 
 	// Usable capacity stops at the cutoff voltage, not at zero charge. A pack
 	// whose regulator drops out at 60% state of charge has 60% less autonomy
