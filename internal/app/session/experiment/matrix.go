@@ -151,6 +151,8 @@ type experiment struct {
 	// worker still appending to them, so the new run's table carried the tail of
 	// the old one's cells and looked like a real measurement.
 	done chan struct{}
+	// left is the run's network having been replaced under it.
+	left bool
 }
 
 func (e *experiment) runsTotal() int { return len(e.Arms) * len(e.Seeds) }

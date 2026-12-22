@@ -12,6 +12,7 @@ package experiment
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -29,6 +30,30 @@ func (e *experiment) leftSeconds(now time.Time) (int, bool) {
 	}
 	each := now.Sub(e.began) / time.Duration(done)
 	return int((each * time.Duration(max(0, total-done))).Seconds() + 0.5), true
+}
+
+// leaveNetwork ends what was running on the network just replaced, and forgets
+// the results and senders that were only true of it. An experiment left going
+// kept drawing the last network's nodes, and its clock, over the new one.
+func leaveNetwork(s *session.Sim, w *state.World) {
+	e := matrixOf(s)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.running {
+		e.cancel()
+		e.running, e.left = false, true
+		s.BenchTake(nil)
+		w.Jobs = session.FinishJob(w.Jobs, "experiment")
+		w.Say("the experiment was stopped: it belonged to the network being replaced")
+	}
+	here := map[string]bool{}
+	for _, n := range s.Nodes() {
+		here[n.Name] = true
+	}
+	e.Senders = slices.DeleteFunc(slices.Clone(e.Senders), func(n string) bool { return !here[n] })
+	e.results = nil
+	w.ExperimentSenders = slices.Clone(e.Senders)
+	e.clearShown(w)
 }
 
 func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
@@ -90,7 +115,7 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 			}
 		}
 		e.running, e.results, e.status, e.began = true, nil, "starting", time.Now()
-		e.done = make(chan struct{})
+		e.done, e.left = make(chan struct{}), false
 		e.clearShown(w)
 		ctx, cancel := context.WithCancel(context.Background())
 		e.cancel = cancel

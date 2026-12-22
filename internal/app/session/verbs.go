@@ -192,6 +192,7 @@ func Register(st *state.Store, s *Sim) {
 			s.dropCompanion(name)
 		}
 		s.publishCompanions(w)
+		runReplaced(s, w)
 		// The term the build settled on, now rather than at the first tick:
 		// a network opened and not yet run showed 0 dB in Validate and Live
 		// feed while Simulation said 25.1.

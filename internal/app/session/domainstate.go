@@ -42,6 +42,7 @@ func DomainState[T any](s *Sim, key string, mk func() T) T {
 var (
 	teardowns []func(*Sim)
 	ticks     []func(*Sim, *state.World)
+	replaced  []func(*Sim, *state.World)
 	// setupRebuilds re-describe the readiness page after a verb has changed an
 	// answer it reports. A tick cannot carry this: ticks run inside the engine
 	// step, and the readiness page matters most on a first run, where there is
@@ -54,6 +55,17 @@ var (
 // init, and both run in registration order.
 func RegisterTeardown(f func(*Sim))           { teardowns = append(teardowns, f) }
 func RegisterTick(f func(*Sim, *state.World)) { ticks = append(ticks, f) }
+
+// RegisterReplaced adds something to run, on the store's goroutine, once
+// another network has been put in place of the one that was open: what a domain
+// was doing with the last one's nodes stops there.
+func RegisterReplaced(f func(*Sim, *state.World)) { replaced = append(replaced, f) }
+
+func runReplaced(s *Sim, w *state.World) {
+	for _, f := range replaced {
+		f(s, w)
+	}
+}
 
 func runTeardowns(s *Sim) {
 	for _, f := range teardowns {

@@ -19,6 +19,7 @@ import (
 
 func init() {
 	session.RegisterDomain(register)
+	session.RegisterReplaced(leaveNetwork)
 }
 
 // domainKey is where this package's matrix sits on a Sim.

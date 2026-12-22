@@ -33,6 +33,7 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 	defer func() {
 		e.mu.Lock()
 		e.running = false
+		left := e.left
 		// Last thing this goroutine does with the matrix: closed here so that
 		// "the previous run has let go of the results" is a fact a start can
 		// test rather than a guess it has to make.
@@ -44,6 +45,11 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 		// the map keeps running against an experiment that is over.
 		done, release := session.Finishing(ctx)
 		defer release()
+		if left {
+			// The network it ran on has gone, and the clock and the panels
+			// belong to the one that took its place.
+			return
+		}
 		_, _ = st.Do(done, "sim.pause", nil)
 		_, _ = st.Do(done, "experiment.finished", nil)
 	}()
@@ -61,7 +67,9 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 
 			r := runArm(ctx, s, e, arm, seed, nodes)
 			e.mu.Lock()
-			e.results = append(e.results, r)
+			if !e.left {
+				e.results = append(e.results, r)
+			}
 			e.mu.Unlock()
 
 			done++
