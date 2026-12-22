@@ -25,10 +25,9 @@ import (
 
 // UnwatchedWiring is the refusal for a board nobody has watched boot here.
 func UnwatchedWiring(board string) error {
-	return fmt.Errorf("%s has no verified emulation wiring: nobody has "+
-		"watched its own image boot here yet. Run the board probe for it "+
-		"from the Bench view, or switch on unwatched wiring to run it "+
-		"anyway and be the one who finds out", board)
+	return fmt.Errorf("%s has not been checked in MeshBench: nobody has yet "+
+		"watched its own firmware start here. It can be run all the same: "+
+		"Play offers to, and so does sim.unverified_wiring", board)
 }
 
 // emulatedBackend builds the emulator side for a node that names a board.

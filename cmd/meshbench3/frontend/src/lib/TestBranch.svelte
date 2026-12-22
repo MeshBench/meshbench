@@ -15,7 +15,7 @@
 
   async function go() {
     if (!ref.trim()) return;
-    working = true; failed = null;
+    working = true; failed = null; step = 'Fetching…';
     const p: Record<string, string> = { repo: repo.trim(), ref: ref.trim(), ...(companion ? {} : { role: 'simple_repeater' }) };
     const start = await BB.Do('firmware.build_ref', p);
     if (!start.ok) { working = false; failed = { reason: start.said, tail: [] }; return; }
@@ -58,7 +58,8 @@
       // The fetch and the build share one job, which says which it is on.
       const jobs = ((await BB.Part('jobs').catch((): null => null)) ?? []) as { id: string; What: string; what?: string }[];
       const j = jobs.find(x => x.id === 'firmware-build' || (x as any).ID === 'firmware-build') as any;
-      if (j) step = j.What ?? j.what ?? step;
+      // The last try's row stays in the list, saying how that one ended.
+      if (j && !(j.Finished ?? j.finished)) step = j.What ?? j.what ?? step;
       const r = await BB.Do('firmware.build_result', {});
       const v = r.value as any;
       if (v && 'ok' in v && v.source === checkout) return v;

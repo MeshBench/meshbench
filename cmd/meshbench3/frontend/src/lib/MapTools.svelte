@@ -4,7 +4,7 @@
   // two selected nodes.
   import { D, S, run } from './store.svelte';
   import { B } from './api';
-  import { findRoutes, type Route } from './routes';
+  import { findRoutes, brk, type Gap, type Route } from './routes';
   import { MT, GROUPS, type Tool } from './maptool.svelte';
 
   let { P, w, h }: { P: (lat: number, lon: number) => [number, number]; w: number; h: number } = $props();
@@ -38,15 +38,16 @@
   // between the two it has selected, so it is told which two first.
   const pair = $derived(S.sel.kind === 'node' && S.multi.length === 1 ? [D.nodes[S.sel.i]?.name, D.nodes[S.multi[0]]?.name] : S.routePair);
   let routes = $state<Route[]>([]);
+  let gap = $state<Gap | null>(null);
   let routesFor = $state('');
   let routing = $state(false);
   let hover = $state(-1);
   $effect(() => {
     const p = pair; const k = p ? p.join('|') : '';
     if (!p || !p[0] || !p[1] || k === routesFor) return;
-    routesFor = k; routes = []; routing = true;
+    routesFor = k; routes = []; gap = null; routing = true;
     (async () => {
-      const r = await findRoutes(p[0], p[1]);
+      const r = await findRoutes(p[0], p[1], g => { if (routesFor === k) gap = g; });
       if (routesFor !== k) return;
       routes = r.routes; routing = false;
     })();
@@ -87,13 +88,14 @@
 {#if pair}
   <div class="routes" role="region" aria-label="Routes">
     <b>Routes from {pair[0]} to {pair[1]}</b>
-    {#if routing}<p class="note">Working them out over the terrain…</p>
+    {#if gap}<p class="note">{brk(gap)}</p>{/if}
+    {#if routing}<p class="note">{gap ? 'Looking for places a new mast would join them…' : 'Working them out over the terrain…'}</p>
     {:else if routes.length}
       <ol>{#each routes as r, k}
         <li onmouseenter={() => (hover = k)} onmouseleave={() => (hover = -1)}><span>{r.Hops} {r.Hops === 1 ? 'hop' : 'hops'}{via(r.Through) ? ` via ${via(r.Through)}` : ' direct'}</span><em>{r.NewSites ? `needs ${r.NewSites} new ${r.NewSites === 1 ? 'mast' : 'masts'} · ` : ''}longest hop {r.LongestHopKm.toFixed(1)} km</em></li>
       {/each}</ol>
       <p class="note">Best first. Hover one to draw it.</p>
-    {:else}<p class="note">No route between them, even with new masts.</p>{/if}
+    {:else}<p class="note">New masts do not join them either: try a taller one, or a site nearer the gap.</p>{/if}
     <button type="button" class="btn ghost" onclick={() => { S.multi = []; S.routePair = null; }}>Close</button>
   </div>
 {/if}

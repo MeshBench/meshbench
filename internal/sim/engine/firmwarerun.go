@@ -95,6 +95,9 @@ func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 			e.markFirmwareDown(t.name, t.fw, "the tick could not be sent to it: "+err.Error())
 			continue
 		}
+		if b, ok := t.fw.Backend.(interface{ Advanced(ms uint32) }); ok {
+			b.Advanced(t.atMs)
+		}
 		sent = append(sent, t)
 	}
 	for _, t := range sent {

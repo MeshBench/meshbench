@@ -46,6 +46,11 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 				}
 			}
 		}
+		// An e-paper panel's busy line is moved the same way, by the panel
+		// rather than by a hand.
+		if q := board.QEMU; q != nil && q.PanelBusy != 0 {
+			pins, node.PanelBusy = append(pins, q.PanelBusy), q.PanelBusy
+		}
 		// A keyboard, a touch panel and the cell's own divider travel the same
 		// channel, so the channel exists if the board has any of them.
 		var kbd, touch uint8

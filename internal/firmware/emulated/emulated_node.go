@@ -129,6 +129,10 @@ type EmulatedNode struct {
 	// on the same channel - Renode only, for now (#600).
 	LampPins []int
 	Buttons  *peripheral.ButtonSender
+	// PanelBusy is an e-paper panel's busy line, zero without one, and
+	// panelAt when it last moved, on the run's clock.
+	PanelBusy int
+	panelAt   uint32
 
 	// Air is where an nRF52 board's 2.4 GHz radio dials the workbench on
 	// loopback, AirPort its port; the workbench plays the other Bluetooth

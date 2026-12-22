@@ -163,7 +163,7 @@
       if (src) src.updateImage({ url: r.url, coordinates: coords });
       else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
       layers.Coverage = true;
-      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '');
+      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
     });
   });
   $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });

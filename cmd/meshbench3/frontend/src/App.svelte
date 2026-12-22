@@ -10,6 +10,7 @@
   import Finder from './lib/Finder.svelte';
   import Dock from './lib/Dock.svelte';
   import { BV } from './lib/board.svelte';
+  import { offerRecovered } from './lib/recovered';
   import { BB } from './lib/api';
   import VerbForm from './lib/VerbForm.svelte';
   import FileMenu from './lib/FileMenu.svelte';
@@ -57,6 +58,7 @@
     else if (v !== 'guided' && D.modes.some(m => m.id === v)) { S.guided = false; S.home = false; S.mode = v; S.item = D.modes.find(m => m.id === v)!.groups[0].items[0].id; }
     const z = Number(localStorage.getItem('mb3.scale') || 1); if (z !== 1) (document.documentElement.style as any).zoom = String(z);
     started = true;
+    await offerRecovered();
   }
   onMount(() => {
     listenShell();

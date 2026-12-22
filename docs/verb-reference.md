@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 334 verbs: 285 a script may call and
-49 the workbench calls on itself, which the socket refuses. Of those,
-334 say what they are for and 0 do not yet; the ones that
+The store registers 336 verbs: 286 a script may call and
+50 the workbench calls on itself, which the socket refuses. Of those,
+336 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -312,6 +312,22 @@ Not made by the test suite: this call needs more than the two-node headless sess
 Planned, not written: no client defines `wb.ui` yet - the window: panels, views, layouts and the map camera. Call the verb itself in the meantime.
 
 ## Project
+
+### `project.copy`
+
+**The workbench's own callback. The socket refuses it.**
+
+Write the network as it stands to a file of the window's own, so that changes nobody has saved outlive a crash.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `path` | string | required, primary | the full path to write; only the window's recovery copy calls this, and it chooses the path |
+
+**Answers** `path`. It writes what `project.save` writes and says nothing on the status line. The network keeps its name and still counts as unsaved.
+
+**Client** none: the window keeping its own copy of changes nobody has saved
 
 ### `project.list`
 
@@ -752,6 +768,28 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.power(**supply)`
+
+### `node.previous_firmware`
+
+Put a node back on the build it ran before the one it has now, and start it again.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node to put back; refused when absent, unknown, or when it has only had one build since the network was opened |
+
+**Answers** `node`, `version`, `board`, `role`. The answer names the build it is going back to. Going back is a change of build like any other, so asking again returns to the one it left. As with `node.set_firmware`, a node that will not start arrives afterwards as `node.reflash_failed`.
+
+**Example** - go back after a new build crashes
+
+```json
+{"id":1,"method":"node.previous_firmware","params":{"node":"Hilltop"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.previous_firmware", {"node": node})`
 
 ### `node.provisioning`
 
@@ -1474,7 +1512,7 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 |---|---|---|---|
 | `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero.
+**Answers** `count`, `connections`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.
 
 **Example** - see which boards can be connected over Bluetooth, and how each is
 
@@ -4477,7 +4515,7 @@ Search for the paths a message could take between two nodes - the two named, or 
 | `from` | string | optional | the node the message starts at; name it with to, or name neither to plan between the selection |
 | `to` | string | optional | the node it is for |
 
-**Answers** `from`, `to`. Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said.
+**Answers** `from`, `to`, `gap`. Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said. `gap` is there at once, before the search ends, when no chain of links that close joins the two today: `a` and `b` are the nodes nearest each other across the break and `km` is how far apart they stand.
 
 **Example** - why a message gets from one end to the other
 
@@ -5619,11 +5657,11 @@ Planned, not written: no client defines `wb.provisioning` yet - the settings a n
 
 ### `run.needs`
 
-Say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - with the verb that fetches each, so a window can offer the download instead of a start failing part way.
+Say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - and any board that runs only once somebody says it may, with the verb that sees to each, so a window can offer the download instead of a start failing part way.
 
 **Takes** nothing.
 
-**Answers** `needs`, `ready`. One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. Nothing is downloaded by asking.
+**Answers** `needs`, `ready`. One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. A row of kind permission is a board nobody has watched start here: its verb allows it. Nothing is downloaded or allowed by asking.
 
 **Example** - check a run can start before pressing Play
 

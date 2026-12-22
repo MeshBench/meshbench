@@ -8,7 +8,10 @@ package study
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -115,30 +118,28 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 					"saved into %s and are named without separators", name, dir)
 		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, err
+			return nil, notWritten(filepath.Dir(dir), err)
 		}
 		path := filepath.Join(dir, name+".json")
-		// The format number goes in every file this writes, so that a build
-		// meeting one of them years from now can tell whether it understands
-		// the file or only recognises it.
-		f := struct {
-			Format   int                   `json:"format"`
-			Nodes    []any                 `json:"nodes"`
-			MarginKm float64               `json:"margin_km"`
-			Links    []scenario.PinnedLink `json:"links,omitempty"`
-		}{Format: fixture.FormatFor(w.PinnedLinks), MarginKm: float64(w.MarginKm), Links: w.PinnedLinks}
-		for _, n := range s.Nodes() {
-			f.Nodes = append(f.Nodes, n)
-		}
-		b, err := json.MarshalIndent(f, "", "  ")
-		if err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(path, b, 0o644); err != nil {
-			return nil, err
+		if err := writeNetwork(path, w, s); err != nil {
+			return nil, notWritten(dir, err)
 		}
 		w.Say("saved " + name)
 		return map[string]any{"saved": name, "path": path, "nodes": len(s.Nodes())}, nil
+	})
+
+	// The window's own copy, kept while there are changes nobody has saved. It
+	// says nothing, changes no name and takes a path, which project.save must
+	// not: a person never types this one.
+	st.HandleInternal("project.copy", func(w *state.World, p any) (any, error) {
+		path, _ := session.StringField(p, "path")
+		if !filepath.IsAbs(path) {
+			return nil, session.BadParams("project.copy needs the full path to write to")
+		}
+		if err := writeNetwork(path, w, s); err != nil {
+			return nil, notWritten(filepath.Dir(path), err)
+		}
+		return map[string]any{"path": path}, nil
 	})
 
 	// What can be opened, which is two different things kept apart rather than
@@ -239,4 +240,38 @@ func projectsDir() (string, error) {
 		return "", err
 	}
 	return filepath.Join(cfg, "meshbench", "projects"), nil
+}
+
+// notWritten is why a folder would not take a file, in words.
+func notWritten(dir string, err error) error {
+	switch {
+	case plain.DiskFull(err):
+		return fmt.Errorf("the disk %s is on is full: %w", dir, err)
+	case errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "read-only"):
+		return fmt.Errorf("MeshBench is not allowed to write in %s: %w", dir, err)
+	case errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("there is no folder %s: %w", dir, err)
+	}
+	return err
+}
+
+// writeNetwork writes the scenario as the file project.open reads. The format
+// number goes in every one, so that a build meeting it years from now can tell
+// whether it understands the file or only recognises it. It lands under
+// another name first: a kill halfway through leaves the last whole one.
+func writeNetwork(path string, w *state.World, s *session.Sim) error {
+	f := struct {
+		Format   int                   `json:"format"`
+		Nodes    []scenario.Node       `json:"nodes"`
+		MarginKm float64               `json:"margin_km"`
+		Links    []scenario.PinnedLink `json:"links,omitempty"`
+	}{fixture.FormatFor(w.PinnedLinks), s.Nodes(), float64(w.MarginKm), w.PinnedLinks}
+	b, err := json.MarshalIndent(f, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path+".part", b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(path+".part", path)
 }

@@ -11,6 +11,7 @@
 package session
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -52,7 +53,7 @@ func (s *Sim) GroundUnder(nodes []scenario.Node) state.Ground {
 		return state.Ground{}
 	}
 	if ts, ok := s.terrain().(*terrain.TileStore); ok && ts != nil {
-		if tiles := profileTiles(nodes, ts.Zoom); len(tiles) > 0 {
+		if tiles := profileTiles(context.Background(), nodes, ts.Zoom); len(tiles) > 0 {
 			return groundFrom(ts.EstimateTiles(tiles), !s.TerrainDownloadsOn())
 		}
 		// No pair worth measuring - a single node, or a fleet physics has

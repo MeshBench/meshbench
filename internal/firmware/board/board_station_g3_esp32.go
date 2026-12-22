@@ -17,6 +17,7 @@ var stationG3ESP32Board = Board{
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 11, Busy: 47, DIO1: 48,
 		PSRAMMB: 8, PSRAMOctal: true,
+		Verified: true,
 	},
 	// An SH1106: the same panel with its columns two to the right.
 	Hardware: &Panel{

@@ -153,7 +153,10 @@ type Sim struct {
 	// height grid rather than the DEM, which is the same answer on a county
 	// and a different one on a continent.
 	gpuWarm bool
-	gpuMu   sync.Mutex
+	// before is the build each node ran before the one it has, for going back
+	// to when the new one will not run.
+	before map[string]Build
+	gpuMu  sync.Mutex
 
 	// bench is the engine a running sweep cell owns, so the operator can watch
 	// the run they started rather than a still clock. See benchlive.go.
@@ -206,6 +209,8 @@ type Sim struct {
 	prov       *Provisioning
 	warmMu     sync.Mutex
 	warmCancel context.CancelFunc
+	// warmStopped is a person having stopped the last one.
+	warmStopped bool
 	// areas is the accepted study area, as boundaries.
 	areas []scenario.Boundary
 	// foundAreas is the last search's matches, awaiting a choice.

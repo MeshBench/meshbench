@@ -36,7 +36,14 @@ mkdir -p "$out"
 echo "$variant" > "$tree/VARIANT"
 
 # --- the archive -------------------------------------------------------------
+# The archive brings no libraries and nothing checks for them, so it carries a
+# way to start that says which are missing, rather than the loader's one line
+# in a terminal nobody opened. Only in the archive: a package has its
+# dependencies and an AppImage its own copies.
+cp "$here/packaging/start-meshbench.sh" "$tree/start-meshbench.sh"
+chmod 755 "$tree/start-meshbench.sh"
 tar czf "$out/meshbench-linux-x86_64-${variant}.tar.gz" -C "$(dirname "$tree")" "$(basename "$tree")"
+rm -f "$tree/start-meshbench.sh"
 
 # --- the AppImage ------------------------------------------------------------
 # An AppDir is the tree an installed application would have. linuxdeploy turns
@@ -164,7 +171,7 @@ Section: science
 Priority: optional
 Architecture: amd64
 Maintainer: MeshBench <noreply@github.com>
-Depends: libc6 (>= 2.34), libgl1, libx11-6, libxkbcommon0, libwayland-client0, libvulkan1, libgtk-3-0, libwebkit2gtk-4.1-0
+Depends: libc6 (>= 2.34), libgl1, libegl1, libx11-6, libx11-xcb1, libxcursor1, libxfixes3, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libvulkan1, libgtk-3-0, libwebkit2gtk-4.1-0
 ${extra_control}
 Description: Plan and test MeshCore LoRa networks against real firmware
  MeshBench runs real MeshCore firmware against a sample-accurate LoRa

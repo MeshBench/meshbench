@@ -21,7 +21,7 @@
   import { db } from './decibels';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; fix: string } };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; fix: string; before: string } };
   let { n, onsend, bench = false, children, power, onstartup }: {
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
@@ -104,12 +104,24 @@
   const label = (v: string) => v.replace(/^[a-z]+\./, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 </script>
 
+<!-- What a restart would lose, where somebody is looking: the first tab as well as the console. -->
+{#snippet unsaved()}
+      {#if n.unsaved?.length}
+        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
+          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
+      {:else if n.lost?.length}
+        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
+          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
+      {/if}
+{/snippet}
+
 <nav class="tabs">{#each tabs as t}<button type="button" aria-pressed={S.ntab === t} onclick={() => (S.ntab = t)}>{t}</button>{/each}</nav>
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
     {#if !bench}<NodeShape node={n.name} />{/if}
-    {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
+    {@render unsaved()}
+    {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
     {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
@@ -170,13 +182,7 @@
     <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
     {#if out}<NodeOutput node={n.name} {api} />
     {:else}
-      {#if n.unsaved?.length}
-        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
-          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
-      {:else if n.lost?.length}
-        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
-          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
-      {/if}
+      {@render unsaved()}
       <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
       {#if admins.length}
         <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>

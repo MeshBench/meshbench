@@ -11,6 +11,7 @@
   async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) st = r.value as St; }
   $effect(() => { node; read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function plug() { const r = await api.Do('usb.plug', { node }); toast(r.said); await read(); }
+  async function instead() { await api.Do('bench.drop', { node }); toast((await api.Do('bench.serve', { node, kind: 'serial' })).said); await read(); }
   async function unplug() { toast((await api.Do('bench.drop', { node })).said); await read(); }
 </script>
 
@@ -19,10 +20,11 @@
     <p><i class:on={st.attached}></i><b>{st.attached ? 'Plugged in' : st.plugging ? 'Plugging in…' : 'Ready to plug in'}</b>
       <span>{st.attached ? `This computer sees ${node} as a USB serial device. Open it from a browser's Web Serial, a flasher or a MeshCore app.` : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
     {#if st.failed}<p class="err">Not plugged in: {st.failed}</p>{/if}
-    {#if st.cannot && !st.attached}<p class="err">{st.cannot}</p>
+    {#if st.cannot && !st.attached}<p class="err">{st.cannot}.</p>
+      <div class="row"><button type="button" class="btn pri" onclick={instead}>Use a serial port instead</button><span class="dim">The same node, on a port a terminal, a flasher script or a MeshCore app can open.</span></div>
     {:else if !st.attached}
       <div class="row"><button type="button" class="btn pri" disabled={st.plugging} onclick={plug}>Plug it in</button><span class="dim">The system asks for an administrator's password, as attaching any USB device does.</span></div>
-      <details><summary>Run it yourself</summary><code>{st.command}</code></details>
+      {#if st.command}<details><summary>Run it yourself</summary><code>{st.command}</code></details>{/if}
     {/if}
     <button type="button" class="btn" onclick={unplug}>{st.attached ? 'Unplug' : 'Stop serving'}</button>
   </div>

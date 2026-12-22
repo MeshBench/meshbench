@@ -4,6 +4,7 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { DL, fetchFor } from './downloads.svelte';
+  import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
   type Row = { name: string; state: string; what: string; cost: string; do: string; verb: string; params: any };
   type Res = { name: string; kind: string; version: string; bytes: number; state: string; fetchable: boolean; licensed: boolean; why: string; estimated: boolean; removable: boolean; path: string };
@@ -50,7 +51,8 @@
 <h4>Setup</h4>
 {#each groups as g}
   <div class="grp"><b>{g.name}</b>
-    {#each g.rows as r}<div class="row {r.state}"><span class="m">{MARK[r.state] ?? '·'}</span><div><b>{r.name}</b>{#if r.cost}<span class="cost">{r.cost}</span>{/if}<small>{r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}
+    {#each g.rows as r}{@const p = plainRow(r.name)}<div class="row {r.state}"><span class="m">{MARK[r.state] ?? '·'}</span><div><b>{p.title}</b>{#if r.cost}<span class="cost">{r.cost}</span>{/if}{#if p.line}<small>{p.line}</small>
+      <details><summary>More</summary><small>{r.name}: {r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}</details>{:else}<small>{r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}{/if}
       {#if r.verb === 'resource.fetch' && r.params}<DownloadBar k={fkey(r.params)} retry={() => fetchIt(r.params)} />{/if}</div>
       {#if r.verb && r.state !== 'ready'}
         {#if r.verb === 'resource.fetch' && r.params}<button type="button" class="btn" disabled={going(r.params)} onclick={() => fetchIt(r.params)}>{going(r.params) ? 'Downloading…' : 'Download'}</button>
@@ -89,6 +91,8 @@
 </div>
 
 <style>
+  summary{cursor:pointer;color:var(--dim);font-size:12.5px;width:max-content}
+  summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px;border-radius:4px}
   .dim{color:var(--faint);font-weight:400;font-size:12.5px;margin-left:6px}
   .grp{margin-bottom:12px}.grp>b{font-size:13px;color:var(--dim)}
   .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}

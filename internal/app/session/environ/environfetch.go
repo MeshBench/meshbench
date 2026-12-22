@@ -14,6 +14,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync/atomic"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -115,6 +117,20 @@ func fetchEnviron(s *session.Sim, ctx context.Context, source string, patches []
 	return dir, stats, nil
 }
 
+// everySecond keeps a job's line moving between the things it counts.
+func everySecond(ended <-chan struct{}, say func()) {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ended:
+			return
+		case <-t.C:
+			say()
+		}
+	}
+}
+
 func registerEnvironFetch(st *state.Store, s *session.Sim) {
 	// The heavy part runs as a job; what lands back on the store's goroutine
 	// is only the outcome.
@@ -139,11 +155,21 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 			"nodes, %.0f km2", source, len(patches), patchesAreaKm2(patches)))
 		go func() {
 			defer stop()
-			dir, stats, err := fetchEnviron(s, ctx, source, patches,
-				func(done, total int) {
-					_, _ = st.Do(ctx, "job.progress", state.Job{
-						ID: id, What: what, Done: done, Total: total})
-				})
+			var pulled, at, of atomic.Int64
+			of.Store(1)
+			say := func() {
+				words := what
+				if mb := float64(pulled.Load()) / 1e6; mb >= 0.1 {
+					words = fmt.Sprintf("%s, %.1f MB so far", what, mb)
+				}
+				_, _ = st.Do(ctx, "job.progress", state.Job{
+					ID: id, What: words, Done: int(at.Load()), Total: int(of.Load())})
+			}
+			ended := make(chan struct{})
+			go everySecond(ended, say)
+			dir, stats, err := fetchEnviron(s, context.WithValue(ctx, pulledKey{}, &pulled), source, patches,
+				func(done, total int) { at.Store(int64(done)); of.Store(int64(total)); say() })
+			close(ended)
 			// Saying how it ended has to survive the thing that ended it.
 			done, release := session.Finishing(ctx)
 			defer release()

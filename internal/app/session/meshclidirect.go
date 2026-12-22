@@ -13,7 +13,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 	"github.com/MeshBench/meshbench/internal/world/provider"
@@ -29,7 +28,7 @@ var directCommands = []cliCommand{
 			return "", err
 		}
 		text := strings.Join(a[1:], " ")
-		frame, err := proto.SendContactText(key, time.Now(), 0, text)
+		frame, err := proto.SendContactText(key, s.runTime(), 0, text)
 		if err != nil {
 			return "", err
 		}
@@ -97,7 +96,7 @@ func (s *Sim) remoteCommand(node, who, command string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	frame, err := proto.SendCommandData(key, time.Now(), command)
+	frame, err := proto.SendCommandData(key, s.runTime(), command)
 	if err != nil {
 		return "", err
 	}

@@ -21,7 +21,7 @@ var journalPolls = []string{
 	"node.output",
 	"session.journal", "session.status",
 	"run.needs", "firmware.state",
-	"warnings.list", "nodes.search", "nodes.near", "node.antenna",
+	"warnings.list", "project.copy", "nodes.search", "nodes.near", "node.antenna",
 	"bluetooth.state", "wifi.state", "usb.state", "usb.blank.boards", "usb.blank.state",
 	"companion.state", "experiment.state", "experiment.results", "test.results",
 	"firmware.builds", "firmware.choices", "firmware.details", "firmware.sources",

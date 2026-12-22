@@ -3,7 +3,6 @@ package session
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
@@ -31,7 +30,7 @@ func registerCompanionDM(st *state.Store, s *Sim) {
 		if err != nil {
 			return nil, err
 		}
-		at := time.Now()
+		at := s.runTime()
 		frame, err := proto.SendContactText(key, at, 0, text)
 		if err != nil {
 			return nil, err

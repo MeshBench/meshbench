@@ -502,4 +502,7 @@ type NodeCrash struct {
 	Reason string
 	// Fix names a fix node.apply_fix can make, or is empty where none is known.
 	Fix string
+	// Before is the build it ran before this one, which
+	// node.previous_firmware goes back to; empty when there was none.
+	Before string
 }

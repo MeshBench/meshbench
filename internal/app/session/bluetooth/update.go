@@ -109,6 +109,9 @@ func (c *connection) sendPart(air *ble.Air, part ble.DFUPart, before int, after,
 	err = boot.dfu.Send(part, func(sent, _ int) {
 		c.mu.Lock()
 		c.sent = before + sent
+		if c.first.IsZero() {
+			c.first, c.firstSent = time.Now(), c.sent
+		}
 		c.mu.Unlock()
 	})
 	if err != nil {

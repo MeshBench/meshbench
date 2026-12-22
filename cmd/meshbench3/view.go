@@ -46,6 +46,7 @@ type Crash struct {
 	Last   string `json:"last"`
 	Reason string `json:"reason"`
 	Fix    string `json:"fix"`
+	Before string `json:"before"`
 }
 
 // View is the part of the snapshot the interface draws, sent whenever the

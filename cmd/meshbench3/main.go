@@ -47,6 +47,7 @@ func main() {
 		fmt.Println(version.Detail())
 		return
 	}
+	*fixture, *socket = fixtureFrom(*fixture), socketFrom(*socket)
 	lockstepByDefault()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -92,7 +93,9 @@ func main() {
 		}
 	})
 
+	b.settled = make(chan struct{})
 	go func() {
+		defer close(b.settled)
 		// Behind the window rather than before it: a national fixture takes a
 		// moment, and an application that has not appeared looks crashed.
 		if *fixture != "" {
@@ -109,7 +112,11 @@ func main() {
 	}()
 	go b.pump()
 	go bb.pumpAs("benchview")
+	if b.recovery = newRecovery(); b.recovery != nil {
+		go b.recovery.keep(ctx, b, bb)
+	}
 	err := app.Run()
+	b.recovery.close()
 	// Every node is a process of ours; none may outlive the window.
 	bb.Close()
 	b.closeAll()

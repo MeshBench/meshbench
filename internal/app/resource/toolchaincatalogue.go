@@ -219,8 +219,7 @@ var qemuX86Release = toolRelease{
 	},
 	Unsupported: map[string]string{
 		"linux/amd64": "a Linux computer runs a build for a Linux board directly, " +
-			"so needs no VM; to try the VM here anyway, set MESHBENCH_LINUX_VM and " +
-			"point MESHBENCH_LINUX_VM_QEMU at a QEMU built with x86_64-softmmu",
+			"so needs no VM",
 		"darwin/amd64": "no x86_64 emulator is published for Intel Macs",
 	},
 }

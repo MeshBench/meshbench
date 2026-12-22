@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 )
 
@@ -34,17 +36,40 @@ func main() {
 	}
 	a := &agent{mux: linuxvm.NewMux(port), procs: map[string]*proc{}}
 	log.Printf("meshbench guest: ready")
+	var ended time.Time
 	for {
-		// The host going away ends a read; the port stays, and the next host
-		// to connect finds the programs as the last one left them.
+		// With no host the port reads as ended at once, over and over: before
+		// one has connected, and for good once it has gone.
+		began := time.Now()
 		_ = a.mux.Run(port, a.control)
+		if ended.IsZero() || time.Since(began) > time.Second {
+			ended = time.Now()
+		}
+		if os.Getpid() == 1 && abandoned(a.heard.Load(), ended, time.Now()) {
+			log.Printf("meshbench guest: the host has gone")
+			_ = unix.Reboot(unix.LINUX_REBOOT_CMD_RESTART)
+		}
 		time.Sleep(200 * time.Millisecond)
 	}
+}
+
+// hostGone is how long the port may read as ended before the host counts as
+// gone rather than between two reads.
+const hostGone = 5 * time.Second
+
+// abandoned says whether the MeshBench that started this machine has gone.
+// One that is killed outright stops nothing itself, and only Linux ends a
+// child with its parent: anywhere else this machine ran on with nobody to
+// stop it. heard is whether a host has ever spoken, and ended when the reads
+// began to end at once; a host that is merely quiet leaves the read waiting.
+func abandoned(heard bool, ended, now time.Time) bool {
+	return heard && now.Sub(ended) > hostGone
 }
 
 type agent struct {
 	mux   *linuxvm.Mux
 	next  atomic.Uint32
+	heard atomic.Bool
 	mu    sync.Mutex
 	procs map[string]*proc
 }
@@ -62,6 +87,7 @@ func (a *agent) send(r linuxvm.Reply) {
 }
 
 func (a *agent) control(p []byte) {
+	a.heard.Store(true)
 	var r linuxvm.Request
 	if err := json.Unmarshal(p, &r); err != nil {
 		a.send(linuxvm.Reply{Error: err.Error()})

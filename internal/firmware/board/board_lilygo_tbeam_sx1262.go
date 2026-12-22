@@ -21,7 +21,8 @@ var tbeamSX1262Board = Board{
 		USBBridge: "CH9102",
 		// The AXP192 at 0x34 on the board's I2C bus: LilyGo-LoRa-Series
 		// schematics, T-Beam V1.1, and XPowersLib's AXP192_SLAVE_ADDRESS.
-		PMU: 0x34,
+		PMU:      0x34,
+		Verified: true,
 	},
 	Hardware: &Panel{
 		Screen: &Screen{

@@ -234,10 +234,8 @@ func Register(st *state.Store, s *Sim) {
 					delta := lp - s.lastLiveProfiles
 					s.lastLiveProfiles = lp
 					if !s.warming() {
-						w.Say(fmt.Sprintf(
-							"recomputed %d link(s) live, mid-run - a node's radio "+
-								"configuration changed since the last warm; "+
-								"\"rewarm links\" clears it", delta))
+						w.Say("measured " + counted(int(delta), "link") + " again during the run, because " +
+							"a node's radio settings changed; Recompute measures them all")
 					}
 				}
 				// A node that stops answering used to freeze the run
@@ -334,7 +332,9 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
-		w.Say(fmt.Sprintf("%d links measured", len(links)))
+		if len(w.Nodes) > 0 {
+			w.Say(counted(len(links), "link") + " measured")
+		}
 		// The budget is about a link, so it cannot exist before the links do.
 		// Asking for it on a timer at startup gave an empty panel, because
 		// measuring 48,000 path losses takes longer than any timer worth
@@ -347,8 +347,6 @@ func Register(st *state.Store, s *Sim) {
 			}
 		}
 		w.Budgets = s.budgetsFor(at, links)
-		w.Say(fmt.Sprintf("%d links, weighted by the weaker direction's margin",
-			len(links)))
 		s.bringFirmwareBack(st, w)
 		return map[string]any{"links": len(links)}, nil
 	})
@@ -364,6 +362,7 @@ func Register(st *state.Store, s *Sim) {
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)
 	registerApplyFix(st, s)
+	registerPreviousFirmware(st, s)
 	registerNodeOutput(st, s)
 	registerNodeCard(st, s)
 	registerNodeOutputWindow(st, s)
@@ -375,4 +374,12 @@ func Register(st *state.Store, s *Sim) {
 	})
 	// Last, because it reads what everything above has registered.
 	excludeInternalFromJournal(st)
+}
+
+// counted is a number of things, said as somebody would: "1 link", "2 links".
+func counted(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
 }

@@ -26,6 +26,10 @@ func snapshotNodes(in []scenario.Node) []scenario.Node {
 	return append([]scenario.Node(nil), in...)
 }
 
+// manyLinks is where measuring every link stops being a wait and becomes an
+// evening: about two and a half thousand nodes on the cores alone.
+const manyLinks = 3_000_000
+
 // warm computes the link margins on a worker and hands them to the store.
 //
 // One at a time: a second warm while the first is running would compute the
@@ -46,8 +50,16 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		s.warmCancel()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s.warmCancel = cancel
+	s.warmCancel, s.warmStopped = cancel, false
 	s.warmMu.Unlock()
+	// stop is a person's: nothing replaces this warm, so the session has to
+	// stop waiting for it.
+	stop := func() {
+		s.warmMu.Lock()
+		s.warmCancel, s.warmStopped = nil, true
+		s.warmMu.Unlock()
+		cancel()
+	}
 
 	s.cold = false
 	// The network this warm is for, taken now. Everything below runs after
@@ -68,7 +80,7 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		defer cancel()
 		total := nodes * (nodes - 1) / 2
 		_, _ = st.Do(ctx, "job.progress", state.Job{
-			ID: "links", What: "measuring every link", Total: total})
+			ID: "links", What: "measuring every link", Total: total, Cancel: stop})
 
 		// On by default where there is hardware for it, decided once.
 		s.gpuDefault()
@@ -79,6 +91,11 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		// re-measured the whole country to move a constant the cache does not
 		// even store.
 		primed := eng.LinkCachePairs() >= total
+		if !primed && total > manyLinks {
+			_, _ = st.Do(ctx, "warnings.raise", map[string]any{"text": fmt.Sprintf(
+				"%d nodes make %d million links to measure, which can take hours. "+
+					"Stop it from Jobs, or import a smaller area.", nodes, total/1_000_000)})
+		}
 		if !primed {
 			// The ground first, announced: a walk over a region whose tiles
 			// are not down yet otherwise fetches them one by one from the
@@ -106,7 +123,7 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 			_, _ = st.Do(ctx, "gpu.state", nil)
 		}
 		if s.gpuWarm && !primed {
-			res := s.warmOnGPU(eng, warmNodes, freqMHz, func(what string, done, total int) {
+			res := s.warmOnGPU(ctx, eng, warmNodes, freqMHz, func(what string, done, total int) {
 				_, _ = st.Do(ctx, "job.progress", state.Job{
 					ID: "links", What: what, Done: done, Total: total})
 			})
@@ -117,7 +134,7 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 				_, _ = st.Do(ctx, "job.progress", state.Job{
 					ID: "links", What: "measuring every link on the GPU",
 					Done: res.Pairs, Total: total})
-			} else if res.Why != "" {
+			} else if res.Why != "" && ctx.Err() == nil {
 				// Said aloud. A silent fall back is a status frozen on the
 				// last phase while every core spikes, which reads as a hang.
 				_, _ = st.Do(ctx, "ui.said",
@@ -158,12 +175,12 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 			// on a measurement that had been abandoned. The warm that
 			// superseded this one owns the row now and will post its own
 			// progress under the same id.
-			abandonWarmJob(ctx, st)
+			s.abandonWarmJob(ctx, st)
 			return
 		}
 		links := linksOf(eng, warmNodes)
 		if ctx.Err() != nil {
-			abandonWarmJob(ctx, st)
+			s.abandonWarmJob(ctx, st)
 			return
 		}
 		s.warmMu.Lock()
@@ -295,13 +312,21 @@ func (s *Sim) reFingerprint() {
 // id the moment it starts, so removing it would race with that and leave a
 // caller watching a list that flickers. What matters is that nothing waits on
 // a measurement nobody is doing any more.
-func abandonWarmJob(ctx context.Context, st *state.Store) {
+func (s *Sim) abandonWarmJob(ctx context.Context, st *state.Store) {
 	// The warm's own context, through finishing: it has been cancelled, which
 	// is why this is being called at all, and the update still has to reach
 	// the store. Same shape as the success path below it.
 	done, release := finishing(ctx)
 	defer release()
+	s.warmMu.Lock()
+	stopped := s.warmStopped
+	s.warmMu.Unlock()
+	what := "measuring every link (superseded)"
+	if stopped {
+		what = "measuring every link (stopped)"
+		_, _ = st.Do(done, "ui.said", "stopped measuring the links; "+
+			"the map shows them by distance until you press Recompute, and a run measures each one as it needs it")
+	}
 	_, _ = st.Do(done, "job.progress", state.Job{
-		ID: "links", What: "measuring every link (superseded)",
-		Done: 1, Total: 1, Finished: true})
+		ID: "links", What: what, Done: 1, Total: 1, Finished: true})
 }

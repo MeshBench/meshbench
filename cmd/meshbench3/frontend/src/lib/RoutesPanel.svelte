@@ -2,10 +2,11 @@
   // Paths a message could take between two nodes, picked from lists rather
   // than by clicking two dots on a crowded map. The map draws them too.
   import { D, S, toast } from './store.svelte';
-  import { findRoutes, type Route } from './routes';
+  import { findRoutes, brk, type Gap, type Route } from './routes';
 
   const names = $derived(D.nodes.map(n => n.name));
   let from = $state(''), to = $state('');
+  let gap = $state<Gap | null>(null);
   let routes = $state<Route[]>([]), asked = $state(''), busy = $state(false);
   // The farthest node From can reach over links that close, in hops: the
   // default To, so the first answer has a route in it rather than none.
@@ -22,8 +23,8 @@
   const via = (t: string) => t.split(' -> ').slice(1, -1).join(', ');
 
   async function plan() {
-    busy = true; routes = []; asked = `${from}|${to}`;
-    const r = await findRoutes(from, to);
+    busy = true; routes = []; gap = null; asked = `${from}|${to}`;
+    const r = await findRoutes(from, to, g => (gap = g));
     if (r.said) toast(r.said);
     if (asked === `${from}|${to}`) routes = r.routes;
     busy = false;
@@ -39,11 +40,12 @@
   <label class="row"><span class="n">From</span><select bind:value={from}>{#each names as n}<option>{n}</option>{/each}</select></label>
   <label class="row"><span class="n">To</span><select bind:value={to} onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></label>
   <button type="button" class="btn pri" disabled={busy || !to} onclick={plan}>{busy ? 'Working them out…' : 'Find routes'}</button>
+  {#if gap && asked === `${from}|${to}`}<p>{brk(gap)}{busy ? ' Looking for places a new mast would join them…' : ''}</p>{/if}
   {#if asked === `${from}|${to}` && !busy}
     {#if routes.length}
       <ol>{#each routes as r, k}<li><b>{r.Hops} {r.Hops === 1 ? 'hop' : 'hops'}</b>{via(r.Through) ? ` via ${via(r.Through)}` : ' direct'}{k === 0 ? ' · best' : ''}<span class="n">{r.NewSites ? `needs ${r.NewSites} new ${r.NewSites === 1 ? 'mast' : 'masts'} · ` : ''}longest hop {r.LongestHopKm.toFixed(1)} km</span></li>{/each}</ol>
       <button type="button" class="btn" onclick={draw}>Draw them on the map</button>
-    {:else}<p class="dim">No route between them, even with new masts.</p>{/if}
+    {:else}<p class="dim">New masts do not join them either: try a taller one, or a site nearer the gap.</p>{/if}
   {/if}
   <p class="note">Also on the map: select two nodes (Shift-click the second) and the routes appear there.</p>
 {/if}

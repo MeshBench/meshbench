@@ -17,6 +17,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"syscall"
 )
 
 // said is an error in plain words, with the original still underneath for
@@ -57,6 +58,8 @@ func network(err error) string {
 	asked := errors.As(err, &req)
 	who := site(req)
 	switch {
+	case DiskFull(err):
+		return "this computer's disk is full; make some room and try again"
 	case errors.Is(err, context.Canceled):
 		return "stopped"
 	case asked && strings.Contains(req.Err.Error(), "unsupported protocol scheme"):
@@ -77,6 +80,16 @@ func network(err error) string {
 		return "this computer could not reach " + who + "; is it offline?"
 	}
 	return ""
+}
+
+// DiskFull is whether err is the disk having no room left, on any system.
+func DiskFull(err error) bool {
+	if err == nil {
+		return false
+	}
+	t := err.Error()
+	return errors.Is(err, syscall.ENOSPC) || strings.Contains(t, "no space left") ||
+		strings.Contains(t, "not enough space on the disk") || strings.Contains(t, "disk quota exceeded")
 }
 
 func badCertificate(err error) bool {

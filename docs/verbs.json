@@ -221,7 +221,7 @@
         "count",
         "connections"
       ],
-      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero.",
+      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.",
       "example": {
         "params": {},
         "what": "see which boards can be connected over Bluetooth, and how each is",
@@ -4344,6 +4344,31 @@
         "what": "put a small south-facing panel on a repeater and run it through the shortest day"
       }
     },
+    "node.previous_firmware": {
+      "what": "put a node back on the build it ran before the one it has now, and start it again",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node to put back; refused when absent, unknown, or when it has only had one build since the network was opened"
+        }
+      ],
+      "returns": [
+        "node",
+        "version",
+        "board",
+        "role"
+      ],
+      "answers": "The answer names the build it is going back to. Going back is a change of build like any other, so asking again returns to the one it left. As with `node.set_firmware`, a node that will not start arrives afterwards as `node.reflash_failed`.",
+      "example": {
+        "params": {
+          "node": "Hilltop"
+        },
+        "what": "go back after a new build crashes"
+      }
+    },
     "node.provisioning": {
       "what": "read the console lines a node is told before a run, so a region defined but never allowed to flood is visible rather than looking like broken radio",
       "params": [
@@ -5395,9 +5420,10 @@
       ],
       "returns": [
         "from",
-        "to"
+        "to",
+        "gap"
       ],
-      "answers": "Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said.",
+      "answers": "Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said. `gap` is there at once, before the search ends, when no chain of links that close joins the two today: `a` and `b` are the nodes nearest each other across the break and `km` is how far apart they stand.",
       "example": {
         "params": {
           "from": "Pole",
@@ -5452,6 +5478,22 @@
         },
         "what": "one repeater's year at the filter build's measured duty"
       }
+    },
+    "project.copy": {
+      "what": "write the network as it stands to a file of the window's own, so that changes nobody has saved outlive a crash",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the full path to write; only the window's recovery copy calls this, and it chooses the path"
+        }
+      ],
+      "returns": [
+        "path"
+      ],
+      "answers": "It writes what `project.save` writes and says nothing on the status line. The network keeps its name and still counts as unsaved."
     },
     "project.list": {
       "what": "name everything that can be opened: what project.save has written, where it writes them, and the networks that shipped with this copy",
@@ -6171,12 +6213,12 @@
       }
     },
     "run.needs": {
-      "what": "say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - with the verb that fetches each, so a window can offer the download instead of a start failing part way",
+      "what": "say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - and any board that runs only once somebody says it may, with the verb that sees to each, so a window can offer the download instead of a start failing part way",
       "returns": [
         "needs",
         "ready"
       ],
-      "answers": "One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. Nothing is downloaded by asking.",
+      "answers": "One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. A row of kind permission is a board nobody has watched start here: its verb allows it. Nothing is downloaded or allowed by asking.",
       "example": {
         "params": {},
         "what": "check a run can start before pressing Play"

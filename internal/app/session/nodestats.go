@@ -179,7 +179,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			if st.State == "" || st.State == "running" {
 				st.State = "stopped"
 			}
-			st.Crash = crashOf(fw.Backend)
+			st.Crash = s.crashOf(st.Name, fw.Backend)
 			fw = nil
 		}
 		if fw != nil {
@@ -232,7 +232,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			if p, ok := fw.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
-			st.Crash = crashOf(fw.Backend)
+			st.Crash = s.crashOf(st.Name, fw.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who
@@ -369,6 +369,14 @@ func (s *Sim) refreshNodeBuild(w *state.World, name string) {
 func (s *Sim) setFirmware(name string, b Build) error {
 	for i := range s.nodes {
 		if s.nodes[i].Name == name {
+			fw := s.nodes[i].Firmware
+			was := Build{Version: fw.Version, Board: fw.Board, Role: string(fw.Role)}
+			if was.Version != "" && (was.Version != b.Version || was.Board != b.Board) {
+				if s.before == nil {
+					s.before = map[string]Build{}
+				}
+				s.before[name] = was
+			}
 			s.nodes[i].Firmware.Version = b.Version
 			// Cleared rather than left alone when a host build is chosen: a
 			// node that keeps a board from its last image would try to run the

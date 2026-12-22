@@ -34,13 +34,18 @@ func registerRunAndPlanVerbs(st *state.Store, s *Sim) {
 		if err != nil {
 			return nil, err
 		}
-		w.Routes, w.RouteSearch = nil, state.RouteSearch{From: from, To: to, Busy: true}
+		w.Routes, w.RouteSearch = nil, state.RouteSearch{From: from, To: to, Busy: true, Gap: gapBetween(w, from, to)}
+		gap := w.RouteSearch.Gap
 		w.Say("searching for routes between " + from + " and " + to)
 		go func() {
 			routes, err := s.routesBetween(from, to)
 			_, _ = st.Do(context.Background(), "plan.set", plannedRoutes{from, to, routes, err})
 		}()
-		return map[string]any{"from": from, "to": to}, nil
+		out := map[string]any{"from": from, "to": to}
+		if gap != nil {
+			out["gap"] = map[string]any{"a": gap.A, "b": gap.B, "km": gap.Km}
+		}
+		return out, nil
 	})
 
 	// plan.set lands a search's answer, unless a newer search for another

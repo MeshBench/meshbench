@@ -74,6 +74,8 @@ echo "--- what travels with it"
 cp -r fixtures "$APP/Contents/Resources/fixtures"
 go run ./tools/licgen -text "$APP/Contents/Resources/LICENCES" >/dev/null
 
+# macOS ends an application that touches Bluetooth without saying why, so the
+# usage line below is what stands between "serve over Bluetooth" and a crash.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -89,6 +91,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>MeshBench offers a simulated node over Bluetooth, so a phone or a MeshCore app can connect to it.</string>
 </dict>
 </plist>
 PLIST

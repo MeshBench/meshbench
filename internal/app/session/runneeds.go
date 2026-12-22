@@ -20,9 +20,10 @@ import (
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
-// need is one thing to download, the nodes waiting on it, and how to get it.
+// need is one thing a run is waiting for, the nodes that want it, and the verb
+// that sees to it: a download, or a yes to running a board nobody has checked.
 type need struct {
-	Kind    string         `json:"kind"` // firmware, softdevice or emulator
+	Kind    string         `json:"kind"` // firmware, softdevice, emulator or permission
 	Name    string         `json:"name"`
 	Version string         `json:"version,omitempty"`
 	Board   string         `json:"board,omitempty"`
@@ -68,6 +69,12 @@ func (s *Sim) runNeeds() []need {
 	for _, n := range s.Nodes() {
 		if n.Kind.RunsFirmware() && n.Firmware.Emulated() {
 			boardNeeds(n, tools, installed, add)
+			if b, err := hw.BoardByName(n.Firmware.Board); err == nil && s.mayEmulate(b) != nil {
+				add(need{Kind: "permission", Name: b.Name, Board: b.Name,
+					Why: "nobody has yet watched its own firmware start in MeshBench, so if it stays " +
+						"silent, suspect MeshBench before the board",
+					Verb: "sim.unverified_wiring", Params: map[string]any{"on": true}}, n.Name)
+			}
 		}
 	}
 	out := make([]need, 0, len(order))

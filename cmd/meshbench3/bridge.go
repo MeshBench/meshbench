@@ -108,6 +108,8 @@ type Bridge struct {
 	start    Startup
 	unsaved  func() []string
 	quitting atomic.Bool
+	recovery *recovery
+	settled  chan struct{} // closed once the first network has opened
 
 	mu                sync.Mutex
 	view              View
@@ -333,7 +335,7 @@ func (b *Bridge) refresh(force bool) bool {
 				ch = int(m.ChannelIdx)
 			}
 			cp.Msgs = append(cp.Msgs, Msg{From: m.From, Text: m.Text, Mine: m.Mine, Ch: ch, Hops: m.Hops,
-				SNR: round1(m.SNRdB), At: m.At.Format("15:04"), To: m.To, Delivered: m.Delivered})
+				SNR: round1(m.SNRdB), At: m.At.UTC().Format("15:04"), To: m.To, Delivered: m.Delivered})
 		}
 		for _, ct := range c.Contacts {
 			seen := ""
@@ -425,7 +427,7 @@ func crashOf(c *state.NodeCrash) *Crash {
 	if c == nil {
 		return nil
 	}
-	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix}
+	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix, Before: c.Before}
 }
 
 // resultsOf carries recorded checks across to the view.

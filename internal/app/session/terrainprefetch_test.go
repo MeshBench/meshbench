@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ func TestProfileTilesIsLinesNotABox(t *testing.T) {
 		m.Position.Lat, m.Position.Lon = 58.0, -2.0+0.01*float64(i)
 		nodes = append(nodes, m)
 	}
-	tiles := profileTiles(nodes, terrain.DefaultZoom)
+	tiles := profileTiles(context.Background(), nodes, terrain.DefaultZoom)
 	boxCount, _, _, _, _ := terrain.TilesForBounds(55.0, 58.0, -6.0, -2.0, terrain.DefaultZoom)
 	if len(tiles) == 0 {
 		t.Fatal("no tiles at all")
@@ -50,7 +51,7 @@ func TestProfileTilesIsQuickAtCountryScale(t *testing.T) {
 		nodes = append(nodes, n)
 	}
 	start := time.Now()
-	tiles := profileTiles(nodes, terrain.DefaultZoom)
+	tiles := profileTiles(context.Background(), nodes, terrain.DefaultZoom)
 	took := time.Since(start)
 	if took > 15*time.Second {
 		t.Fatalf("computing %d tiles for 450 nodes took %v; the pre-pass has "+

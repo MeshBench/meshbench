@@ -68,7 +68,7 @@ var meshcliCommands = []cliCommand{
 			return "", fmt.Errorf("channel number: %w", err)
 		}
 		msg := strings.Join(a[1:], " ")
-		if err := s.compFrame(node, proto.SendChannelText(uint8(n), time.Now(), msg)); err != nil {
+		if err := s.compFrame(node, proto.SendChannelText(uint8(n), s.runTime(), msg)); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("sent to channel %d: %s", n, msg), nil
@@ -78,7 +78,7 @@ var meshcliCommands = []cliCommand{
 			return "", fmt.Errorf("public <message>")
 		}
 		msg := strings.Join(a, " ")
-		if err := s.compFrame(node, proto.SendChannelText(0, time.Now(), msg)); err != nil {
+		if err := s.compFrame(node, proto.SendChannelText(0, s.runTime(), msg)); err != nil {
 			return "", err
 		}
 		return "sent to the public channel: " + msg, nil
@@ -163,7 +163,7 @@ func (s *Sim) compFrame(node string, payload []byte) error {
 	if err != nil {
 		return err
 	}
-	return en.Firmware.Bridge.Type(compFrame(payload))
+	return s.eng.CompanionStream(en).Type(compFrame(payload))
 }
 
 // meshcliHelp is what "?" prints: only what is here.

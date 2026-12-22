@@ -44,6 +44,30 @@ func (e *EmulatedNode) ScreenSeq() uint64 {
 	return seq
 }
 
+// panelEveryMs is how often an e-paper panel finishes what it was doing.
+const panelEveryMs = 500
+
+// Advanced is called with the run's clock each time the board is given time.
+//
+// An e-paper driver sends its panel something and waits, without a limit, for
+// the busy line to say it is done. Some controllers say busy with the line
+// high and some with it low, and the firmware tells which it has by looking.
+// With no panel modelled, a line held either way is one that never finishes,
+// and the board sat in its display's start-up for good. So the line goes low
+// and comes back twice a second, which ends a wait of either kind, across the
+// board's own restarts as well.
+func (e *EmulatedNode) Advanced(ms uint32) {
+	if e.PanelBusy == 0 || e.Buttons == nil || ms-e.panelAt < panelEveryMs {
+		return
+	}
+	e.panelAt = ms
+	// The machine holds a press for a moment of the board's own time before it
+	// lets go, so the two together are a pulse the firmware can see.
+	if e.Buttons.Press(e.PanelBusy, true) == nil {
+		_ = e.Buttons.Press(e.PanelBusy, false)
+	}
+}
+
 // PressButton holds one of this board's buttons down or lets it go.
 func (e *EmulatedNode) PressButton(pin int, down bool) error {
 	if e.Buttons == nil {

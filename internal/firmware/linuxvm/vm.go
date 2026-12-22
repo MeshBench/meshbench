@@ -100,6 +100,9 @@ func boot(ctx context.Context) (*VM, error) {
 		"-display", "none", "-serial", "null", "-monitor", "none", "-nodefaults", "-no-user-config",
 		"-kernel", filepath.Join(image, "vmlinuz"), "-initrd", filepath.Join(image, "initramfs.gz"),
 		"-append", "console=ttyS0 quiet panic=-1",
+		// The guest restarts to end itself, when this program has gone or it
+		// has crashed, and QEMU ends with it.
+		"-no-reboot",
 		// The one channel into the guest: QEMU listens, MeshBench connects.
 		"-chardev", fmt.Sprintf("socket,id=mb,host=127.0.0.1,port=%d,server=on,wait=off", port),
 		"-device", "virtio-serial-pci", "-device", "virtserialport,chardev=mb,name=" + PortName,

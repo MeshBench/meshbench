@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"runtime"
@@ -49,7 +50,7 @@ const gpuMinPairs = 500
 // started it: opening another network replaces all three while this is still
 // measuring, and reading them here is a race with whoever did the replacing.
 // A warm measures the network it was started for, or it is cancelled.
-func (s *Sim) warmOnGPU(eng *engine.Engine, nodes []scenario.Node, freqMHz float64,
+func (s *Sim) warmOnGPU(ctx context.Context, eng *engine.Engine, nodes []scenario.Node, freqMHz float64,
 	progress func(what string, done, total int),
 ) GPUWarmResult {
 	var out GPUWarmResult
@@ -84,7 +85,7 @@ func (s *Sim) warmOnGPU(eng *engine.Engine, nodes []scenario.Node, freqMHz float
 		loss[i] = propagation.NoDataLoss
 	}
 	culled := 0
-	for a := 0; a < n; a++ {
+	for a := 0; a < n && ctx.Err() == nil; a++ {
 		for b := a + 1; b < n; b++ {
 			na, nb := nodes[a], nodes[b]
 			distKm := geo.DistanceKm(na.Position.Lat, na.Position.Lon,
@@ -148,7 +149,7 @@ func (s *Sim) warmOnGPU(eng *engine.Engine, nodes []scenario.Node, freqMHz float
 				i := next
 				next++
 				mu.Unlock()
-				if i >= len(jobs) {
+				if i >= len(jobs) || ctx.Err() != nil {
 					return
 				}
 				j := jobs[i]
@@ -188,6 +189,10 @@ func (s *Sim) warmOnGPU(eng *engine.Engine, nodes []scenario.Node, freqMHz float
 		}()
 	}
 	done64.Wait()
+	if ctx.Err() != nil {
+		out.Why = "it was stopped"
+		return out
+	}
 
 	// Pack and dispatch.
 	var prof propagation.PairProfiles

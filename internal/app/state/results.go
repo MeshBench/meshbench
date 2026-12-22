@@ -136,6 +136,15 @@ type RouteSearch struct {
 	From, To string
 	Busy     bool
 	Failed   string
+	// Gap is where the way between them breaks today, nil when they are
+	// already joined or nothing has been measured.
+	Gap *RouteGap
+}
+
+// RouteGap is the two nodes nearest each other across a break in the network.
+type RouteGap struct {
+	A, B string
+	Km   float64
 }
 
 // ReplaySource is a CoreScope deployment being read for a recorded day: its

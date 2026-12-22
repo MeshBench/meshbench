@@ -85,7 +85,7 @@ export async function save(as = false) {
   if (!as) {
     const r = await B.Save('');
     if (r.ok) return toast(r.said);
-    if (!r.missing?.length) return toast(r.said);
+    if (!r.missing?.length) return elsewhere(r.said);
   }
   return new Promise<void>(done => {
     F.ask = { kind: 'name', title: as ? 'Save as' : `Save ${title(D.project)}`, value: suggest(), note: `Saved with your other networks, in ${F.dir || 'your MeshBench folder'}`,
@@ -93,9 +93,18 @@ export async function save(as = false) {
         await listProjects();
         // Its own name again is an ordinary save.
         if (F.mine.includes(name) && name !== D.view?.name && !(await sure(`Replace ${name}?`, `You already have a network called ${name}. Saving this one under the same name loses it.`, 'Replace it'))) return done();
-        const r = await B.Save(name); toast(r.said); done();
+        const r = await B.Save(name); done(); if (r.ok) toast(r.said); else await elsewhere(r.said, name);
       } };
   });
+}
+
+// elsewhere offers another folder when the usual one would not take it: a full
+// or read-only disk is no reason to lose the network.
+async function elsewhere(why: string, name = suggest()) {
+  if (!(await sure('It was not saved', why, 'Save it somewhere else'))) return;
+  const { pickSave } = await import('./parts.svelte');
+  const path = await pickSave('Save the network', `${name}.json`, '*.json');
+  if (path) toast((await B.SaveTo(path)).said);
 }
 
 // again puts the run back to its start, asking first when there is a run to

@@ -280,6 +280,12 @@ type QEMUWiring struct {
 	// between receive and transmit.
 	FEM int
 
+	// PanelBusy is the GPIO an e-paper panel says it is busy on, zero on a
+	// board without one. The panel itself is not modelled, but a driver waits
+	// on this line without a limit, so a line that never moves stops the
+	// firmware before it reaches its radio: see EmulatedNode.Advanced.
+	PanelBusy int
+
 	// ConsoleOnUSB says the application's Serial is the USB Serial/JTAG
 	// peripheral rather than UART0.
 	//
@@ -428,6 +434,14 @@ var EmulationVerified = []string{
 	// runs, its display is the gap.
 	"Heltec_E290",
 	"heltec_tracker_v2",
+	// Probed against v1.17.1: build, boot, radio, tx, rx and flood passed on
+	// each. Power is not measured on the last four, whose builds answer
+	// nothing on their consoles. The e-paper panels are not drawn.
+	"Tbeam_SX1262",
+	"Station_G3_ESP32",
+	"LilyGo_TBeam_1W",
+	"Heltec_Wireless_Paper",
+	"Heltec_E213",
 }
 
 // EmulationSupported reports whether a board can be run under emulation today.

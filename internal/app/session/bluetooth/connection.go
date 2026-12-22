@@ -39,6 +39,10 @@ type connection struct {
 	central *ble.Central
 	// sent and total are how far an update has got, in bytes of the image.
 	sent, total int
+	// first is when the first of it was sent, which the time left is judged
+	// from: reaching the bootloader is a different wait.
+	first     time.Time
+	firstSent int
 }
 
 func (c *connection) set(state, why string) {
@@ -55,6 +59,15 @@ func (c *connection) active() bool {
 		c.state == stateUpdating
 }
 
+// timeLeft is how long the rest will take at the pace so far, once there is
+// enough of a pace to go by: a few seconds and a few kilobytes.
+func timeLeft(sent, rest int, took time.Duration) (time.Duration, bool) {
+	if sent < 4096 || took < 5*time.Second || rest <= 0 {
+		return 0, false
+	}
+	return time.Duration(float64(took) * float64(rest) / float64(sent)), true
+}
+
 func (c *connection) view() map[string]any {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -62,6 +75,9 @@ func (c *connection) view() map[string]any {
 		"address": c.address, "paired": c.paired}
 	if c.total > 0 {
 		v["sent"], v["total"] = c.sent, c.total
+		if left, ok := timeLeft(c.sent-c.firstSent, c.total-c.sent, time.Since(c.first)); ok && c.state == stateUpdating {
+			v["left_s"] = int(left.Seconds())
+		}
 	}
 	return v
 }

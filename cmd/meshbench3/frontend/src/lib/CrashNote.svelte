@@ -3,9 +3,9 @@
   // session knows for it. The session decides both: this only shows them.
   import { toast } from './store.svelte';
 
-  type Crash = { count: number; last: string; reason: string; fix: string };
-  type Api = { Do: (verb: string, params: Record<string, unknown>) => Promise<{ ok: boolean; said: string }> };
-  let { node, crash, api }: { node: string; crash: Crash; api: Api } = $props();
+  type Crash = { count: number; last: string; reason: string; fix: string; before: string };
+  type Api = { Do: (verb: string, params: Record<string, unknown>) => Promise<{ ok: boolean; said: string; value?: unknown }> };
+  let { node, build, crash, api }: { node: string; build: string; crash: Crash; api: Api } = $props();
 
   let fixing = $state(false);
   async function fix() {
@@ -13,6 +13,20 @@
     const r = await api.Do('node.apply_fix', { node });
     fixing = false;
     toast(r.said);
+  }
+  async function back() {
+    fixing = true;
+    const r = await api.Do('node.previous_firmware', { node });
+    fixing = false;
+    toast(r.said);
+  }
+  // copy is what somebody who builds the firmware asks for: which build, how
+  // it fell over, and the console around it.
+  async function copy() {
+    const r = await api.Do('node.output', { node, source: 'serial', lines: 200 });
+    const tail = (r.value as { tail?: string[] } | undefined)?.tail ?? [];
+    await navigator.clipboard.writeText([`${node}: ${build}`, `Crashed ${crash.count} times. ${crash.last}`, crash.reason, '', ...tail].join('\n') + '\n');
+    toast('Copied the crash report');
   }
 </script>
 
@@ -26,7 +40,12 @@
     <button type="button" class="btn" disabled={fixing} onclick={fix}>{fixing ? 'Restarting…' : 'Turn floating point on at reset and restart'}</button>
     <p class="note">Or by script: <code>node.apply_fix</code>.</p>
   {:else}
-    <p class="note">The board restarts itself after each crash. Its console has the whole report, with the backtrace.</p>
+    <p class="note">The board restarts itself after each crash, and will go on doing it. The fault is in this build, or in how MeshBench emulates this board.
+      {crash.before ? `Before this it ran ${crash.before}.` : 'Another build may run: choose one with Change build.'}</p>
+    <div class="row">
+      {#if crash.before}<button type="button" class="btn pri" disabled={fixing} onclick={back}>Go back to {crash.before}</button>{/if}
+      <button type="button" class="btn" onclick={copy}>Copy the report</button>
+    </div>
   {/if}
 </div>
 
@@ -38,5 +57,6 @@
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF5C6C}
   code{font:12px var(--mono);overflow-wrap:anywhere}
   .note{color:var(--dim)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
   .btn{align-self:flex-start}
 </style>

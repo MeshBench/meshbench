@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // One download, checked before anything is allowed to use it.
@@ -24,6 +26,9 @@ import (
 type HTTPDoer interface {
 	Do(*http.Request) (*http.Response, error)
 }
+
+// roundUpMB rounds a size up to the next megabyte when it is said.
+const roundUpMB = 1<<20 - 1
 
 // Verified is a file to fetch and the digest it has to have.
 type Verified struct {
@@ -83,6 +88,10 @@ func (v Verified) To(ctx context.Context, progress func(done, total int64)) (str
 	}
 	if err != nil {
 		_ = os.Remove(tmp)
+		if plain.DiskFull(err) {
+			return "", fmt.Errorf("%s needs about %d MB and this computer's disk is full; make some room and try again",
+				v.Name, (total+roundUpMB)>>20)
+		}
 		return "", fmt.Errorf("resource: reading %s: %w", v.Name, err)
 	}
 	if got := hex.EncodeToString(sum.Sum(nil)); got != v.SHA256 {

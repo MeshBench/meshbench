@@ -29,17 +29,18 @@
   const x0 = $derived(cx - wh[0] / 2), y0 = $derived(cy - wh[1] / 2);
   const vn = $derived(BV.view?.nodes?.find(x => x.name === n.name));
   const onBoard = $derived(!phone && !!n.board && vn?.backend === 'emulated' && vn?.state === 'running');
-  const why = $derived(!n.board || phone ? '' : !vn ? 'Not on the bench yet' : vn.backend && vn.backend !== 'emulated' ? 'Running on this computer, not its board' : vn.state !== 'running' ? (vn.state ? `Board ${vn.state}` : 'Board not started') : '');
+  const why = $derived(phone ? '' : !n.board ? 'Running on this computer, not its board' : !vn ? 'Not on the bench yet' : vn.backend && vn.backend !== 'emulated' ? 'Running on this computer, not its board' : vn.state !== 'running' ? (vn.state ? `Board ${vn.state}` : 'Board not started') : '');
   let shot = $state(''), said = $state('');
   $effect(() => {
     if (!onBoard || d.screen === 'led') { shot = ''; said = ''; return; }
-    let busy = false;
+    let busy = false; const since = Date.now();
     const look = async () => {
       if (busy || document.hidden) return;
       busy = true;
       try {
         const r = await BB.Do('board.screenshot', { node: n.name }); const p = (r.value as any)?.path;
         if (r.ok && p) { shot = await B.ImageData(p); said = ''; }
+        else if (Date.now() - since > 8000) said = 'No picture from it yet';
         else if (!r.ok) said = BV.view?.playing ? r.said : `${r.said}: press play, the board runs on the bench's clock`;
       } finally { busy = false; }
     };

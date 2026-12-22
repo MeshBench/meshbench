@@ -101,6 +101,9 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 	for _, r := range rows {
 		switch resource.Kind(r.Kind) {
 		case resource.ToolchainKind:
+			if !neededHere(r.Name) {
+				continue
+			}
 			tools = append(tools, toolRow(r, found))
 		case resource.SoftDeviceKind:
 			softdevices = append(softdevices, softDeviceRow(r))
@@ -120,6 +123,13 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 			"wrong build. Native nodes need none of this.",
 		Rows: append(append(tools, softdevices...), linuxRow()),
 	}
+}
+
+// neededHere leaves out the Linux virtual machine's two parts on a computer
+// that is Linux already: they were rows marked as trouble that nothing there
+// would ever ask for.
+func neededHere(name string) bool {
+	return linuxvm.Wanted() || (name != "linux-vm" && name != "qemu-system-x86_64")
 }
 
 // linuxRow is what a build for a Linux board is started under: a library that

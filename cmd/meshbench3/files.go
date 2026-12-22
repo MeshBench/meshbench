@@ -111,6 +111,23 @@ func (b *Bridge) Save(name string) Result {
 	return r
 }
 
+// SaveTo writes the network to a file of the person's choosing, for when the
+// usual folder will not take it. Saving goes there from then on only if it is
+// opened from there: the network keeps the name it had.
+func (b *Bridge) SaveTo(path string) Result {
+	if b.cur() == nil {
+		return Result{Said: "nothing is open on this bench"}
+	}
+	r := b.call("project.copy", map[string]any{"path": path})
+	if r.OK {
+		b.mu.Lock()
+		b.dirty = false
+		b.mu.Unlock()
+		r.Said = "Saved as " + path
+	}
+	return r
+}
+
 // SaveRun files the counters as they stand under a name.
 func (b *Bridge) SaveRun(name string) Result {
 	if b.cur() == nil {
@@ -279,6 +296,11 @@ func unsavedOf(b *Bridge) []string {
 	if !b.Dirty() {
 		return behind
 	}
+	return append([]string{b.networkName()}, behind...)
+}
+
+// networkName is what the Field in front is called, saved or not.
+func (b *Bridge) networkName() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	name := b.name
@@ -288,5 +310,5 @@ func unsavedOf(b *Bridge) []string {
 	if name == "" {
 		name = "this network"
 	}
-	return append([]string{name}, behind...)
+	return name
 }
