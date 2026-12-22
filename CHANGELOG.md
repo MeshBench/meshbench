@@ -170,6 +170,9 @@ Espressif's QEMU fork at -23.
   under it. An observer is shown as listening rather than not started.
 - A node whose program ends while the run is paused shows as stopped at once,
   and starting the firmware starts it again.
+- **Heard, did not relay** says why for each node, where it is known: the kind of
+  node it is, a set route, or a region it is not in (`packet.journey`,
+  `not_relayed_why`).
 - **A year on solar** is on for everybody. The light on a panel is checked month
   by month against PVGIS, the European Commission's solar service: a panel
   tilted south read up to a third low in midwinter, and now agrees within 8%.

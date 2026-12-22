@@ -67,7 +67,8 @@ func journeyOf(pk *state.Packet) map[string]any {
 	}
 	return map[string]any{"id": pk.ID, "origin": pk.Journey[0].By, "kind": pk.PayloadType, "route": pk.RouteType,
 		"transmissions": len(pk.Journey), "relayed_by": nonNil(pk.RelayedBy),
-		"heard_not_relayed": nonNil(pk.HeardNotRelayed), "never_heard": nonNil(pk.NeverHeard), "hops": hops}
+		"heard_not_relayed": nonNil(pk.HeardNotRelayed), "not_relayed_why": pk.NotRelayedWhy,
+		"never_heard": nonNil(pk.NeverHeard), "hops": hops}
 }
 
 // whoRelayed reads a journey three ways: who put a copy back on the air, in

@@ -33,6 +33,9 @@ type Packet struct {
 	RelayedBy       []string
 	HeardNotRelayed []string
 	NeverHeard      []string
+	// NotRelayedWhy is what is known to have kept each HeardNotRelayed node
+	// quiet, by name.
+	NotRelayedWhy map[string]string
 	// PayloadFields are what the payload carries in clear; PayloadNote is
 	// what to say when it carries nothing readable.
 	PayloadFields []PacketField

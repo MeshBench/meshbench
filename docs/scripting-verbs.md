@@ -334,7 +334,7 @@ Two verbs are **not** in this table:
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |
 | `events.recent` | *a bare string*, `limit` number | `events`, `total`, `shown` | `wb.events.recent(limit=)` |
 | `packet.close` | — | — | `wb.packets.close()` - *planned*, no client defines `wb.packets` yet; call the verb |
-| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `never_heard`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
+| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `packet.open` | *a bare string*, `id` number, `seek` number | `id`, `origin`, `heard`, `missed`, `transmissions`, `reached` | `wb.packets.open(id, seek=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `waterfall.capture` | *a bare string*, `node` string | `captured` | `wb.capture.waterfall(node)` - *planned*, no client defines `wb.capture` yet; call the verb |
 

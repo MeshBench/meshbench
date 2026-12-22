@@ -270,6 +270,7 @@ func (s *Sim) buildPacket(id uint64) *state.Packet {
 	}
 	pk.Transmissions, pk.Reached = len(pk.Journey), len(reached)
 	pk.RelayedBy, pk.HeardNotRelayed, pk.NeverHeard = whoRelayed(pk.Journey)
+	pk.NotRelayedWhy = notRelayedWhy(pk, d, s.nodes, s.eng.NowMs())
 
 	// The radio-level truth, per receiver, for every transmission of the
 	// message - a journey spans every hop, and the clicked packet is only
