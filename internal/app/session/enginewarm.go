@@ -94,7 +94,7 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		if !primed && total > manyLinks {
 			_, _ = st.Do(ctx, "warnings.raise", map[string]any{"text": fmt.Sprintf(
 				"%d nodes make %d million links to measure, which can take hours. "+
-					"Stop it from Jobs, or import a smaller area.", nodes, total/1_000_000)})
+					"Stop it from Run, Events and jobs, or import a smaller area.", nodes, total/1_000_000)})
 		}
 		if !primed {
 			// The ground first, announced: a walk over a region whose tiles

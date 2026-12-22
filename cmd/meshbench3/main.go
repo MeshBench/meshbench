@@ -47,6 +47,8 @@ func main() {
 		fmt.Println(version.Detail())
 		return
 	}
+	// First in whatever log is kept, so one sent to somebody says what it is of.
+	fmt.Fprintln(os.Stderr, "MeshBench "+version.Detail())
 	*fixture, *socket = fixtureFrom(*fixture), socketFrom(*socket)
 	lockstepByDefault()
 
