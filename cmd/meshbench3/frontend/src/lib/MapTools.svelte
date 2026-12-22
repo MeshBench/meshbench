@@ -54,7 +54,6 @@
   });
   const hops = (t: string) => t.split(' -> ');
   const via = (t: string) => hops(t).slice(1, -1).join(', ');
-  const pathOf = (t: string) => hops(t).map(n => D.nodes.find(x => x.name === n)).filter(Boolean) as typeof D.nodes;
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -75,7 +74,7 @@
   {#if m && MT.pts.length === 2}{@const a = P(MT.pts[0][0], MT.pts[0][1])}{@const b = P(MT.pts[1][0], MT.pts[1][1])}
     <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#F2EFF9" stroke-width="1.6" stroke-dasharray="6 4" />
   {/if}
-  {#if hover >= 0 && routes[hover]}{@const ps = pathOf(routes[hover].Through).map(n => P(n.lat, n.lon))}
+  {#if hover >= 0 && routes[hover]}{@const ps = routes[hover].Path.map(p => P(p[0], p[1]))}
     <polyline points={ps.map(p => p.join(',')).join(' ')} fill="none" stroke="#FF7A3D" stroke-width="3" stroke-linejoin="round" />
   {/if}
 </svg>
@@ -94,7 +93,7 @@
       <ol>{#each routes as r, k}
         <li onmouseenter={() => (hover = k)} onmouseleave={() => (hover = -1)}><span>{r.Hops} {r.Hops === 1 ? 'hop' : 'hops'}{via(r.Through) ? ` via ${via(r.Through)}` : ' direct'}</span><em>{r.NewSites ? `needs ${r.NewSites} new ${r.NewSites === 1 ? 'mast' : 'masts'} · ` : ''}longest hop {r.LongestHopKm.toFixed(1)} km</em></li>
       {/each}</ol>
-      <p class="note">Best first. Hover one to draw it.</p>
+      <p class="note">Best first: {routes[0].Why}. Hover one to draw it.</p>
     {:else}<p class="note">New masts do not join them either: try a taller one, or a site nearer the gap.</p>{/if}
     <button type="button" class="btn ghost" onclick={() => { S.multi = []; S.routePair = null; }}>Close</button>
   </div>

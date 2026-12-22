@@ -3,6 +3,7 @@ package session
 import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/geo"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // gapBetween is where the way from one node to another breaks today: nil when
@@ -25,11 +26,11 @@ func gapBetween(w *state.World, from, to string) *state.RouteGap {
 	if !measured {
 		return nil
 	}
-	near := reaches(next, at[from])
+	near := reaches(w, next, at[from])
 	if near[at[to]] {
 		return nil
 	}
-	far := reaches(next, at[to])
+	far := reaches(w, next, at[to])
 	var out *state.RouteGap
 	for a := range near {
 		for b := range far {
@@ -44,11 +45,14 @@ func gapBetween(w *state.World, from, to string) *state.RouteGap {
 }
 
 // reaches is every node a message starting at i can get to, i included.
-func reaches(next [][]int, i int) map[int]bool {
+func reaches(w *state.World, next [][]int, i int) map[int]bool {
 	seen, queue := map[int]bool{i: true}, []int{i}
 	for len(queue) > 0 {
 		a := queue[0]
 		queue = queue[1:]
+		if a != i && !relaysForOthers(scenario.Kind(w.Nodes[a].Kind)) {
+			continue
+		}
 		for _, b := range next[a] {
 			if !seen[b] {
 				seen[b] = true

@@ -382,6 +382,17 @@ signal takes the lock, which is capture effect at the moment it happens, and a
 holder that falls silent early in a long MeshCore preamble frees the receiver
 to acquire what is left.
 
+### 2.4 The year on solar is a little kind to a battery
+
+The light on a south-facing panel agrees with the European Commission's PVGIS
+within 8% in every month. The battery does not agree as closely: a 10 W panel
+on a 60 Wh battery drawing 6 Wh a day is flat on 2.5% of January days here and
+4.9% in PVGIS, and with a 5 W panel on 49% against 64%. Shade from hills and
+trees, and snow lying on the panel, are not counted at all.
+
+**Direction of error: optimistic.** Leave room in a design that only just
+stays up through the winter.
+
 ---
 
 ## 3. Firmware fidelity

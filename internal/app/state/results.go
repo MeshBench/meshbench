@@ -175,6 +175,18 @@ type Route struct {
 	Hops         int
 	LongestHopKm float64
 	Through      string
+	// Path is every point along it, and Masts the ones that would be built.
+	Path  [][2]float64
+	Masts []Mast
+	// Why the first route is first; empty on the rest.
+	Why string
+}
+
+// Mast is a place a route would have a new repeater, and the node nearest it.
+type Mast struct {
+	Lat, Lon, GroundM, HeightM float64
+	Near                       string
+	NearKm                     float64
 }
 
 // Import is what a fetch found, before anything is committed.

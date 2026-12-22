@@ -53,6 +53,9 @@ func registerPresetsAndPlace(st *state.Store, s *Sim) {
 	st.Handle("nodes.place", func(w *state.World, p any) (any, error) { return s.placeNode(st, w, p) })
 }
 
+// placedTxDBm is what a node put down by hand sends at unless told.
+const placedTxDBm = 22
+
 // placeNode is nodes.place, callable from another verb already running on
 // the store, which asking the store again would wait on for ever.
 func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
@@ -92,7 +95,7 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	if node.HeightAGLm, err = namedNumInRange("nodes.place", "height_m", p, 10, 0, maxHeightM); err != nil {
 		return nil, err
 	}
-	if node.TxPowerDBm, err = namedNumInRange("nodes.place", "tx_dbm", p, 22, -30, maxTxDBm); err != nil {
+	if node.TxPowerDBm, err = namedNumInRange("nodes.place", "tx_dbm", p, placedTxDBm, -30, maxTxDBm); err != nil {
 		return nil, err
 	}
 	// The hardware it is, if it was said.

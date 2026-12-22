@@ -175,6 +175,8 @@ Espressif's QEMU fork at -23.
 - What a study says when the ground is not down yet is in plain words.
 - A site that refuses a download is named, with what it said and when it is
   worth asking again; so is a proxy that will not let it through.
+- **Find routes** uses the links the map draws, so it no longer plans a route over nodes with no link between them, or through a companion.
+- **Find routes** says why the first is best and where each new mast would stand, and puts a repeater there.
 - When a build cannot be downloaded, the notice offers one that is already here.
 - **Run the year** on a map node fetches the measured sunshine for its place.
 - A companion's **Scope** takes any region, and shows the one it has.

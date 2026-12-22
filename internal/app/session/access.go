@@ -96,11 +96,6 @@ func (s *Sim) Rebuild(w *state.World) error { return s.rebuild(w) }
 // SavePrefs persists the preferences, saying into the world when it cannot.
 func (s *Sim) SavePrefs(w *state.World) error { return s.savePrefs(w) }
 
-// RoutesBetween is the path a message would take from one node to another.
-func (s *Sim) RoutesBetween(from, to string) ([]state.Route, error) {
-	return s.routesBetween(from, to)
-}
-
 // Areas is the accepted study area as boundary geometry; FoundAreas is the last
 // place-search's matches awaiting a choice. The boundary verbs read and replace
 // both, and the fields stay unexported so only the accessor writes them.
