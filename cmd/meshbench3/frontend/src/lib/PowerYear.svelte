@@ -13,6 +13,13 @@
 
   async function run() {
     busy = true; said = '';
+    // Asking after its power is what fetches the measured year for its place,
+    // the first time; a minute is as long as the session itself allows.
+    for (let i = 0; i < 60; i++) {
+      const p = await B.Do('node.power', { node });
+      if (!p.ok || (p.value as { weather?: string }).weather !== 'fetching') break;
+      await new Promise(res => setTimeout(res, 1000));
+    }
     const r = await B.Do('node.energy', { node });
     busy = false;
     if (r.ok) year = r.value as Year; else said = r.said;
@@ -38,7 +45,7 @@
   <h4>A year at this node</h4>
   <p class="plain">Sun and battery through a whole year, at the share of time this run measured it transmitting.</p>
   {#if !year}
-    <button type="button" class="btn" disabled={busy} onclick={() => run()}>{busy ? 'Working…' : 'Run the year'}</button>
+    <button type="button" class="btn" disabled={busy} onclick={() => run()}>{busy ? 'Getting its sunshine…' : 'Run the year'}</button>
   {/if}
   {#if said}<p class="err" role="alert">{said}</p>{/if}
   {#if year}
@@ -46,7 +53,7 @@
       <dt>Lowest charge</dt><dd>{pct(year.worst_soc)} on {day(year.worst_day - 1)}</dd>
       <dt>Days it runs flat</dt><dd>{year.dead_days}</dd>
       <dt>A full pack lasts</dt><dd>{year.autonomy_days.toFixed(1)} days with no sun</dd>
-      <dt>Transmitting</dt><dd>{year.duty_pct.toFixed(2)}% of the time{year.duty_pct === 0 ? ' (no run yet, so never)' : ''}</dd>
+      <dt>Transmitting</dt><dd>{year.duty_pct.toFixed(2)}% of the time{year.duty_pct === 0 ? ' (it has sent nothing in this run)' : ''}</dd>
     </dl>
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="Lowest charge each day of the year, from {pct(Math.min(...year.daily_min_soc))} to {pct(Math.max(...year.daily_min_soc))}" onpointermove={move} onpointerleave={() => (hover = null)}>
       {#each [0, 0.5, 1] as g}<line x1={L} x2={W - R} y1={y(g)} y2={y(g)} class="grid" /><text x={L - 4} y={y(g) + 3} text-anchor="end">{pct(g)}</text>{/each}
@@ -56,7 +63,7 @@
       {#if hover != null}<line x1={x(hover)} x2={x(hover)} y1={T} y2={H - Bm} class="cross" /><circle cx={x(hover)} cy={y(year.daily_min_soc[hover])} r="4" class="dot" />{/if}
     </svg>
     <p class="tip" aria-live="polite">{hover != null ? `${day(hover)}: lowest ${pct(year.daily_min_soc[hover])}` : 'Lowest charge each day. Point at the line for a day.'}</p>
-    <p class="plain">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: no measured year has come down for this place yet.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
+    <p class="plain">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: the measured year for this place could not be fetched.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
     <button type="button" class="lk" onclick={() => run()}>Run it again</button>
   {/if}
 </section>

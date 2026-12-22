@@ -175,6 +175,9 @@ Espressif's QEMU fork at -23.
 - What a study says when the ground is not down yet is in plain words.
 - A site that refuses a download is named, with what it said and when it is
   worth asking again; so is a proxy that will not let it through.
+- When a build cannot be downloaded, the notice offers one that is already here.
+- **Run the year** on a map node fetches the measured sunshine for its place.
+- A companion's **Scope** takes any region, and shows the one it has.
 - A branch that does not build says which line of which file stopped it.
 - A region named without its `#` is recognised in a message's scope, as MeshCore
   itself treats the two as one.

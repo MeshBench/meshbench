@@ -31,6 +31,10 @@ type need struct {
 	Nodes   []string       `json:"nodes"`
 	Verb    string         `json:"verb"`
 	Params  map[string]any `json:"params"`
+	// Instead is a build already here that would do the job, for when the one
+	// asked for cannot be had: somebody's own build, named in a file they
+	// sent, is published nowhere and trying again never fetches it.
+	Instead string `json:"instead,omitempty"`
 }
 
 func registerRunNeeds(st *state.Store, s *Sim) {
@@ -56,13 +60,14 @@ func (s *Sim) runNeeds() []need {
 	// The native builds the start gate would refuse, asked of the gate
 	// itself, so the offer and the refusal never disagree. A node with
 	// nothing pinned has nothing to download: Play says so in its own words.
+	here := latestNativeByRole()
 	for _, m := range s.missingBuilds() {
 		if m.Emulated || m.Version == "" {
 			continue
 		}
 		add(need{Kind: "firmware", Name: m.Role, Version: m.Version,
 			Why: "the build these nodes run on this computer", Verb: "firmware.download",
-			Params: map[string]any{"role": m.Role, "version": m.Version}}, m.Node)
+			Params: map[string]any{"role": m.Role, "version": m.Version}, Instead: here[m.Role]}, m.Node)
 	}
 	tools := missingTools(s.EmulatorToolsNeeded())
 	installed := firmware.ListInstalled(firmware.DefaultCacheDir())

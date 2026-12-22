@@ -59,6 +59,17 @@
     }
     NEEDS.busy = false;
   }
+  // A build published nowhere never arrives however often it is asked for, so
+  // the nodes waiting on it can go on one that is already here.
+  const others = $derived(NEEDS.rows.filter(n => n.instead && DL[key(n)]?.failed));
+  async function useHere() {
+    for (const n of others) for (const node of n.nodes) {
+      const r = await NEEDS.api!.Do('node.set_firmware_only', { node, version: n.instead!, role: n.name });
+      if (!r.ok) { toast(r.said); return; }
+    }
+    NEEDS.rows = await (NEEDS.check ?? (() => runNeeds(NEEDS.api!)))();
+    if (!NEEDS.rows.length) finish(true);
+  }
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && NEEDS.open && !NEEDS.busy) finish(false); }
 </script>
 
@@ -77,7 +88,7 @@
       <p class="q">{NEEDS.busy ? NEEDS.after : failed ? 'It did not all arrive. Try again?' : allAllow ? 'Do you want to run it anyway? MeshBench remembers a yes.' : NEEDS.rows.length === 1 ? 'Do you want to download it to proceed?' : 'Do you want to download them to proceed?'}</p>
       <div class="btns">
         {#if NEEDS.busy}<button type="button" class="btn" onclick={() => finish(false)}>Stop waiting</button>
-        {:else}<button type="button" class="btn pri" onclick={fetchAll}>{failed ? 'Try again' : allAllow ? 'Run it anyway' : NEEDS.go}</button><button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
+        {:else}<button type="button" class="btn pri" onclick={fetchAll}>{failed ? 'Try again' : allAllow ? 'Run it anyway' : NEEDS.go}</button>{#if others.length}<button type="button" class="btn" onclick={useHere}>{others.length === 1 ? `Use ${others[0].instead}, already here` : 'Use the builds already here'}</button>{/if}<button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
       </div>
       {#if NEEDS.busy}<p class="n">Stopping waiting leaves the downloads running; they are in Events and jobs.</p>{/if}
     </div>

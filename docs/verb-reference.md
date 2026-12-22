@@ -5637,7 +5637,7 @@ Say what the open run would have to download before it could start - a node's bu
 
 **Takes** nothing.
 
-**Answers** `needs`, `ready`. One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. A row of kind permission is a board nobody has watched start here: its verb allows it. Nothing is downloaded or allowed by asking.
+**Answers** `needs`, `ready`. One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. A row of kind permission is a board nobody has watched start here: its verb allows it. `instead`, where there is one, is a build already here that node.set_firmware_only could put those nodes on, for one that is published nowhere. Nothing is downloaded or allowed by asking.
 
 **Example** - check a run can start before pressing Play
 

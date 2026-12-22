@@ -76,6 +76,8 @@
     a.WatchConsole(t === 'Console' ? name : '');
   });
 
+  // Every region some node on this network is in, for a companion to send to.
+  const scopes = $derived([...new Set([...D.nodes.flatMap(x => x.regions ?? []), ...(n.regions ?? [])].map(x => x.replace(/^#/, '')))].sort());
   let gear = $state(false);
   let out = $state(false);
   // The node Change build was opened from, while its window is up.
@@ -168,7 +170,7 @@
         {:else}<p class="note">{to === 'dm' ? 'No direct messages yet.' : 'Nothing on this channel yet.'}</p>{/each}
       </div>
       <form class="send" onsubmit={send}>{#if to === 'dm'}<label class="to">To<select bind:value={dmTo} aria-label="Send to">{#each names as c}<option>{c}</option>{:else}<option value="">no contacts yet</option>{/each}</select></label>{/if}<div class="row"><input bind:value={text} placeholder="Message {to === 'dm' ? dmTo || 'a contact' : chans.find(x => String(x.i) === to)?.c ?? 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim() || (to === 'dm' && !dmTo)}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
-      <div class="row2"><label>Scope<select value={comp.scope} onchange={e => doit('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
+      <div class="row2"><label>Scope<input value={comp.scope} list="scopes-{n.name}" placeholder="Unscoped" title="The region its messages are sent to. Only repeaters in that region pass them on; empty is no region, which any repeater passes on." onchange={e => doit('companion.scope', { node: n.name, scope: e.currentTarget.value.trim() })} /><datalist id="scopes-{n.name}">{#each scopes as s}<option value={s}></option>{/each}</datalist></label>
         <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
   {:else if S.ntab === 'Radio'}
@@ -235,7 +237,7 @@
   .adv{margin-top:12px;font-size:13px}.adv summary{color:var(--dim);cursor:pointer}.adv .note{margin:6px 0;color:var(--faint)}
   .send{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px}
   .row{display:flex;gap:6px}
-  .send input,.send select,.cmd,.row2 select{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;min-height:36px;color:var(--ink)}
+  .send input,.send select,.cmd,.row2 input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus,.cmd:focus{border-color:var(--crest);outline:none}
   .result{margin:0;font-size:12.5px;color:var(--dim)}
   .chans{display:flex;gap:4px;flex-wrap:wrap}

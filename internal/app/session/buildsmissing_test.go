@@ -183,6 +183,12 @@ func TestAPinToAnotherRolesBuildIsReportedAsSuch(t *testing.T) {
 	phone := scenario.Node{Name: "Phone", Kind: scenario.Companion,
 		Firmware: scenario.FirmwareRef{Version: "repeater-v1.17.1"}}
 	s := &Sim{nodes: []scenario.Node{hill, phone}}
+	// A build published nowhere can never be fetched, so what is here is offered.
+	own := repeaterNode("Own")
+	own.Firmware = scenario.FirmwareRef{Version: "gone-v3"}
+	if rows := (&Sim{nodes: []scenario.Node{own}}).runNeeds(); len(rows) != 1 || rows[0].Instead != "repeater-v1.17.1" {
+		t.Errorf("a missing build offers %+v, want the repeater build that is here", rows)
+	}
 	got := s.buildsMissing()
 	if len(got) != 1 {
 		t.Fatalf("the companion alone is missing a build, got %v", got)

@@ -262,7 +262,7 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 		}
 	}
 	if len(roles) == 0 {
-		return "", fmt.Errorf("firmware: no native builds published for MeshCore %s", version)
+		return "", fmt.Errorf("%s is not published for this computer; it may be somebody's own build", version)
 	}
 	sort.Strings(roles)
 	sort.Strings(platforms)
