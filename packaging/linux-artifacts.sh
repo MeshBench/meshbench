@@ -111,7 +111,9 @@ mkdir -p "$app/usr/lib/gio/modules"
 cp "$gio/libgiognutls.so" "$app/usr/lib/gio/modules/"
 cat > "$app/apprun-hooks/webkit-helpers.sh" <<'HOOK'
 # WebKit's helper programs are found relative to the working directory: see
-# packaging/linux-artifacts.sh. OWD is where the person started it from.
+# packaging/linux-artifacts.sh. OWD is where the person started it from, which
+# the AppImage's runtime sets only when it mounts rather than unpacks.
+export OWD="${OWD:-$PWD}"
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export GIO_MODULE_DIR="$APPDIR/usr/lib/gio/modules"
 cd "$APPDIR/usr"
