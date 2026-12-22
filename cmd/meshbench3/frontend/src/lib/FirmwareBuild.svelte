@@ -61,7 +61,6 @@
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
-      {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
       {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
         <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}

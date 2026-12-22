@@ -264,7 +264,6 @@ class BuildDetails:
     bootable: bool = False
     flash_mb: int = 0
     #: Kept beside the image, so they follow this build rather than the board.
-    coproc_at_reset: bool = False
     #: This firmware will not get far without storage in the board's slot, so
     #: every node running it is given a card whatever its own slot was set to.
     card_required: bool = False

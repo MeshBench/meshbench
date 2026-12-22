@@ -106,10 +106,8 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 		report.set(Console, Untested, "nowhere to type at it: "+err.Error())
 		// No console, so ask over the air instead.
 		//
-		// A board booted under Renode has no console at all and cannot be
-		// given one without modelling the nRF52840's USB device: its firmware
-		// reads its command interface from Serial, which the Adafruit core
-		// puts on USB CDC, and the platform models two UARTs and no USB.
+		// A build can leave its console out, or put it somewhere this board has
+		// no wire to, and that says nothing about whether the board still runs.
 		//
 		// Relaying answers the question anyway, and answers it about the whole
 		// firmware rather than one task: a board that forwards somebody else's

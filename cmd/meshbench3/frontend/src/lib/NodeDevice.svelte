@@ -7,6 +7,7 @@
   import { B } from './api';
   import { pickSave } from './parts.svelte';
   import NodeLinux from './NodeLinux.svelte';
+  import { debugAsk, debugWords } from './debugask';
 
   let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
   // How the board is put together, as its profile records it: the session's
@@ -86,7 +87,14 @@
     });
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
-  async function debug(on: boolean) { dbg = await ask('node.debug', on ? { wait: 'true' } : { off: 'true' }); }
+  const dbgWords = $derived(debugWords(emulated, running));
+  // A refusal puts the switch back: the tick is what the session says, not
+  // what was pressed.
+  async function debug(box: HTMLInputElement) {
+    const v = await ask('node.debug', debugAsk(box.checked, emulated));
+    if (v) dbg = v;
+    box.checked = !!dbg?.debugging;
+  }
   const kb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(0)} MB` : `${Math.round(n / 1024)} kB`);
 </script>
 
@@ -143,10 +151,10 @@
 {#if full}
   <section>
     <h4>Debugger</h4>
-    <label class="sw"><input type="checkbox" checked={!!dbg?.debugging} onchange={e => debug((e.currentTarget as HTMLInputElement).checked)} /> Hold at start for a debugger</label>
+    <label class="sw"><input type="checkbox" checked={!!dbg?.debugging} disabled={!running && !dbg?.debugging} onchange={e => debug(e.currentTarget as HTMLInputElement)} /> {dbgWords.name}</label>
     {#if dbg?.attach}<p class="row"><code>{dbg.attach}</code><button type="button" class="btn ghost" onclick={() => navigator.clipboard?.writeText(dbg.attach)}>Copy</button></p>{/if}
     {#if dbg?.note}<p class="note">{dbg.note}</p>{/if}
-    {#if !dbg}<p class="note">Advanced. When on, the node waits at start until a debugger attaches.</p>{/if}
+    {#if !dbg?.debugging}<p class="note">{dbgWords.note}</p>{/if}
   </section>
 {/if}
 

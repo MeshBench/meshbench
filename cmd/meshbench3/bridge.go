@@ -433,7 +433,7 @@ func crashOf(c *state.NodeCrash) *Crash {
 	if c == nil {
 		return nil
 	}
-	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix, Before: c.Before}
+	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Quiet: c.Quiet, Before: c.Before}
 }
 
 // resultsOf carries recorded checks across to the view.

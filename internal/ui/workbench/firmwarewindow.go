@@ -39,12 +39,11 @@ type firmwareWindowPanel struct {
 	bar       comp.TitleBar
 	maximised bool
 
-	built  bool
-	list   widget.List
-	name   comp.Field
-	notes  comp.Field
-	coproc comp.Check
-	card   comp.Check
+	built bool
+	list  widget.List
+	name  comp.Field
+	notes comp.Field
+	card  comp.Check
 	// console is whether the build takes MeshCore's console commands, which
 	// is what provisioning types at it.
 	console comp.Check
@@ -83,7 +82,6 @@ func (p *firmwareWindowPanel) build() {
 	p.name.Editor.SingleLine = true
 	p.notes.Label = "Notes"
 	p.notes.Hint = "what the next person should know about this build"
-	p.coproc.Label = "coprocessors enabled at reset"
 	p.card.Label = "needs a card in the board's slot"
 	p.console.Label = "takes MeshCore's console commands"
 	p.apply.Label, p.apply.Kind = "apply", comp.Primary
@@ -123,7 +121,6 @@ func (p *firmwareWindowPanel) seed(r state.FirmwareRow) {
 	p.seeded = key
 	p.name.Editor.SetText(r.Version)
 	p.notes.Editor.SetText(r.Settings.Notes)
-	p.coproc.Bool.Value = r.Settings.CoprocAtReset
 	p.card.Bool.Value = r.Settings.CardRequired
 	p.console.Bool.Value = r.Settings.SpeaksMeshCore()
 	p.roleWant, p.boardWant = r.Role, r.Board

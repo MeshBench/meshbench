@@ -127,8 +127,7 @@ type BuildChange struct {
 	NewRole  Role
 	NewBoard Board
 
-	CoprocAtReset *bool
-	CardRequired  *bool
+	CardRequired *bool
 	// Dialect is the console vocabulary the build speaks: "meshcore", "none",
 	// or another name. A node running anything but MeshCore's is not sent
 	// provisioning.
@@ -152,9 +151,6 @@ func (f Firmware) Update(ctx context.Context, id BuildID, c BuildChange) (BuildD
 	}
 	if c.NewBoard != "" {
 		p["new_board"] = string(c.NewBoard)
-	}
-	if c.CoprocAtReset != nil {
-		p["coproc_at_reset"] = *c.CoprocAtReset
 	}
 	if c.CardRequired != nil {
 		p["card_required"] = *c.CardRequired

@@ -10,8 +10,8 @@ import (
 
 type crashed struct{}
 
-func (crashed) Crash() (firmware.Crash, string) {
-	return firmware.Crash{Count: 3, Last: "Guru Meditation Error"}, ""
+func (crashed) Crash() firmware.Crash {
+	return firmware.Crash{Count: 3, Last: "Guru Meditation Error"}
 }
 
 // A crash nobody knows a fix for only pointed at the console. The build that

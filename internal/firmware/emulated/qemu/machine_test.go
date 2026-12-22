@@ -190,40 +190,18 @@ func TestAPanelNeedsSomewhereToDraw(t *testing.T) {
 	}
 }
 
-// The coprocessor lie is off unless asked for, by the build or by the
-// environment, and the environment's spelling of "no" is honoured.
-func TestCoprocessorAtResetIsOptIn(t *testing.T) {
-	t.Setenv(qemu.EnvCoprocAtReset, "")
-	if has(t, base().Arg("r"), "cp-at-reset=on") {
-		t.Error("the coprocessor lie must be off by default")
-	}
+// Published firmware uses the S3's floating point unit before turning it on, and
+// runs on real boards, so the machine starts with it on. No other machine has
+// the property, and QEMU refuses to start one given it.
+func TestAnS3StartsWithItsFloatingPointUnitOn(t *testing.T) {
 	c := base()
-	c.CoprocAtReset = true
+	c.Machine = "esp32s3"
 	if !has(t, c.Arg("r"), "cp-at-reset=on") {
-		t.Error("a build that asks for it must get it")
+		t.Error("an S3 started with its floating point unit off")
 	}
-
-	for _, off := range []string{"0", "false", "FALSE"} {
-		t.Setenv(qemu.EnvCoprocAtReset, off)
-		if qemu.CoprocAtReset() {
-			t.Errorf("%q should not turn it on", off)
-		}
-	}
-	for _, on := range []string{"1", "yes", "on"} {
-		t.Setenv(qemu.EnvCoprocAtReset, on)
-		if !qemu.CoprocAtReset() {
-			t.Errorf("%q should turn it on", on)
-		}
-	}
-	t.Setenv(qemu.EnvCoprocAtReset, "1")
-	if !has(t, base().Arg("r"), "cp-at-reset=on") {
-		t.Error("the environment must be able to force it on for a board that did not ask")
-	}
-	classic := base()
-	classic.Machine = "esp32"
-	classic.CoprocAtReset = true
-	if has(t, classic.Arg("r"), "cp-at-reset=on") {
-		t.Error("only the S3 machine has the property; QEMU refuses to start any other given it")
+	c.Machine = "esp32"
+	if has(t, c.Arg("r"), "cp-at-reset=on") {
+		t.Error("a classic ESP32 was given a property its machine does not have")
 	}
 }
 

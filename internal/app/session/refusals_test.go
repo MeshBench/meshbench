@@ -271,13 +271,3 @@ func TestAFirmwareChangeIsPinnedBeforeTheVerbAnswers(t *testing.T) {
 		}
 	}
 }
-
-// A fix is made only where a crash named one: a node that has not crashed,
-// or one that is not there, is refused rather than restarted for nothing.
-func TestApplyFixRefusesANodeThatNamesNoFix(t *testing.T) {
-	st, _ := aNetwork(t)
-	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{"node": "West Lomond"}),
-		"West Lomond", "fix")
-	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{"node": "Nowhere"}), "Nowhere")
-	mentions(t, refuses(t, st, "node.apply_fix", map[string]any{}), "node")
-}

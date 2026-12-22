@@ -76,13 +76,12 @@ export class Firmware {
    *  answers. */
   async update(build, {
     board = "", role = "", label, newRole, newBoard,
-    coprocAtReset, cardRequired, dialect, notes, linux,
+    cardRequired, dialect, notes, linux,
   } = {}) {
     const p = buildID(build, { board, role });
     if (label !== undefined) p.label = label;
     if (newRole !== undefined) p.new_role = newRole;
     if (newBoard !== undefined) p.new_board = newBoard;
-    if (coprocAtReset !== undefined) p.coproc_at_reset = coprocAtReset;
     if (cardRequired !== undefined) p.card_required = cardRequired;
     if (dialect !== undefined) p.dialect = dialect;
     if (notes !== undefined) p.notes = notes;

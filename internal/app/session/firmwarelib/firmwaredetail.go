@@ -34,14 +34,13 @@ func registerFirmwareDetails(st *state.Store, s *session.Sim) {
 			"native": row.Native, "on_disk": row.OnDisk, "path": row.Path,
 			"bytes": row.Bytes, "in_use": row.InUse,
 			"kind": row.Facts.Kind, "bootable": row.Facts.Bootable,
-			"flash_mb":        row.Facts.FlashMB,
-			"coproc_at_reset": row.Settings.CoprocAtReset,
-			"card_required":   row.Settings.CardRequired,
-			"dialect":         dialectName(row.Settings),
-			"notes":           row.Settings.Notes,
-			"symbols":         row.Settings.Symbols,
-			"source":          row.Settings.Source,
-			"watching":        row.Settings.Watch,
+			"flash_mb":      row.Facts.FlashMB,
+			"card_required": row.Settings.CardRequired,
+			"dialect":       dialectName(row.Settings),
+			"notes":         row.Settings.Notes,
+			"symbols":       row.Settings.Symbols,
+			"source":        row.Settings.Source,
+			"watching":      row.Settings.Watch,
 		}
 		linuxDetails(out, row.Settings, row.Native)
 		if !row.Modified.IsZero() {
@@ -111,9 +110,6 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 		if setLinux {
 			set.Linux = linux
 		}
-		if on, ok := session.BoolOf(p, "coproc_at_reset"); ok {
-			set.CoprocAtReset = on
-		}
 		if notes, ok := session.NamedField(p, "notes"); ok {
 			set.Notes = notes
 		}
@@ -145,7 +141,7 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			"role": in.Role, "version": in.Version, "board": in.Board,
 			"path": in.Path, "renamed": renamed, "repinned": repinned,
 			"settings": map[string]any{
-				"coproc_at_reset": set.CoprocAtReset, "notes": set.Notes, "symbols": set.Symbols,
+				"notes": set.Notes, "symbols": set.Symbols,
 				"card_required": set.CardRequired, "dialect": dialectName(set),
 				"linux": set.Linux,
 			},

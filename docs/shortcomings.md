@@ -682,7 +682,7 @@ pass in plain text behind the handshake, with the encryption the hardware
 would do taken as done, so a fault in a firmware's own encryption path would
 not show here.
 
-The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
+The Device tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
 workbench's network, and this computer's when let out (wifi.state, wifi.set);
 Bluetooth - the workbench as the phone only (bluetooth.state)*. It is derived from the MCU rather than declared per
 board, so it cannot go stale as boards are added.
@@ -746,14 +746,14 @@ alone. Isochronous transfers, suspend and host mode are not modelled.
 
 Which port a board uses is recorded with the board
 (`QEMUWiring.ConsoleOnUSB`). UART0 is still logged separately on those boards —
-the *boot* source in a node's Output tab — because the ROM prints there before
+the *boot* source in a node's Console tab — because the ROM prints there before
 any of this is configured, and that output is what says whether a board started
 at all.
 
 **Where this can still be wrong:** the flag is a property of the *build*, not
 of the silicon. A board's profile records what MeshCore's own variant does. An
 imported firmware compiled the other way round will have its console on the
-wire the profile does not name, and will read as silent. The Output tab's boot
+wire the profile does not name, and will read as silent. The Console tab's boot
 source is the check: if the ROM banner is there and nothing follows it, the
 console is on the other wire.
 
@@ -809,41 +809,14 @@ Everything else this firmware appears to do is downstream of that loop: the
 stack walking out of RAM, the twelve million rejected writes, the single frame
 drawn and then silence.
 
-**The emulator is right about it**, checked rather than assumed: Espressif's own
-configuration for this part gives coprocessor 0 as the FPU and `CPENABLE`
-resets to zero, as the ISA specifies. The same instruction with the same
-`CPENABLE` traps identically on silicon.
-
-That ordering question was tested rather than left open. QEMU recognises a
-pending interrupt on the instruction after `wsr.ps`, while the ISA says a `WSR`
-to `PS` is not guaranteed in effect until an `RSYNC` — and this firmware has no
-`rsync` in between. Moving the check off `wsr.ps` and onto `rsync`, where the
-ISA puts it, changes nothing: the storm is identical. Reverted, because an
-unproven change to shared Xtensa translation would reach every other guest.
-Also checked and correct: exception entry never clears `CPENABLE`, here or on
-silicon.
-
-What remains is a statement about firmware state rather than about this
-emulator. The firmware does manage `CPENABLE` — its image carries four
-`wsr.cpenable` and sixty-four `rsr.cpenable` — so on a real board the
-interrupted task has the FPU enabled and this handler survives. Which task is
-running when a self-raised software interrupt fires is not something that can
-be established from outside a closed binary.
-
-**There is a way to look past it**, and it is deliberately not the default. It
-brings the emulated coprocessors up enabled, which the part does not do. With
-it on, this firmware stops looping — no refused stores at all, against eighteen
-million — and reaches its own panic handler, which prints *panic details
-unavailable after restart*. That is a fault worth being able to see, and it was
-completely hidden before.
-
-It is a property of the firmware being looked at rather than of the hardware —
-the same T-Deck runs a stock MeshCore image that wants nothing to do with it —
-so it is stored per build, beside the image, and follows the build when it is
-renamed or moved. Set it in the build's own window in the Firmware Library, or
-with `firmware.update {version, coproc_at_reset: true}`.
-`MESHBENCH_QEMU_COPROC_AT_RESET=1` still forces it on for every board at
-once, which is the form a script reaching for it once wants.
+**The emulator was wrong about it.** Its core model starts with `CPENABLE` at
+zero, as the ISA's own default is, and Espressif documents no reset value for
+this part. Firmware built three ways uses the unit before turning it on and
+runs on real boards: this one in its interrupt entry, an Arduino build in a
+constructor, and ZephCore's Zephyr builds in their main thread. So an emulated
+ESP32-S3 starts with the unit on. What that hides is a firmware that forgets to
+turn the unit on where a real chip would have it off: nothing here can catch
+that, because nothing published says when the real chip has it off.
 
 **Where that firmware stops now.** Past the trap it brings up PSRAM, resets the
 display controller, and initialises a card completely — CMD0, CMD8, CMD58,
@@ -857,7 +830,7 @@ thirteen jumps to address zero per run, ending in a panic. With the registers
 answering, both are zero.
 
 It still does not draw. It sends the display's SWRESET and never follows with
-SLPOUT, so the panel stays dark and the Hardware tab shows a black screen. What
+SLPOUT, so the panel stays dark and the Device tab shows a black screen. What
 is known about that: its executor is alive and being woken — the timer group
 fires and is dispatched, and the alarms it sets halve repeatedly, which is the
 shape of something retrying with a backoff. Its SD card work finishes and then
@@ -1147,8 +1120,8 @@ wrong kind of tidy.
   (Xiao S3 WIO, Heltec V3).~~ Both boot and flood. The assert was a flash
   quad-enable bit; the radio that stayed silent afterwards was a different SPI
   controller with a different register layout, and a strapping pin reading low.
-- **Two have not been attempted** (Station G2, Heltec V2). Still true, and they
-  are the only blanks left.
+- **One cannot be run** (Heltec V2). Its radio is an SX1276, and the chip
+  modelled here is an SX1262.
 - ~~**No emulated board has a console**, because the firmware talks to `Serial`
   — USB CDC — and neither emulator platform models USB.~~ Both platforms model
   it now: the ESP32 boards over USB Serial/JTAG, and the nRF52 ones over

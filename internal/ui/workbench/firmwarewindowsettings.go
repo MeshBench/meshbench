@@ -31,23 +31,6 @@ func (p *firmwareWindowPanel) howItRuns(t *theme.Theme, gtx layout.Context,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return p.coproc.LayoutSwitch(t, gtx)
-				}),
-			)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: t.Sp.XS, Bottom: t.Sp.S}.Layout(gtx,
-				comp.Text(t, t.Sz.Caption, t.P.Faint,
-					"The part resets with its coprocessors off and the firmware decides "+
-						"which tasks may use them. A firmware whose exception handler saves "+
-						"floating point state before anything has enabled them traps inside "+
-						"its own vector, loops, and hides everything behind it. On, that is "+
-						"visible - and a firmware that genuinely mismanages the register is "+
-						"flattered, so leave it off unless a board looks dead."))
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					return p.card.LayoutSwitch(t, gtx)
 				}),
 			)
@@ -185,7 +168,6 @@ func (p *firmwareWindowPanel) renaming(r state.FirmwareRow) bool {
 // changed reports whether anything at all is unsaved.
 func (p *firmwareWindowPanel) changed(r state.FirmwareRow) bool {
 	return p.renaming(r) ||
-		p.coproc.Bool.Value != r.Settings.CoprocAtReset ||
 		p.card.Bool.Value != r.Settings.CardRequired ||
 		p.console.Bool.Value != r.Settings.SpeaksMeshCore() ||
 		comp.FieldText(&p.notes) != r.Settings.Notes
@@ -205,10 +187,9 @@ func (p *firmwareWindowPanel) act(gtx layout.Context, r state.FirmwareRow) {
 		params := map[string]any{
 			"version": r.Version, "role": r.Role, "board": r.Board,
 			"label": name, "new_role": p.roleWant, "new_board": p.boardWant,
-			"coproc_at_reset": p.coproc.Bool.Value,
-			"card_required":   p.card.Bool.Value,
-			"dialect":         p.dialectWanted(r),
-			"notes":           comp.FieldText(&p.notes),
+			"card_required": p.card.Bool.Value,
+			"dialect":       p.dialectWanted(r),
+			"notes":         comp.FieldText(&p.notes),
 		}
 		// A board of "" is the host build, and an absent new_board means
 		// "leave it alone" - so it has to be said in a way that survives the

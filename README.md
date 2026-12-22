@@ -168,35 +168,43 @@ how far each one got. Every row is a measurement, not a claim: the firmware
 is the released image from MeshCore's own releases, and a blank cell means
 nobody has watched that board do that thing.
 
-| Board | MCU | Emulator | build | boot | radio | tx | rx | flood | fem | power |
-|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `Generic_E22_sx1262` | ESP32 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `Heltec_t114` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Heltec_t096` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ? | ✓ |
-| `RAK_4631` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Xiao_nrf52` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Heltec_mesh_solar` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `SenseCap_Solar` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Xiao_S3_WIO` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ? |
-| `Heltec_v3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `LilyGo_TDeck` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Ebyte_EoRa-S3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| `Station_G2` | ESP32-S3 | - | | | | | | | | |
-| `Heltec_v2` | ESP32 | - | | | | | | | | |
+| Board | MCU | Emulator | build | boot | radio | tx | rx | flood | fem | console | power |
+|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `Ebyte_EoRa-S3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Generic_E22_sx1262` | ESP32 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `Heltec_E213` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_E290` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_mesh_solar` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_t096` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ? | ✓ | ✓ |
+| `Heltec_t114` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `heltec_tracker_v2` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_v3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `heltec_v4` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_Wireless_Paper` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_Wireless_Tracker` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_WSL3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `LilyGo_T3S3_sx1262` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `LilyGo_TBeam_1W` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `LilyGo_TDeck` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `RAK_3112` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `RAK_4631` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `SenseCap_Solar` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Station_G2` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Station_G3_ESP32` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Tbeam_SX1262` | ESP32 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Xiao_nrf52` | nRF52840 | Renode | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Xiao_S3` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Xiao_S3_WIO` | ESP32-S3 | QEMU | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| `Heltec_v2` | ESP32 | - | | | | | | | | | |
+
 
 ✓ passed  ✗ failed  – not applicable  ? not measurable yet  blank not attempted
 
-Measured one board at a time on an idle machine, all ten rows on 4 September
-2026 against `virtual-sx1262` v1.3.0 loaded inside the emulator, and every one
-reproduced what it had shown the day before through the radio server that
-arrangement replaced. The two blanks have never been attempted.
-
-`LilyGo_TDeck` forwards 2 of 2, the same as every other board here, as of
-`v9.2.2-meshbench-sx1262-12`. Two things had to be fixed and neither was the
-board: the emulator discarded a peripheral's input above pin 39, and that board
-is the only one whose DIO1 sits above it on GPIO 45; and the flood row then
-counted an attempt the board could not have heard, its own transmitter having
-been keyed as the packet arrived.
+Measured one board at a time on 22 December 2026, with MeshCore v1.19.0, the
+MeshBench builds of Renode and of QEMU (`-26`), and `virtual-sx1262` loaded
+inside the emulator. `Heltec_v2` is blank because its radio is an SX1276, which
+there is no model of. The `Heltec_t096`'s front-end module is switched by a pin
+the emulator does not report, so that cell cannot be measured.
 
 What each board's row means in detail is in
 [`docs/emulated-published-firmware.md`](docs/emulated-published-firmware.md).
@@ -206,13 +214,8 @@ out; **boot** means the emulator attached and the node did not spend the
 run restarting; **radio**/**tx** mean it put its own unprompted advert on
 the air; **rx** that it heard another node; **flood** that it *forwarded
 somebody else's packet*, judged at the board itself; **fem** that a
-front-end module was switched in; **power** that it still answered after
-being left idle.
-
-What each ✗ turned out to be, and why it is not the board's fault, is
-recorded in [`docs/emulated-published-firmware.md`](docs/emulated-published-firmware.md):
-the ESP32-S3 pair's history runs through a flash quad-enable bit, an SPI
-controller numbering difference, and a strapping pin read low.
+front-end module was switched in; **console** that it answered a command
+typed at it; **power** that it still answered after being left idle.
 
 ## Contributing
 

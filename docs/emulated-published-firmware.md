@@ -301,8 +301,8 @@ be, and why it is not the board's fault.
   Wireless Tracker. Until that peripheral carried bytes they read as boards
   that started and then fell silent; the T-Deck's row is measured with it
   carrying bytes.
-- `Station_G2` has no emulation wiring recorded yet. `Heltec_v2` carries an
-  SX1276, which is not modelled: the chip here is an SX1262.
+- `Heltec_v2` carries an SX1276, which is not modelled: the chip here is an
+  SX1262.
 - **power** was untested rather than failed on the nRF52 boards, because Renode
   modelled two UARTs and no USB device while the Adafruit core puts `Serial` on
   USB CDC. `NRF52840_USBD` is that device, and those boards answer their console

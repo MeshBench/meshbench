@@ -272,13 +272,12 @@ func auditTargets(r *recorder) []target {
 				// a window saying the build has gone.
 				fwWin.role, fwWin.version, fwWin.board =
 					"companion_radio_usb", "mesh-rs", "LilyGo_TDeck"
-				fwWin.coproc.Bool.Value = true
+				fwWin.card.Bool.Value = true
 				fwWin.confirm = true
 			}, nil,
 			map[string]string{
 				"revert":   "puts the editors back rather than reaching a verb",
 				"boardBtn": "opens the board list rather than reaching a verb",
-				"coproc":   "changes what apply would send rather than reaching a verb",
 				"card":     "changes what apply would send rather than reaching a verb",
 				"name":     "changes what apply would send rather than reaching a verb",
 				"notes":    "changes what apply would send rather than reaching a verb",

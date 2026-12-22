@@ -366,7 +366,6 @@ func Register(st *state.Store, s *Sim) {
 	registerRunAndPlanVerbs(st, s)
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)
-	registerApplyFix(st, s)
 	registerPreviousFirmware(st, s)
 	registerNodeOutput(st, s)
 	registerNodeCard(st, s)

@@ -495,13 +495,14 @@ type OutputPane struct {
 	Tracing string
 }
 
-// NodeCrash is a board's panics and asserts, as its console printed them.
+// NodeCrash is a board's panics and asserts as its console printed them, or
+// how often it has restarted where it printed none.
 type NodeCrash struct {
 	Count  int
 	Last   string
 	Reason string
-	// Fix names a fix node.apply_fix can make, or is empty where none is known.
-	Fix string
+	// Quiet is a board that printed no reason: it only keeps restarting.
+	Quiet bool
 	// Before is the build it ran before this one, which
 	// node.previous_firmware goes back to; empty when there was none.
 	Before string

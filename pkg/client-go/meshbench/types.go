@@ -180,9 +180,8 @@ type BuildDetails struct {
 	Kind     string `json:"kind"`
 	Bootable bool   `json:"bootable"`
 	FlashMB  int    `json:"flash_mb"`
-	// CoprocAtReset, CardRequired and Notes are kept beside the image, so
+	// CardRequired and Notes are kept beside the image, so
 	// they follow this build rather than the board it runs on.
-	CoprocAtReset bool `json:"coproc_at_reset"`
 	// CardRequired says this firmware will not get far without storage in the
 	// board's slot, so every node running it is given a card whatever its own
 	// slot was set to.

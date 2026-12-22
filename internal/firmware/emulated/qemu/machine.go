@@ -5,7 +5,6 @@ package qemu
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
@@ -15,7 +14,7 @@ import (
 type Config struct {
 	Machine                       string
 	SPI, NSS, Busy, DIO1, FEM     int
-	PSRAMOctal, CoprocAtReset     bool
+	PSRAMOctal                    bool
 	PMU                           uint8
 	ButtonPath                    string
 	ButtonPins                    []int
@@ -28,26 +27,6 @@ type Config struct {
 	PanelAddr                     uint8
 	PanelOffset, PanelCS, PanelDC int
 	PanelWidth, PanelHgt          int
-}
-
-// EnvCoprocAtReset brings the emulated coprocessors up enabled, which the part
-// does not do.
-//
-// For one firmware only, and it is a lie the machine tells: CPENABLE resets to
-// zero on this architecture and a firmware decides which of its tasks may use
-// the floating point unit. A firmware whose exception handler saves floating
-// point state before anything has enabled it takes a CoprocessorDisabled trap
-// inside an exception vector, which is fatal and loops for ever - and hides
-// everything behind it, so the board looks like it simply stopped.
-//
-// Off by default, because a firmware that genuinely mismanages that register
-// would be flattered by it. On, it is a way to see what happens next.
-const EnvCoprocAtReset = "MESHBENCH_QEMU_COPROC_AT_RESET"
-
-// CoprocAtReset reports whether that has been asked for.
-func CoprocAtReset() bool {
-	v := strings.TrimSpace(os.Getenv(EnvCoprocAtReset))
-	return v != "" && v != "0" && !strings.EqualFold(v, "false")
 }
 
 // Machine is the -machine argument for this board, bridge being the host:port
@@ -77,16 +56,14 @@ func (c Config) Arg(bridge string) string {
 	if c.PSRAMOctal {
 		machine += ",psram-octal=on"
 	}
-	// A firmware whose exception handler reaches for the floating point unit
-	// before anything has enabled it dies in a loop nothing can be seen past.
-	// Asked for by the build rather than by the board, because it is a
-	// property of the firmware being looked at rather than of the hardware -
-	// the same board runs an image that needs it and one that does not. The
-	// environment forces it on for everything, for a script that is looking
-	// rather than configuring - but only on the S3, the one machine with the
-	// property: QEMU refuses to start any other machine handed it, and every
-	// classic ESP32 failed to boot while the variable was set.
-	if (c.CoprocAtReset || CoprocAtReset()) && c.Machine == "esp32s3" {
+	// An ESP32-S3 starts with its floating point unit on. Espressif documents no
+	// reset value for CPENABLE, and the emulated core's default is off, but
+	// firmware built three ways runs on real boards without ever turning it on
+	// before its first use: Arduino in its constructors, Zephyr in its main
+	// thread, esp-hal in its interrupt entry. Left off, each stops there and
+	// restarts for ever. Only the S3 machine has the property: QEMU refuses to
+	// start any other handed it.
+	if c.Machine == "esp32s3" {
 		machine += ",cp-at-reset=on"
 	}
 	if c.ButtonPath != "" {

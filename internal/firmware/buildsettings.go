@@ -1,9 +1,9 @@
 // What has been decided about one build, kept beside the build itself.
 //
-// A setting like "bring the coprocessors up enabled" is a property of the
-// firmware being looked at, not of the board or of the machine: the same
-// LilyGo T-Deck runs a stock MeshCore image that wants none of it and a Rust
-// one that cannot be seen past without it. So it is stored per build.
+// A setting like "needs a card in the slot" is a property of the firmware
+// being looked at, not of the board or of the machine: the same LilyGo T-Deck
+// runs a stock MeshCore image that wants no card and another that keeps
+// everything on one. So it is stored per build.
 //
 // Beside the image rather than in a central file, because that is what makes
 // it survive: a build deleted takes its settings with it, one renamed carries
@@ -29,11 +29,6 @@ import (
 // an absent file and an empty one mean the same thing, and a build imported
 // before any of this existed reads correctly.
 type BuildSettings struct {
-	// CoprocAtReset brings the emulated coprocessors up enabled, which the
-	// part does not do. See EnvCoprocAtReset for why a firmware might need it
-	// and what it costs in honesty.
-	CoprocAtReset bool `json:"coproc_at_reset,omitempty"`
-
 	// CardRequired says this firmware will not get far without storage in the
 	// board's slot, so every node running it is given a card whatever it would
 	// otherwise have had.

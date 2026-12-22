@@ -366,7 +366,6 @@ class Firmware(FirmwareSources):
         label: str | None = None,
         new_role: Role | str | None = None,
         new_board: Board | str | None = None,
-        coproc_at_reset: bool | None = None,
         card_required: bool | None = None,
         dialect: str | None = None,
         notes: str | None = None,
@@ -392,8 +391,6 @@ class Firmware(FirmwareSources):
             p["new_role"] = new_role
         if new_board is not None:
             p["new_board"] = new_board
-        if coproc_at_reset is not None:
-            p["coproc_at_reset"] = coproc_at_reset
         if card_required is not None:
             p["card_required"] = card_required
         if linux is not None:

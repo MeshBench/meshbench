@@ -39,13 +39,13 @@ type Node struct {
 	Crash *Crash `json:"crash,omitempty"`
 }
 
-// Crash is a board's panics as its console printed them, and the fix
-// node.apply_fix can make, empty where none is known.
+// Crash is a board's panics as its console printed them, or its restarts where
+// it printed no reason.
 type Crash struct {
 	Count  int    `json:"count"`
 	Last   string `json:"last"`
 	Reason string `json:"reason"`
-	Fix    string `json:"fix"`
+	Quiet  bool   `json:"quiet"`
 	Before string `json:"before"`
 }
 

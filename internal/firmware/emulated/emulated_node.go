@@ -192,12 +192,6 @@ type EmulatedNode struct {
 	// PMU is the I2C address of the board's AXP192, or zero.
 	PMU uint8
 
-	// CoprocAtReset brings the coprocessors up enabled, which the part does
-	// not do. A property of the build rather than of the board, so it arrives
-	// from the build's own settings; EnvCoprocAtReset forces it on for every
-	// node regardless, which is how it is reached from a script.
-	CoprocAtReset bool
-
 	// Emulator selects QEMU or Renode.
 	Emulator Emulator
 

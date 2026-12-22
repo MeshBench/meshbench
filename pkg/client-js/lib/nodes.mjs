@@ -418,14 +418,6 @@ export class Node {
    *  reflashing the factory image does. What the firmware stored is kept. */
   async restore_bootloader() { await this._wb.call("node.bootloader_restore", { node: this.name }); }
 
-  /** Make the fix this crashed board's row names under `crash`, and start it
-   *  again. Resolves to the fix made.
-   *
-   *  One is known: a build that uses the floating point unit before its
-   *  scheduler starts has the unit turned on at reset, a setting kept with the
-   *  build. Refused for a node with no fix named. */
-  async apply_fix() { return ((await this._wb.call("node.apply_fix", { node: this.name })) ?? {}).fix ?? ""; }
-
   /** Read, or with `launch` set, this node's own command line and wiring for
    *  a build that is a program for a Linux board: an object of args, env,
    *  spidev, gpiochip, dio1, busy, nss and reset, or false to go back to the

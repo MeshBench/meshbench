@@ -162,6 +162,11 @@ Espressif's QEMU fork at -26.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- The **Debugger** switch on a node's Device page works on a native node, where it
+  was always refused, and goes back when the session says no; on a Mac the
+  command it gives is `lldb`
+- **Watch live in Wireshark**, on a computer without Wireshark, says what it is
+  and offers to record to a file instead
 - A downloaded emulator is noted with its release, and an older copy than this
   build expects is said to be one, with **Update** beside it on Resources and an
   offer when a run would use it (`outdated` and `installed` in `resource.list`,
@@ -309,9 +314,13 @@ Espressif's QEMU fork at -26.
   node says, sends each command line as a `CMD_RUN_CLI_COMMAND` frame, and
   shows the log and the answers as text, with a line in the console saying
   so.
-- **`MESHBENCH_QEMU_COPROC_AT_RESET` no longer stops a classic ESP32
-  booting.** Only the ESP32-S3 machine has the property, and QEMU refused to
-  start any other given it.
+- **An emulated ESP32-S3 starts with its floating point unit on**, as the real
+  chip evidently does. Builds that use it while starting, some forks' and every
+  ZephCore companion for boards with native USB among them, stopped there and
+  restarted for ever. The build setting and environment variable that turned it
+  on by hand (`coproc_at_reset`, `MESHBENCH_QEMU_COPROC_AT_RESET`) are gone.
+- **A board that keeps restarting without printing why is said to**, on its
+  Overview and in `nodes.stats`. It used to read as running.
 
 ### Known limits
 - Virtual USB and the computer's Bluetooth advertising are tested on Linux;

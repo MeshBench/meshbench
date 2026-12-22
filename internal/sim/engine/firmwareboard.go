@@ -126,7 +126,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 	// build still gets a fresh chip: that is what reflashing a board is.
 	// What has been decided about this build, read from beside the image
 	// rather than from the board: the same hardware runs one image that needs
-	// the coprocessors up at reset and another that would be flattered by it.
+	// a card in its slot and another that does not.
 	set := firmware.LoadBuildSettings(src)
 
 	padded := filepath.Join(dir, "flash.bin")
@@ -163,8 +163,6 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		// a console handed to the wrong one is a board that boots and then
 		// appears to say nothing.
 		ConsoleOnUSB: board.QEMU.ConsoleOnUSB,
-		// And what has been decided about this particular build.
-		CoprocAtReset: set.CoprocAtReset,
 	}
 	return withParts(node, board, spec, set)
 }

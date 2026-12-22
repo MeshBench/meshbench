@@ -272,7 +272,7 @@ or a step that needs a terminal.
 |---|-----|--------|------|--------|---------|
 | K1 | Overview on a stopped node: Start | Running (`firmware.state`) | none | Linux pass, Mac pass. |  |
 | K2 | Overview: Restart now; Coverage from here; Send an advert (repeater and companion); Change build; Put a test packet on the air | Each does that | none | Linux pass, Mac pass. |  |
-| K3 | Overview after a crash: the crash note and its fix button | Names the crash; fix applied and node restarted (`node.apply_fix`) | M3 When a board keeps crashing | Linux pass, Mac pass. The one-press fix turned a restart loop into a board that transmits. |  |
+| K3 | Overview after a crash, and for a board that restarts without a word: the note, Go back to, Copy the report | Names the crash or counts the restarts; going back starts the build before (`node.previous_firmware`) | M3 When a board keeps crashing | Linux pass, Mac pass. The one-press fix turned a restart loop into a board that transmits. |  |
 | K4 | Messages (companion): Open its chat; channel list; + channel; Direct; send | Message sent and shown as delivered (`companion.state` `recent`) | none | Linux pass, Mac pass. |  |
 | K5 | Messages: Scope; Refresh contacts; Reconnect; ⚙ settings, change two, Send | `companion.scope`, `companion.refresh`, `companion.configure` agree | none | Linux pass, Mac pass. |  |
 | K6 | Radio: Step once and ask the node; Ask again; Change preset; Aim antenna; Detailed physics here; Its strongest link | Radio as the firmware reports it (`node.radio`) | concepts | Linux pass, Mac pass. Fixed: Trying again found 62.5 kHz read back as 62: fixed. |  |

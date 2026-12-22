@@ -176,7 +176,7 @@ type emulatorTool struct {
 // needs them and nothing else tells them where it goes.
 func (t emulatorTool) missing(name string) error {
 	msg := fmt.Sprintf("firmware: %s is not on this machine, and %s. "+
-		"Fetch it in the workbench under Help > Setup, or with resource.fetch "+
+		"Download it from the Resources page, or with resource.fetch "+
 		"over the control socket: it lands in %s, which is where a node looks.",
 		name, t.need, ToolsDir())
 	if t.ours != "" {
