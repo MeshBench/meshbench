@@ -295,6 +295,10 @@ type ResourceRow struct {
 	Bytes     int64
 	Estimated bool
 	State     string
+	// Outdated is a copy here of another release than Version; Installed is
+	// that release, or empty when nobody noted it.
+	Outdated  bool
+	Installed string
 	Why       string
 	Auto      bool
 	Fetchable bool

@@ -10,7 +10,7 @@
   import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
 
-  type Res = { name: string; kind: string; version: string; bytes: number; state: string; fetchable: boolean; licensed: boolean; auto: boolean; why: string; howto: string; estimated: boolean; removable: boolean; path: string; boards: string[] };
+  type Res = { name: string; kind: string; version: string; bytes: number; state: string; fetchable: boolean; licensed: boolean; auto: boolean; why: string; howto: string; estimated: boolean; removable: boolean; outdated: boolean; installed: string; path: string; boards: string[] };
   const KINDS = [['toolchain', 'Emulators'], ['bootloader', 'Bootloaders'], ['softdevice', 'Nordic radio software'], ['ground', 'Map and ground']] as const;
   let res = $state<Res[]>([]), q = $state(''), kind = $state(''), board = $state(''), only = $state(false), read1 = $state(false);
   let licence = $state<{ k: string; text: string } | null>(null), sure = $state('');
@@ -33,7 +33,7 @@
   const going = (x: Res) => { const d = DL[key(x)]; return !!d && !d.finished; };
   const id = (x: Res) => ({ name: x.name, kind: x.kind, version: x.version });
 
-  async function get(x: Res) { const r = await fetchFor(B, 'resource.fetch', id(x), key(x)); if (r.ok) toast(`${title(x)} is here`); await read(); }
+  async function get(x: Res) { const r = await fetchFor(B, 'resource.fetch', id(x), key(x)); if (r.ok) toast(x.outdated ? `${title(x)} updated` : `${title(x)} is here`); await read(); }
   async function remove(x: Res) {
     if (sure !== key(x)) { sure = key(x); return; }
     sure = '';
@@ -62,15 +62,17 @@
         <div class="r">
           <div><b>{title(x)}</b><small>{line(x)}</small>
             {#if here(x) && !x.removable && x.path}<small>Used from {x.path}, which is not MeshBench’s copy, so it is left alone.</small>{/if}
+            {#if x.outdated}<small class="old">{x.installed ? 'Your copy is older than this MeshBench expects.' : 'Your copy may be older than this MeshBench expects.'} Some boards may not start or answer until it is updated.</small>{/if}
             {#if x.state === 'unavailable'}<small>{x.why}</small>{/if}</div>
-          <span class="v" title={x.why}>{x.version}</span>
-          <span class="z">{#if here(x)}<i></i>{x.bytes ? mb(x.bytes) : 'Here'}{:else if x.state === 'unavailable'}Not needed here{:else if x.fetchable}{x.estimated ? 'about ' : ''}{mb(x.bytes)} to download{:else}Arrives as you use it{/if}</span>
+          <span class="v" title={x.why}>{#if x.outdated}{x.installed || 'Release not known'}<br />{x.version} is out{:else}{x.version}{/if}</span>
+          <span class="z">{#if here(x)}<i class:old={x.outdated}></i>{x.bytes ? mb(x.bytes) : 'Here'}{:else if x.state === 'unavailable'}Not needed here{:else if x.fetchable}{x.estimated ? 'about ' : ''}{mb(x.bytes)} to download{:else}Arrives as you use it{/if}</span>
           <span class="a">
             {#if x.licensed}<button type="button" class="btn ghost" aria-expanded={licence?.k === key(x)} onclick={() => terms(x)}>Licence</button>{/if}
+            {#if x.outdated}<button type="button" class="btn pri" disabled={going(x)} onclick={() => get(x)}>{going(x) ? 'Downloading…' : 'Update'}</button>{/if}
             {#if x.removable}<button type="button" class="btn" class:danger={sure === key(x)} onclick={() => remove(x)} onblur={() => { if (sure === key(x)) sure = ''; }}>{sure === key(x) ? `Remove ${mb(x.bytes)}?` : 'Remove'}</button>
             {:else if x.fetchable && !here(x)}<button type="button" class="btn" disabled={going(x)} onclick={() => get(x)}>{going(x) ? 'Downloading…' : 'Download'}</button>{/if}
           </span>
-          {#if DL[key(x)] && !here(x)}<div class="w"><DownloadBar k={key(x)} retry={() => get(x)} /></div>{/if}
+          {#if DL[key(x)] && (!here(x) || x.outdated)}<div class="w"><DownloadBar k={key(x)} retry={() => get(x)} /></div>{/if}
           {#if licence?.k === key(x)}<pre class="w">{licence.text}</pre>{/if}
         </div>
       {/each}
@@ -88,11 +90,11 @@
   .filters select{background:var(--sunk);border:1px solid var(--line2);border-radius:9px;padding:7px 9px;font-size:13.5px;color:var(--ink)}
   .tick{color:var(--ink)!important}
   section h4{margin:10px 0 6px}
-  .r{display:grid;grid-template-columns:minmax(220px,2fr) minmax(90px,1fr) minmax(130px,.9fr) 190px;gap:8px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .r{display:grid;grid-template-columns:minmax(220px,2fr) minmax(90px,1fr) minmax(130px,.9fr) 250px;gap:8px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
   .r b{font-weight:600;font-size:14.5px}small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
   .v{color:var(--faint);font-size:12.5px;overflow-wrap:anywhere}.z{font-size:13px;color:var(--dim)}
-  .z i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pass);margin-right:7px}
-  .a{display:flex;gap:4px;justify-content:flex-end}.w{grid-column:1/-1}
+  .z i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pass);margin-right:7px}.z i.old{background:var(--warn)}small.old{color:var(--ink)}
+  .a{display:flex;gap:6px;justify-content:flex-end}.w{grid-column:1/-1}
   .danger{border-color:var(--fail);color:var(--fail)}
   pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;color:var(--dim);background:var(--s1);border-radius:8px;padding:12px;margin:0}
   @media (max-width:1000px){.r{grid-template-columns:1fr auto}.v,.z{grid-row:auto}}

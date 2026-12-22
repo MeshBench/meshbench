@@ -39,7 +39,7 @@ func TestBoardChoicesPutTheNodesOwnBoardFirst(t *testing.T) {
 		{Role: "simple_repeater", Version: "v1.18.0", Board: "Heltec_v3", OnDisk: true},
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v3"},
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "RAK_4631"},
-		{Role: "simple_repeater", Version: "v1.19.0", Board: "Station_G2"},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v2"},
 		{Role: "companion_radio_usb", Version: "v1.19.0", Board: "Heltec_v3"},
 	}
 	got := boardChoices(lib, "simple_repeater", "RAK4631", []string{"Heltec_v3", "RAK_4631"}, false)

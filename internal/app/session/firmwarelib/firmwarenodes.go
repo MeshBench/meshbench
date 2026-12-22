@@ -110,7 +110,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		if setBoard && board != "" {
 			said += " on " + board
 		}
-		w.Say(fmt.Sprintf("%d nodes pinned to %s", n, said))
+		w.Say(fmt.Sprintf("%s set to %s", counted(n, "node"), said))
 		if len(mismatched) > 0 {
 			w.Say(fmt.Sprintf("%d nodes not pinned: %s is a %s build, and they are not: %s",
 				len(mismatched), version, joinRoles(forRoles), strings.Join(mismatched, ", ")))
@@ -128,7 +128,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 			}
 			out["restarted"] = len(running)
 			if len(running) > 0 {
-				w.Say(fmt.Sprintf("restarting %d running nodes on %s", len(running), said))
+				w.Say(fmt.Sprintf("%s restarting on it", counted(len(running), "running node")))
 			}
 		} else {
 			out["running_unchanged"] = len(running)
@@ -202,4 +202,12 @@ func nodeStorageRoot() string {
 		return ""
 	}
 	return filepath.Join(dir, "meshbench", "nodefs")
+}
+
+// counted is a number of things, said as somebody would: "1 node", "2 nodes".
+func counted(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
 }

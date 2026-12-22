@@ -150,6 +150,7 @@ func relistResources(s *session.Sim, w *state.World) (int, error) {
 			out = append(out, state.ResourceRow{
 				Kind: string(r.Kind), Name: r.Name, Version: r.Version,
 				Bytes: r.Bytes, Estimated: r.Estimated, State: string(r.State),
+				Outdated: r.Outdated, Installed: r.Installed,
 				Why: r.Why, Auto: r.Auto, Path: r.Path, HowTo: r.HowTo,
 				HowToPanel: r.HowToPanel,
 				Fetchable:  r.Fetchable, Licensed: r.Licensed,

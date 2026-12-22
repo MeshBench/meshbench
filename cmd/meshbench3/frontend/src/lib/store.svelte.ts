@@ -190,18 +190,21 @@ export function resetLayout() {
 // fetch it. ensureReady answers true straight away when nothing is missing;
 // otherwise it shows the notice and answers once the downloads have landed,
 // or false when somebody chose not to.
-export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any>; instead?: string };
+export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any>; instead?: string; update?: boolean };
 type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any>; Part: (name: string) => Promise<any> };
 export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void),
-  check: null as null | (() => Promise<Need[]>), go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
+  check: null as null | (() => Promise<Need[]>), skipped: [] as string[], go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
 export async function runNeeds(api: Api): Promise<Need[]> {
   const r = await api.Ask('run.needs', {});
   return r?.ok ? ((r.value as any)?.needs ?? []) : [];
 }
 export async function ensureReady(api: Api): Promise<boolean> {
-  const rows = await runNeeds(api);
+  // An update is offered once: a run starts without it, and somebody who said
+  // so is not asked again at every Play.
+  const wanted = async () => (await runNeeds(api)).filter(n => !(n.update && NEEDS.skipped.includes(n.name)));
+  const rows = await wanted();
   if (!rows.length) return true;
-  return offer(api, rows, () => runNeeds(api), 'Download and play', 'The run starts as soon as everything has landed.');
+  return offer(api, rows, wanted, rows.every(n => n.update) ? 'Update and play' : 'Download and play', 'The run starts as soon as everything has landed.');
 }
 
 // offer shows the notice for rows the caller already knows are missing, and

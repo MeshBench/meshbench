@@ -24,6 +24,8 @@ func resourceRows(rows []state.ResourceRow) []map[string]any {
 			"kind": r.Kind, "name": r.Name, "version": r.Version,
 			"state": r.State, "bytes": r.Bytes, "estimated": r.Estimated,
 			"path": r.Path,
+			// Another release than version is what is here: a fetch replaces it.
+			"outdated": r.Outdated, "installed": r.Installed,
 			// Why carries the reason for anything that is not a plain on-disk
 			// row, which for a tool this platform has no build for is the
 			// whole content of the answer.

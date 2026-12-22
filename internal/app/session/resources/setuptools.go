@@ -171,7 +171,14 @@ func linuxRow() state.SetupRow {
 // what could be downloaded.
 func toolRow(r state.ResourceRow, found map[string]string) state.SetupRow {
 	row := state.SetupRow{Name: r.Name, What: r.Why, Cost: costWords(r)}
-	if p, ok := found[r.Name]; ok {
+	if p, ok := found[r.Name]; ok && r.Outdated {
+		row.State, row.Where = string(state.SetupMissing), p
+		row.Do = "not the copy this MeshBench expects, so some boards may " +
+			"not start or answer: update it."
+		row.Verb = "resource.fetch"
+		row.Params = map[string]any{"name": r.Name, "version": r.Version, "kind": r.Kind}
+		return row
+	} else if ok {
 		row.State, row.Where = string(state.SetupReady), p
 		row.Do = "found " + whereFound(p) + "."
 		return row

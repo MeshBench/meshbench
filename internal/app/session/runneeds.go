@@ -35,12 +35,16 @@ type need struct {
 	// asked for cannot be had: somebody's own build, named in a file they
 	// sent, is published nowhere and trying again never fetches it.
 	Instead string `json:"instead,omitempty"`
+	// Update marks something that is here, older than this build expects. The
+	// run starts without it.
+	Update bool `json:"update,omitempty"`
 }
 
 func registerRunNeeds(st *state.Store, s *Sim) {
 	st.Handle("run.needs", func(_ *state.World, _ any) (any, error) {
 		rows := s.runNeeds()
-		return map[string]any{"needs": rows, "ready": len(rows) == 0}, nil
+		waits := slices.ContainsFunc(rows, func(n need) bool { return !n.Update })
+		return map[string]any{"needs": rows, "ready": !waits}, nil
 	})
 }
 
@@ -69,11 +73,13 @@ func (s *Sim) runNeeds() []need {
 			Why: "the build these nodes run on this computer", Verb: "firmware.download",
 			Params: map[string]any{"role": m.Role, "version": m.Version}, Instead: here[m.Role]}, m.Node)
 	}
-	tools := missingTools(s.EmulatorToolsNeeded())
+	wanted := s.EmulatorToolsNeeded()
+	tools, old := missingTools(wanted), outdatedTools(wanted)
 	installed := firmware.ListInstalled(firmware.DefaultCacheDir())
 	for _, n := range s.Nodes() {
 		if n.Kind.RunsFirmware() && n.Firmware.Emulated() {
 			boardNeeds(n, tools, installed, add)
+			toolUpdates(n, old, add)
 			if b, err := hw.BoardByName(n.Firmware.Board); err == nil && s.mayEmulate(b) != nil {
 				add(need{Kind: "permission", Name: b.Name, Board: b.Name,
 					Why: "nobody has yet watched its own firmware start in MeshBench, so if it stays " +
@@ -88,6 +94,17 @@ func (s *Sim) runNeeds() []need {
 		out = append(out, *byKey[k])
 	}
 	return out
+}
+
+// toolUpdates is the emulators a node runs in that are here in an older copy.
+func toolUpdates(n scenario.Node, old []string, add func(need, string)) {
+	for _, tool := range boardTools(n.Firmware.Board) {
+		if slices.Contains(old, tool) {
+			add(need{Kind: "emulator", Name: tool, Update: true,
+				Why:  "the copy here is not the one this MeshBench expects, so some boards may not start or answer",
+				Verb: "resource.fetch", Params: map[string]any{"name": tool, "kind": "toolchain"}}, n.Name)
+		}
+	}
 }
 
 // boardNeeds is what one emulated node is missing: its emulator, its image,

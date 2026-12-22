@@ -7,7 +7,7 @@
   import { DL, fetchFor } from './downloads.svelte';
   import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
-  type Row = { name: string; state: string; what: string; cost: string; do: string; verb: string; params: any };
+  type Row = { name: string; state: string; what: string; cost: string; do: string; where: string; verb: string; params: any };
   let groups = $state<{ name: string; note: string; rows: Row[] }[]>([]), up = $state<any>({}), busy = $state('');
   async function read() {
     const [s, u] = await Promise.all([B.Ask('setup.check', {}), B.Ask('update.status', {})]);
@@ -41,7 +41,7 @@
       <details><summary>More</summary><small>{r.name}: {r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}</details>{:else}<small>{r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}{/if}
       {#if r.verb === 'resource.fetch' && r.params}<DownloadBar k={fkey(r.params)} retry={() => fetchIt(r.params)} />{/if}</div>
       {#if r.verb && r.state !== 'ready'}
-        {#if r.verb === 'resource.fetch' && r.params}<button type="button" class="btn" disabled={going(r.params)} onclick={() => fetchIt(r.params)}>{going(r.params) ? 'Downloading…' : 'Download'}</button>
+        {#if r.verb === 'resource.fetch' && r.params}<button type="button" class="btn" disabled={going(r.params)} onclick={() => fetchIt(r.params)}>{going(r.params) ? 'Downloading…' : r.where ? 'Update' : 'Download'}</button>
         {:else}<button type="button" class="btn" disabled={busy === r.verb} onclick={() => ask(r.verb, r.params ?? {})}>Do it</button>{/if}
       {/if}</div>{/each}
   </div>

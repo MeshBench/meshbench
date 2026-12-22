@@ -52,7 +52,7 @@ func TestStartingFirmwareSaysAMissingToolBeforeItBoots(t *testing.T) {
 	sim := simWithBoards("RAK_4631")
 	sim.sayMissingEmulatorTools(w, sim.EmulatorToolsNeeded())
 	said := strings.Join(w.Log, "\n")
-	if !strings.Contains(said, "renode") || !strings.Contains(said, "Setup") {
+	if !strings.Contains(said, "renode") || !strings.Contains(said, "Resources") {
 		t.Errorf("an nRF52 node with no Renode was told:\n%s", said)
 	}
 

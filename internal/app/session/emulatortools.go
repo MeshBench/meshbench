@@ -101,7 +101,7 @@ func (s *Sim) sayMissingEmulatorTools(w *state.World, needed map[string]int) {
 		return
 	}
 	for _, name := range missing {
-		w.Say(fmt.Sprintf("%s is not on this machine, and %s. Help > Setup "+
+		w.Say(fmt.Sprintf("%s is not on this machine, and %s. Resources "+
 			"has the download and what it will cost; resource.fetch does the "+
 			"same from a script", name, nodesBlocked(needed[name])))
 	}
@@ -122,6 +122,20 @@ func missingTools(needed map[string]int) []string {
 	}
 	sort.Strings(missing)
 	return missing
+}
+
+// outdatedTools is which of the needed tools are here as an older download than
+// this build expects, sorted. A run starts on them all the same.
+func outdatedTools(needed map[string]int) []string {
+	var old []string
+	have := &resource.Toolchain{Dir: emulated.ToolsDir(), Find: emulated.FindTool}
+	for _, name := range have.Outdated() {
+		if needed[name] > 0 {
+			old = append(old, name)
+		}
+	}
+	sort.Strings(old)
+	return old
 }
 
 // nodesBlocked says how much of this is stuck, in the singular where it is one

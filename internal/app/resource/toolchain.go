@@ -185,6 +185,7 @@ func (t *Toolchain) row(r toolRelease) Row {
 	// not what the disk gave up: Renode unpacks to several times its download.
 	if n, err := treeBytes(t.installedAt(r), a, t.Dir); err == nil && n > 0 {
 		row.State, row.Path, row.Bytes, row.Estimated = OnDisk, t.installedAt(r), n, false
+		row.Outdated, row.Installed = t.outdated(r), t.installedRelease(r)
 		return row
 	}
 	// Not in the cache, which is not the same as not here.
@@ -256,6 +257,9 @@ func (t *Toolchain) Remove(_ context.Context, row Row) error {
 	for _, r := range toolReleases {
 		if r.Name != row.Name {
 			continue
+		}
+		if err := os.Remove(t.releaseNote(r)); err != nil && !os.IsNotExist(err) {
+			return err
 		}
 		if a, ok := r.asset(); ok && a.Kind == assembled {
 			return os.RemoveAll(t.installedAt(r))

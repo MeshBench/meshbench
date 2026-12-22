@@ -32,7 +32,10 @@ func (t *Toolchain) Fetch(ctx context.Context, name, _ string,
 		return err
 	}
 	if a.Kind == assembled {
-		return t.assembleLinuxVM(ctx, rel, progress)
+		if err := t.assembleLinuxVM(ctx, rel, progress); err != nil {
+			return err
+		}
+		return t.noteRelease(rel)
 	}
 
 	tmp, err := t.download(ctx, rel, a, progress)
@@ -43,7 +46,10 @@ func (t *Toolchain) Fetch(ctx context.Context, name, _ string,
 	// less than nothing on the disk this page exists to account for.
 	defer func() { _ = os.Remove(tmp) }()
 
-	return t.install(rel, a, tmp)
+	if err := t.install(rel, a, tmp); err != nil {
+		return err
+	}
+	return t.noteRelease(rel)
 }
 
 func releaseNamed(name string) (toolRelease, bool) {
