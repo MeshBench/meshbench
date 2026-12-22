@@ -286,8 +286,9 @@ type QEMUWiring struct {
 	// firmware before it reaches its radio: see EmulatedNode.Advanced.
 	PanelBusy int
 
-	// ConsoleOnUSB says the application's Serial is the USB Serial/JTAG
-	// peripheral rather than UART0.
+	// ConsoleOnUSB says the application's Serial is the chip's own USB port
+	// rather than UART0. Two controllers share that port, the USB Serial/JTAG
+	// and the USB OTG one, and the machine carries whichever the firmware uses.
 	//
 	// Which it is follows from the build, not from the silicon: a variant
 	// compiled with ARDUINO_USB_CDC_ON_BOOT puts Arduino's Serial on the USB
@@ -434,9 +435,10 @@ var EmulationVerified = []string{
 	// runs, its display is the gap.
 	"Heltec_E290",
 	"heltec_tracker_v2",
+	// Every column passed against v1.19.0.
+	"Station_G2",
 	// Probed against v1.17.1: build, boot, radio, tx, rx and flood passed on
-	// each. Power is not measured on the last four, whose builds answer
-	// nothing on their consoles. The e-paper panels are not drawn.
+	// each. The e-paper panels are not drawn.
 	"Tbeam_SX1262",
 	"Station_G3_ESP32",
 	"LilyGo_TBeam_1W",
@@ -482,25 +484,17 @@ func EmulatableBoards() (ok []Board, blocked map[string]string) {
 		case (b.QEMU != nil || b.Renode != nil) && isEmulationVerified(b.Name):
 			ok = append(ok, b)
 		case b.QEMU != nil || b.Renode != nil:
-			blocked[b.Name] = "wiring recorded but never booted"
+			blocked[b.Name] = "its wiring is written down and has never been booted"
 		case b.Radio != "SX1262":
 			blocked[b.Name] = b.Radio + " radio, not modelled"
-		case b.MCU == "ESP32-S3" || b.MCU == "ESP32-C3" || b.MCU == "ESP32-C6":
-			// No longer "there is no bus for the radio": the fork's S3 machine
-			// now builds GPSPI2, offers the 49 GPIOs the part has rather than
-			// the ESP32's 40, and can be given an octal PSRAM. An image gets as
-			// far as ESP-IDF's own startup and asserts there, before MeshCore
-			// runs - the same line on two different boards, one of which has no
-			// PSRAM at all, so it is not that either.
-			blocked[b.Name] = b.MCU + ": boots, then asserts inside ESP-IDF startup"
 		case strings.HasPrefix(b.MCU, "nRF52"):
 			// Not a licensing block - see docs/licence.md, DevZone case 362437.
 			// Every other nRF52 board still needs the same Renode wiring
 			// RAK4631 got: watched booting under its own published image
 			// before it can join EmulationVerified.
-			blocked[b.Name] = "nRF52 emulation wiring not yet verified for this board"
+			blocked[b.Name] = "its wiring has not been checked yet"
 		default:
-			blocked[b.Name] = "no emulation wiring established"
+			blocked[b.Name] = "its wiring has not been written down yet"
 		}
 	}
 	return ok, blocked

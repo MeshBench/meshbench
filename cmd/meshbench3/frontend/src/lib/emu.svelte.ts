@@ -2,6 +2,7 @@
 // board's published image under emulation. The boards come from the session's
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
+import { boardWords } from './fwwords';
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
@@ -90,7 +91,7 @@ export function boardsFor(k: string) {
   return [...list].sort((a, b) => +!!onDisk(b.board, k).length - +!!onDisk(a.board, k).length || a.board.localeCompare(b.board));
 }
 
-export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? (board ? board[0].toUpperCase() + board.slice(1).replace(/_/g, ' ') : '');
+export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? boardWords(board ?? '');
 
 // runOn puts a node on a board. Past MAX_BOARDS the earliest other node on
 // one goes back to this computer, and says so.

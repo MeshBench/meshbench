@@ -11,6 +11,11 @@ export type Group = { role: string; board: string; version: string; nodes: strin
 export const HOST = 'this computer';
 
 const ROLE: Record<string, string> = { simple_repeater: 'Repeater', companion_radio: 'Companion', simple_room_server: 'Room server', sensor: 'Sensor', observer: 'Observer', forwarder: 'Forwarder', kiss_modem: 'KISS modem' };
+// boardWords is a board's build name as its maker writes it.
+const MAKER: Record<string, string> = { lilygo: 'LilyGO', tbeam: 'T-Beam', xiao: 'XIAO', nrf52: 'nRF52840', wio: 'Wio', tdeck: 'T-Deck', mesh: 'Mesh', solar: 'Solar', tracker: 'Tracker' };
+export const boardWords = (b: string) => b.split('_').filter(Boolean)
+  .map(w => MAKER[w.toLowerCase()] ?? (/^(sx|t|v|s|e)\d/i.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ');
+
 export const roleWord = (r: string) => ROLE[r] ?? (r ? r[0].toUpperCase() + r.slice(1).replace(/_/g, ' ') : 'Other');
 export const nodesWord = (r: string, n: number) => `${n} ${roleWord(r).toLowerCase()}${n === 1 ? '' : 's'}`;
 

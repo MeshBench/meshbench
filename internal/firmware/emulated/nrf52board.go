@@ -155,7 +155,7 @@ type BootloaderState struct {
 func (e *EmulatedNode) BootloaderHeld() BootloaderState {
 	st := e.bootloaderHeld()
 	if e.updateUnfinished() {
-		st.Note = "An update stopped part way, so the board has no firmware and waits in its bootloader for another. Restore the bootloader and restart the node to put the pinned build back."
+		st.Note = "An update has cleared the board's firmware and nothing has followed it, so the board waits in its bootloader. Send it an application, or put the maker's bootloader back to run the pinned build again."
 	}
 	return st
 }
@@ -226,7 +226,7 @@ func (e *EmulatedNode) forgetOtherBoard() error {
 }
 
 // updateUnfinished reports a bootloader that erased this build's application
-// for an update and never got the rest of it.
+// for an update and has had no application since.
 func (e *EmulatedNode) updateUnfinished() bool {
 	flash, err := os.ReadFile(e.keptFlash())
 	if err != nil || len(flash) != nrf52FlashBytes {

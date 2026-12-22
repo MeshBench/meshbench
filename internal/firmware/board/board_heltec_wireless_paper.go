@@ -17,10 +17,9 @@ var heltecWirelessPaperBoard = Board{
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 8, Busy: 13, DIO1: 14, LED: 18,
 		PanelBusy: 7, // DISP_BUSY in the same file
-		// Serial is the USB port on this board: its MeshCore variant is
-		// built with ARDUINO_USB_CDC_ON_BOOT.
-		ConsoleOnUSB: true,
-		Verified:     true,
+		// Serial is UART0, through the board's USB bridge: neither its variant
+		// nor the devkit definition it builds on puts it on the chip's own port.
+		Verified: true,
 	},
 	// E-paper, which wants a refresh model rather than a framebuffer, so no
 	// screen is declared yet.

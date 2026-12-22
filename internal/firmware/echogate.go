@@ -21,11 +21,18 @@ import (
 // So the first few characters go alone, too few to raise that interrupt, and
 // the rest waits for the board to echo them, which is how a person at a
 // terminal knows somebody is there.
+//
+// A USB port is the other way about. It holds no interrupt up, and firmware
+// opening one discards the notice that anything had arrived, so a few
+// characters typed early sit there unread until another comes. There the line
+// is typed on, slowly, until the board answers.
 const (
 	echoProbe = 8
 	// echoPatience is how long a board that never echoes is waited for. It is
 	// then typed at regardless, because a console may simply not echo.
 	echoPatience = 3 * time.Minute
+	// echoNudge is how often a USB console is typed one more character.
+	echoNudge = 5 * time.Second
 )
 
 // echoGate holds typed lines until the board is listening. The bridge's lock
@@ -36,13 +43,30 @@ type echoGate struct {
 	first []byte // what is left of the line the probe began
 	lines []string
 	timer *time.Timer
+	nudge time.Duration // how often to type one more character, zero for never
 }
 
-// holdUntilEcho makes the bridge wait for an echo before it types freely.
-func (b *Bridge) holdUntilEcho() {
+// holdUntilEcho makes the bridge wait for an echo before it types freely,
+// typing one more character each nudge if that is not zero.
+func (b *Bridge) holdUntilEcho(nudge time.Duration) {
 	b.mu.Lock()
-	b.gate = &echoGate{}
+	b.gate = &echoGate{nudge: nudge}
 	b.mu.Unlock()
+}
+
+// typeOneMore types the next character of a line nobody has echoed, and comes
+// back to do it again. The end of the line is left for the echo.
+func (b *Bridge) typeOneMore(g *echoGate) {
+	b.mu.Lock()
+	if b.gate != g || b.closed || b.framed || len(g.first) <= len("\r\n") {
+		b.mu.Unlock()
+		return
+	}
+	next := g.first[:1]
+	g.probe, g.first = append(g.probe, next...), g.first[1:]
+	b.mu.Unlock()
+	_ = b.Type(next)
+	time.AfterFunc(g.nudge, func() { b.typeOneMore(g) })
 }
 
 // held queues a line if the board is not listening yet, and reports whether
@@ -61,7 +85,10 @@ func (b *Bridge) held(cmd string) (now []byte, held bool) {
 	n := min(echoProbe, len(cmd))
 	g.probe, g.first = []byte(cmd[:n]), []byte(cmd[n:]+"\r\n")
 	g.timer = time.AfterFunc(echoPatience, b.openGate)
-	return g.probe, true
+	if g.nudge > 0 {
+		time.AfterFunc(g.nudge, func() { b.typeOneMore(g) })
+	}
+	return []byte(cmd[:n]), true
 }
 
 // noteEcho looks for the probe in what the board says. Called with the

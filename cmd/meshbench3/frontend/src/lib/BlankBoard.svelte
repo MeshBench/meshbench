@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { boardLabel } from './emu.svelte';
   // A board out of the box for a flasher: pick it, power it up blank, plug it
   // in, flash it from a web flasher, then keep what was written. The steps
   // are the session's usb.blank verbs; this only lays them out.
@@ -31,7 +32,7 @@
   {#if !st.powered}
     {#if boards.length}
       <div class="row">
-        <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{b.replace(/_/g, ' ')}</option>{/each}</select></label>
+        <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{boardLabel(b)}</option>{/each}</select></label>
         <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
       </div>
       <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader, which is fetched in Resources first.</p>
@@ -40,9 +41,9 @@
     <ol>
       <li>Plug it in.<UsbPlug node={st.name ?? ''} {api} /></li>
       {#if st.nrf52}
-      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, and pick <b>{st.name}</b> when the browser asks for a port. It asks twice: the first time it restarts the board into its bootloader, the second time it writes.</li>
+      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, and pick <b>{st.name}</b> when the browser asks for a port. It asks twice: the first time it restarts the board into its bootloader, the second time it writes.</li>
       {:else}
-      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {st.board?.replace(/_/g, ' ')} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
+      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
       {/if}
       <li>{#if st.nrf52}When the flasher says it is done, the board's bootloader starts what was written.
         {#if st.booted}<span class="ok"><i></i>MeshCore is on its flash</span>{/if}

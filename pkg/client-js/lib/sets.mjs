@@ -79,9 +79,9 @@ export const Board = Object.freeze({
   RAK_4631: "RAK_4631",
   /** nRF52840, SX1262, by Seeed. */
   SENSECAP_SOLAR: "SenseCap_Solar",
-  /** ESP32-S3, SX1262, by LILYGO. */
+  /** ESP32-S3, SX1262, by B&Q Consulting. */
   STATION_G2: "Station_G2",
-  /** ESP32-S3, SX1262, by LILYGO. */
+  /** ESP32-S3, SX1262, by B&Q Consulting. */
   STATION_G3_ESP32: "Station_G3_ESP32",
   /** ESP32, SX1262, by LILYGO. */
   TBEAM_SX1262: "Tbeam_SX1262",

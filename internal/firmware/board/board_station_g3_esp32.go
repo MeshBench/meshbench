@@ -7,7 +7,7 @@ package board
 import "github.com/MeshBench/meshbench/internal/mesh/energy"
 
 var stationG3ESP32Board = Board{
-	Name: "Station_G3_ESP32", MCU: "ESP32-S3", Radio: "SX1262", Vendor: "LILYGO",
+	Name: "Station_G3_ESP32", MCU: "ESP32-S3", Radio: "SX1262", Vendor: "B&Q Consulting",
 	MaxTxDBm: 27, FeedlineDB: 1.5, AntennaDBi: 2.15,
 	SensitivityDBm: -136, NoiseFigureDB: 6, SleepUA: 5000,
 	Battery:  energy.Battery{Chemistry: energy.LiIon, CapacityMAh: 0, Cells: 1, CutoffV: 3.2},
@@ -17,7 +17,10 @@ var stationG3ESP32Board = Board{
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 11, Busy: 47, DIO1: 48,
 		PSRAMMB: 8, PSRAMOctal: true,
-		Verified: true,
+		// Serial is the USB port: ARDUINO_USB_CDC_ON_BOOT, in
+		// boards/station-g3-esp32.json.
+		ConsoleOnUSB: true,
+		Verified:     true,
 	},
 	// An SH1106: the same panel with its columns two to the right.
 	Hardware: &Panel{

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
@@ -29,5 +29,9 @@ describe('firmware words', () => {
     const l = line([b('v1.19.0')], { variant: 'ble', role: 'companion_radio' });
     assert.equal(matches('heltec bluetooth 1.19', l, l.builds[0], 'Heltec V3'), true);
     assert.equal(matches('heltec jhuebert', l, l.builds[0], 'Heltec V3'), false);
+  });
+  it('writes a board as its maker does', () => {
+    const said = ['Heltec_t114', 'Xiao_nrf52', 'heltec_tracker_v2', 'LilyGo_TBeam_1W', 'LilyGo_T3S3_sx1262', 'RAK_3112', 'Heltec_WSL3', 'Ebyte_EoRa-S3'].map(boardWords);
+    assert.deepEqual(said, ['Heltec T114', 'XIAO nRF52840', 'Heltec Tracker V2', 'LilyGO T-Beam 1W', 'LilyGO T3S3 SX1262', 'RAK 3112', 'Heltec WSL3', 'Ebyte EoRa-S3']);
   });
 });

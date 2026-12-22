@@ -46,12 +46,12 @@ func TestAnUpdateCutOffPartWayIsSaid(t *testing.T) {
 		}
 	}
 	write()
-	if note := e.BootloaderHeld().Note; !strings.Contains(note, "stopped part way") {
+	if note := e.BootloaderHeld().Note; !strings.Contains(note, "waits in its bootloader") {
 		t.Fatalf("note = %q", note)
 	}
 	flash[0x26000] = 7
 	write()
-	if note := e.BootloaderHeld().Note; strings.Contains(note, "stopped part way") {
+	if note := e.BootloaderHeld().Note; strings.Contains(note, "waits in its bootloader") {
 		t.Fatalf("a board with firmware said %q", note)
 	}
 }

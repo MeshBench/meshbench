@@ -1,6 +1,6 @@
 // The hardware capability matrix: not can this board run, but which
 // capabilities does it actually demonstrate on it - build, boot, radio, tx,
-// rx, flood, fem, power - each measured rather than asserted, and untested
+// rx, flood, fem, console, power - each measured rather than asserted, and untested
 // kept visibly distinct from failed.
 package nodeview
 
@@ -20,7 +20,8 @@ import (
 // then why not.
 var boardCapCols = []struct{ key, label string }{
 	{"build", "build"}, {"boot", "boot"}, {"radio", "radio"}, {"tx", "tx"},
-	{"rx", "rx"}, {"flood", "flood"}, {"fem", "fem"}, {"power", "power"},
+	{"rx", "rx"}, {"flood", "flood"}, {"fem", "fem"},
+	{"console", "console"}, {"power", "power"},
 }
 
 type BoardsPanel struct {

@@ -4,7 +4,7 @@
   // time: several emulators at once take the machine down.
   import { B } from './api';
   import { D, toast } from './store.svelte';
-  import type { Line } from './fwwords';
+  import { boardWords, type Line } from './fwwords';
   import { poll } from './parts.svelte';
 
   type Cell = { Capability: string; State: string; Detail: string };
@@ -27,6 +27,7 @@
   const busy = $derived((D.view?.jobs ?? []).some(j => /board|probe/i.test(j)));
   $effect(() => { if (!busy && probing) { probing = ''; B.Ask('board.matrix', { version }); } });
   const caps = $derived([...new Set(rows.flatMap(r => (r.Cells ?? []).map(c => c.Capability)))]);
+  const HEAD: Record<string, string> = { build: 'Published', boot: 'Starts', radio: 'Radio', tx: 'Sends', rx: 'Hears', flood: 'Passes on', fem: 'Amplifier', console: 'Console', power: 'After idle' };
   const MARK: Record<string, [string, string]> = { passed: ['✓', 'seen working'], failed: ['✗', 'should and did not'], 'n/a': ['–', 'has none'], untested: ['·', 'not checked yet'] };
   async function check(board: string) {
     probing = board;
@@ -43,11 +44,11 @@
 {#if rows.length}
   <div class="wrap">
     <table>
-      <thead><tr><th>Board</th>{#each caps as c}<th>{c}</th>{/each}<th></th></tr></thead>
+      <thead><tr><th>Board</th>{#each caps as c}<th>{HEAD[c] ?? c}</th>{/each}<th></th></tr></thead>
       <tbody>{#each rows as r (r.Board)}
-        <tr><td>{r.Board}{#if r.Stale}<small> · older build</small>{/if}</td>
+        <tr><td title={r.Board}>{boardWords(r.Board)}{#if r.Stale}<small> · older build</small>{/if}</td>
           {#each caps as c}{@const cell = (r.Cells ?? []).find(x => x.Capability === c)}{@const m = MARK[cell?.State ?? 'untested'] ?? ['?', cell?.State ?? '']}
-            <td class="c {cell?.State ?? 'untested'}" title="{c}: {m[1]}{cell?.Detail ? ` · ${cell.Detail}` : ''}"><span aria-hidden="true">{m[0]}</span><span class="sr">{m[1]}</span></td>{/each}
+            <td class="c {cell?.State ?? 'untested'}" title="{HEAD[c] ?? c}: {m[1]}{cell?.Detail ? ` · ${cell.Detail}` : ''}"><span aria-hidden="true">{m[0]}</span><span class="sr">{m[1]}</span></td>{/each}
           <td><button type="button" class="btn ghost" disabled={busy || !!probing} onclick={() => check(r.Board)}>{probing === r.Board ? 'Checking…' : busy || probing ? 'Waiting' : 'Check'}</button></td></tr>
       {/each}</tbody>
     </table>

@@ -67,8 +67,12 @@ func Start(ctx context.Context, name string, b Backend) (*Node, error) {
 	}
 	br.hasConsole = b.HasConsole()
 	br.consoleIn = b.ConsoleIn()
-	if h, ok := b.(interface{ ListensLate() bool }); ok && h.ListensLate() {
-		br.holdUntilEcho()
+	if h, ok := b.(interface{ ListensLate() (late, usb bool) }); ok {
+		if late, usb := h.ListensLate(); usb {
+			br.holdUntilEcho(echoNudge)
+		} else if late {
+			br.holdUntilEcho(0)
+		}
 	}
 	// A backend with its own serial port has to be asked to copy it here.
 	// Input already went straight to the port and output went straight to a

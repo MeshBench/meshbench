@@ -18,7 +18,10 @@ var tbeam1WBoard = Board{
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 15, Busy: 38, DIO1: 1,
 		PSRAMMB: 8, PSRAMOctal: true,
-		Verified: true,
+		// Serial is the USB port: ARDUINO_USB_CDC_ON_BOOT, in
+		// boards/t_beam_1w.json.
+		ConsoleOnUSB: true,
+		Verified:     true,
 	},
 	// From variants/lilygo_tbeam_1w/variant.h and platformio.ini. The second
 	// button is the one the firmware reads, and it powers the board off when

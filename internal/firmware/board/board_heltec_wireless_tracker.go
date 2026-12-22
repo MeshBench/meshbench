@@ -15,7 +15,10 @@ var heltecWirelessTrackerBoard = Board{
 	// The Heltec S3 radio pins, which every board in this family shares.
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 8, Busy: 13, DIO1: 14, LED: 18,
-		Verified: true,
+		// Serial is the USB port: ARDUINO_USB_CDC_ON_BOOT, in
+		// variants/heltec_tracker/platformio.ini.
+		ConsoleOnUSB: true,
+		Verified:     true,
 	},
 	// A colour panel on SPI rather than an OLED on I2C, so the screen is
 	// declared once the shared-bus work lands; the lamp and button are here.

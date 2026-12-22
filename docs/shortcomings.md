@@ -734,14 +734,17 @@ recorded, not attempted.
 ### 3.5a Which wire an application's console is on, and what happens when it is the wrong one
 
 An ESP32-S3 board built with `ARDUINO_USB_CDC_ON_BOOT` puts Arduino's `Serial`
-on the USB Serial/JTAG peripheral rather than on UART0. Six of the boards here
-are built that way — the T-Deck, the RAK3112, the Heltec Wireless Tracker, the
-E213, the E290 and the Wireless Paper — and until that peripheral carried bytes
-they printed their ROM banner to one wire and everything afterwards into a
-register stub. They read as boards that started and then stopped talking, and
-the companion protocol, which rides the same port, had no far end.
+on the chip's own USB port rather than on UART0, and two controllers share that
+port: the fixed USB Serial/JTAG one, and the USB OTG one that the firmware
+drives itself (`ARDUINO_USB_MODE=0`). Both are modelled. A board that uses the
+wrong wire reads as one that starts, transmits, and answers nothing typed at it.
 
-It carries bytes now, and which port a board uses is recorded with the board
+The OTG controller is modelled as a device with a computer on the other end of
+its cable, which enumerates it and opens its first CDC ACM port. A firmware that
+presents something else, a keyboard or a drive, is enumerated and then left
+alone. Isochronous transfers, suspend and host mode are not modelled.
+
+Which port a board uses is recorded with the board
 (`QEMUWiring.ConsoleOnUSB`). UART0 is still logged separately on those boards —
 the *boot* source in a node's Output tab — because the ROM prints there before
 any of this is configured, and that output is what says whether a board started

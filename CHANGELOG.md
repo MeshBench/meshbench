@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
-Espressif's QEMU fork at -23.
+Espressif's QEMU fork at -26.
 
 ### Added
 - The Firmware page starts from what the network runs, one line per build with
@@ -34,10 +34,11 @@ Espressif's QEMU fork at -23.
   server, Other), by who publishes it, by Bluetooth or USB, or by what is
   already here. `firmware.fleet`, `firmware.devices` and `firmware.shelf`
   answer the same to a script
+- **The Station G2 runs**, with its screen and button
 - Resources is a page of its own in Settings, filtered by board, by kind and by
   what is on this computer, and `resource.list` names the boards each row is for
 - ZephCore, MeshCore on Zephyr, is among the firmware sources. Its nRF52
-  builds and its Heltec V3 build run
+  builds run, and its Heltec V3, V4, Tracker V2 and LilyGo T3S3 ones
 - The installers carry the MeshBench window (`meshbench3`) and open it: the Start menu entry on Windows, the application on macOS, the launcher entry from the deb and the AppImage. `meshbench` beside it stays the command line, and `meshbench workbench` still opens the older window. The deb asks for WebKitGTK 4.1; the AppImage carries its own, with the helper programs and TLS module it needs, so it starts on a desktop that has none; on Windows it is drawn by WebView2. No release build had included the window before, nor the Linux VM's guest agent, which both binaries now embed.
 - A console of defmt binary records reads whole when the build names the ELF
   it was made from: the build's **Symbols** (`firmware.update` `symbols`)
@@ -143,8 +144,11 @@ Espressif's QEMU fork at -23.
 - **Chip model virtual-sx1262 v1.8.0** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard.
-- **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
-  record, and a classic ESP32 that comes back from a software reset.
+- **QEMU v9.2.2-meshbench-sx1262-26**: lockstep under `-icount`, the power
+  record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
+  USB OTG port, and the second analogue converter of both chips.
+- **The board checks have a Console column**: a command typed at the board is
+  answered, or the check fails and says why. The columns are in plain words.
 - **An emulated nRF52's SPI devices follow the pins they are wired to.** The
   radio and the colour panel answer whichever SPI controller the firmware
   points at their clock pin, not only the one the board's own firmware uses,
@@ -158,6 +162,21 @@ Espressif's QEMU fork at -23.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A downloaded emulator is noted with its release, and an older copy than this
+  build expects is said to be one, with **Update** beside it on Resources and an
+  offer when a run would use it (`outdated` and `installed` in `resource.list`,
+  `update` in `run.needs`). It was listed as the newest whatever it was, so
+  updating MeshBench left the old emulator behind
+- Typed commands are answered on the LilyGo T3S3 and T-Beam 1W, the Station G3,
+  the Heltec Wireless Tracker, Tracker V2, E213, E290 and Wireless Paper, and
+  the XIAO S3 boards. Their firmware talks on the chip's USB port, by one of two
+  controllers, and each was listened to on another wire or had no such
+  controller
+- Firmware started by MCUboot runs on an ESP32-S3 board that has PSRAM. The
+  flash and the PSRAM both answered the first read, so no image was found
+- MeshCore 1.19.0 starts on the T-Beam 1W, which reads a temperature sensor on
+  the chip's second analogue converter before its radio
+- The LilyGo T3S3 has the 2 MB of PSRAM its chip carries, not 8
 - An emulated nRF52's SPI controllers raise their interrupts, and its I2C, SPI
   and analogue blocks take the registers Nordic's own drivers write. A firmware
   that sleeps through a transfer reached its radio once and never again
