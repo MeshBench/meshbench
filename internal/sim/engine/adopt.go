@@ -61,3 +61,38 @@ func (e *Engine) StartedWith(n *Node) (scenario.FirmwareRef, bool) {
 	defer e.mu.Unlock()
 	return n.startedWith, n.Firmware != nil
 }
+
+// StoppedAnswering is why a node's firmware was dropped from the run, and false
+// for one that is still in it. The node keeps its process until somebody takes
+// it off, so a reader that asked only whether there was one saw a node whose
+// program had died an hour ago as running, and refused to start it.
+func (e *Engine) StoppedAnswering(name string) (string, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	why, down := e.firmwareDown[name]
+	return why, down
+}
+
+// DetachStopped takes the processes that stopped answering off their nodes and
+// closes what is left of them, so a start finds those nodes empty. Named nodes
+// only, or every one when none is named.
+func (e *Engine) DetachStopped(names ...string) {
+	want := map[string]bool{}
+	for _, n := range names {
+		want[n] = true
+	}
+	var gone []*firmware.Node
+	e.mu.Lock()
+	for _, n := range e.nodes {
+		name := n.specRef().Name
+		if _, down := e.firmwareDown[name]; !down || n.Firmware == nil || (len(want) > 0 && !want[name]) {
+			continue
+		}
+		gone = append(gone, n.Firmware)
+		n.Firmware = nil
+	}
+	e.mu.Unlock()
+	for _, fw := range gone {
+		_ = fw.Close()
+	}
+}

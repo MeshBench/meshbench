@@ -71,6 +71,11 @@ type Sim struct {
 	// cold reports that the engine has been rebuilt and its link cache is
 	// empty, so the next thing that can warm it should.
 	cold bool
+	// comeBack says a change took running firmware down and it is owed a
+	// start: see firmwarecomeback.go.
+	comeBack bool
+	// startedFor is the engine the last whole-mesh start was for.
+	startedFor *engine.Engine
 	// installFn puts a loaded network in place - the world's copy, the
 	// engine, and the tick. Held here because opening a fixture and starting
 	// a blank network are the same act with different contents, and a blank
@@ -377,6 +382,7 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 		}
 	}()
 	if s.eng != nil {
+		s.noteFirmwareUp()
 		_ = s.eng.Close()
 	}
 	s.nodes = nodes

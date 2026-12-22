@@ -172,6 +172,16 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
 		}
 		st.Unsaved, st.Lost = s.unsavedFor(st.Name, fw)
+		if why, down := eng.StoppedAnswering(st.Name); down && fw != nil {
+			// Still holding a process nobody can talk to. That is a stopped
+			// node with a reason, and the next start replaces it.
+			st.StoppedWhy = why
+			if st.State == "" || st.State == "running" {
+				st.State = "stopped"
+			}
+			st.Crash = crashOf(fw.Backend)
+			fw = nil
+		}
 		if fw != nil {
 			st.Running = true
 			st.Backend = fw.Backend.Kind()
@@ -284,6 +294,7 @@ func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, 
 	if !ok {
 		return noSuchNode(name)
 	}
+	eng.DetachStopped(name)
 	if eng.FirmwareOf(n) != nil {
 		return fmt.Errorf("%s is already running", name)
 	}

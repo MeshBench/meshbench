@@ -116,6 +116,8 @@ func registerSimControl(st *state.Store, s *Sim) {
 		// has to go with it - or a repeating send would sit waiting out an
 		// interval measured against a run that no longer exists.
 		s.resetSendClock()
+		// A reset is a stopped run, waiting for play.
+		s.comeBack = false
 		w.Links = nil
 		s.warm(st, len(s.nodes))
 		w.Say("reset")

@@ -134,6 +134,9 @@ type NodeStat struct {
 	// started, and the fix the workbench knows for it. Nil for a node that
 	// has not, or that has no console to say it on.
 	Crash *NodeCrash
+	// StoppedWhy is why a node that was running is not, when nobody asked it
+	// to stop: its program ended, or its emulator did. Empty otherwise.
+	StoppedWhy string `json:",omitempty"`
 	// State is what the node is doing: running, stopped, or one of the
 	// transitions - stopping, provisioning, starting. A boolean cannot say
 	// "changing firmware", and a row that goes blank while it happens looks

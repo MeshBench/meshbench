@@ -182,6 +182,9 @@ func Register(st *state.Store, s *Sim) {
 		// application that never appeared. So: a job, and a map that draws
 		// proximity links until the real ones arrive.
 		s.build(f.scene, 869.618)
+		// Another network, not a change to this one: its firmware starts when
+		// somebody presses play.
+		s.comeBack = false
 		// The term the build settled on, now rather than at the first tick:
 		// a network opened and not yet run showed 0 dB in Validate and Live
 		// feed while Simulation said 25.1.
@@ -310,6 +313,7 @@ func Register(st *state.Store, s *Sim) {
 	}
 	s.installFn = installBody
 	registerClockVerbs(st, s)
+	registerComeBack(st, s)
 	st.Handle("links.recompute", func(w *state.World, _ any) (any, error) {
 		// Also the verb a node move calls when the drag ends, so dragging a
 		// node across a country does not recompute every frame of the drag.
@@ -337,6 +341,7 @@ func Register(st *state.Store, s *Sim) {
 		w.Budgets = s.budgetsFor(at, links)
 		w.Say(fmt.Sprintf("%d links, weighted by the weaker direction's margin",
 			len(links)))
+		s.bringFirmwareBack(st, w)
 		return map[string]any{"links": len(links)}, nil
 	})
 	registerJobControl(st)

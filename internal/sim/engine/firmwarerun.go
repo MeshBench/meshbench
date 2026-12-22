@@ -153,7 +153,7 @@ func (e *Engine) firmwareTargets(now uint32) []ticked {
 			continue
 		}
 		name := n.specRef().Name
-		if e.firmwareDown[name] {
+		if _, down := e.firmwareDown[name]; down {
 			continue
 		}
 		// Each node's own clock: the run's time plus how long it had already
@@ -182,12 +182,12 @@ func (e *Engine) markFirmwareDown(name string, fw *firmware.Node, why string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.firmwareDown == nil {
-		e.firmwareDown = map[string]bool{}
+		e.firmwareDown = map[string]string{}
 	}
-	if e.firmwareDown[name] {
+	if _, down := e.firmwareDown[name]; down {
 		return
 	}
-	e.firmwareDown[name] = true
+	e.firmwareDown[name] = why
 	e.firmwareNewlyDown = append(e.firmwareNewlyDown, FirmwareFailure{Name: name, Why: why})
 }
 

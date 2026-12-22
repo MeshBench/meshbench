@@ -39,6 +39,12 @@ func (s *Sim) stepTick(w *state.World, tickMs uint32) {
 	if eng == nil {
 		return
 	}
+	if s.comeBack {
+		// The mesh is on its way back after a change. Time that passed over
+		// nodes not yet there would be time they never lived.
+		s.tickOwed = 0
+		return
+	}
 	step := eng.Config.StepMs
 	if step == 0 {
 		step = 10
