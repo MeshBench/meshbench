@@ -12,11 +12,24 @@ package experiment
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
+
+// leftSeconds is how long the cells still to run will take at the pace of the
+// ones that have. There is no answer until one has finished: how fast a machine
+// runs this mesh is not something to guess at.
+func (e *experiment) leftSeconds(now time.Time) (int, bool) {
+	done, total := len(e.results), e.runsTotal()
+	if !e.running || done == 0 || e.began.IsZero() {
+		return 0, false
+	}
+	each := now.Sub(e.began) / time.Duration(done)
+	return int((each * time.Duration(max(0, total-done))).Seconds() + 0.5), true
+}
 
 func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 	st.Handle("experiment.state", func(w *state.World, _ any) (any, error) {
@@ -26,6 +39,9 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		out["running"] = e.running
 		out["done"] = len(e.results)
 		out["status"] = e.status
+		if left, ok := e.leftSeconds(time.Now()); ok {
+			out["left_s"] = left
+		}
 		if n := len(e.log); n > 0 {
 			out["log"] = e.log[max(0, n-12):]
 		}
@@ -73,7 +89,7 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 						"to finish before a new run can have the results table")
 			}
 		}
-		e.running, e.results, e.status = true, nil, "starting"
+		e.running, e.results, e.status, e.began = true, nil, "starting", time.Now()
 		e.done = make(chan struct{})
 		ctx, cancel := context.WithCancel(context.Background())
 		e.cancel = cancel

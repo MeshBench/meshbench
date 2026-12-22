@@ -102,7 +102,7 @@ func NodeLoad() energy.Load { return defaultLoad }
 // ErrEnergyDisabled is what the energy verbs return while the feature is off,
 // so a script gets a reason rather than a wrong number.
 var ErrEnergyDisabled = errors.New(
-	"energy monitoring is not ready and is disabled; set MESHBENCH_ENERGY=1 to run the work in progress")
+	"energy monitoring is not ready and is disabled; energy.enable turns the unfinished model on for this session")
 
 // A typical UK hilltop repeater, stated here so that changing it is a decision
 // rather than a discovery. These are the defaults the panel starts from; the

@@ -21,6 +21,14 @@ var journalPolls = []string{
 	"node.output",
 	"session.journal", "session.status",
 	"run.needs", "firmware.state",
+	"warnings.list", "nodes.search", "nodes.near", "node.antenna",
+	"bluetooth.state", "wifi.state", "usb.state", "usb.blank.boards", "usb.blank.state",
+	"companion.state", "experiment.state", "experiment.results", "test.results",
+	"firmware.builds", "firmware.choices", "firmware.details", "firmware.sources",
+	"fleet.replies", "import.describe", "link.result", "log.path", "map.layers",
+	"node.heard", "packet.journey", "provisioning.get", "resource.licence",
+	"session.checkpoints", "session.list", "ui.state", "boundary.list", "environ.list",
+	"replay.observers", "view.list", "ui.said",
 }
 
 // journalReads are the verbs that read when called with nothing but which

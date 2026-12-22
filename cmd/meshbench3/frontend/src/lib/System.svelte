@@ -9,7 +9,7 @@
   import History from './History.svelte';
   import Licences from './Licences.svelte';
   import Firmware from './Firmware.svelte';
-  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This machine'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
+  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
@@ -24,8 +24,8 @@
   const above = $derived(D.view?.keepAbove ?? true);
   async function setAbove(on: boolean) { toast((await B.Do('ui.keep_above', { on })).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
-  let startGuided = $state(localStorage.getItem('mb3.start') !== 'full');
-  function setStart(g: boolean) { startGuided = g; localStorage.setItem('mb3.start', g ? 'guided' : 'full'); }
+  let startAs = $state(localStorage.getItem('mb3.start') || 'left');
+  function setStart(s: string) { startAs = s; localStorage.setItem('mb3.start', s); }
   let man = $state<{ have: boolean; fetched: string } | null>(null), fetching = $state(false);
   $effect(() => { if (F.system === 'help') B.Manual().then(m => (man = m)); });
   async function manual(what: 'open' | 'fetch') {
@@ -38,9 +38,9 @@
 
 <svelte:window onkeydown={onkey} />
 {#if F.system}
-<div class="sys" role="dialog" aria-label="System">
+<div class="sys" role="dialog" aria-label="Settings">
   <nav>
-    <h2>System</h2>
+    <h2>Settings</h2>
     {#each SECTIONS as [id, name]}<button type="button" aria-current={F.system === id} onclick={() => (F.system = id)}>{name}</button>{/each}
     <span class="sp"></span>
     <button type="button" class="btn" onclick={() => (F.system = '')}>Back to the bench <kbd>Esc</kbd></button>
@@ -77,7 +77,7 @@
       <div class="set"><div><b>Size</b><small>How large everything is drawn. A dense screen wants more.</small></div>
         <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={UI.scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
       <div class="set"><div><b>Start in</b><small>Guided starts from a goal in plain words; Full shows every area and tool.</small></div>
-        <div class="seg" role="group"><button type="button" aria-pressed={startGuided} onclick={() => setStart(true)}>Guided</button><button type="button" aria-pressed={!startGuided} onclick={() => setStart(false)}>Full</button></div></div>
+        <div class="seg" role="group">{#each [['left', 'As I left it'], ['guided', 'Guided'], ['full', 'Full']] as [id, l]}<button type="button" aria-pressed={startAs === id} onclick={() => setStart(id)}>{l}</button>{/each}</div></div>
       <div class="set"><div><b>Layout</b><small>Put the dock and the node panel back as they start.</small></div>
         <button type="button" class="btn" onclick={resetBoth}>Reset layout</button></div>
       <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward, or close the ones opened beside this one: what they showed is still here.</small></div>

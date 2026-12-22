@@ -2,7 +2,7 @@
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
 **285**<!--verbdoc:public--> public verbs a script can call and
-**48**<!--verbdoc:internal--> internal callbacks it cannot, **333**<!--verbdoc:total-->
+**49**<!--verbdoc:internal--> internal callbacks it cannot, **334**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **285**<!--verbdoc:public--> public verbs, plus **48**<!--verbdoc:internal-->
-  the workbench keeps to itself, **333**<!--verbdoc:total--> registered in
+- **285**<!--verbdoc:public--> public verbs, plus **49**<!--verbdoc:internal-->
+  the workbench keeps to itself, **334**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -410,7 +410,7 @@ Two verbs are **not** in this table:
 | `experiment.seeds` | `seeds` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.seeds = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.senders` | `senders` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.senders = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.start` | — | `running`, `runs`, `reproducible`, `not_reproducible_why` | `wb.experiment.start()` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
+| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `sweep.run` | — | `arms`, `seeds` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
@@ -494,6 +494,7 @@ Two verbs are **not** in this table:
 | `update.status` | — | `build`, `latest`, `tag`, `newer`, `available`, `notes`, `published`, `checked`, `asset`, `bytes`, `artefact`, `why`, `staged`, `feed`, `error`, `allowed`, `asked` | `wb.update.status()` - *planned*, no client defines `wb.update` yet; call the verb |
 | `warnings.dismiss` | *a bare string*, `id` number | `dismissed`, `left` | `wb.call("warnings.dismiss")` |
 | `warnings.list` | — | `warnings` | `wb.call("warnings.list")` |
+| `warnings.raise` | *a bare string*, `text` string | — | *none* — the window telling the session about something it could not do at start |
 
 ### The window
 

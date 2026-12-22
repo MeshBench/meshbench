@@ -42,6 +42,11 @@
   }
   const key = (r: Row) => `${r.role}|${r.version}|${r.board}`;
   const shown = $derived(rows.filter(r => !q.trim() || `${r.role} ${r.version} ${r.board}`.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => b.in_use - a.in_use || Number(b.on_disk) - Number(a.on_disk) || a.version.localeCompare(b.version)));
+  // What the sources publish for the same words: a board nobody has a build
+  // for yet is what people search for first, and it was answered with nothing.
+  let offered = $state<string[] | null>(null);
+  $effect(() => { if (q.trim() && !offered) { offered = []; B.Ask('firmware.builds', {}).then(r => (offered = (((r.value as any)?.builds ?? []) as any[]).filter(b => !b.on_disk).map(b => `${b.device || b.board} ${b.role} ${b.version} ${b.file}`.toLowerCase()))); } });
+  const more = $derived((offered ?? []).filter(x => q.trim().toLowerCase().split(/\s+/).every(w => x.includes(w))).length);
   const where = (r: Row) => (r.board ? `${r.board}, emulated` : 'this machine');
   const mb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.round(n / 1024)} kB`);
   // wanted is the build a role's nodes are pinned to, read off the nodes;
@@ -76,11 +81,12 @@
         {#if r.on_disk}<FirmwareBuild row={r} ondone={read} />
         {:else if !r.unavailable}<div class="get"><button type="button" class="btn" disabled={going(r.role, r.version, r.board)} onclick={() => get(r.role, r.version, r.board)}>{going(r.role, r.version, r.board) ? 'Downloading…' : 'Download'}</button><DownloadBar k={dlKey(r.role, r.version, r.board)} retry={() => get(r.role, r.version, r.board)} /></div>{/if}
       {/if}
-    {:else}<p class="note">No build matches.</p>{/each}
+    {:else}<p class="note none">No build in your library matches.</p>{/each}
   </div>
+  {#if q.trim() && more}<button type="button" class="btn more" onclick={() => (tab = 'sources')}>{more} more for “{q.trim()}” in Sources, to download</button>{/if}
   <p class="note">Click a build for its details: name, notes, role, board, and how it is run.</p>
 {:else if tab === 'sources'}
-  <FirmwareSources />
+  <FirmwareSources find={q.trim()} />
 {:else if tab === 'blank'}
   <BlankBoard />
 {:else}
@@ -91,6 +97,7 @@
   .tabs{align-self:flex-start;margin-bottom:4px}
   .need{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--warn);border-radius:10px;padding:8px 12px;font-size:13.5px}
   .need i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}.need span{flex:1}
+  .none{padding:8px 12px;margin:0}.more{align-self:flex-start}
   .ok{margin:0;color:var(--dim);font-size:13px}
   .bar{display:flex;gap:6px;flex-wrap:wrap}
   .bar input{flex:1;min-width:160px;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}

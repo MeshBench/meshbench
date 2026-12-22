@@ -1,6 +1,7 @@
 <script lang="ts">
   // One link's budget, both ways, for two nodes picked from lists. The full
   // breakdown and the terrain cut are the link's own panel on the map.
+  import { db as one } from './decibels';
   import { D, S, band } from './store.svelte';
   import LinkWhy from './LinkWhy.svelte';
 
@@ -19,7 +20,7 @@
   // A link is stored one way round; say each direction by who hears whom.
   const ab = $derived(l ? (D.nodes[l[0]]?.name === a ? l[4] : l[5]) : 0);
   const ba = $derived(l ? (D.nodes[l[0]]?.name === a ? l[5] : l[4]) : 0);
-  const db = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(1)} dB`;
+  const db = (x: number) => `${x > 0 ? '+' : ''}${one(x)} dB`;
 
 </script>
 

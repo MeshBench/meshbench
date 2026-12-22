@@ -9,9 +9,11 @@
 package fixture
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -112,6 +114,24 @@ type Assertion struct {
 	MaxPct   float64 `json:"max_pct,omitempty"`
 }
 
+// damaged says what is wrong with a file that did not read, in the terms of
+// somebody who picked it from a dialog: an empty file, one that stops half way,
+// or one that was never a network. The parser's own words follow for whoever
+// is editing it by hand.
+func damaged(path string, b []byte, err error) error {
+	name := filepath.Base(path)
+	switch trimmed := bytes.TrimSpace(b); {
+	case len(trimmed) == 0:
+		return fmt.Errorf("%s is empty, so there is no network in it", name)
+	case trimmed[0] != '{':
+		return fmt.Errorf("%s is not a MeshBench network", name)
+	case strings.Contains(err.Error(), "unexpected end"):
+		return fmt.Errorf("%s stops part way through: it was cut short when it was saved or copied", name)
+	default:
+		return fmt.Errorf("%s is damaged and cannot be read (%w)", name, err)
+	}
+}
+
 // Load reads a fixture by path or by name.
 //
 // A path is read as given. A name goes through Find, which looks where an
@@ -124,7 +144,7 @@ func Load(path string) (*Fixture, error) {
 	}
 	var f Fixture
 	if err := json.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("%s is not a fixture: %w", path, err)
+		return nil, damaged(path, b, err)
 	}
 	if err := readable(path, f.Format); err != nil {
 		return nil, err

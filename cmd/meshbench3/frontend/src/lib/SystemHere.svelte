@@ -6,7 +6,7 @@
 
   let { section, what }: { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' } = $props();
   let lines = $state<[string, string][]>([]);
-  const NAME: Record<string, string> = { sim: 'Simulation', firmware: 'Firmware', machine: 'This machine', map: 'Map and ground' };
+  const NAME: Record<string, string> = { sim: 'Simulation', firmware: 'Firmware', machine: 'This computer', map: 'Map and ground' };
   const get = async (v: string, p: Record<string, any> = {}) => ((await B.Ask(v, p)).value as any) ?? {};
   async function read() {
     if (what === 'physics') {
@@ -25,7 +25,7 @@
 </script>
 
 <dl class="kv">{#each lines as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
-<button type="button" class="btn pri" onclick={() => (F.system = section)}>Open System › {NAME[section]}</button>
+<button type="button" class="btn pri" onclick={() => (F.system = section)}>Open Settings › {NAME[section]}</button>
 <p class="note">System is a screen of its own for settings that belong to the whole session or this computer. Esc comes back here.</p>
 
 <style>.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0 0 12px}.kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;overflow-wrap:anywhere}</style>

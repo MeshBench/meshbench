@@ -17,9 +17,11 @@
   import BoardBluetooth from './BoardBluetooth.svelte';
   import BoardWiFi from './BoardWiFi.svelte';
   import NodeRadio from './NodeRadio.svelte';
+  import NodeShape from './NodeShape.svelte';
+  import { db } from './decibels';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; fix: string } };
   let { n, onsend, bench = false, children, power, onstartup }: {
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
@@ -106,9 +108,10 @@
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
+    {#if !bench}<NodeShape node={n.name} />{/if}
     {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
-    {#if n.state === 'stopped'}<p class="plain" role="status">{n.name} is off, so it is not on the air. <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
@@ -159,7 +162,7 @@
     <div class="btns"><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
     {#if !bench}
       <button type="button" class="link" onclick={strongest}>Its strongest link, in decibels</button>
-      {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
+      {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{db(t.DB)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{db(bd.MarginDB)} dB</b></dd></dl></details>{/each}
       <NodeAir node={n.name} />
     {/if}
     {#if bench}<p class="note">On a breadboard each link's loss is set by hand, so antenna and height do not apply.</p>{/if}

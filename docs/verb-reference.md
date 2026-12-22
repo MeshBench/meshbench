@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 333 verbs: 285 a script may call and
-48 the workbench calls on itself, which the socket refuses. Of those,
-333 say what they are for and 0 do not yet; the ones that
+The store registers 334 verbs: 285 a script may call and
+49 the workbench calls on itself, which the socket refuses. Of those,
+334 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -5132,7 +5132,7 @@ Ask the runner where it has got to without disturbing it, which is what a script
 
 **Takes** nothing.
 
-**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged.
+**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.
 
 **Example** - poll a sweep in progress
 
@@ -6399,6 +6399,22 @@ Read what has gone wrong and not been put away: settings that could not be read 
 ```
 
 **Client** `wb.call("warnings.list")`
+
+### `warnings.raise`
+
+**The workbench's own callback. The socket refuses it.**
+
+Internal: the window keeping something it could not do where the session's own warnings are.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `text` | string | required, primary | the sentence; refused when empty |
+
+**Answers** Nothing. The same words standing already are not kept twice.
+
+**Client** none: the window telling the session about something it could not do at start
 
 ## The window
 

@@ -2000,9 +2000,10 @@
         "running",
         "done",
         "status",
-        "log"
+        "log",
+        "left_s"
       ],
-      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged.",
+      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.",
       "example": {
         "params": {},
         "what": "poll a sweep in progress",
@@ -7536,6 +7537,19 @@
         "what": "see what a run that looks wrong has already said about itself",
         "runnable": true
       }
+    },
+    "warnings.raise": {
+      "what": "internal: the window keeping something it could not do where the session's own warnings are",
+      "params": [
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the sentence; refused when empty"
+        }
+      ],
+      "answers": "Nothing. The same words standing already are not kept twice."
     },
     "waterfall.capture": {
       "what": "take one 200 ms window of what a node's receiver hears and turn it into a spectrogram, of the instant it was asked for rather than of whenever a worker got round to it",

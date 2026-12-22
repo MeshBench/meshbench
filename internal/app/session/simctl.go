@@ -156,9 +156,9 @@ func registerSimControl(st *state.Store, s *Sim) {
 			}
 			// Said in the caller's own unit: a factor refused as a step is a
 			// number they never typed.
-			if math.IsNaN(step) || step < 1 || step > maxStepMs {
+			if math.IsNaN(step) || step < 1 || step > state.MaxStepMs {
 				return nil, badParams("sim.speed takes a factor from %g to %g, or step_ms from 1 to %d",
-					1.0/baseStepMs, float64(maxStepMs)/baseStepMs, maxStepMs)
+					1.0/baseStepMs, float64(state.MaxStepMs)/baseStepMs, state.MaxStepMs)
 			}
 			st.SetStepMs(uint32(step))
 		}
@@ -170,6 +170,6 @@ func registerSimControl(st *state.Store, s *Sim) {
 // baseStepMs is what a factor of one means.
 const baseStepMs = 10
 
-// maxStepMs is the most simulated time one tick may carry. The window offers
-// up to 256 times; past ten seconds a tick the clock is jumping over traffic.
-const maxStepMs = 10_000
+// SpeedFactor is a tick size as the speed asked for: how many simulated
+// seconds pass in one, if the machine can keep up.
+func SpeedFactor(stepMs uint32) float64 { return float64(stepMs) / baseStepMs }

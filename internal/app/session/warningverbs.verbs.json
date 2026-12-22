@@ -31,5 +31,18 @@
       "what": "see what a run that looks wrong has already said about itself",
       "runnable": true
     }
+  },
+  "warnings.raise": {
+    "what": "internal: the window keeping something it could not do where the session's own warnings are",
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the sentence; refused when empty"
+      }
+    ],
+    "answers": "Nothing. The same words standing already are not kept twice."
   }
 }

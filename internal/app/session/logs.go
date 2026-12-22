@@ -4,8 +4,14 @@ package session
 
 import (
 	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/app/version"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerLogs(st *state.Store, s *Sim) {
@@ -28,10 +34,28 @@ func registerLogs(st *state.Store, s *Sim) {
 		if s.logPath == "" {
 			return nil, fmt.Errorf("no session log is open")
 		}
-		if err := copyFile(s.logPath, to); err != nil {
-			return nil, fmt.Errorf("logs.export: %w", err)
+		if err := exportLog(s.logPath, to); err != nil {
+			return nil, plain.Error(err)
 		}
 		w.Say("log exported to " + to)
 		return map[string]any{"path": to}, nil
 	})
+}
+
+// exportLog writes the log for somebody else to read: what build and computer
+// it came from first, since a report without them starts with a question, and
+// the person's own home folder shortened, since their name is in it and the
+// reader has no use for that.
+func exportLog(from, to string) error {
+	b, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	text := string(b)
+	if home, err := os.UserHomeDir(); err == nil && len(home) > 1 {
+		text = strings.ReplaceAll(text, home, "~")
+	}
+	head := fmt.Sprintf("MeshBench %s on %s/%s, exported %s\n\n",
+		version.String(), runtime.GOOS, runtime.GOARCH, time.Now().Format(time.RFC3339))
+	return os.WriteFile(to, []byte(head+text), 0o644)
 }

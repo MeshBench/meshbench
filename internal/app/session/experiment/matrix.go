@@ -22,6 +22,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -123,6 +124,9 @@ type experiment struct {
 	results []Result
 	log     []string
 	status  string
+	// began is when the first cell started, which with the cells done is all
+	// there is to say how long the rest will take.
+	began time.Time
 
 	// waveform is whether the cells ran in waveform mode, set as they start,
 	// because what helps identical seeds depends on it.

@@ -130,7 +130,7 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	node.Firmware = firmwareOfNeighbours(s.nodes, node.Kind)
 	nodes := append(append([]scenario.Node(nil), s.nodes...), node)
 	s.buildSeeded(nodes, s.freqMHz, s.seed)
-	w.Nodes = stateNodes(nodes)
+	w.Nodes = keepSelected(w.Nodes, stateNodes(nodes))
 	// Not s.links() here: that measures every pair, inline, on the
 	// store's goroutine - 48,000 terrain profiles on a national network,
 	// with the whole application waiting on it. The warm publishes them

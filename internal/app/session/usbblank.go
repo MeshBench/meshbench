@@ -169,7 +169,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 				s.nodes[i].Firmware = scenario.FirmwareRef{Board: b.Name, Blank: true}
 			}
 		}
-		w.Nodes = stateNodes(s.nodes)
+		w.Nodes = keepSelected(w.Nodes, stateNodes(s.nodes))
 		// Out of the box: whatever a board of this name was flashed with
 		// before is not on this one. A reset keeps it; a new board does not.
 		forgetFlash(firmware.NodeWorkDir(name))
@@ -295,5 +295,5 @@ func (s *Sim) unplace(w *state.World, name string) {
 		}
 	}
 	s.buildSeeded(keep, s.freqMHz, s.seed)
-	w.Nodes = stateNodes(keep)
+	w.Nodes = keepSelected(w.Nodes, stateNodes(keep))
 }

@@ -129,6 +129,7 @@
     "node.rename": "wb.call(\"node.rename\", ...)",
     "nodes.undelete": "wb.call(\"nodes.undelete\")",
     "warnings.list": "wb.call(\"warnings.list\")",
+    "warnings.raise": "",
     "warnings.dismiss": "wb.call(\"warnings.dismiss\")",
     "firmware.failed": "",
     "console.type": "node.console.send(line)",
@@ -354,6 +355,7 @@
     "node.linux": "node.linux(launch=)"
   },
   "no_facade": {
+    "warnings.raise": "the window telling the session about something it could not do at start",
     "node.reflashed": "the store telling itself a reflash finished",
     "node.reflash_failed": "the store telling itself a reflash failed",
     "board.probe_finished": "a probe worker reporting back",

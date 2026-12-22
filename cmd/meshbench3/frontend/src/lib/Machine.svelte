@@ -45,7 +45,7 @@
   const MARK: Record<string, string> = { ready: '✓', blocking: '!', blocked: '!', waiting: '?', undecided: '?', missing: '○', absent: '○' };
 </script>
 
-<h3>This machine</h3>
+<h3>This computer</h3>
 
 <h4>Setup</h4>
 {#each groups as g}

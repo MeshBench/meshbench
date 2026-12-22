@@ -2,7 +2,8 @@ import { B } from './api';
 import type { Node, Verb, Mode, Goal, View, Comp } from './api';
 import { Events } from '@wailsio/runtime';
 import { fresh } from './trails';
-export { fresh };
+import { toast, fail, warned } from './messages.svelte';
+export { fresh, toast, fail };
 
 export type Sel =
   | { kind: 'none' }
@@ -37,6 +38,7 @@ export async function load() {
   Object.assign(D, { verbs, modes, goals, ready: true });
   apply(view);
   Events.On('said', (e: any) => { S.said = e.data; toast(e.data); });
+  Events.On('failed', (e: any) => { S.said = e.data; fail(e.data); });
   Events.On('view', (e: any) => apply(e.data as View));
 }
 
@@ -47,6 +49,7 @@ const facts = (n: any) => n ? [n.name, n.kind, n.lat, n.lon, n.state, n.board, n
 function apply(v: View) {
   if (!v) return;
   D.view = v;
+  warned(v, 'field');
   const nodes = v.nodes ?? [];
   // Everything a panel shows about a node, not only where it is: comparing
   // name, place and state alone kept a changed build, regions or height on
@@ -75,6 +78,10 @@ let sessionSel = '';
 let pinned = false;
 export function pin() { pinned = true; }
 
+// forgetFollowed has the next selection taken up whatever it is: on another
+// network the same name is another node.
+export function forgetFollowed() { sessionSel = ''; }
+
 function follow(names: string[]) {
   if (pinned) return;
   const k = names.join('\n');
@@ -92,19 +99,18 @@ export function selectedNames(): string[] {
   return [];
 }
 
-let toastT: any;
-export const T = $state({ msg: '', label: '', act: null as null | (() => void) });
-export function toast(m: string, label = '', act: null | (() => void) = null) {
-  // Nothing to say is not a message: a blank toast over one still showing
-  // would hide it.
-  if (!m) return;
-  T.msg = m; T.label = label; T.act = act; clearTimeout(toastT);
-  toastT = setTimeout(() => { T.msg = ''; T.act = null; }, act ? 5000 : 2800);
+// What a change that takes nodes away is undone with.
+const UNDO: Record<string, string> = { 'nodes.delete': 'nodes.undelete', 'nodes.delete_many': 'nodes.undelete', 'nodes.keep': 'nodes.undelete', 'boundary.prune': 'nodes.undelete' };
+
+// did says what a command came to, offering to take it back where it can be.
+export function did(verb: string, r: { ok: boolean; said: string }) {
+  if (r.ok && UNDO[verb]) toast(r.said, 'Undo', () => run(UNDO[verb]));
+  else toast(r.said);
 }
 
 export async function run(verb: string, params: Record<string, string> = {}) {
   const r = await B.Do(verb, params);
-  toast(r.said);
+  did(verb, r);
   S.playing = await B.Playing();
   return r;
 }
@@ -124,7 +130,8 @@ export async function act(verb: string, given: Record<string, string> = {}) {
   Object.assign(params, given);
   const r = await B.Do(verb, params);
   S.playing = await B.Playing();
-  toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
+  if (UNDO[verb]) did(verb, r);
+  else toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
   return r;
 }
 

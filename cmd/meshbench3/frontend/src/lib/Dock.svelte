@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Field's bottom dock: what the run has done, from the session's own
   // event log. Nothing here is drawn from anything but that log.
-  import { D, S, run } from './store.svelte';
+  import { D, S, run, toast } from './store.svelte';
   import { B } from './api';
   import NodesTable from './NodesTable.svelte';
   import Scoreboard from './Scoreboard.svelte';
@@ -44,6 +44,10 @@
   });
   const since = $derived(held ? Math.max(0, (D.view?.eventTotal ?? evs.length) - heldTotal) : 0);
   function hold() { if (held) { held = null; return; } held = [...evs]; heldTotal = D.view?.eventTotal ?? evs.length; }
+  async function logFolder() {
+    const r = await B.Do('log.path', {}), p = (r.value as any)?.path;
+    toast(p ? (await B.ShowFolder(p)).said : r.said);
+  }
   const counts = $derived(Object.entries(D.view?.counts ?? {}).filter(([, n]) => n));
 </script>
 
@@ -56,7 +60,7 @@
   </div>
   <div class="dbody">
     {#if S.dock === 'Timeline'}
-      {#if !evs.length && !sends.length}<p class="note">Nothing has happened yet. Press Play.</p>{/if}
+      {#if !evs.length && !sends.length}<p class="note">{S.playing ? 'Playing, and nobody has transmitted yet.' : 'Nothing has happened yet. Press Play.'}</p>{/if}
       {#each lanes as name}
         <div class="lane"><span title={name}>{name}</span><div>
           {#each [...sends.filter(e => e.from === name), ...evs.filter(e => e.to === name && e.class !== 'sent')] as e}
@@ -86,6 +90,7 @@
     {:else if S.dock === 'Checks'}
       <TestResults results={D.view?.results ?? []} api={B} />
     {:else}
+      <div class="evbar"><span class="note">The last few lines, newest first. The full log is a file.</span><button type="button" class="btn ghost" onclick={logFolder}>Show the file</button></div>
       {#each [...(D.log ?? [])].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
     {/if}
   </div>

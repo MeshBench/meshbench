@@ -12,6 +12,11 @@
   type Build = { source: string; board: string; device: string; role: string; variant: string; filed_as: string; version: string; label: string; released: string; pre: boolean; file: string; bytes: number; sha256: string; format: string; merged: boolean; runs: string; why: string; on_disk: boolean; path: string; url: string };
   const ROLES = [['', 'Any'], ['companion_radio', 'Companion'], ['simple_repeater', 'Repeater'], ['simple_room_server', 'Room server'], ['sensor', 'Sensor']] as const;
 
+  // find is what was typed in the Builds search, brought along.
+  let { find = '' }: { find?: string } = $props();
+  // svelte-ignore state_referenced_locally
+  let q = $state(find);
+  const said = (b: Build) => `${b.device || b.board} ${b.role} ${b.version} ${b.file}`.toLowerCase();
   let srcs = $state<Src[]>([]);
   let every = $state<Build[]>([]);
   let only = $state('');
@@ -44,7 +49,7 @@
     }
     return [...by.values()].sort((a, b) => Number(b.here) - Number(a.here) || a.name.localeCompare(b.name));
   });
-  const shown = $derived(every.filter(b => (!only || b.source === only) && (!device || (device === 'this computer' ? b.runs === 'this computer' : (b.device || b.board) === device)) && (!role || b.role === role) && (flash || b.runs !== 'flash only')));
+  const shown = $derived(every.filter(b => q.trim().toLowerCase().split(/\s+/).every(w => said(b).includes(w)) && (!only || b.source === only) && (!device || (device === 'this computer' ? b.runs === 'this computer' : (b.device || b.board) === device)) && (!role || b.role === role) && (flash || b.runs !== 'flash only')));
   const here = $derived(shown.filter(b => b.runs !== 'flash only').length);
   const nameOf = (id: string) => srcs.find(s => s.id === id)?.name ?? id;
   const mb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
@@ -96,6 +101,7 @@
       {/if}
     {/if}
     <div class="filters">
+      <label>Search<input bind:value={q} placeholder="A board, a version…" /></label>
       <label>Device<select bind:value={device}><option value="">Every device</option>{#each devices as d}<option value={d.name}>{d.name}{d.here ? '' : ' (flash only)'}</option>{/each}</select></label>
       <div class="seg" role="group" aria-label="Role">{#each ROLES as [v, l]}<button type="button" aria-pressed={role === v} onclick={() => (role = v)}>{l}</button>{/each}</div>
       <label class="tick"><input type="checkbox" bind:checked={flash} /> Flash-only too</label>

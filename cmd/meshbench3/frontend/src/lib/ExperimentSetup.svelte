@@ -4,11 +4,13 @@
   // experiment.state, so what is listed here is what will run, not what was
   // typed; each control is one experiment verb.
   import { B } from './api';
-  import { D, toast } from './store.svelte';
+  import { D, openForm, toast } from './store.svelte';
+  import { F } from './files.svelte';
   import { poll, pickSave } from './parts.svelte';
 
   type St = { arm_labels: string[]; seed_list: number[]; sender_list: string[]; runs: number; done: number; running: boolean; status: string;
-    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string };
+    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string; left_s?: number };
+  const mins = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
   type Vary = { Name: string; Label: string; Defaults: string };
   let st = $state<St | null>(null);
   let vary = $state<Vary[]>([]);
@@ -72,14 +74,14 @@
 <section>
   <h4>What changes between runs</h4>
   <div class="chips">{#each st?.arm_labels ?? [] as a}<span class="chip">{a}<button type="button" aria-label="Remove arm {a}" onclick={() => dropArm(a)}>×</button></span>{:else}<span class="dim">No arms yet.</span>{/each}</div>
-  <div class="row" role="group" aria-label="Repeater builds to compare">{#each builds as b}<label class="pick"><input type="checkbox" checked={picked.includes(b)} onchange={() => pick(b)} />{b.replace(/^repeater-/, '')}</label>{:else}<span class="dim">No repeater build on disk: System, Firmware has them.</span>{/each}
+  <div class="row" role="group" aria-label="Repeater builds to compare">{#each builds as b}<label class="pick"><input type="checkbox" checked={picked.includes(b)} onchange={() => pick(b)} />{b.replace(/^repeater-/, '')}</label>{:else}<span class="dim">No repeater build here yet.</span>{/each}{#if builds.length < 2}<button type="button" class="btn" onclick={() => (F.system = 'firmware')}>{builds.length ? 'Get another release' : 'Get two builds'}</button>{/if}
     <button type="button" class="btn" disabled={!picked.length} onclick={useBuilds}>{picked.length > 1 ? `Compare these ${picked.length}` : 'Use this build'}</button></div>
   <div class="row"><select bind:value={param} aria-label="Setting to try at several values"><option value="">Try a setting at several values…</option>{#each vary.filter(v => !v.Name.endsWith('_version')) as v}<option value={v.Name}>{v.Label}</option>{/each}</select>
     {#if param}<input bind:value={values} aria-label="Values, comma separated" /><button type="button" class="btn" onclick={addValues}>Cross</button>{/if}</div>
   <p class="note">Builds start the list afresh. A setting then multiplies it: every arm here is tried at each value.</p>
 
   <h4>Who sends</h4>
-  <div class="chips">{#each st?.sender_list ?? [] as n}<span class="chip">{n}<button type="button" aria-label="Remove sender {n}" onclick={() => setSenders((st?.sender_list ?? []).filter(x => x !== n))}>×</button></span>{:else}<span class="warn">Nobody sends yet, so a run would measure nothing.</span>{/each}</div>
+  <div class="chips">{#each st?.sender_list ?? [] as n}<span class="chip">{n}<button type="button" aria-label="Remove sender {n}" onclick={() => setSenders((st?.sender_list ?? []).filter(x => x !== n))}>×</button></span>{:else}<span class="warn">{companions.length ? 'Nobody sends yet, so a run would measure nothing.' : 'This network has no companion, and only a companion can send.'}</span>{#if !companions.length}<button type="button" class="btn" onclick={() => openForm('nodes.place')}>Add a companion</button>{/if}{/each}</div>
   <div class="row"><select bind:value={who} aria-label="Companion to add as a sender"><option value="">Add a companion…</option>{#each companions.filter(c => !st?.sender_list.includes(c)) as c}<option>{c}</option>{/each}</select>
     <button type="button" class="btn" disabled={!who} onclick={() => { setSenders([...(st?.sender_list ?? []), who]); who = ''; }}>Add</button>
     <button type="button" class="btn" disabled={!companions.length} onclick={() => setSenders(companions)}>All {companions.length}</button></div>
@@ -94,8 +96,9 @@
   {#if st && st.send_at_ms >= st.run_for_ms}<p class="warn">Each run stops at {st.run_for_ms / 1000} s, before the message is sent at {st.send_at_ms / 1000} s, so nothing would be sent.</p>{/if}
 
   <div class="go">
-    {#if st?.running}<span>Running {st.done} of {st.runs}{st.status ? `: ${st.status}` : ''}</span><button type="button" class="btn" onclick={() => go('experiment.stop')}>Stop</button>
+    {#if st?.running}<span>Running {st.done} of {st.runs}{st.status ? `: ${st.status}` : ''}{st.left_s != null ? ` · about ${mins(st.left_s)} left` : ''}</span><button type="button" class="btn" onclick={() => go('experiment.stop')}>Stop</button>
     {:else}<button type="button" class="btn pri" disabled={!st?.arm_labels.length || !st?.sender_list.length} onclick={() => go('experiment.start')}>Run {st?.runs ?? 0} runs</button>{/if}
+    {#if st && !st.running && st.runs}<span class="dim">{st.runs} × {st.run_for_ms / 1000} s is {mins(st.runs * st.run_for_ms / 1000)} of simulated time. How long that takes here shows once the first run is done.</span>{/if}
     <button type="button" class="btn" disabled={!st?.done} onclick={exportIt}>Export…</button>
   </div>
 </section>

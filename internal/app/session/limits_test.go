@@ -106,3 +106,41 @@ func TestDamagedSettingsAreKeptAndSaid(t *testing.T) {
 		t.Errorf("the window was told %+v", said)
 	}
 }
+
+// Every speed the window offers, its fastest included. A limit set below them
+// turned "as fast as it can" into a refusal.
+func TestEverySpeedTheWindowOffersIsTaken(t *testing.T) {
+	st, ctx := bulkSession(t, "a")
+	for _, f := range []float64{0.5, 1, 256, 1024, 6000} {
+		ask(t, st, ctx, "sim.speed", map[string]any{"factor": f})
+		if got := SpeedFactor(st.Snapshot().StepMs); got != f {
+			t.Errorf("asked for %gx, running at %gx", f, got)
+		}
+	}
+}
+
+// Opening a network selected its first node, and any change to it selected
+// that one again whatever the person had picked.
+func TestTheSelectionIsThePersonsOwn(t *testing.T) {
+	st, ctx := bulkSession(t, "a", "b")
+	picked := func() (out []string) {
+		for _, n := range st.Snapshot().Nodes {
+			if n.Selected {
+				out = append(out, n.Name)
+			}
+		}
+		return out
+	}
+	if got := picked(); len(got) != 0 {
+		t.Errorf("%v selected before anybody chose", got)
+	}
+	ask(t, st, ctx, "nodes.select", map[string]any{"node": "b"})
+	ask(t, st, ctx, "nodes.place", map[string]any{"name": "c", "lat": 56.0, "lon": -3.0})
+	if got := picked(); len(got) != 1 || got[0] != "b" {
+		t.Errorf("after placing another, %v is selected, not b", got)
+	}
+	ask(t, st, ctx, "node.rename", map[string]any{"node": "b", "to": "d"})
+	if got := picked(); len(got) != 1 || got[0] != "d" {
+		t.Errorf("after renaming it, %v is selected, not d", got)
+	}
+}

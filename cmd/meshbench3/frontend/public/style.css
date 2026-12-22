@@ -4,7 +4,7 @@
 @font-face{font-family:"Space Grotesk";font-weight:300 700;src:url(/fonts/SpaceGrotesk.ttf) format("truetype")}
 @font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/fonts/JetBrainsMono-Regular.ttf) format("truetype")}
 @font-face{font-family:"JetBrains Mono";font-weight:700;src:url(/fonts/JetBrainsMono-Bold.ttf) format("truetype")}
-:root{color-scheme:dark;--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#6A6480;--sig:#FF7A3D;--relay:#7C5CFF;--crest:#C3B0FF;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;
+:root{color-scheme:dark;--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#8A83A6;--sig:#FF7A3D;--relay:#7C5CFF;--crest:#C3B0FF;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;
 --disp:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body,#app{height:100%;margin:0}

@@ -4,7 +4,7 @@
 import { BB } from './api';
 import { S, toast } from './store.svelte';
 import { MB, W, byDistance, newGen, type BLink, type BNode } from './bench.svelte';
-import { F } from './files.svelte';
+import { F, sure } from './files.svelte';
 import { sync } from './board.svelte';
 import { settle } from './emu.svelte';
 
@@ -22,7 +22,11 @@ export async function saveBoard(as = false) {
   if (BS.saved && !as) return write(BS.saved);
   return new Promise<void>(done => {
     F.ask = { kind: 'name', title: `Save “${MB.name}”`, value: MB.name, note: `Keeps the ${MB.nodes.length} parts, their builds and every link's strength. Opens again as a Breadboard, from Open or New bench.`,
-      then: async name => { await write(name); done(); } };
+      then: async name => {
+        await listBoards();
+        if (BS.list.includes(name) && name !== BS.saved && !(await sure(`Replace ${name}?`, `You already have a breadboard called ${name}. Saving this one under the same name loses it.`, 'Replace it'))) return done();
+        await write(name); done();
+      } };
   });
 }
 
@@ -67,7 +71,7 @@ export async function restoreDrawing() {
   }
 }
 
-function applyBoard(b: any, name: string) {
+export function applyBoard(b: any, name = '') {
   // Older boards stood a phone on the board as a node of its own; it is the
   // app on that companion.
   MB.nodes = (b.nodes ?? []).map((n: BNode) => (n.dev === 'phone' ? { ...n, dev: undefined, devOpen: false, phone: { ox: n.ox ?? 0, oy: n.oy ?? -150 } } : n)); MB.name = b.name ?? name; MB.sel = MB.nodes.length ? 0 : -1; MB.link = '';

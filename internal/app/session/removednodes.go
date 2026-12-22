@@ -74,7 +74,7 @@ func registerRemovedNodes(st *state.Store, s *Sim) {
 // and the links measured again.
 func (s *Sim) relay(st *state.Store, w *state.World, nodes []scenario.Node) {
 	s.buildSeeded(nodes, s.freqMHz, s.seed)
-	w.Nodes, w.Links = stateNodes(nodes), nil
+	w.Nodes, w.Links = keepSelected(w.Nodes, stateNodes(nodes)), nil
 	s.warm(st, len(nodes))
 }
 
@@ -103,6 +103,10 @@ func (s *Sim) rename(st *state.Store, w *state.World, from, to string) {
 	if sp, ok := s.supplies[from]; ok {
 		s.supplies[to] = sp
 		delete(s.supplies, from)
+	}
+	// In the published list too, so what was selected still is.
+	for i := range w.Nodes {
+		w.Nodes[i].Name = renamed(w.Nodes[i].Name, from, to)
 	}
 	s.dropCompanion(from)
 	// The engine goes first, because it holds the files open.

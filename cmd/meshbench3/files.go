@@ -137,7 +137,7 @@ func (b *Bridge) RunTo(seconds float64) Result {
 	}
 	go func() {
 		if err := l.sm.PlayWhenReady(b.ctx, l.st, 0, 0); err != nil {
-			b.say("Could not start: " + err.Error())
+			b.fail("Could not start: " + err.Error())
 			return
 		}
 		at := float64(0)
@@ -151,7 +151,7 @@ func (b *Bridge) RunTo(seconds float64) Result {
 			return
 		}
 		if r := b.call("sim.run", map[string]any{"for_ms": forMs}); !r.OK {
-			b.say(r.Said)
+			b.fail(r.Said)
 		}
 	}()
 	return Result{OK: true, Said: "Bringing the mesh up, then running to " + clockText(seconds)}
@@ -222,6 +222,23 @@ var asks = map[string]bool{
 func (b *Bridge) say(s string) {
 	if b.app != nil {
 		b.app.Event.Emit("said", s)
+	}
+}
+
+// PageFailed records a part of the page that threw, in the session's log where
+// an exported log carries it.
+func (b *Bridge) PageFailed(what, why string) {
+	if len(why) > 2000 {
+		why = why[:2000]
+	}
+	b.warn("The " + what + " stopped working: " + why)
+}
+
+// fail is say for something that did not work, which the page keeps on screen
+// until it is closed.
+func (b *Bridge) fail(s string) {
+	if b.app != nil {
+		b.app.Event.Emit("failed", s)
 	}
 }
 

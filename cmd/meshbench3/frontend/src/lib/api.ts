@@ -2,6 +2,7 @@
 // module moves one line rather than every component.
 import * as Bridge from '../../bindings/github.com/MeshBench/meshbench/cmd/meshbench3/bridge';
 import * as Breadboard from '../../bindings/github.com/MeshBench/meshbench/cmd/meshbench3/breadboard';
+import { noteRefused } from './messages.svelte';
 export type * from '../../bindings/github.com/MeshBench/meshbench/cmd/meshbench3/models';
 
 // Do takes its parameters as text, and a number from a number input arrived
@@ -16,5 +17,19 @@ function text(p: Params): Record<string, string> | null {
   return out;
 }
 
-export const B = { ...Bridge, Do: (verb: string, params: Params) => Bridge.Do(verb, text(params)) };
-export const BB = { ...Breadboard, Do: (verb: string, params: Params) => Breadboard.Do(verb, text(params)) };
+// heeded notes every refusal as it comes back, whichever call it was, so the
+// window can keep it on screen: see messages.svelte.ts.
+function heeded<T extends Record<string, any>>(api: T): T {
+  const out: Record<string, any> = {};
+  for (const [k, f] of Object.entries(api)) {
+    out[k] = typeof f !== 'function' ? f : (...a: any[]) => {
+      const p = f(...a);
+      p?.then?.((r: any) => { if (r && r.ok === false && r.said && !r.missing?.length) noteRefused(r.said); }, () => {});
+      return p;
+    };
+  }
+  return out as T;
+}
+
+export const B = heeded({ ...Bridge, Do: (verb: string, params: Params) => Bridge.Do(verb, text(params)) });
+export const BB = heeded({ ...Breadboard, Do: (verb: string, params: Params) => Breadboard.Do(verb, text(params)) });

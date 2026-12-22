@@ -348,13 +348,14 @@ func (s *Sim) importRegion(marginKm float64) *scenario.Region {
 // a project reported an empty board over the socket and no card slot at all
 // until somebody happened to touch its firmware; this one set no TrueRF, so a
 // hybrid receiver imported from a feed took calculated verdicts. Each builder
-// was exercised by its own tests and each passed. The first node is selected,
-// matching the interface's rule that opening a network puts the cursor on
-// something.
+// was exercised by its own tests and each passed. Nothing is
+// selected: a panel about a node nobody asked for is the first thing a person
+// had to close. A change to the network keeps the selection it had, through
+// keepSelected.
 func stateNodes(nodes []scenario.Node) []state.Node {
 	need := buildsNeedingCards()
 	out := make([]state.Node, 0, len(nodes))
-	for i, n := range nodes {
+	for _, n := range nodes {
 		slot := boardHasCardSlot(n.Board)
 		required := need[n.Firmware.Board+"\x00"+n.Firmware.Version] && slot
 		build := n.Firmware.Version
@@ -372,7 +373,8 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 			Firmware: build, Board: n.Firmware.Board,
 			Hardware: n.Board,
 			TrueRF:   n.TrueRF,
-			Selected: i == 0,
+			// Nobody has picked anything on a list just built: see keepSelected.
+			Selected: false,
 			// The antenna as well as everything else. This converter serves
 			// import, placement and the bulk verbs, and left without them a
 			// network that had just been imported drew no pattern and offered
@@ -383,6 +385,20 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 		})
 	}
 	return out
+}
+
+// keepSelected carries what was selected over a change that rebuilt the list.
+func keepSelected(was, now []state.Node) []state.Node {
+	picked := map[string]bool{}
+	for i := range was {
+		if was[i].Selected {
+			picked[was[i].Name] = true
+		}
+	}
+	for i := range now {
+		now[i].Selected = picked[now[i].Name]
+	}
+	return now
 }
 
 func finishJob(jobs []state.Job, id string) []state.Job {

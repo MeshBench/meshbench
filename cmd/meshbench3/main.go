@@ -97,8 +97,8 @@ func main() {
 		// moment, and an application that has not appeared looks crashed.
 		if *fixture != "" {
 			if r := b.Open(*fixture); !r.OK {
-				app.Event.Emit("said", "Could not open "+*fixture+": "+r.Said)
 				b.New()
+				b.warn("Could not open " + *fixture + ": " + r.Said + " This is an empty network instead: File, then Open, has the others.")
 			}
 		} else {
 			b.New()

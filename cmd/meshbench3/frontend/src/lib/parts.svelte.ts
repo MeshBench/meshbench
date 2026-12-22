@@ -22,7 +22,7 @@ export async function pickSave(title: string, filename: string, pattern: string)
     if (typeof p === 'string') return p;
   } catch { /* no system dialog here: ask in the page */ }
   return new Promise(res => {
-    F.ask = { kind: 'name', title, note: 'The full path to write to.', value: `/tmp/${filename}`, then: async (v: string) => res(v) };
+    F.ask = { kind: 'name', title, label: 'File', note: 'This computer has no file dialog MeshBench can use, so give the whole path to write to.', value: filename, then: async (v: string) => res(v) };
   });
 }
 
@@ -33,7 +33,7 @@ export async function pickOpen(title: string, pattern: string): Promise<string> 
     if (typeof p === 'string') return p;
   } catch { /* as above */ }
   return new Promise(res => {
-    F.ask = { kind: 'name', title, note: 'The full path of the file.', value: '', then: async (v: string) => res(v) };
+    F.ask = { kind: 'name', title, label: 'File', yes: 'Open', note: 'This computer has no file dialog MeshBench can use, so give the whole path of the file.', value: '', then: async (v: string) => res(v) };
   });
 }
 

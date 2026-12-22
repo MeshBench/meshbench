@@ -50,6 +50,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// that was up but paused reported nought running - which is what the
 		// status line said while fifty-six processes answered their consoles.
 		w.FirmwareRunning = n
+		w.Stats = s.nodeStats(w.Events)
 		if s.startedFor == s.eng {
 			s.comeBack = false
 		}

@@ -1,5 +1,7 @@
 package main
 
+import "github.com/MeshBench/meshbench/internal/app/state"
+
 // The view is the part of a session's snapshot the window draws, trimmed
 // and named for it, so the front end never reads the store's own types.
 
@@ -16,17 +18,19 @@ type Node struct {
 	Running string `json:"running,omitempty"`
 	// Unsaved are settings its firmware holds only in memory, and Lost those
 	// a restart has thrown away.
-	Unsaved  []string `json:"unsaved,omitempty"`
-	Lost     []string `json:"lost,omitempty"`
-	Height   float64  `json:"height"`
-	TxDBm    float64  `json:"tx"`
-	Regions  []string `json:"regions"`
-	Scope    string   `json:"scope"`
-	State    string   `json:"state"`
-	Backend  string   `json:"backend"`
-	Hardware string   `json:"hardware"`
-	Sent     int      `json:"sent"`
-	Heard    int      `json:"heard"`
+	Unsaved []string `json:"unsaved,omitempty"`
+	Lost    []string `json:"lost,omitempty"`
+	Height  float64  `json:"height"`
+	TxDBm   float64  `json:"tx"`
+	Regions []string `json:"regions"`
+	Scope   string   `json:"scope"`
+	State   string   `json:"state"`
+	// StoppedWhy is why it is not running, when nobody asked it to stop.
+	StoppedWhy string `json:"stopped_why,omitempty"`
+	Backend    string `json:"backend"`
+	Hardware   string `json:"hardware"`
+	Sent       int    `json:"sent"`
+	Heard      int    `json:"heard"`
 	// LastHeard is the simulated millisecond this node last heard anything;
 	// zero is never.
 	LastHeard uint32 `json:"lastHeard"`
@@ -53,6 +57,13 @@ type View struct {
 	// Starting is Play pressed and the mesh still coming up.
 	Starting bool    `json:"starting"`
 	Speed    float64 `json:"speed"`
+	// Factor is the speed asked for, in simulated seconds a second; Speed is
+	// the one the run is managing.
+	Factor float64 `json:"factor"`
+	// Warnings are what went wrong and has not been put away, and Session
+	// tells one session's from another's, whose ids start again.
+	Warnings []state.Warning `json:"warnings"`
+	Session  int             `json:"session"`
 	// RFMode is which physics decides reception, so the chip can say which
 	// one is on rather than naming one whatever the run is using.
 	RFMode  string   `json:"rfMode"`

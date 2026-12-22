@@ -4,6 +4,7 @@
 import { Events } from '@wailsio/runtime';
 import { BB } from './api';
 import { ensureReady, fresh } from './store.svelte';
+import { warned } from './messages.svelte';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
@@ -21,6 +22,7 @@ export function listen() {
 }
 
 function apply(v: View) {
+  warned(v, 'board');
   BV.view = v; BV.comps = v.comps ?? []; BV.console = v.console ?? [];
   const now = performance.now();
   for (const [a, b] of fresh(drawn, v.trails ?? [])) {
