@@ -186,6 +186,14 @@ func (e *experiment) publish(w *state.World) {
 	w.ExperimentRuns = e.runRows()
 }
 
+// clearShown takes the last run's results off the panels. A new run that kept
+// them said "6 of 6 finished" before its first cell had started.
+func (e *experiment) clearShown(w *state.World) {
+	w.Experiment, w.Matrix = nil, e.deliveredMatrix()
+	w.ExperimentVerdict, w.ExperimentWarning = "", ""
+	w.ExperimentRuns = e.runRows()
+}
+
 func registerExperiment(st *state.Store, s *session.Sim, e *experiment) {
 	st.Handle("experiment.define", func(w *state.World, p any) (any, error) {
 		defer func() { e.publish(w) }()

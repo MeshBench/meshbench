@@ -35,7 +35,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		}
 		en, ok := s.eng.NodeByName(node)
 		if !ok || en.Firmware == nil {
-			return nil, fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
+			return nil, s.noCompanion(node)
 		}
 		if s.comps == nil {
 			s.comps = map[string]*compSession{}

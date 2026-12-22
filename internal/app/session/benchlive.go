@@ -1,6 +1,7 @@
 package session
 
 import (
+	"fmt"
 	"sync"
 
 	"github.com/MeshBench/meshbench/internal/sim/engine"
@@ -40,6 +41,16 @@ func (b *benchLive) get() *engine.Engine {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.eng
+}
+
+// noCompanion says why a node has no companion to talk to just now. While a
+// sweep has the nodes that is the reason, and "runs no firmware" beside a map
+// showing every node running was not.
+func (s *Sim) noCompanion(node string) error {
+	if s.benchOwnsTheClock() {
+		return fmt.Errorf("an experiment is running, and %s belongs to it until it finishes or is stopped", node)
+	}
+	return fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
 }
 
 // liveEngine is the engine the views should read: a running sweep cell's if

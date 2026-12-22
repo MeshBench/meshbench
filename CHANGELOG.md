@@ -158,6 +158,8 @@ Espressif's QEMU fork at -23.
 - What went wrong is said in a strip along the foot of the window, which covers
   nothing. Stopping an experiment no longer reports its nodes as failed, and
   messages about a network's nodes go when another network is opened.
+- A new experiment starts at none finished, and sending a message while one is
+  running says so, with a button to stop it.
 - Saving never writes one network over another that a script had closed.
 - The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
   and restarted for ever.

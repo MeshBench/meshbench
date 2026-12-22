@@ -91,6 +91,7 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		}
 		e.running, e.results, e.status, e.began = true, nil, "starting", time.Now()
 		e.done = make(chan struct{})
+		e.clearShown(w)
 		ctx, cancel := context.WithCancel(context.Background())
 		e.cancel = cancel
 		nodes := append([]scenario.Node(nil), s.Nodes()...)

@@ -167,7 +167,7 @@ func (s *Sim) connectCompanion(node string) error {
 	}
 	en, ok := s.eng.NodeByName(node)
 	if !ok || en.Firmware == nil {
-		return fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
+		return s.noCompanion(node)
 	}
 	stream := s.eng.CompanionStream(en)
 	c := &compSession{node: node, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}

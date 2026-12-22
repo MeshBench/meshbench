@@ -56,6 +56,15 @@
   // when the firmware already is: a paused run carries nothing, and a message
   // sent into one waits at "0.0 s since sending" for as long as anybody looks.
   let down = $state<string[]>([]);
+  // sweeping is an experiment standing in the way of a message.
+  let sweeping = $state(false);
+  async function stopSweep() {
+    busy = true;
+    await call('experiment.stop');
+    for (let i = 0; i < 120 && D.view?.jobs?.length; i++) await new Promise(r => setTimeout(r, 500));
+    sweeping = false;
+    await send();
+  }
   // again starts the ones that did not come up, and carries on once they have.
   async function again() {
     busy = true; err = '';
@@ -64,7 +73,8 @@
     await send();
   }
   async function up(names: string[]) {
-    down = [];
+    down = []; sweeping = false;
+    if (((await B.Ask('experiment.state', {})).value as any)?.running) { sweeping = true; err = 'An experiment is running, and it has the network until it finishes.'; return false; }
     const running = () => names.every(x => D.nodes.find(n => n.name === x)?.state === 'running');
     if (!S.playing) { if (!(await ensureReady(B))) return false; await call('sim.play'); }
     if (running()) return true;
@@ -202,6 +212,7 @@
       {/if}
     {/if}
     {#if err}<p class="err">{err}</p>{/if}
+    {#if err && sweeping}<div class="btns"><button type="button" class="btn pri" disabled={busy} onclick={stopSweep}>Stop the experiment</button></div>{/if}
     {#if err && down.length}<div class="btns"><button type="button" class="btn pri" disabled={busy} onclick={again}>Start {down.length > 1 ? 'them' : 'it'} again</button><button type="button" class="btn" onclick={() => { S.flow = ''; S.home = false; S.guided = false; S.sel = { kind: 'node', i: D.nodes.findIndex(n => n.name === down[0]) }; S.ntab = 'Overview'; }}>Show me why</button></div>{/if}
     <div class="btns nav">
       {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
