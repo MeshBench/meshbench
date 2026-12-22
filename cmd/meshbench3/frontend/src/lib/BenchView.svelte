@@ -357,12 +357,17 @@
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#E23D4E" stroke-width="1.5" stroke-dasharray="2 6" opacity=".7" />
         {:else}
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={MB.link === l.key ? '#FF7A3D' : BC[l.band]} stroke-width={l.band === 'Strong' ? 3 : 2} stroke-dasharray={l.band === 'Weak' ? '5 4' : undefined} />
-          <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" pointer-events="none">
-            <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke="#2C2840" />
-            <text y="4" font-size="11" text-anchor="middle" fill="#F2EFF9">{l.band}</text>
-          </g>
         {/if}
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" stroke-width="16" data-bl={l.key} style="cursor:pointer" />
+      {/each}
+      <!-- The labels after every line, and clickable themselves: a line crossing
+           under one was picked in place of the link it names. -->
+      {#each ps.filter(l => l.band !== 'None') as l}
+        {@const a = MB.nodes[l.i]}{@const b = MB.nodes[l.j]}
+        <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" data-bl={l.key} style="cursor:pointer">
+          <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke="#2C2840" />
+          <text y="4" font-size="11" text-anchor="middle" fill="#F2EFF9">{l.band}</text>
+        </g>
       {/each}
       {#each MB.pulses as p}
         {@const a = MB.nodes[p.a]}{@const b = MB.nodes[p.b]}{@const f = Math.min(1, (now - p.t0) / 550)}
