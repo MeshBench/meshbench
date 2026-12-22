@@ -158,7 +158,7 @@ Every command this workbench has been driven with, newest last, and when the pro
 
 **Takes** nothing.
 
-**Answers** `started_ms`, `count`, `entries`. Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.
+**Answers** `started_ms`, `count`, `entries`. Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.
 
 **Example** - ask how this session got here
 

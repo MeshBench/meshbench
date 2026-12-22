@@ -29,6 +29,9 @@ var journalPolls = []string{
 	"node.heard", "packet.journey", "provisioning.get", "resource.licence",
 	"session.checkpoints", "session.list", "ui.state", "boundary.list", "environ.list",
 	"replay.observers", "view.list", "ui.said",
+	"firmware.watching", "firmware.inspect", "firmware.pick", "firmware.build_result",
+	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning",
+	"panels.list", "replay.source", "replay.status", "session.describe",
 }
 
 // journalReads are the verbs that read when called with nothing but which
@@ -43,6 +46,8 @@ var journalReads = []string{
 	"firmware.needed", "firmware.library", "firmware.installed",
 	"firmware.published", "board.profiles", "board.matrix",
 	"project.list", "update.status", "resource.list", "setup.check",
+	"emu.esp32_half_speed", "node.linux", "node.card",
+	"study.margin", "ui.scale", "ui.keep_above",
 	"job.list", "node.radio", "node.channels", "node.power",
 }
 

@@ -3,7 +3,8 @@
   // and the Python that would do it again.
   import { B } from './api';
   import { toast } from './store.svelte';
-  type Row = { seq: number; at_ms: number; verb: string; nodes: number; arg?: string; err?: string };
+  import { line } from './python';
+  type Row = { seq: number; at_ms: number; verb: string; nodes: number; arg?: string; err?: string; params?: boolean; call?: unknown };
   let rows = $state<Row[]>([]), started = $state(0), onlyExp = $state(false);
   async function read() {
     const r = await B.History(); const v = r.value as any;
@@ -12,10 +13,10 @@
   $effect(() => { read(); });
   const shown = $derived(onlyExp ? rows.filter(r => /^(experiment|sweep|run)\./.test(r.verb)) : rows);
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  function py(r: Row) { const a = r.arg ? (r.arg.startsWith('{') ? r.arg : JSON.stringify(r.arg)) : ''; return `wb.call(${JSON.stringify(r.verb)}${a ? ', ' + a : ''})`; }
   async function copy() {
-    const lines = ['from meshbench import Workbench', 'wb = Workbench.attach()', ...[...shown].reverse().filter(r => !r.err).map(py)];
-    await navigator.clipboard.writeText(lines.join('\n') + '\n'); toast(`Copied ${lines.length - 2} calls as a script`);
+    const calls = [...shown].reverse().filter(r => !r.err && r.verb !== 'session.start');
+    const lines = ['from meshbench import Workbench', 'wb = Workbench.attach()', ...calls.map(line)];
+    await navigator.clipboard.writeText(lines.join('\n') + '\n'); toast(`Copied ${calls.length} ${calls.length === 1 ? 'call' : 'calls'} as a script`);
   }
 </script>
 
