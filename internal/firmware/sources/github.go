@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
@@ -55,13 +56,11 @@ func Fetch(ctx context.Context, h firmware.Doer, repo string) ([]Release, error)
 		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	switch {
-	case resp.StatusCode == http.StatusNotFound:
+	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("%w %s, or it is private", ErrNoRepository, repo)
-	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests:
-		return nil, fmt.Errorf("GitHub is limiting how often this computer may ask; try again within the hour")
-	case resp.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("%s: GitHub answered %s", repo, resp.Status)
+	}
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
 	var rs []Release
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(&rs); err != nil {

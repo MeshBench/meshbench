@@ -11,6 +11,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"math"
 	"net/http"
@@ -128,8 +129,8 @@ func microsoftFiles(ctx context.Context, patches []llBox) ([]msFile, error) {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("dataset index answered %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, err
 	}
 	rd := csv.NewReader(resp.Body)
 	rd.FieldsPerRecord = -1

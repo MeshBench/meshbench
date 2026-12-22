@@ -271,6 +271,7 @@ func writeNetwork(path string, w *state.World, s *session.Sim) error {
 		return err
 	}
 	if err := os.WriteFile(path+".part", b, 0o644); err != nil {
+		_ = os.Remove(path + ".part")
 		return err
 	}
 	return os.Rename(path+".part", path)

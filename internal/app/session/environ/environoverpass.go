@@ -10,8 +10,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
-	"net/http"
 	neturl "net/url"
 	"strings"
 )
@@ -52,9 +52,9 @@ func overpassNDJSON(ctx context.Context, patches []llBox, progress func(done, to
 		if err != nil {
 			return nil, 0, err
 		}
-		if resp.StatusCode != http.StatusOK {
+		if err := plain.Refused(resp); err != nil {
 			_ = resp.Body.Close()
-			return nil, 0, fmt.Errorf("overpass answered %s", resp.Status)
+			return nil, 0, err
 		}
 		part, n, err := overpassToNDJSON(resp.Body, seen)
 		_ = resp.Body.Close()

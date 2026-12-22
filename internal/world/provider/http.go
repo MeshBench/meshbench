@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"net/url"
@@ -53,7 +54,7 @@ func fetchJSON(ctx context.Context, d Doer, at string, headers map[string]string
 			return fmt.Errorf("%s has no mesh data at that address (404): is it a CoreScope or Beacon site?", hostOf(at))
 		}
 		if strings.HasPrefix(strings.TrimSpace(string(body)), "<") {
-			return fmt.Errorf("%s answered %s", hostOf(at), resp.Status)
+			return plain.Refused(resp)
 		}
 		return fmt.Errorf("%s answered %s: %s", hostOf(at), resp.Status, firstLine(body))
 	}

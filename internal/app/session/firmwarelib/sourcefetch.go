@@ -196,8 +196,8 @@ func fetchFile(ctx context.Context, b sources.Build, progress func(got, total in
 		return "", err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("the download answered %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", err
 	}
 	body, err := io.ReadAll(&progressReader{r: io.LimitReader(resp.Body, 64<<20), total: resp.ContentLength, f: progress})
 	if err != nil {

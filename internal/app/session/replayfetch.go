@@ -241,9 +241,11 @@ func writeReplayCSV(path string, frames []provider.HeardFrame) error {
 	cw.Flush()
 	if err := cw.Error(); err != nil {
 		_ = f.Close()
+		_ = os.Remove(tmp)
 		return err
 	}
 	if err := f.Close(); err != nil {
+		_ = os.Remove(tmp)
 		return err
 	}
 	return os.Rename(tmp, path)

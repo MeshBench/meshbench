@@ -15,6 +15,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -211,8 +212,8 @@ func (b *Bootloader) get(ctx context.Context, f bootloaderFile,
 		return nil, fmt.Errorf("resource: fetching %s: %w", f.Name, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("resource: the server answered %s for %s", resp.Status, f.Name)
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("fetching %s: %w", f.Name, err)
 	}
 	var buf bytes.Buffer
 	if _, err := io.Copy(&buf, &countingReader{

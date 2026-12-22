@@ -21,6 +21,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -213,8 +214,8 @@ func (s *SoftDevice) Fetch(ctx context.Context, name, version string,
 		return fmt.Errorf("resource: fetching the SoftDevice: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("resource: Nordic answered %s for the SoftDevice", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return fmt.Errorf("fetching the SoftDevice: %w", err)
 	}
 
 	// Held in memory rather than streamed to disk: it is under half a

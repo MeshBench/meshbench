@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
 )
 
@@ -134,8 +135,8 @@ func (a Archive) fetch(ctx context.Context, c Cell, year int) ([]energy.Hour, er
 		return nil, fmt.Errorf("weather archive: %w", err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("weather archive: status %d", resp.StatusCode)
+	if err := plain.Refused(resp); err != nil {
+		return nil, err
 	}
 	return decode(io.LimitReader(resp.Body, 16<<20))
 }

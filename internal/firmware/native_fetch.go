@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -60,8 +61,8 @@ func (c *NativeCatalogue) fetchList(ctx context.Context) ([]NativeImage, error) 
 		return nil, fmt.Errorf("firmware: fetch native catalogue: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("firmware: native catalogue returned %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, err
 	}
 
 	var releases []ghRelease
@@ -153,8 +154,8 @@ func (c *NativeCatalogue) Fetch(ctx context.Context, img NativeImage) (string, e
 		return "", fmt.Errorf("firmware: download %s: %w", img.Name(), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("firmware: download %s returned %s", img.Name(), resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", err
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
 	if err != nil {
@@ -324,8 +325,8 @@ func (c *NativeCatalogue) fetchDirect(ctx context.Context, role, version string)
 		return "", fmt.Errorf("firmware: download %s: %w", name, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("firmware: %s@%s is not published at %s (%s)", role, version, url, resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", fmt.Errorf("%s %s: %w", role, version, err)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
 	if err != nil {

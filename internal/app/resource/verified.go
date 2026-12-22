@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 
 	"github.com/MeshBench/meshbench/internal/diag/plain"
@@ -117,10 +116,9 @@ func (v Verified) get(ctx context.Context) (*http.Response, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resource: fetching %s: %w", v.Name, err)
 	}
-	if resp.StatusCode != http.StatusOK {
+	if err := plain.Refused(resp); err != nil {
 		_ = resp.Body.Close()
-		return nil, fmt.Errorf("resource: %s answered %s for %s",
-			hostOf(v.URL), resp.Status, v.Name)
+		return nil, fmt.Errorf("fetching %s: %w", v.Name, err)
 	}
 	return resp, nil
 }
@@ -143,16 +141,6 @@ func safeName(name string) string {
 		return "download"
 	}
 	return string(out)
-}
-
-// hostOf names where an answer came from, without printing a URL that may
-// carry a token on the end of it.
-func hostOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return raw
-	}
-	return u.Host
 }
 
 // everyPercent thins progress down to whole percentages.

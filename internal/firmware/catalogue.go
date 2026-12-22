@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -113,8 +114,8 @@ func (c *Catalogue) List(ctx context.Context) ([]Image, error) {
 		return nil, fmt.Errorf("firmware: fetch catalogue: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("firmware: catalogue returned %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, err
 	}
 
 	var releases []ghRelease
@@ -230,8 +231,8 @@ func (c *Catalogue) Fetch(ctx context.Context, img Image) (string, error) {
 		return "", fmt.Errorf("firmware: download %s: %w", img.Name(), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("firmware: download %s returned %s", img.Name(), resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", err
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if err != nil {

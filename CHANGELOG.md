@@ -170,6 +170,8 @@ Espressif's QEMU fork at -23.
   under it. An observer is shown as listening rather than not started.
 - A node whose program ends while the run is paused shows as stopped at once,
   and starting the firmware starts it again.
+- A site that refuses a download is named, with what it said and when it is
+  worth asking again; so is a proxy that will not let it through.
 - **Heard, did not relay** says why for each node, where it is known: the kind of
   node it is, a set route, or a region it is not in (`packet.journey`,
   `not_relayed_why`).

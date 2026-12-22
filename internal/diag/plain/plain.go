@@ -64,6 +64,8 @@ func network(err error) string {
 		return "stopped"
 	case asked && strings.Contains(req.Err.Error(), "unsupported protocol scheme"):
 		return req.URL + " is not a web address: it starts with https://"
+	case asked && refusedByProxy(req):
+		return "this network's proxy will not connect to " + who + " (" + req.Err.Error() + ")"
 	case errors.Is(err, io.ErrUnexpectedEOF) || strings.Contains(err.Error(), "unexpected EOF") ||
 		strings.Contains(err.Error(), "connection reset"):
 		return "the connection dropped part-way through; trying again usually works"
@@ -126,6 +128,11 @@ func site(req *url.Error) string {
 	if err != nil || u.Host == "" {
 		return "the site"
 	}
+	return siteOf(u)
+}
+
+// siteOf is a site as somebody would name it.
+func siteOf(u *url.URL) string {
 	if h := u.Hostname(); h == "github.com" || strings.HasSuffix(h, ".github.com") ||
 		strings.HasSuffix(h, ".githubusercontent.com") || strings.HasSuffix(h, ".github.io") {
 		return "GitHub"
