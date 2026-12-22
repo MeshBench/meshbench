@@ -52,9 +52,9 @@
       <div class="set"><div><b>Reception physics</b><small>Fast works out each link from its budget; the full chain demodulates every packet, which is slower and catches collisions.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.mode === 'calculated'} onclick={() => set('rf.mode', { mode: 'calculated' })}>Fast</button><button type="button" aria-pressed={v.mode === 'waveform'} onclick={() => set('rf.mode', { mode: 'waveform' })}>Full chain</button></div></div>
       <div class="set"><div><b>Excess loss</b><small>A flat loss on every path for the clutter and bodies the bare-earth model leaves out. Calibrating against a real network sets it.</small></div>
-        <span class="num"><input type="number" step="0.5" value={v.loss ?? ''} onchange={e => set('rf.excess_loss', { db: Number(e.currentTarget.value) })} /> dB</span></div>
+        <span class="num"><input type="number" step="0.5" aria-label="Excess loss in dB" value={v.loss ?? ''} onchange={e => set('rf.excess_loss', { db: Number(e.currentTarget.value) })} /> dB</span></div>
       <div class="set"><div><b>Seed</b><small>Same seed, same network, same result. Change it to see whether a difference is real or one draw.</small></div>
-        <span class="num"><input type="number" value={v.seed ?? ''} onchange={e => set('sim.seed', { seed: Number(e.currentTarget.value) })} /></span></div>
+        <span class="num"><input type="number" aria-label="Seed" value={v.seed ?? ''} onchange={e => set('sim.seed', { seed: Number(e.currentTarget.value) })} /></span></div>
       <div class="set"><div><b>Emulated board timing</b><small>In step holds each emulated board to the run's clock, so its timers, the traffic it hears and its measured power all agree; the run goes as fast as the slowest board. Free running never waits for a board: quicker, but its timing and power can't be trusted. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.lockstep === true} onclick={() => set('emu.lockstep', { on: true })}>In step</button><button type="button" aria-pressed={v.lockstep === false} onclick={() => set('emu.lockstep', { on: false })}>Free running</button></div></div>
       <div class="set"><div><b>ESP32 clock</b><small>Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
@@ -66,11 +66,11 @@
       <div class="set"><div><b>Terrain downloads</b><small>Elevation tiles from public data, kept in {v.dir ?? 'the cache'}. Without them every link is over flat ground.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.downloads === true} onclick={() => set('terrain.allow', { on: true })}>Allowed</button><button type="button" aria-pressed={v.downloads === false} onclick={() => set('terrain.allow', { on: false })}>Flat ground only</button></div></div>
       <div class="set"><div><b>Terrain memory</b><small>How much memory decoded tiles may use before the oldest are let go.</small></div>
-        <span class="num"><input type="number" min="1" value={v.gb ?? ''} onchange={e => set('terrain.cache', { gb: Number(e.currentTarget.value) })} /> GB</span></div>
+        <span class="num"><input type="number" min="1" aria-label="Terrain memory in GB" value={v.gb ?? ''} onchange={e => set('terrain.cache', { gb: Number(e.currentTarget.value) })} /> GB</span></div>
       <div class="set"><div><b>Buildings</b><small>Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>
         <button type="button" class="btn" onclick={() => set('environ.fetch', {})}>Fetch buildings</button></div>
       <div class="set"><div><b>Coverage detail</b><small>Cells across a coverage map. Twice the detail takes four times as long.</small></div>
-        <select value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each [120, 240, 480, 960] as c}<option value={String(c)}>{c} cells</option>{/each}</select></div>
+        <select aria-label="Coverage detail" value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each [120, 240, 480, 960] as c}<option value={String(c)}>{c} cells</option>{/each}</select></div>
       <div class="set"><div><b>Measure links on</b><small>{v.gpu?.present ? `${v.gpu.device}. Both give the same answer; the GPU is quicker.` : 'No usable GPU here, so the processor measures links. Same answer, more slowly.'}</small></div>
         <div class="seg" role="group"><button type="button" disabled={!v.gpu?.present} aria-pressed={v.gpu?.enabled === true} onclick={() => set('gpu.set', { on: true })}>GPU</button><button type="button" aria-pressed={v.gpu?.enabled === false} onclick={() => set('gpu.set', { on: false })}>Processor</button></div></div>
     {:else if F.system === 'ui'}

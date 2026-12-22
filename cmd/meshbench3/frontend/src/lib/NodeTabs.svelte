@@ -191,7 +191,7 @@
       {#if admins.length}
         <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
       {/if}
-      <input class="cmd" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
+      <input class="cmd" aria-label="Command" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
       {#if via}<p class="note">Goes as a remote-admin message, as a phone administers a repeater it cannot plug into; the answer comes back in {via}'s chat. {via} needs {n.name} among its contacts, from an advert it heard, and an admin login on it first.</p>{/if}
     {/if}
   {:else if S.ntab === 'Power'}

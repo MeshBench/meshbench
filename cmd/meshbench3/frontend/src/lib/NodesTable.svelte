@@ -55,7 +55,7 @@
   <tbody>
     {#each rows as { n, i } (n.name)}
       <tr class:on={picked(i)} onclick={e => pick(e, i)}>
-        <td>{n.name}</td><td>{kindName(n.kind)}</td><td class:warn={why(n) === 'no build'}>{why(n)}</td>
+        <td><button type="button" class="nm" aria-pressed={picked(i)}>{n.name}</button></td><td>{kindName(n.kind)}</td><td class:warn={why(n) === 'no build'}>{why(n)}</td>
         <td class="num">{n.sent.toLocaleString()}</td><td class="num">{n.heard.toLocaleString()}</td><td class="num">{clockOf(n.lastHeard)}</td>
       </tr>
     {:else}<tr><td colspan="6" class="none">No node matches.</td></tr>{/each}
@@ -73,6 +73,7 @@
   th button{border:0;background:none;color:inherit;padding:4px 6px;font:inherit}
   th.num,td.num{text-align:right}td.num{font-family:var(--mono);font-size:12px}
   td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-  tr{cursor:pointer}tbody tr:hover{background:var(--s2)}tr.on{background:#251d4a}
+  .nm{border:0;background:none;color:inherit;padding:0;font:inherit;text-align:left}
+  tbody tr{cursor:pointer}tbody tr:hover{background:var(--s2)}tr.on{background:#251d4a}
   .warn{color:var(--warn)}.none{color:var(--faint);cursor:default}
 </style>

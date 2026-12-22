@@ -334,6 +334,8 @@ Espressif's QEMU fork at -28.
   message went to the old one, where nobody answers.
 - Building MeshCore from source no longer leaves its output in the temporary
   folder.
+- The nodes table can be used from the keyboard, and every control has a name a
+  screen reader can say.
 - A command typed at a Linux build is answered once. It was followed by an
   empty line, answered with "Unknown command".
 - **A board that keeps restarting without printing why is said to**, on its
