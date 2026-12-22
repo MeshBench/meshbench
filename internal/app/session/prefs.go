@@ -131,9 +131,9 @@ func (s *Sim) LoadPrefs() error {
 		// slipped comma cost somebody every choice they had ever made.
 		aside := path + ".damaged"
 		if rerr := os.Rename(path, aside); rerr != nil {
-			return fmt.Errorf("%w; the defaults are in use", err)
+			return fmt.Errorf("%w. MeshBench is using its usual settings", err)
 		}
-		return fmt.Errorf("%w; the defaults are in use, and the old file is kept as %s", err, aside)
+		return fmt.Errorf("%w. MeshBench is using its usual settings, and the old file is kept as %s", err, aside)
 	}
 	if p == nil {
 		// No file yet: nothing has been chosen, and nothing is applied. The
