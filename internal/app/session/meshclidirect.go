@@ -10,7 +10,6 @@
 package session
 
 import (
-	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -115,33 +114,4 @@ func (s *Sim) request(node, kind, to, text string, frame []byte) (string, error)
 		return "", err
 	}
 	return fmt.Sprintf("%s to %s queued; the firmware says when it is sent and when it is answered", kind, to), nil
-}
-
-// contactKey finds a contact by name, or by key in hex, among those the node
-// has reported, and returns the first n bytes of its key.
-//
-// A key long enough to address the request is taken as given even when the
-// node has not listed it, because the firmware decides whether it holds the
-// contact and answers "not found" itself - the honest place for that refusal.
-func (s *Sim) contactKey(node, who string, n int) (string, []byte, error) {
-	c, _, err := s.companionFor(node)
-	if err != nil {
-		return "", nil, err
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	low := strings.ToLower(who)
-	for _, ct := range c.contacts {
-		if ct.Name == who || strings.HasPrefix(hex.EncodeToString(ct.PublicKey), low) && len(low) >= 2 {
-			if len(ct.PublicKey) < n {
-				return "", nil, fmt.Errorf("%s's key is %d bytes", ct.Name, len(ct.PublicKey))
-			}
-			return ct.Name, ct.PublicKey[:n], nil
-		}
-	}
-	if b, err := hex.DecodeString(low); err == nil && len(b) >= n {
-		return low[:min(len(low), 12)], b[:n], nil
-	}
-	return "", nil, fmt.Errorf("%s holds no contact %q - contacts lists what it holds; "+
-		"a key needs %d hex characters", node, who, 2*n)
 }

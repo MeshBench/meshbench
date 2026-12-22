@@ -74,6 +74,17 @@ func (c *Central) Secure(pin uint32) error {
 	return c.smp.keys()
 }
 
+// SecureConnections pairs with the PIN by LE Secure Connections, for a board
+// that answered Secure with ErrSecureOnly. The key it makes is the bond, so
+// there is none for the board to hand over after.
+func (c *Central) SecureConnections(pin uint32) error {
+	ltk, err := c.smp.PairSecure(pin)
+	if err != nil {
+		return err
+	}
+	return c.Link.Encrypt(ltk)
+}
+
 func waitForAdvert(air *Air, wait time.Duration) (Advert, error) {
 	air.Flush()
 	found := make(chan Advert, 1)

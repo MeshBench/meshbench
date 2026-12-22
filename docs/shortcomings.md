@@ -693,10 +693,14 @@ documented, so it is not run. The firmware's calls into it are sent instead to
 a small controller in the emulator, which carries the host's HCI packets to the
 workbench, and the workbench answers as the controller would. Its entry points
 are found in a published image by signature, taken from symbol builds of the
-same framework (arduino-esp32 2.0.17, which MeshCore's ESP32 builds use); a
-build on a framework with no signatures is refused before it boots, with the
-reason. MeshCore's BLE companions on the Heltec V3 and the T-Beam pair with the
-PIN on their screen and answer the companion protocol over it.
+same framework: arduino-esp32 2.0.17, which MeshCore's ESP32 builds use, and
+the Zephyr that ZephCore's use. A build published as a Bluetooth
+one on a framework with no signatures is refused before it boots, with the
+reason. Any other build with an unknown controller starts, has no Bluetooth
+here, and can stop when it turns its own on. MeshCore's BLE companions on the
+Heltec V3 and the T-Beam, and ZephCore's on the Heltec V3, V4 and Tracker V2,
+the LilyGo T3S3 and the T-Beam, pair with their PIN and answer the companion
+protocol over it.
 
 What it is not: there is no air, so no signal strength, interference or range;
 the one central is the workbench, so the board never sees a scan request from
@@ -811,10 +815,10 @@ drawn and then silence.
 
 **The emulator was wrong about it.** Its core model starts with `CPENABLE` at
 zero, as the ISA's own default is, and Espressif documents no reset value for
-this part. Firmware built three ways uses the unit before turning it on and
+either part. Firmware built three ways uses the unit before turning it on and
 runs on real boards: this one in its interrupt entry, an Arduino build in a
 constructor, and ZephCore's Zephyr builds in their main thread. So an emulated
-ESP32-S3 starts with the unit on. What that hides is a firmware that forgets to
+ESP32 or ESP32-S3 starts with the unit on. What that hides is a firmware that forgets to
 turn the unit on where a real chip would have it off: nothing here can catch
 that, because nothing published says when the real chip has it off.
 

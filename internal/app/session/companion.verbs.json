@@ -185,7 +185,7 @@
         "name": "to",
         "type": "string",
         "required": true,
-        "what": "the contact to send to, by name or by public key in hex as the companion holds it; refused when the companion holds no such contact and the key is too short to address one"
+        "what": "the contact to send to, by name or by public key in hex as the companion holds it, and the one heard last where two share the name; refused when the companion holds no such contact and the key is too short to address one"
       },
       {
         "name": "text",

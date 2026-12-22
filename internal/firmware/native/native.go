@@ -90,6 +90,10 @@ type Native struct {
 
 func (n *Native) Kind() string { return "native" }
 
+// OnTerminal says a build for a Linux board reads its commands as a program in
+// a terminal does. A build for this simulator reads a serial port.
+func (n *Native) OnTerminal() bool { return n.Linux != nil }
+
 // The shim built into the native firmware implements the console frames.
 func (n *Native) HasConsole() bool { return true }
 

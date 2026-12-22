@@ -16,6 +16,7 @@ type Config struct {
 	SPI, NSS, Busy, DIO1, FEM     int
 	PSRAMOctal                    bool
 	PMU                           uint8
+	PMUChip                       int
 	ButtonPath                    string
 	ButtonPins                    []int
 	KbdAddr, TouchAddr            uint8
@@ -51,21 +52,18 @@ func (c Config) Arg(bridge string) string {
 		machine += fmt.Sprintf(",radio-fem=%d", c.FEM)
 	}
 	if c.PMU != 0 {
-		machine += fmt.Sprintf(",pmu-addr=%d", c.PMU)
+		machine += fmt.Sprintf(",pmu-addr=%d,pmu-chip=%d", c.PMU, c.PMUChip)
 	}
 	if c.PSRAMOctal {
 		machine += ",psram-octal=on"
 	}
-	// An ESP32-S3 starts with its floating point unit on. Espressif documents no
+	// Both chips start with their floating point unit on. Espressif documents no
 	// reset value for CPENABLE, and the emulated core's default is off, but
 	// firmware built three ways runs on real boards without ever turning it on
 	// before its first use: Arduino in its constructors, Zephyr in its main
 	// thread, esp-hal in its interrupt entry. Left off, each stops there and
-	// restarts for ever. Only the S3 machine has the property: QEMU refuses to
-	// start any other handed it.
-	if c.Machine == "esp32s3" {
-		machine += ",cp-at-reset=on"
-	}
+	// restarts for ever.
+	machine += ",cp-at-reset=on"
 	if c.ButtonPath != "" {
 		// The path on its own, because more than the buttons listen on it: a
 		// board with a meter and no button still has something to say.

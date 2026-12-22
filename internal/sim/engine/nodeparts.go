@@ -100,7 +100,9 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 	// would. An nRF52's radio is modelled on the air, and every nRF52 build
 	// has one to advertise on - a repeater does once it is told to start an
 	// update over the air. An ESP32's controller is played at HCI, which only
-	// a build that links Espressif's Bluetooth calls into.
+	// a build that links Espressif's Bluetooth calls into. What a build is
+	// called does not say: ZephCore publishes one companion with Bluetooth
+	// and USB in it. So every ESP32 is offered one, and its image decides.
 	_, transport := spec.Firmware.Companion()
 	if board.Renode != nil {
 		air, err := bluetooth.Listen()
@@ -108,12 +110,12 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
 		}
 		node.Air, node.AirPort = air, air.Port()
-	} else if transport == "ble" {
+	} else {
 		hci, err := bluetooth.ListenHCI(filepath.Join(node.Dir, "hci.sock"), bluetoothAddress(spec.Name))
 		if err != nil {
 			return nil, fmt.Errorf("engine: listening for %s's Bluetooth: %w", spec.Name, err)
 		}
-		node.HCI = hci
+		node.HCI, node.NeedsBluetooth = hci, transport == "ble"
 	}
 
 	// The board's Wi-Fi, on every ESP32: the emulator decides whether it has

@@ -36,3 +36,17 @@ func TestACommandLineIsTypedTheWayTheConsoleTakesIt(t *testing.T) {
 		t.Fatalf("a console of log records was sent % x, want % x", got, want)
 	}
 }
+
+// A Linux program reads its commands as from a terminal, where Enter is a
+// newline alone. Sent a carriage return as well, a MeshCore repeater built for
+// Linux answered every command and then said "Unknown command".
+func TestALinuxProgramIsSentANewlineAlone(t *testing.T) {
+	var in bytes.Buffer
+	b := &Bridge{node: "Linux", consoleIn: &in, terminal: true}
+	if err := b.TypeLine("advert"); err != nil {
+		t.Fatal(err)
+	}
+	if got := in.String(); got != "advert\n" {
+		t.Fatalf("sent %q", got)
+	}
+}

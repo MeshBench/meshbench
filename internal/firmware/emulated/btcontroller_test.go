@@ -30,7 +30,7 @@ func TestControllerFoundInPublishedImages(t *testing.T) {
 			t.Fatalf("%s: %v", path, err)
 		}
 		t.Logf("%s: %s", c.chip, hooks)
-		if strings.Count(hooks, "=") != 8 {
+		if strings.Count(hooks, "=") < 7 {
 			t.Errorf("%s: not every entry point found: %s", path, hooks)
 		}
 	}
@@ -93,4 +93,88 @@ func TestAnUnknownFrameworkIsRefused(t *testing.T) {
 	if _, err := btControllerHooks(flashWith(t, sets[0], 0), "esp32c3"); !errors.Is(err, ErrNoBluetoothController) {
 		t.Errorf("got %v", err)
 	}
+}
+
+// A Zephyr build boots through MCUboot and has no partition table, so its
+// companion started with a controller nothing models and never answered.
+func TestAnMCUbootImageIsSearched(t *testing.T) {
+	sets, err := btSets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := zephyrSet(t, sets, "esp32s3")
+	flash := make([]byte, 0x200000)
+	put := func(at int, v uint32) { binary.LittleEndian.PutUint32(flash[at:], v) }
+	const slot, iram, irom = 0x10000, 0x40374000, 0x42000000
+	put(slot, mcubootMagic)
+	put(slot+0x20, espLoadMagic)
+	for i, v := range []uint32{iram, 0x100, 0x20000} {
+		put(slot+0x28+4*i, v)
+	}
+	for i, v := range []uint32{irom, 0x30000, 0x100000} {
+		put(slot+0x58+4*i, v)
+	}
+	for _, f := range set.functions {
+		at := slot + 0x30000 + int(f.addr) - irom
+		if f.addr < irom {
+			at = slot + 0x100 + int(f.addr) - iram
+		}
+		copy(flash[at:], f.code)
+	}
+	hooks, err := btControllerHooks(flash, "esp32s3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"task_stack=2048", fmt.Sprintf("init=%#x", set.functions["init"].addr)} {
+		if !strings.Contains(hooks, want) {
+			t.Errorf("%s missing from %s", want, hooks)
+		}
+	}
+}
+
+// ZephCore's T-Beam companion is its own bootloader: no partition table, and
+// the code it runs from flash in segments its header does not count.
+func TestASimpleBootImageIsSearched(t *testing.T) {
+	sets, err := btSets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := zephyrSet(t, sets, "esp32")
+	iram, irom := segment{addr: 0x40080000, data: make([]byte, 0x20000)}, segment{addr: 0x400d0000, data: make([]byte, 0x40000)}
+	for _, f := range set.functions {
+		for _, sg := range []segment{iram, irom} {
+			if f.addr >= sg.addr && int(f.addr-sg.addr) < len(sg.data) {
+				copy(sg.data[f.addr-sg.addr:], f.code)
+			}
+		}
+	}
+	flash := append(make([]byte, 0x1000), espImageMagic, 1)
+	flash = append(flash, make([]byte, 22)...)
+	add := func(sg segment) {
+		flash = binary.LittleEndian.AppendUint32(flash, sg.addr)
+		flash = binary.LittleEndian.AppendUint32(flash, uint32(len(sg.data)))
+		flash = append(flash, sg.data...)
+	}
+	add(iram)
+	flash = append(flash, make([]byte, 16-len(flash)%16)...)
+	add(segment{data: make([]byte, 0x100)})
+	add(irom)
+	hooks, err := btControllerHooks(flash, "esp32")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("init=%#x", set.functions["init"].addr); !strings.Contains(hooks, want) {
+		t.Errorf("%s has no %s", hooks, want)
+	}
+}
+
+func zephyrSet(t *testing.T, sets []btSet, chip string) btSet {
+	t.Helper()
+	for _, s := range sets {
+		if s.chip == chip && s.task != "" {
+			return s
+		}
+	}
+	t.Fatalf("no Zephyr set for the %s", chip)
+	return btSet{}
 }

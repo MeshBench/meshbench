@@ -50,5 +50,16 @@ func (b *Bridge) TypeLine(cmd string) error {
 	if b.Framed() {
 		return b.Type(frameLine(cmd))
 	}
-	return b.Type([]byte(cmd + "\r\n"))
+	return b.Type([]byte(cmd + b.lineEnd()))
+}
+
+// lineEnd is what Enter sends. A serial monitor sends a carriage return and a
+// newline. A terminal hands a Linux program the newline alone, and one that
+// takes either for the end of a line answers the pair twice, the second time
+// for an empty command it does not know.
+func (b *Bridge) lineEnd() string {
+	if b.terminal {
+		return "\n"
+	}
+	return "\r\n"
 }

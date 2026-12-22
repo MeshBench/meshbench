@@ -19,9 +19,12 @@ var tbeamSX1262Board = Board{
 		// USB socket to UART0 through a CH9102: LilyGo-LoRa-Series
 		// docs/en/t_beam/t_beam_hw.md, "Install the CH9102 USB bridge driver".
 		USBBridge: "CH9102",
-		// The AXP192 at 0x34 on the board's I2C bus: LilyGo-LoRa-Series
-		// schematics, T-Beam V1.1, and XPowersLib's AXP192_SLAVE_ADDRESS.
-		PMU:      0x34,
+		// The AXP2101 at 0x34 on the board's I2C bus: LilyGo-LoRa-Series
+		// schematics, T-Beam V1.2, and XPowersLib's AXP2101_SLAVE_ADDRESS. A
+		// V1.1 carries an AXP192 there instead. MeshCore and Meshtastic look
+		// for either; a build for the V1.2 alone, as ZephCore's is, finds
+		// nothing it knows on the older chip and leaves the radio unpowered.
+		PMU: 0x34, PMUChip: 2101,
 		Verified: true,
 	},
 	Hardware: &Panel{
@@ -36,7 +39,7 @@ var tbeamSX1262Board = Board{
 	},
 	Notes: "An SMA connector, so the antenna figure is for a half-wave whip " +
 		"rather than anything the board provides; fit something else and the " +
-		"figure is wrong. Sleep current is the board's, not the MCU's: the AXP192 " +
+		"figure is wrong. Sleep current is the board's, not the MCU's: the AXP2101 " +
 		"power management, the GPS and the charge LED are all still drawing. The " +
 		"18650 holder takes an unprotected cell, which is why the cutoff here is " +
 		"3.0 V rather than the 3.2 V used for a protected pack.",

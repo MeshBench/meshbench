@@ -27,16 +27,24 @@ import (
 
 // The functions the emulator redirects, by the name the esp32-vhci device
 // gives each, and the two FreeRTOS calls its controller task needs.
-var functions = map[string]string{
-	"init":                 "esp_bt_controller_init",
-	"enable":               "esp_bt_controller_enable",
-	"get_status":           "esp_bt_controller_get_status",
-	"check_send_available": "esp_vhci_host_check_send_available",
-	"send_packet":          "esp_vhci_host_send_packet",
-	"register_callback":    "esp_vhci_host_register_callback",
-	"task_create":          "xTaskCreatePinnedToCore",
-	"task_delay":           "vTaskDelay",
+//
+// Zephyr's port of the controller wraps its own thread calls in FreeRTOS's
+// shape, so its wrapper is named here beside the FreeRTOS call. Its sleep
+// takes a 64-bit count of ticks, which a small one passed as 32 bits and a
+// zero is.
+var functions = map[string][]string{
+	"init":                 {"esp_bt_controller_init"},
+	"enable":               {"esp_bt_controller_enable"},
+	"get_status":           {"esp_bt_controller_get_status"},
+	"check_send_available": {"esp_vhci_host_check_send_available"},
+	"send_packet":          {"esp_vhci_host_send_packet"},
+	"register_callback":    {"esp_vhci_host_register_callback"},
+	"task_create":          {"xTaskCreatePinnedToCore", "task_create_wrapper"},
+	"task_delay":           {"vTaskDelay", "z_impl_k_sleep_ticks"},
 }
+
+// optional is what a linker drops from a build whose host never calls it.
+var optional = map[string]bool{"get_status": true}
 
 type signature struct {
 	// Addr is where the reference build has it, which places each function
@@ -47,14 +55,29 @@ type signature struct {
 }
 
 type set struct {
-	Chip      string               `json:"chip"`
-	Framework string               `json:"framework"`
+	Chip      string `json:"chip"`
+	Framework string `json:"framework"`
+	// Task is the controller task's stack in bytes, its priority and how long
+	// it waits between looks, in the framework's ticks: ESP-IDF's own where
+	// absent.
+	Task      *task                `json:"task,omitempty"`
 	Functions map[string]signature `json:"functions"`
+}
+
+// task is what the framework gives the controller's own task.
+type task struct {
+	Stack int `json:"stack"`
+	Prio  int `json:"prio"`
+	Wait  int `json:"wait"`
 }
 
 func main() {
 	chip := flag.String("chip", "", "esp32 or esp32s3")
 	framework := flag.String("framework", "", "the framework the build was made on, said for the person reading")
+	var t task
+	flag.IntVar(&t.Stack, "stack", 0, "the controller task's stack in bytes, where it is not ESP-IDF's")
+	flag.IntVar(&t.Prio, "prio", 0, "its priority")
+	flag.IntVar(&t.Wait, "wait", 0, "how many of the framework's ticks make a millisecond")
 	flag.Parse()
 	if *chip == "" || *framework == "" || flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: btsig -chip esp32s3 -framework NAME firmware.elf")
@@ -64,6 +87,9 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "btsig:", err)
 		os.Exit(1)
+	}
+	if t.Stack > 0 {
+		out.Task = &t
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
 	fmt.Println(string(b))
@@ -79,23 +105,43 @@ func sign(path, chip, framework string) (set, error) {
 	if err != nil {
 		return set{}, err
 	}
-	byName := map[string]elf.Symbol{}
-	for _, s := range syms {
-		byName[s.Name] = s
-	}
 	out := set{Chip: chip, Framework: framework, Functions: map[string]signature{}}
-	for name, sym := range functions {
-		s, ok := byName[sym]
-		if !ok || s.Size == 0 {
-			return set{}, fmt.Errorf("%s has no %s", path, sym)
+	near, _ := lookup(syms, functions["init"], 0)
+	for name, called := range functions {
+		s, ok := lookup(syms, called, near.Value)
+		if !ok && optional[name] {
+			continue
+		}
+		if !ok {
+			return set{}, fmt.Errorf("%s has none of %v", path, called)
 		}
 		code, err := read(f, s.Value, s.Size)
 		if err != nil {
-			return set{}, fmt.Errorf("%s: %w", sym, err)
+			return set{}, fmt.Errorf("%s: %w", s.Name, err)
 		}
 		out.Functions[name] = signature{Addr: s.Value, Code: hex.EncodeToString(code), Mask: hex.EncodeToString(mask(code))}
 	}
 	return out, nil
+}
+
+// lookup is the function a build has under one of these names. A static one
+// can be there twice, once in each object that wraps it, and the controller's
+// own is the one nearest its other calls.
+func lookup(syms []elf.Symbol, names []string, near uint64) (elf.Symbol, bool) {
+	var best elf.Symbol
+	found := false
+	away := func(s elf.Symbol) uint64 { return max(s.Value, near) - min(s.Value, near) }
+	for _, name := range names {
+		for _, s := range syms {
+			if s.Name == name && s.Size > 0 && (!found || away(s) < away(best)) {
+				best, found = s, true
+			}
+		}
+		if found {
+			return best, true
+		}
+	}
+	return best, false
 }
 
 func read(f *elf.File, addr, size uint64) ([]byte, error) {

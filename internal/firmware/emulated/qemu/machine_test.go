@@ -190,18 +190,16 @@ func TestAPanelNeedsSomewhereToDraw(t *testing.T) {
 	}
 }
 
-// Published firmware uses the S3's floating point unit before turning it on, and
-// runs on real boards, so the machine starts with it on. No other machine has
-// the property, and QEMU refuses to start one given it.
-func TestAnS3StartsWithItsFloatingPointUnitOn(t *testing.T) {
-	c := base()
-	c.Machine = "esp32s3"
-	if !has(t, c.Arg("r"), "cp-at-reset=on") {
-		t.Error("an S3 started with its floating point unit off")
-	}
-	c.Machine = "esp32"
-	if has(t, c.Arg("r"), "cp-at-reset=on") {
-		t.Error("a classic ESP32 was given a property its machine does not have")
+// Published firmware uses the floating point unit before turning it on, and
+// runs on real boards, so the machine starts with it on: ZephCore's T-Beam
+// build stopped in its main thread for want of it.
+func TestAChipStartsWithItsFloatingPointUnitOn(t *testing.T) {
+	for _, machine := range []string{"esp32", "esp32s3"} {
+		c := base()
+		c.Machine = machine
+		if !has(t, c.Arg("r"), "cp-at-reset=on") {
+			t.Errorf("an %s started with its floating point unit off", machine)
+		}
 	}
 }
 
@@ -225,8 +223,10 @@ func TestThePMUIsWiredOnlyWhenPresent(t *testing.T) {
 		t.Error("a board with no PMU must not have one wired")
 	}
 	c := base()
-	c.PMU = 0x34
-	if !has(t, c.Arg("r"), "pmu-addr=52") {
-		t.Error("a board with a PMU must have it at its address")
+	c.PMU, c.PMUChip = 0x34, 2101
+	for _, want := range []string{"pmu-addr=52", "pmu-chip=2101"} {
+		if !has(t, c.Arg("r"), want) {
+			t.Errorf("a board with a power chip must have %s", want)
+		}
 	}
 }

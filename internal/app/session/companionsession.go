@@ -27,6 +27,8 @@ type compSession struct {
 	self     *proto.SelfInfo
 	device   *proto.DeviceInfo
 	contacts []proto.Contact
+	// heard is when each contact last adverted on this link, in frames.
+	heard    map[string]uint64
 	messages []proto.Message
 	channels map[uint8]proto.ChannelInfo
 	last     []string
@@ -155,6 +157,7 @@ func (c *compSession) apply(f proto.Frame) {
 	if f.Push == proto.PushAdvert {
 		c.stale = true
 	}
+	c.noteHeard(f)
 	if c.receipt(f) {
 		return
 	}

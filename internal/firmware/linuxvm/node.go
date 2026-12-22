@@ -33,7 +33,10 @@ type Node struct {
 
 // Kind is native: what runs is a build for a computer, lockstepped by the
 // same bridge, not a board image under an emulator.
-func (n *Node) Kind() string            { return "native" }
+func (n *Node) Kind() string { return "native" }
+
+// OnTerminal says the program reads its commands as one in a terminal does.
+func (n *Node) OnTerminal() bool        { return true }
 func (n *Node) HasConsole() bool        { return true }
 func (n *Node) ConsoleIn() io.Writer    { return nil }
 func (n *Node) Exited() <-chan struct{} { n.mu.Lock(); defer n.mu.Unlock(); return n.exited }

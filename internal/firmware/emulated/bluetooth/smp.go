@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/diag"
 )
 
 // SMP opcodes (Core Vol 3, Part H, 3.3).
@@ -15,6 +17,7 @@ const (
 	smpPairingRandom  = 0x04
 	smpPairingFailed  = 0x05
 	smpMasterIdent    = 0x07
+	smpSecurityReq    = 0x0B
 )
 
 // pairingTimeout is SMP's 30 s, doubled for an emulated board's pace.
@@ -43,6 +46,12 @@ type smp struct {
 func newSMP(ch *channels, adv Advert, bond bool) *smp {
 	s := &smp{ch: ch, in: make(chan []byte, 4), adv: adv, bond: bond}
 	ch.handle(cidSMP, func(p []byte) {
+		diag.Printf("bluetooth", "pairing: the board says % x", p)
+		if len(p) == 0 || p[0] == smpSecurityReq {
+			// A board may ask for security as the pairing that gives it starts,
+			// and a central that is pairing passes over it (Vol 3, Part H, 2.4.6).
+			return
+		}
 		select {
 		case s.in <- append([]byte(nil), p...):
 		default:
@@ -59,8 +68,14 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 	if s.bond {
 		req = bondingRequest
 	}
-	s.ch.send(cidSMP, req)
+	s.say(req)
 	pres, err := s.expect(smpPairingRsp)
+	if errors.Is(err, ErrLinkLost) || errors.Is(err, errUnspecified) {
+		// Zephyr's host gives no reason where it wants the pairing kept, and
+		// can hang up on its own refusal before it is sent. Either way the
+		// answer to being asked was no.
+		err = ErrSecureOnly
+	}
 	if err != nil {
 		return stk, err
 	}
@@ -73,12 +88,12 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 		return c1(tk, r, req, pres, 1, boolByte(s.adv.Random), centralAddress, s.adv.Address)
 	}
 	mconfirm := confirm(mrand)
-	s.ch.send(cidSMP, append([]byte{smpPairingConfirm}, mconfirm[:]...))
+	s.say(append([]byte{smpPairingConfirm}, mconfirm[:]...))
 	sconfirm, err := s.expect(smpPairingConfirm)
 	if err != nil {
 		return stk, err
 	}
-	s.ch.send(cidSMP, append([]byte{smpPairingRandom}, mrand[:]...))
+	s.say(append([]byte{smpPairingRandom}, mrand[:]...))
 	srandMsg, err := s.expect(smpPairingRandom)
 	if err != nil {
 		return stk, err
@@ -86,7 +101,7 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 	var srand [16]byte
 	copy(srand[:], srandMsg[1:])
 	if got := confirm(srand); string(got[:]) != string(sconfirm[1:17]) {
-		s.ch.send(cidSMP, []byte{smpPairingFailed, 0x04})
+		s.say([]byte{smpPairingFailed, 0x04})
 		return stk, errors.New("bluetooth: the board's confirm value does not match - wrong PIN")
 	}
 	return s1(tk, srand, mrand), nil
@@ -112,21 +127,37 @@ func (s *smp) keys() error {
 	}
 }
 
+func (s *smp) say(p []byte) {
+	diag.Printf("bluetooth", "pairing: we say % x", p)
+	s.ch.send(cidSMP, p)
+}
+
 func (s *smp) expect(op byte) ([]byte, error) {
 	select {
 	case p := <-s.in:
-		if p[0] == smpPairingFailed && len(p) > 1 {
-			return nil, pairingRefused(p[1])
-		}
-		if p[0] != op || (op != smpPairingRsp && len(p) < 17) || len(p) < 7 {
-			return nil, fmt.Errorf("bluetooth: expected SMP 0x%02X, got 0x%02X", op, p[0])
-		}
-		return p, nil
+		return s.check(op, p)
 	case <-s.ch.link.Done():
-		return nil, ErrLinkLost
+		// A board that refuses says why and hangs up at once, and what it
+		// said is the answer.
+		select {
+		case p := <-s.in:
+			return s.check(op, p)
+		default:
+			return nil, ErrLinkLost
+		}
 	case <-time.After(pairingTimeout):
 		return nil, errors.New("bluetooth: the board stopped answering pairing")
 	}
+}
+
+func (s *smp) check(op byte, p []byte) ([]byte, error) {
+	if p[0] == smpPairingFailed && len(p) > 1 {
+		return nil, pairingRefused(p[1])
+	}
+	if p[0] != op || (op != smpPairingRsp && len(p) < 17) || len(p) < 7 {
+		return nil, fmt.Errorf("bluetooth: expected SMP 0x%02X, got 0x%02X", op, p[0])
+	}
+	return p, nil
 }
 
 // c1 is legacy pairing's confirm value function (Vol 3, Part H, 2.2.3).
@@ -166,10 +197,16 @@ func boolByte(b bool) byte {
 	return 0
 }
 
+var errUnspecified = errors.New("bluetooth: the board refused pairing and gave no reason")
+
 // pairingRefused says why a board refused pairing, in the words of the
 // reasons a person can act on (Core Vol 3, Part H, 3.5.5).
 func pairingRefused(reason byte) error {
 	switch reason {
+	case 0x03:
+		return ErrSecureOnly
+	case 0x08:
+		return errUnspecified
 	case 0x04:
 		return errors.New("bluetooth: wrong PIN - it does not match the one on the board's screen")
 	case 0x09:

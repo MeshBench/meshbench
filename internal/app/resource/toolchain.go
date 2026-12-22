@@ -93,7 +93,7 @@ type toolRelease struct {
 //
 // Exported because the caller that knows how many nodes are waiting is the one
 // that holds the scenario, and it should not have to know that every emulated
-// node needs radioserver while only an nRF52 needs Renode. Matched on the MCU
+// node needs the radio chip's model while only an nRF52 needs Renode. Matched on the MCU
 // prefix, which is the board catalogue's own field: "nRF52840" and "ESP32-S3"
 // are what a profile actually says.
 func ToolsFor(mcu string) []string {

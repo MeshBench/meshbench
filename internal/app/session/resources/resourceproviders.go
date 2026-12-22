@@ -78,10 +78,9 @@ func toolchainProvider(s *session.Sim) *resource.Toolchain {
 // cache had reached 7.1 GB, and nothing in the application would tell you so.
 //
 // The toolchain is here because until it was, there was no way to obtain it at
-// all. A release tarball carries it beside the binary, but the AppImage and
-// the .deb carry only radioserver and a source checkout carried nothing, so
-// the tools directory the emulator lookup searches was one that nothing ever
-// put anything in.
+// all: a compact download and a source checkout have no emulators beside them,
+// so the tools directory the emulator lookup searches was one that nothing
+// ever put anything in.
 func resourceProviders(s *session.Sim) []resource.Provider {
 	root := resourceCacheDir()
 	dir := func(k resource.Kind, label, sub, purpose, terms string) resource.Provider {

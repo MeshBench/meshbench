@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
-Espressif's QEMU fork at -26.
+Espressif's QEMU fork at -28.
 
 ### Added
 - The Firmware page starts from what the network runs, one line per build with
@@ -38,7 +38,8 @@ Espressif's QEMU fork at -26.
 - Resources is a page of its own in Settings, filtered by board, by kind and by
   what is on this computer, and `resource.list` names the boards each row is for
 - ZephCore, MeshCore on Zephyr, is among the firmware sources. Its nRF52
-  builds run, and its Heltec V3, V4, Tracker V2 and LilyGo T3S3 ones
+  builds run, and its Heltec V3, V4, Tracker V2, LilyGo T3S3 and T-Beam ones,
+  the companions over Bluetooth among them
 - The installers carry the MeshBench window (`meshbench3`) and open it: the Start menu entry on Windows, the application on macOS, the launcher entry from the deb and the AppImage. `meshbench` beside it stays the command line, and `meshbench workbench` still opens the older window. The deb asks for WebKitGTK 4.1; the AppImage carries its own, with the helper programs and TLS module it needs, so it starts on a desktop that has none; on Windows it is drawn by WebView2. No release build had included the window before, nor the Linux VM's guest agent, which both binaries now embed.
 - A console of defmt binary records reads whole when the build names the ELF
   it was made from: the build's **Symbols** (`firmware.update` `symbols`)
@@ -87,7 +88,7 @@ Espressif's QEMU fork at -26.
   workbench connects as a phone would, or this computer's own adapter
   advertises the board to a real phone (BlueZ, WinRT, CoreBluetooth). A
   repeater takes a MeshCore update over Bluetooth through its maker's
-  bootloader.
+  bootloader. A board that asks for Secure Connections pairing gets it.
 - **Wi-Fi on the ESP32 boards**: the board's own access point and web page,
   or the bench's network and its companion port (`wifi.set`).
 - **Virtual USB**: a board plugged in over USB/IP as a serial device, and blank
@@ -144,7 +145,7 @@ Espressif's QEMU fork at -26.
 - **Chip model virtual-sx1262 v1.8.0** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard.
-- **QEMU v9.2.2-meshbench-sx1262-26**: lockstep under `-icount`, the power
+- **QEMU v9.2.2-meshbench-sx1262-28**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
   USB OTG port, and the second analogue converter of both chips.
 - **The board checks have a Console column**: a command typed at the board is
@@ -314,11 +315,27 @@ Espressif's QEMU fork at -26.
   node says, sends each command line as a `CMD_RUN_CLI_COMMAND` frame, and
   shows the log and the answers as text, with a line in the console saying
   so.
-- **An emulated ESP32-S3 starts with its floating point unit on**, as the real
-  chip evidently does. Builds that use it while starting, some forks' and every
+- **An emulated ESP32 or ESP32-S3 starts with its floating point unit on**, as
+  the real chips evidently do. Builds that use it while starting, some forks' and every
   ZephCore companion for boards with native USB among them, stopped there and
   restarted for ever. The build setting and environment variable that turned it
   on by hand (`coproc_at_reset`, `MESHBENCH_QEMU_COPROC_AT_RESET`) are gone.
+- **An nRF52 board running Zephyr keeps time.** Clearing the chip's real-time
+  counter was reported as the counter wrapping round, so Zephyr's clock jumped
+  days ahead and nothing it had scheduled was sent.
+- **The original ESP32 boards run Zephyr.** They read as a revision 0 chip,
+  which newer firmware refuses to start on, and now read as revision 3; a
+  radio is reached from either of the chip's SPI controllers; and Bluetooth
+  starts again after the firmware restarts itself.
+- **The T-Beam is the V1.2**, with the AXP2101 power chip. Firmware written for
+  that board alone found no power chip it knew and left the radio off.
+- A name two contacts share means the one heard last. A node that was wiped or
+  given another build keeps its name and gets a new key, and a login or a
+  message went to the old one, where nobody answers.
+- Building MeshCore from source no longer leaves its output in the temporary
+  folder.
+- A command typed at a Linux build is answered once. It was followed by an
+  empty line, answered with "Unknown command".
 - **A board that keeps restarting without printing why is said to**, on its
   Overview and in `nodes.stats`. It used to read as running.
 

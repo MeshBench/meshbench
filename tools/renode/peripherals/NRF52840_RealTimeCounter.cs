@@ -20,6 +20,7 @@ using Antmicro.Renode.Exceptions;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Peripherals.Miscellaneous;
+using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.Timers
 {
@@ -61,8 +62,11 @@ namespace Antmicro.Renode.Peripherals.Timers
             // timers, so the event lands on the tick COUNTER reads zero.
             // embassy-nrf counts its time in half periods from this and
             // COMPARE[3]; without it the clock it keeps jumps back by the
-            // whole counter at every wrap.
-            overflowTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "overflow", eventEnabled: true, limit: 0xFFFFFF);
+            // whole counter at every wrap. It counts up, as COUNTER does: counting
+            // down, TASKS_CLEAR's zero is a timer that has just run out, and
+            // Zephyr took the wrap that never happened for 512 seconds.
+            overflowTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "overflow", eventEnabled: true, limit: 0xFFFFFF,
+                direction: Direction.Ascending);
             overflowTimer.LimitReached += () =>
             {
                 overflowEvent.Value = true;
@@ -73,7 +77,8 @@ namespace Antmicro.Renode.Peripherals.Timers
                 UpdateInterrupts();
             };
 
-            tickTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "tick", eventEnabled: true, limit: 0x1);
+            tickTimer = new LimitTimer(machine.ClockSource, InitialFrequency, this, "tick", eventEnabled: true, limit: 0x1,
+                direction: Direction.Ascending);
             tickTimer.LimitReached += () =>
             {
                 tickEvent.Value = true;

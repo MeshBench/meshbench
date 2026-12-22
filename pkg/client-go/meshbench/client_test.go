@@ -30,6 +30,16 @@ var (
 	buildErr  error
 )
 
+// TestMain takes the built workbench away again: it is 50 MB, and every run
+// left another in the temporary directory.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if binary != "" {
+		_ = os.RemoveAll(filepath.Dir(binary))
+	}
+	os.Exit(code)
+}
+
 func meshbench(t *testing.T) string {
 	t.Helper()
 	buildOnce.Do(func() {

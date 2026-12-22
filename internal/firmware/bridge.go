@@ -150,6 +150,7 @@ type Bridge struct {
 	claimed  bool
 	claimGen uint64
 	framed   bool // the console carries binary log records: see TypeLine
+	terminal bool // a program reading a terminal, not a serial port: see lineEnd
 	// gate holds typed lines for a board that is not listening yet.
 	gate *echoGate
 

@@ -75,7 +75,13 @@ func Build(ctx context.Context, o BuildOptions) (Built, error) {
 	if label == "" {
 		label = "local-" + gitRef(ctx, src)
 	}
-	bin, err := buildNative(ctx, src, o.Role, o.Log)
+	// Import copies what was built, so the folder it was built into goes.
+	out, err := os.MkdirTemp("", "meshbench-build-")
+	if err != nil {
+		return Built{}, err
+	}
+	defer os.RemoveAll(out)
+	bin, err := buildNative(ctx, src, o.Role, out, o.Log)
 	if err != nil {
 		return Built{}, err
 	}
@@ -86,13 +92,10 @@ func Build(ctx context.Context, o BuildOptions) (Built, error) {
 	return Built{Label: label, Role: o.Role, Path: in.Path, Bytes: in.Bytes}, nil
 }
 
-// buildNative runs meshcore-native's build.sh and returns what it produced.
-func buildNative(ctx context.Context, src, role string, log io.Writer) (string, error) {
+// buildNative runs meshcore-native's build.sh into out and returns what it
+// produced.
+func buildNative(ctx context.Context, src, role, out string, log io.Writer) (string, error) {
 	script, err := FindBuildScript()
-	if err != nil {
-		return "", err
-	}
-	out, err := os.MkdirTemp("", "meshbench-build-")
 	if err != nil {
 		return "", err
 	}

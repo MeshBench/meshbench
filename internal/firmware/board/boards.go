@@ -268,11 +268,15 @@ type QEMUWiring struct {
 	// chip as missing entirely.
 	PSRAMOctal bool
 
-	// PMU is the I2C address of the board's AXP192 power-management chip on
+	// PMU is the I2C address of the board's power-management chip on
 	// its first bus, zero on a board without one. The T-Beam's firmware looks
 	// for it before anything else on the bus, and one that finds none stops
 	// using the bus - so its display and clock go unheard as well.
 	PMU uint8
+
+	// PMUChip is which one it is, by its maker's number: 192 for an AXP192,
+	// 2101 for an AXP2101. They share an address and no registers.
+	PMUChip int
 
 	// FEM is the GPIO carrying the front-end module's transmit enable, zero on
 	// a board without one. RadioLib drives it from its RF-switch table rather
