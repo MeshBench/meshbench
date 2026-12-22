@@ -944,7 +944,7 @@ Change the build a node runs and apply it now, stopping the node, provisioning i
 | `node` | string | required | which node changes build; absent, blank or unknown is refused |
 | `version` | string | required | the build to run, as the firmware library names it; absent or blank is refused |
 | `board` | string | optional | the hardware the image is for, because a board image is that image for that board; absent means a build for this machine |
-| `role` | string | optional | which MeshCore role the image is; absent leaves the node's role as it was |
+| `role` | string | optional | which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on |
 
 **Answers** `node`, `version`, `board`, `role`. The answer says the change was accepted, not that it took: the stop, provision and start run behind it, and a build that will not provision or a node that will not start arrives afterwards as node.reflash_failed.
 
@@ -969,7 +969,7 @@ Record the build a node will run at its next start without touching the node now
 | `node` | string | required | which node is set; absent, blank or unknown is refused |
 | `version` | string | required | the build it will run, as the firmware library names it; absent or blank is refused |
 | `board` | string | optional | the hardware the image is for; absent means a build for this machine, and clears any board the node was pinned to |
-| `role` | string | optional | which MeshCore role the image is; absent leaves the node's role as it was |
+| `role` | string | optional | which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on |
 
 **Answers** `node`, `version`, `board`, `role`. Nothing restarts. A node already running goes on running what it has until something stops it, which is the difference between this and node.set_firmware.
 

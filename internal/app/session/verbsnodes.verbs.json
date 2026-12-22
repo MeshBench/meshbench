@@ -115,7 +115,7 @@
       {
         "name": "role",
         "type": "string",
-        "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+        "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
       }
     ],
     "returns": [
@@ -156,7 +156,7 @@
       {
         "name": "role",
         "type": "string",
-        "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+        "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
       }
     ],
     "returns": [

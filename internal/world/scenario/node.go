@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
@@ -91,6 +92,25 @@ func (k Kind) Application() Role {
 		// configured, which is the firmware's business and not ours.
 		return RoleSimpleRepeater
 	}
+}
+
+// Running is what a node of this kind is once it runs an application: the
+// kind that application belongs to. Its own kind stands where they agree, so an
+// advanced repeater stays one, and for an application no kind claims.
+//
+// A companion given a repeater's build and still called a companion was sent
+// the phone protocol, which the repeater read as the start of whatever was next
+// typed at its console and answered nothing.
+func (k Kind) Running(app Role) Kind {
+	if !k.RunsFirmware() || strings.HasPrefix(string(app), string(k.Application())) {
+		return k
+	}
+	for _, other := range []Kind{SimpleRepeater, Companion, RoomServer} {
+		if strings.HasPrefix(string(app), string(other.Application())) {
+			return other
+		}
+	}
+	return k
 }
 
 // Transmits reports whether the node is a mesh transmitter — a possible end

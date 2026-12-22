@@ -1,6 +1,10 @@
 package session
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/MeshBench/meshbench/internal/app/fixture"
+)
 
 // relinkCompanion reopens a companion link onto a node whose process has just
 // been replaced.
@@ -22,6 +26,9 @@ func (s *Sim) relinkCompanion(node string) string {
 		old.release()
 	}
 	delete(s.comps, node)
+	if n, found := s.nodeByName(node); found && !fixture.SpeaksCompanion(n.Kind) {
+		return node + "'s app link closed: its firmware is no longer a companion"
+	}
 	if err := s.connectCompanion(node); err != nil {
 		return fmt.Sprintf("%s's app link could not be reopened after the change: %v", node, err)
 	}

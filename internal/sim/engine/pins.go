@@ -80,6 +80,7 @@ func (e *Engine) PinBoard(name, board string, role scenario.Role) int {
 			s.Firmware.Board = board
 			if role != "" {
 				s.Firmware.Role = role
+				s.Kind = s.Kind.Running(role)
 			}
 		})
 		n++

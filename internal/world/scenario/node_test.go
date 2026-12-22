@@ -174,3 +174,24 @@ func TestFirmwareRefCompanion(t *testing.T) {
 		})
 	}
 }
+
+func TestANodeIsWhatItsFirmwareIs(t *testing.T) {
+	for _, c := range []struct {
+		was  scenario.Kind
+		app  scenario.Role
+		want scenario.Kind
+	}{
+		{scenario.Companion, "simple_repeater", scenario.SimpleRepeater},
+		{scenario.Companion, "simple_repeater_observer", scenario.SimpleRepeater},
+		{scenario.SimpleRepeater, scenario.RoleCompanionRadioBLE, scenario.Companion},
+		{scenario.SimpleRepeater, scenario.RoleSimpleRoomServer, scenario.RoomServer},
+		{scenario.AdvancedRepeater, scenario.RoleSimpleRepeater, scenario.AdvancedRepeater},
+		{scenario.Companion, scenario.RoleCompanionRadioUSB, scenario.Companion},
+		{scenario.Companion, "firmware", scenario.Companion},
+		{scenario.Emitter, scenario.RoleSimpleRepeater, scenario.Emitter},
+	} {
+		if got := c.was.Running(c.app); got != c.want {
+			t.Errorf("%s given %s is %s, want %s", c.was, c.app, got, c.want)
+		}
+	}
+}
