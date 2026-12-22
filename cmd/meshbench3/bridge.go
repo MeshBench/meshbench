@@ -118,6 +118,7 @@ type Bridge struct {
 	dirty, staleLinks bool
 	jseq              int64
 	projects          Projects
+	nameOf            string // the network b.name was given to: see called
 	// spare is another bench's session, which settings are read through
 	// while this one is closed.
 	spare      func() *live
@@ -237,6 +238,11 @@ func (b *Bridge) refresh(force bool) bool {
 		return true
 	}
 	b.sentClosed = false
+	if s.Project != b.nameOf {
+		// A script opened another network. Keeping the last one's name would
+		// have the next save write this one over it.
+		b.name, b.nameOf = "", s.Project
+	}
 	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name &&
 		b.view.Capture == s.CapturePath && b.view.Starting == (b.starting.Load() && !s.Playing)
 	if !force && s.Seq == b.lastSeq && same {

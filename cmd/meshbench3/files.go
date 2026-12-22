@@ -62,17 +62,27 @@ func (b *Bridge) Open(name string) Result {
 	}
 	r := b.call("project.open", name)
 	if r.OK {
-		b.mu.Lock()
 		// A shipped network is named bare and is never written over, so
 		// saving it asks for a name; a file opened by its path is saved
 		// back under its own.
-		b.name = ""
+		own := ""
 		if strings.Contains(name, "/") {
-			b.name = strings.TrimSuffix(filepath.Base(name), ".json")
+			own = strings.TrimSuffix(filepath.Base(name), ".json")
 		}
-		b.mu.Unlock()
+		b.called(own)
 	}
 	return r
+}
+
+// called remembers the name the network now open is saved under.
+func (b *Bridge) called(name string) {
+	s := b.snap()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.name = name
+	if s != nil {
+		b.nameOf = s.Project
+	}
 }
 
 // New starts an empty network on this bench.
@@ -81,9 +91,7 @@ func (b *Bridge) New() Result {
 		return Result{Said: "this bench cannot start a network"}
 	}
 	r := b.call("project.new", nil)
-	b.mu.Lock()
-	b.name = ""
-	b.mu.Unlock()
+	b.called("")
 	return r
 }
 
@@ -103,9 +111,7 @@ func (b *Bridge) Save(name string) Result {
 	}
 	r := b.call("project.save", map[string]any{"name": name})
 	if r.OK {
-		b.mu.Lock()
-		b.name = name
-		b.mu.Unlock()
+		b.called(name)
 		r.Said = "Saved as " + name
 	}
 	return r
