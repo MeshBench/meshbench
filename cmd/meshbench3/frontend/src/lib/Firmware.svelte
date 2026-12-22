@@ -1,110 +1,88 @@
 <script lang="ts">
-  // The builds this machine can run, with what the open network needs at the
-  // top, because that is the question people arrive with. Builds belong to
-  // the machine, not to one network, which is why this is a System section.
+  // Firmware, in the order people ask about it: what the open network runs
+  // and whether it is behind, then every build there is for a device. Builds
+  // belong to the machine, not to one network, which is why this is under
+  // Settings.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import { dismiss } from './dismiss';
   import { pickBuilds } from './parts.svelte';
   import ImportBuilds from './ImportBuilds.svelte';
-  import FirmwareBuild from './FirmwareBuild.svelte';
+  import BuildBranch from './BuildBranch.svelte';
   import Boards from './Boards.svelte';
+  import FirmwareFleet from './FirmwareFleet.svelte';
+  import FirmwareShelf from './FirmwareShelf.svelte';
   import FirmwareSources from './FirmwareSources.svelte';
   import BlankBoard from './BlankBoard.svelte';
-  import DownloadBar from './DownloadBar.svelte';
-  import { DL, dlKey, download } from './downloads.svelte';
+  import { HOST, type Group } from './fwwords';
 
-  type Row = { role: string; version: string; board: string; bytes: number; on_disk: boolean; in_use: number; path: string; unavailable: boolean; checking: boolean };
-  type Need = { role: string; nodes: number; choices: string[] | null };
-  let tab = $state<'builds' | 'sources' | 'blank' | 'boards'>('builds');
-  let rows = $state<Row[]>([]);
-  let needs = $state<Need[]>([]);
-  let q = $state('');
-  let open = $state('');
+  const TABS = [['builds', 'Builds'], ['sources', 'Sources'], ['blank', 'Blank board'], ['boards', 'Board checks']] as const;
+  type Src = { id: string; reading: boolean; failed: string; name: string; read_at?: string; kind: string };
+  let tab = $state<(typeof TABS)[number][0]>('builds');
+  let groups = $state<Group[]>([]), srcs = $state<Src[]>([]);
+  let device = $state(HOST), source = $state(''), turn = $state(0), menu = $state(false), branch = $state(false), adding = $state(false), picked = $state<string[]>([]);
 
+  // turn is counted up whenever something here may have changed, and the
+  // shelf reads again on it.
   async function read() {
-    const [l, n] = await Promise.all([B.Ask('firmware.library', {}), B.Ask('firmware.needed', {})]);
-    rows = ((l.value as any)?.builds ?? []) as Row[];
-    needs = ((n.value as any)?.roles ?? []) as Need[];
+    const [f, s] = await Promise.all([B.Ask('firmware.fleet', {}), B.Ask('firmware.sources', {})]);
+    if (!f.ok) toast(f.said);
+    groups = ((f.value as any)?.groups ?? []) as Group[];
+    srcs = ((s.value as any)?.sources ?? []) as Src[];
+    turn++;
   }
-  $effect(() => { read(); });
-  async function say(p: Promise<any>) { const r = await p; toast(r.said); await read(); return r; }
-  async function get(role: string, version: string, board = '') {
-    const r = await download('field', role, version, board);
-    if (r.ok) toast(r.said);
+  const pins = $derived(D.nodes.map(n => `${n.name}=${n.version}`).join());
+  $effect(() => { void pins; read(); });
+  const checking = $derived(srcs.some(s => s.reading));
+  $effect(() => { if (!checking) return; const t = setInterval(read, 1500); return () => clearInterval(t); });
+  const last = $derived(srcs.map(s => s.read_at ?? '').sort().at(-1) ?? '');
+  const failed = $derived(srcs.filter(s => s.failed));
+
+  async function check() {
+    const [r] = await Promise.all([B.Ask('firmware.sources.check', {}), B.Ask('firmware.rescan', {})]);
+    if (!r.ok) toast(r.said);
     await read();
   }
-  const going = (role: string, version: string, board = '') => { const d = DL[dlKey(role, version, board)]; return !!d && !d.finished; };
-  // The files or the folder chosen, read in the table below before importing.
-  let picked = $state<string[]>([]);
-  async function browse(folder: boolean) {
-    const p = await pickBuilds(folder);
-    if (p.length) picked = p;
-  }
-  const key = (r: Row) => `${r.role}|${r.version}|${r.board}`;
-  const shown = $derived(rows.filter(r => !q.trim() || `${r.role} ${r.version} ${r.board}`.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => b.in_use - a.in_use || Number(b.on_disk) - Number(a.on_disk) || a.version.localeCompare(b.version)));
-  // What the sources publish for the same words: a board nobody has a build
-  // for yet is what people search for first, and it was answered with nothing.
-  let offered = $state<string[] | null>(null);
-  $effect(() => { if (q.trim() && !offered) { offered = []; B.Ask('firmware.builds', {}).then(r => (offered = (((r.value as any)?.builds ?? []) as any[]).filter(b => !b.on_disk).map(b => `${b.device || b.board} ${b.role} ${b.version} ${b.file}`.toLowerCase()))); } });
-  const more = $derived((offered ?? []).filter(x => q.trim().toLowerCase().split(/\s+/).every(w => x.includes(w))).length);
-  const where = (r: Row) => (r.board ? `${r.board}, emulated` : 'this machine');
-  const mb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.round(n / 1024)} kB`);
-  // wanted is the build a role's nodes are pinned to, read off the nodes;
-  // a role's choices are other builds already here that it could use.
-  const wanted = (n: Need) => D.nodes.find(x => x.version?.startsWith(n.role) && x.state !== 'running')?.version ?? '';
-  async function use(n: Need, v: string) { await say(B.Ask('firmware.set', { role: n.role, version: v })); }
+  async function browse(folder: boolean) { menu = false; const p = await pickBuilds(folder); if (p.length) { tab = 'builds'; picked = p; } }
+  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 </script>
 
-<h3>Firmware</h3>
-<div class="seg tabs" role="group" aria-label="Firmware"><button type="button" aria-pressed={tab === 'builds'} onclick={() => (tab = 'builds')}>Builds</button><button type="button" aria-pressed={tab === 'sources'} onclick={() => (tab = 'sources')}>Sources</button><button type="button" aria-pressed={tab === 'blank'} onclick={() => (tab = 'blank')}>Blank board</button><button type="button" aria-pressed={tab === 'boards'} onclick={() => (tab = 'boards')}>Boards</button></div>
-{#if tab === 'builds'}
-  {#each needs as n}
-    <div class="need"><i></i><span>This network needs <code>{wanted(n) || n.role}</code> for {n.nodes} {n.nodes === 1 ? 'node' : 'nodes'}</span>
-      {#if wanted(n)}<button type="button" class="btn pri" disabled={going(n.role, wanted(n))} onclick={() => get(n.role, wanted(n))}>{going(n.role, wanted(n)) ? 'Downloading…' : 'Download'}</button>{/if}
-      {#each n.choices ?? [] as v}<button type="button" class="btn" onclick={() => use(n, v)}>Use {v} instead</button>{/each}</div>
-    {#if wanted(n)}<DownloadBar k={dlKey(n.role, wanted(n))} retry={() => get(n.role, wanted(n))} />{/if}
-  {:else}<p class="ok">Every node in the open network has its build on this machine.</p>{/each}
-  <div class="bar">
-    <input bind:value={q} placeholder="Search builds" aria-label="Search builds" />
-    <button type="button" class="btn" onclick={() => browse(false)}>Browse…</button>
-    <button type="button" class="btn" onclick={() => browse(true)}>Browse a folder…</button>
-    <button type="button" class="btn" onclick={() => say(B.Ask('firmware.rescan', {}))}>Look for new releases</button>
-  </div>
-  {#if picked.length}<ImportBuilds paths={picked} ondone={() => { picked = []; read(); }} />{/if}
-  <div class="list">
-    {#each shown as r (key(r))}
-      <button type="button" class="row" aria-expanded={open === key(r)} onclick={() => (open = open === key(r) ? '' : key(r))}>
-        <code>{r.version}</code><span class="dim">{r.role.replace(/_/g, ' ')} · {where(r)}</span>
-        <span class="st">{r.on_disk ? `on disk${r.bytes ? ` · ${mb(r.bytes)}` : ''} · ${r.in_use} ${r.in_use === 1 ? 'node' : 'nodes'}` : r.unavailable ? 'not published for this machine' : 'published · not downloaded'}</span>
-      </button>
-      {#if open === key(r)}
-        {#if r.on_disk}<FirmwareBuild row={r} ondone={read} />
-        {:else if !r.unavailable}<div class="get"><button type="button" class="btn" disabled={going(r.role, r.version, r.board)} onclick={() => get(r.role, r.version, r.board)}>{going(r.role, r.version, r.board) ? 'Downloading…' : 'Download'}</button><DownloadBar k={dlKey(r.role, r.version, r.board)} retry={() => get(r.role, r.version, r.board)} /></div>{/if}
-      {/if}
-    {:else}<p class="note none">No build in your library matches.</p>{/each}
-  </div>
-  {#if q.trim() && more}<button type="button" class="btn more" onclick={() => (tab = 'sources')}>{more} more for “{q.trim()}” in Sources, to download</button>{/if}
-  <p class="note">Click a build for its details: name, notes, role, board, and how it is run.</p>
-{:else if tab === 'sources'}
-  <FirmwareSources find={q.trim()} />
-{:else if tab === 'blank'}
-  <BlankBoard />
-{:else}
-  <Boards />
-{/if}
+<div class="fw">
+  <header>
+    <h3>Firmware</h3>
+    <span class="chk">{checking ? 'Checking…' : last ? `Checked ${when(last)}` : 'Not checked yet'}</span>
+    <button type="button" class="btn" disabled={checking} onclick={check}>Check for new releases</button>
+    <span class="pop" use:dismiss={() => (menu = false)}>
+      <button type="button" class="btn" aria-expanded={menu} onclick={() => (menu = !menu)}>Add your own ▾</button>
+      {#if menu}<div class="menu">
+        <button type="button" onclick={() => browse(false)}><b>Browse…</b><small>A build you have as a file</small></button>
+        <button type="button" onclick={() => browse(true)}><b>Browse a folder…</b><small>Every build under it, such as .pio/build</small></button>
+        <button type="button" onclick={() => { menu = false; tab = 'builds'; branch = true; }}><b>Branch or pull request…</b><small>Fetched and built for this computer</small></button>
+        <button type="button" onclick={() => { menu = false; tab = 'sources'; adding = true; }}><b>Follow a source…</b><small>Somebody’s GitHub releases, or a folder</small></button>
+      </div>{/if}
+    </span>
+  </header>
+  <div class="seg tabs" role="group" aria-label="Firmware">{#each TABS as [id, l]}<button type="button" aria-pressed={tab === id} onclick={() => (tab = id)}>{l}</button>{/each}</div>
+  {#if tab === 'builds'}
+    {#if failed.length}<p class="err">Could not check {failed.length === srcs.length ? 'any source' : failed.map(s => s.name).join(', ')}: {failed[0].failed}</p>{/if}
+    {#if branch}<BuildBranch oncancel={() => (branch = false)} ondone={() => { branch = false; device = HOST; read(); }} />{/if}
+    {#if picked.length}<ImportBuilds paths={picked} ondone={() => { picked = []; read(); }} />{/if}
+    <FirmwareFleet {groups} onchange={read} onpick={b => (device = b || HOST)} />
+    <FirmwareShelf bind:device bind:source sources={srcs} {groups} {turn} onchange={read} />
+  {:else if tab === 'sources'}<FirmwareSources bind:adding onchange={read} onsee={id => { source = id; device = ''; tab = 'builds'; }} />
+  {:else if tab === 'blank'}<BlankBoard />
+  {:else}<Boards />{/if}
+</div>
 
 <style>
-  .tabs{align-self:flex-start;margin-bottom:4px}
-  .need{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--warn);border-radius:10px;padding:8px 12px;font-size:13.5px}
-  .need i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}.need span{flex:1}
-  .none{padding:8px 12px;margin:0}.more{align-self:flex-start}
-  .ok{margin:0;color:var(--dim);font-size:13px}
-  .bar{display:flex;gap:6px;flex-wrap:wrap}
-  .bar input{flex:1;min-width:160px;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}
-  .list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(140px,1.2fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 12px;font-size:13px}
-  .row:hover,.row[aria-expanded=true]{background:var(--s2)}
-  .row code{font-size:12.5px;overflow-wrap:anywhere}.dim{color:var(--dim)}.st{color:var(--dim);font-size:12.5px;text-align:right}
-  .get{padding:8px 12px;border-bottom:1px solid var(--line);background:var(--s2)}
-  @media (max-width:640px){.row{grid-template-columns:1fr}.st{text-align:left}}
+  .fw{display:flex;flex-direction:column;gap:16px}
+  header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header h3{margin:0!important;flex:1}
+  .chk{color:var(--dim);font-size:12.5px}
+  .tabs{align-self:flex-start}
+  .err{margin:0;color:var(--warn);font-size:13.5px}
+  .pop{position:relative}
+  .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:290px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 18px 44px rgba(5,4,10,.6)}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:8px 10px}
+  .menu button:hover{background:var(--s3)}.menu b{font-weight:600;font-size:13.5px}.menu small{display:block;color:var(--dim);font-size:12.5px}
 </style>

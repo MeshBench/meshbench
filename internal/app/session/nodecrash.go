@@ -73,6 +73,8 @@ func registerApplyFix(st *state.Store, s *Sim) {
 		if err := s.startNode(context.Background(), name, w.Seed); err != nil {
 			return nil, err
 		}
+		// What it was told when it first started went with the crash.
+		provisionAll(s.eng, []scenario.Node{spec}, s.provisionLines)
 		w.Stats = s.nodeStats(w.Events)
 		w.Say(name + ": " + fixWhat[fix] + ", and started again")
 		return map[string]any{"node": name, "fix": fix, "restarted": true}, nil

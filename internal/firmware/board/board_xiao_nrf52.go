@@ -24,11 +24,21 @@ var xiaoNrf52Board = Board{
 		BootloaderVID: 0x2886,
 		BootloaderPID: 0x0044,
 		NssPin:        4,
-		IrqPort:       "gpio0",
-		IrqPin:        3,
+		// variant.h: PIN_SPI_SCK 8, which variant.cpp maps to P1.13.
+		RadioSCK: 45,
+		IrqPort:  "gpio0",
+		IrqPin:   3,
 		// The Adafruit nRF52 core builds Serial as a TinyUSB CDC device, so the
 		// firmware's console is on USB and not on this part's UART.
 		ConsoleOnUSB: true,
+		// A P25Q16H, 2 MB, on the board itself: Seeed's core names it in
+		// variants/Seeed_XIAO_nRF52840/variant.h, whose PIN_QSPI_* are D24 to
+		// D27, which its variant.cpp maps to SCK P0.21, CS P0.25, IO0 P0.20
+		// and IO1 P0.24. A firmware that opens it at boot waits for it.
+		QSPI: &QSPIFlash{
+			Part: "P25Q16H", SizeBytes: 2 << 20, JEDEC: 0x856015,
+			SCK: 21, CSN: 25, IO0: 20, IO1: 24,
+		},
 	},
 	// What the board shows and what can be pressed on it, from
 	// variants/xiao_nrf52 in MeshCore: variant.h for the names,

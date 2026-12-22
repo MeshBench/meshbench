@@ -58,9 +58,9 @@
     workspace: WorkspacePanel, network: NetworkPanel,
   };
   // Items whose settings are a section of System.
-  const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' }> = {
+  const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' }> = {
     physics: { section: 'sim', what: 'physics' }, library: { section: 'firmware', what: 'library' },
-    resources: { section: 'machine', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
+    resources: { section: 'resources', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
   };
   // Items whose control is one of a node's tabs, and which nodes it suits.
   const ON_NODE: Record<string, { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean }> = {

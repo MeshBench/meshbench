@@ -4,9 +4,9 @@
   import { B } from './api';
   import { F } from './files.svelte';
 
-  let { section, what }: { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' } = $props();
+  let { section, what }: { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' } = $props();
   let lines = $state<[string, string][]>([]);
-  const NAME: Record<string, string> = { sim: 'Simulation', firmware: 'Firmware', machine: 'This computer', map: 'Map and ground' };
+  const NAME: Record<string, string> = { sim: 'Simulation', firmware: 'Firmware', machine: 'This computer', resources: 'Resources', map: 'Map and ground' };
   const get = async (v: string, p: Record<string, any> = {}) => ((await B.Ask(v, p)).value as any) ?? {};
   async function read() {
     if (what === 'physics') {

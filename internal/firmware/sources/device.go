@@ -30,6 +30,15 @@ var aliases = map[string]string{
 	"heltecv3":      "Heltec_v3",
 	"heltecv4":      "heltec_v4",
 	"t114":          "Heltec_t114",
+	// Zephyr's own names, which ZephCore publishes under.
+	"heltecwifilora32v3":      "Heltec_v3",
+	"heltecwifilora32v4":      "heltec_v4",
+	"heltecwirelesstrackerv2": "heltec_tracker_v2",
+	"lilygot3s3":              "LilyGo_T3S3_sx1262",
+	// ZephCore builds its T-Beam for the v1.2 with an SX1262.
+	"ttgotbeam":    "Tbeam_SX1262",
+	"xiaoesp32s3":  "Xiao_S3",
+	"xiaonrf52840": "Xiao_nrf52",
 }
 
 // Device is the board profile a published board name is, or "" when

@@ -67,6 +67,9 @@ func Start(ctx context.Context, name string, b Backend) (*Node, error) {
 	}
 	br.hasConsole = b.HasConsole()
 	br.consoleIn = b.ConsoleIn()
+	if h, ok := b.(interface{ ListensLate() bool }); ok && h.ListensLate() {
+		br.holdUntilEcho()
+	}
 	// A backend with its own serial port has to be asked to copy it here.
 	// Input already went straight to the port and output went straight to a
 	// file, so an emulated node could be typed at and never answered: the

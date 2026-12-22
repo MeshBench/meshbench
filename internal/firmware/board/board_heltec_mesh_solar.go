@@ -21,6 +21,8 @@ var heltecMeshSolarBoard = Board{
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
 		NssPin:   24,
+		// MeshSolarBoard.h: P_LORA_SCLK 19, P0.19.
+		RadioSCK: 19,
 		IrqPort:  "gpio0",
 		IrqPin:   20,
 		// The user button, PIN_BUTTON1 = P1.10. This variant configures it

@@ -305,3 +305,30 @@ func TestPinningABuildOfAnotherRoleLeavesThoseNodesAloneAndSaysSo(t *testing.T) 
 		t.Errorf("an unplaceable label should pin everything, got %v", got)
 	}
 }
+
+// Updating one group of repeaters leaves the repeaters on another build where
+// they are.
+func TestSettingFirmwareByNamesReachesOnlyThose(t *testing.T) {
+	store := state.New(10)
+	sim := &session.Sim{}
+	node := func(name string) scenario.Node {
+		return scenario.Node{Name: name, Kind: scenario.SimpleRepeater, Firmware: scenario.FirmwareRef{Version: "before"}}
+	}
+	sim.BuildSeeded([]scenario.Node{node("a"), node("b"), node("c")}, 869.618, 1)
+	registerFirmwareNodes(store, sim)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go store.Run(ctx)
+	if _, err := store.Do(ctx, "firmware.set", map[string]any{"nodes": []any{"a", "c"}, "version": "after"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range sim.Nodes() {
+		want := "after"
+		if n.Name == "b" {
+			want = "before"
+		}
+		if n.Firmware.Version != want {
+			t.Errorf("%s runs %s, want %s", n.Name, n.Firmware.Version, want)
+		}
+	}
+}

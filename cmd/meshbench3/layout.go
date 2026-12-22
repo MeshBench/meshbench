@@ -177,7 +177,7 @@ var modes = []Mode{
 				[]string{"project.new", "project.open", "project.save", "project.list", "session.describe", "session.journal", "session.list", "session.status"},
 				[]string{"open", "save", "new", "file", "fixture", "project"}, nil, false},
 			{"library", "Firmware library", "Every build, on disk and published.",
-				[]string{"firmware.library", "firmware.installed", "firmware.download", "firmware.import", "firmware.inspect", "firmware.import_many", "firmware.watch", "firmware.watching", "firmware.reload", "firmware.build", "firmware.delete", "firmware.details", "firmware.update", "firmware.window", "firmware.rescan"},
+				[]string{"firmware.library", "firmware.devices", "firmware.shelf", "firmware.fleet", "firmware.installed", "firmware.download", "firmware.import", "firmware.inspect", "firmware.import_many", "firmware.watch", "firmware.watching", "firmware.reload", "firmware.build", "firmware.delete", "firmware.details", "firmware.update", "firmware.window", "firmware.rescan"},
 				[]string{"download firmware", "my build", "compile", "import build", "release"}, nil, false},
 			{"resources", "Downloads and setup", "Runtime downloads, licences, setup check, terrain cache.",
 				[]string{"resource.list", "resource.fetch", "resource.remove", "resource.licence", "resource.licence.hide", "setup.check", "terrain.cache", "terrain.cache_dir"},

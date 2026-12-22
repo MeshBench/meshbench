@@ -1,0 +1,44 @@
+// The words the Firmware page puts on the session's names: an application's
+// role, what a build's variant means, and a version without the role some
+// releases carry in front of it. Words only; which build is newest, here or
+// in use is the session's answer.
+export type Fetch = { verb: string; params: Record<string, string> };
+export type Build = { version: string; label: string; role: string; board: string; released: string; pre: boolean; newest: boolean; bytes: number; on_disk: boolean; in_use: number; path: string; url: string; file: string; sha256: string; runs: string; why: string; fetch?: Fetch };
+export type Line = { source: string; source_name: string; role: string; variant: string; device: string; builds: Build[] };
+export type Device = { device: string; runs_here: boolean; builds: number; on_disk: number; in_use: number };
+export type Group = { role: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
+
+export const HOST = 'this computer';
+
+const ROLE: Record<string, string> = { simple_repeater: 'Repeater', companion_radio: 'Companion', simple_room_server: 'Room server', sensor: 'Sensor', observer: 'Observer', forwarder: 'Forwarder', kiss_modem: 'KISS modem' };
+export const roleWord = (r: string) => ROLE[r] ?? (r ? r[0].toUpperCase() + r.slice(1).replace(/_/g, ' ') : 'Other');
+export const nodesWord = (r: string, n: number) => `${n} ${roleWord(r).toLowerCase()}${n === 1 ? '' : 's'}`;
+
+const PART: Record<string, string> = { usb: 'USB', ble: 'Bluetooth', wifi: 'Wi-Fi', ps: 'power saving', espnow: 'ESP-NOW', rs232: 'RS232', gps: 'GPS', ota: 'over the air', femon: 'amplifier on', femoff: 'amplifier off', serial1: 'serial 1', serial2: 'serial 2', noscreen: 'no screen', bitchat: 'BitChat' };
+// variantWord is what a build adds to its application: ble_ps is Bluetooth,
+// power saving; bridge_espnow is ESP-NOW bridge.
+export function variantWord(v: string): string {
+  if (!v) return '';
+  const bridge = v.startsWith('bridge_');
+  const said = (bridge ? v.slice(7) : v).split('_').map(p => PART[p] ?? p).join(bridge ? ' ' : ', ');
+  return bridge ? `${said} bridge` : said[0].toUpperCase() + said.slice(1);
+}
+
+// plainVersion drops the role a release for this computer has in its tag.
+export const plainVersion = (v: string) => v.replace(/^(repeater|companion|room-server)-(?=v\d)/, '');
+
+export const size = (n: number) => (!n ? '' : n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
+export const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+// shownFirst splits a line into the builds always in view - the newest, and
+// any here or in use - and the rest, folded away.
+export function shownFirst(l: Line): { top: Build[]; older: Build[] } {
+  const keep = (b: Build, i: number) => b.newest || b.on_disk || b.in_use > 0 || (i === 0 && !l.builds.some(x => x.newest));
+  return { top: l.builds.filter(keep), older: l.builds.filter((b, i) => !keep(b, i)) };
+}
+
+// matches is whether every word typed is somewhere in what a build is.
+export function matches(q: string, l: Line, b: Build, board: string): boolean {
+  const said = `${board} ${l.device} ${l.source_name} ${roleWord(l.role)} ${l.variant} ${variantWord(l.variant)} ${b.version} ${b.label}`.toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => said.includes(w));
+}

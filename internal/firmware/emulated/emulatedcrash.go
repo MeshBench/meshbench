@@ -7,6 +7,9 @@ import "github.com/MeshBench/meshbench/internal/firmware"
 // reset" setting.
 const FixCoprocAtReset = "coproc_at_reset"
 
+// coprocOff is that fault as ESP-IDF names it, and as Zephyr does.
+var coprocOff = map[string]bool{"Coprocessor exception": true, "coprocessor disabled": true}
+
 // Crash is what this board's console has said about crashing since it
 // started, and the fix the workbench knows for it, if any.
 //
@@ -23,7 +26,7 @@ func (e *EmulatedNode) Crash() (firmware.Crash, string) {
 	}
 	c := e.console.Crash()
 	fix := ""
-	if c.Reason == "Coprocessor exception" && e.Machine != "" && !e.CoprocAtReset {
+	if coprocOff[c.Reason] && e.Machine != "" && !e.CoprocAtReset {
 		fix = FixCoprocAtReset
 	}
 	return c, fix

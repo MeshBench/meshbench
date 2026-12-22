@@ -33,10 +33,30 @@ class FirmwareSources:
         got = self._wb.call("firmware.builds", {"device": device, "role": role, "flash_only": flash_only}) or {}
         return list(got.get("builds") or [])
 
-    def fetch(self, source: str, file: str) -> None:
+    def fetch(self, source: str, file: str, version: str = "") -> None:
         """Put one source's build in the library. Returns once it has
-        started: wait on the job."""
-        self._wb.call("firmware.source.fetch", {"source": source, "file": file})
+        started: wait on the job. version says which release, where several
+        have a file of that name; left out, it is the newest."""
+        self._wb.call("firmware.source.fetch", {"source": source, "file": file, "version": version})
+
+    def devices(self, source: str = "", role: str = "", variant: str = "", on_disk: bool = False) -> list[dict]:
+        """Every device a build exists for, this computer first. The filters
+        are shelf's."""
+        got = self._wb.call("firmware.devices", {"source": source, "role": role, "variant": variant, "on_disk": on_disk}) or {}
+        return list(got.get("devices") or [])
+
+    def shelf(self, device: str = "", source: str = "", role: str = "", variant: str = "", on_disk: bool = False) -> list[dict]:
+        """The builds for a device, a line per publisher and program, newest
+        first, published and downloaded together. Filter by source, role,
+        variant ("ble", "usb") or what is on disk; device "this computer" is
+        the builds that run on it."""
+        p = {"device": device, "source": source, "role": role, "variant": variant, "on_disk": on_disk}
+        return list((self._wb.call("firmware.shelf", p) or {}).get("lines") or [])
+
+    def fleet(self) -> list[dict]:
+        """What the network's nodes run, a group per build, with the newer
+        release where there is one."""
+        return list((self._wb.call("firmware.fleet") or {}).get("groups") or [])
 
     def blank_boards(self) -> list[str]:
         """The boards that can be powered up blank for a flasher."""

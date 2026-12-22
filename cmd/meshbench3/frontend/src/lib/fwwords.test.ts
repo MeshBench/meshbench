@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line } from './fwwords.ts';
+
+const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
+const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
+
+describe('firmware words', () => {
+  it('says what a variant is', () => {
+    assert.equal(variantWord('ble_ps'), 'Bluetooth, power saving');
+    assert.equal(variantWord('bridge_espnow'), 'ESP-NOW bridge');
+    assert.equal(variantWord('observer'), 'Observer');
+    assert.equal(variantWord(''), '');
+  });
+  it('drops the role from a tag and nothing else', () => {
+    assert.equal(plainVersion('repeater-v1.19.0'), 'v1.19.0');
+    assert.equal(plainVersion('jhuebert-v1.19.0-r2'), 'jhuebert-v1.19.0-r2');
+    assert.equal(nodesWord('simple_repeater', 1), '1 repeater');
+  });
+  it('keeps the newest and whatever is here in view, and folds the rest', () => {
+    const { top, older } = shownFirst(line([b('v3-rc', { pre: true }), b('v2', { newest: true }), b('v1.5'), b('v1', { on_disk: true })]));
+    assert.deepEqual(top.map(x => x.version), ['v2', 'v1']);
+    assert.deepEqual(older.map(x => x.version), ['v3-rc', 'v1.5']);
+  });
+  it('shows something for a line of pre-releases', () => {
+    assert.deepEqual(shownFirst(line([b('beta2', { pre: true }), b('beta1', { pre: true })])).top.map(x => x.version), ['beta2']);
+  });
+  it('finds a build by any of its words', () => {
+    const l = line([b('v1.19.0')], { variant: 'ble', role: 'companion_radio' });
+    assert.equal(matches('heltec bluetooth 1.19', l, l.builds[0], 'Heltec V3'), true);
+    assert.equal(matches('heltec jhuebert', l, l.builds[0], 'Heltec V3'), false);
+  });
+});

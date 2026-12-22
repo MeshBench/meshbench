@@ -15,6 +15,11 @@
         "what": "pin this one node by name; absent means every node the role filter leaves"
       },
       {
+        "name": "nodes",
+        "type": "array",
+        "what": "pin these nodes, a list of names, and no others; absent means every node the other filters leave"
+      },
+      {
         "name": "role",
         "type": "string",
         "what": "only nodes running under this role, pinned or implied by their kind; absent means all of them"

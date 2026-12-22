@@ -150,6 +150,8 @@ type Bridge struct {
 	claimed  bool
 	claimGen uint64
 	framed   bool // the console carries binary log records: see TypeLine
+	// gate holds typed lines for a board that is not listening yet.
+	gate *echoGate
 
 	ln   net.Listener
 	node string
@@ -482,6 +484,9 @@ func (b *Bridge) Close() error {
 	wasOpen := !b.closed
 	b.closed = true
 	c := b.conn
+	if b.gate != nil && b.gate.timer != nil {
+		b.gate.timer.Stop()
+	}
 	b.mu.Unlock()
 	if wasOpen {
 		close(b.done)

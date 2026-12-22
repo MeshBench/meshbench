@@ -28,6 +28,16 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
 Espressif's QEMU fork at -23.
 
 ### Added
+- The Firmware page starts from what the network runs, one line per build with
+  the newer release and an Update beside it, then every build that exists for a
+  device: pick a board, and filter by what it does (Repeater, Companion, Room
+  server, Other), by who publishes it, by Bluetooth or USB, or by what is
+  already here. `firmware.fleet`, `firmware.devices` and `firmware.shelf`
+  answer the same to a script
+- Resources is a page of its own in Settings, filtered by board, by kind and by
+  what is on this computer, and `resource.list` names the boards each row is for
+- ZephCore, MeshCore on Zephyr, is among the firmware sources. Its nRF52
+  builds and its Heltec V3 build run
 - The installers carry the MeshBench window (`meshbench3`) and open it: the Start menu entry on Windows, the application on macOS, the launcher entry from the deb and the AppImage. `meshbench` beside it stays the command line, and `meshbench workbench` still opens the older window. The deb asks for WebKitGTK 4.1; the AppImage carries its own, with the helper programs and TLS module it needs, so it starts on a desktop that has none; on Windows it is drawn by WebView2. No release build had included the window before, nor the Linux VM's guest agent, which both binaries now embed.
 - A console of defmt binary records reads whole when the build names the ELF
   it was made from: the build's **Symbols** (`firmware.update` `symbols`)
@@ -148,6 +158,18 @@ Espressif's QEMU fork at -23.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- An emulated nRF52's SPI controllers raise their interrupts, and its I2C, SPI
+  and analogue blocks take the registers Nordic's own drivers write. A firmware
+  that sleeps through a transfer reached its radio once and never again
+- The XIAO nRF52840 has the 2 MB flash chip Seeed fits to it
+- A node's settings wait until an emulated ESP32 echoes what is typed. Typed
+  while it was still starting, they could hang a firmware that takes the serial
+  port by interrupt
+- A crash reported by Zephyr is counted and named as Espressif's is, with its
+  one-press fix, and the fix types the node's settings again afterwards
+- A node changed to another board no longer keeps the last board's bootloader,
+  and a board left without firmware by an update that stopped part way says so
+- A build that nodes are running can be downloaded again
 - **Two messages with the same words are two messages in a fast run.** Each was
   stamped from the computer's clock, so two sent within one of its seconds were
   the same message, and every repeater dropped the second as already heard.

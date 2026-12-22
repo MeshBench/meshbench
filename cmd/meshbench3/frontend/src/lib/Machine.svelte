@@ -1,29 +1,22 @@
 <script lang="ts">
-  // What this machine has, what it cost the disk and what is missing: the
-  // setup check, the downloads with their licences, and updates.
+  // What this machine has and what is missing: the
+  // setup check, and updates. What was downloaded is on Resources.
   import { B } from './api';
+  import { F } from './files.svelte';
   import { toast } from './store.svelte';
   import { DL, fetchFor } from './downloads.svelte';
   import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
   type Row = { name: string; state: string; what: string; cost: string; do: string; verb: string; params: any };
-  type Res = { name: string; kind: string; version: string; bytes: number; state: string; fetchable: boolean; licensed: boolean; why: string; estimated: boolean; removable: boolean; path: string };
-  let groups = $state<{ name: string; note: string; rows: Row[] }[]>([]), res = $state<Res[]>([]), up = $state<any>({}), licence = $state(''), busy = $state('');
+  let groups = $state<{ name: string; note: string; rows: Row[] }[]>([]), up = $state<any>({}), busy = $state('');
   async function read() {
-    const [s, r, u] = await Promise.all([B.Ask('setup.check', {}), B.Ask('resource.list', {}), B.Ask('update.status', {})]);
+    const [s, u] = await Promise.all([B.Ask('setup.check', {}), B.Ask('update.status', {})]);
     groups = (s.value as any)?.groups ?? [];
-    res = (((r.value as any)?.resources ?? []) as Res[]).sort((a, b) => Number(here(b)) - Number(here(a)) || b.bytes - a.bytes);
     up = u.value ?? {};
   }
   $effect(() => { read(); });
   async function ask(verb: string, p: Record<string, any> = {}) { busy = verb + (p.name ?? ''); const r = await B.Ask(verb, p); busy = ''; toast(r.said); await read(); return r; }
-  async function showLicence(x: Res) { const r = await B.Ask('resource.licence', { name: x.name, kind: x.kind, version: x.version }); const v = r.value as any; licence = v?.text ?? v?.licence ?? r.said; }
   const mb = (b: number) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
-  // The session's states, by name: "on disk" and "in use" are both here.
-  const here = (x: Res) => x.state === 'on disk' || x.state === 'in use';
-  // What MeshBench's own downloads take; a tool used from elsewhere is not its
-  // disk to count.
-  const total = $derived(res.filter(x => x.removable).reduce((a, x) => a + x.bytes, 0));
   const fkey = (p: Record<string, any>) => `${p.kind ?? 'softdevice'}|${p.name}|${p.version ?? ''}`;
   const going = (p: Record<string, any>) => { const d = DL[fkey(p)]; return !!d && !d.finished; };
   // A fetch is followed to its end, so the row changes when the file lands
@@ -35,20 +28,13 @@
     if (r.ok) toast(`${p.name} ${p.version ?? ''} is here`);
     await read();
   }
-  // Removing asks once more on the button itself.
-  let removing = $state('');
-  async function remove(x: Res) {
-    const k = fkey(x);
-    if (removing !== k) { removing = k; return; }
-    removing = '';
-    await ask('resource.remove', { name: x.name, kind: x.kind, version: x.version });
-  }
   const MARK: Record<string, string> = { ready: '✓', blocking: '!', blocked: '!', waiting: '?', undecided: '?', missing: '○', absent: '○' };
 </script>
 
 <h3>This computer</h3>
 
 <h4>Setup</h4>
+<p class="lead">What was downloaded, and the room it takes: <button type="button" class="lnk" onclick={() => (F.system = 'resources')}>Resources</button>.</p>
 {#each groups as g}
   <div class="grp"><b>{g.name === 'Emulator toolchain' ? 'Emulated boards' : g.name}</b>
     {#each g.rows as r}{@const p = plainRow(r.name)}<div class="row {r.state}"><span class="m">{MARK[r.state] ?? '·'}</span><div><b>{p.title}</b>{#if r.cost}<span class="cost">{r.cost}</span>{/if}{#if p.line}<small>{p.line}</small>
@@ -60,19 +46,6 @@
       {/if}</div>{/each}
   </div>
 {/each}
-
-<h4>Downloads <span class="dim">MeshBench's own copies take {mb(total)}</span></h4>
-{#each res as x}
-  <div class="row"><div><b>{x.name} {x.version}</b><small>{x.why}</small>
-      {#if here(x) && !x.removable && x.path}<small class="do">Used from {x.path}; not MeshBench's copy, so it is left alone here.</small>{/if}
-      {#if x.fetchable && !here(x)}<DownloadBar k={fkey(x)} retry={() => fetchIt(x)} />{/if}</div>
-    <span class="cost">{here(x) ? (x.bytes ? mb(x.bytes) : 'here') : x.state === 'unavailable' ? 'not for this computer' : 'not downloaded'}</span>
-    {#if x.licensed}<button type="button" class="btn" onclick={() => showLicence(x)}>Licence</button>{/if}
-    {#if x.removable}<button type="button" class="btn" class:warn={removing === fkey(x)} onclick={() => remove(x)} onblur={() => { if (removing === fkey(x)) removing = ''; }}>{removing === fkey(x) ? `Remove ${mb(x.bytes)}?` : 'Remove'}</button>
-    {:else if x.fetchable && !here(x)}<button type="button" class="btn" disabled={going(x)} onclick={() => fetchIt(x)}>{going(x) ? 'Downloading…' : `Get, ${x.estimated ? 'about ' : ''}${mb(x.bytes)}`}</button>{/if}
-  </div>
-{/each}
-{#if licence}<div class="lic"><pre>{licence}</pre><button type="button" class="btn" onclick={() => (licence = '')}>Done</button></div>{/if}
 
 <h4>Updates</h4>
 <div class="row"><div>
@@ -93,7 +66,7 @@
 <style>
   summary{cursor:pointer;color:var(--dim);font-size:12.5px;width:max-content}
   summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px;border-radius:4px}
-  .dim{color:var(--faint);font-weight:400;font-size:12.5px;margin-left:6px}
+  .lead{margin:0 0 10px}.lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;text-decoration:underline}
   .grp{margin-bottom:12px}.grp>b{font-size:13px;color:var(--dim)}
   .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .row>div{flex:1;min-width:0}
@@ -101,8 +74,5 @@
   .row small.do{color:var(--faint)}
   .m{width:18px;text-align:center;font-weight:700;color:var(--faint)}
   .ready .m{color:var(--pass)}.blocking .m,.blocked .m{color:var(--fail)}.waiting .m,.undecided .m{color:var(--warn)}
-  .btn.warn{border-color:var(--fail);color:var(--fail)}
   .cost{color:var(--faint);font-size:12.5px;margin-left:8px;white-space:nowrap}
-  .lic{border:1px solid var(--line2);border-radius:10px;padding:12px;margin:10px 0;background:var(--s1)}
-  pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;color:var(--dim)}
 </style>

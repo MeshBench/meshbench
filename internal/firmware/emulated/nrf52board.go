@@ -153,6 +153,14 @@ type BootloaderState struct {
 
 // BootloaderHeld says what the board holds beneath its application.
 func (e *EmulatedNode) BootloaderHeld() BootloaderState {
+	st := e.bootloaderHeld()
+	if e.updateUnfinished() {
+		st.Note = "An update stopped part way, so the board has no firmware and waits in its bootloader for another. Restore the bootloader and restart the node to put the pinned build back."
+	}
+	return st
+}
+
+func (e *EmulatedNode) bootloaderHeld() BootloaderState {
 	base, _ := UF2Base(e.Image)
 	if flash := e.boardFlash(); flash != nil {
 		st := BootloaderState{Bootloader: bootloaderIn(flash), From: "update", Fits: boardFits(flash, base),
@@ -198,6 +206,34 @@ func (e *EmulatedNode) makerFlash() []byte {
 		return nil
 	}
 	return flatten(regions)
+}
+
+// forgetOtherBoard drops what is kept when this node was last another board: a
+// T114 does not come with the bootloader a RAK 4631 had. A chip kept before the
+// board was written beside it is taken as this one's.
+func (e *EmulatedNode) forgetOtherBoard() error {
+	mark := filepath.Join(e.Dir, "board.name")
+	was, err := os.ReadFile(mark)
+	if err == nil && string(was) == e.BoardName {
+		return nil
+	}
+	if err == nil {
+		if err := e.RestoreBootloader(); err != nil {
+			return fmt.Errorf("firmware: clearing the last board's flash: %w", err)
+		}
+	}
+	return os.WriteFile(mark, []byte(e.BoardName), 0o644)
+}
+
+// updateUnfinished reports a bootloader that erased this build's application
+// for an update and never got the rest of it.
+func (e *EmulatedNode) updateUnfinished() bool {
+	flash, err := os.ReadFile(e.keptFlash())
+	if err != nil || len(flash) != nrf52FlashBytes {
+		return false
+	}
+	base, _ := UF2Base(e.Image)
+	return base != 0 && erased(flash[base:base+0x1000])
 }
 
 // RestoreBootloader puts the maker's bootloader back, as reflashing the

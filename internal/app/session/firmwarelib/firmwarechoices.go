@@ -85,8 +85,10 @@ func isRelease(v string) bool {
 // releaseNumber is the version a release tag carries: v1.19.0 from
 // repeater-v1.19.0, which versionParts would otherwise read as 0.19.0.
 func releaseNumber(v string) string {
-	if _, n := firmware.RoleVersionFromImageName(v); n != "" {
-		return n
+	// Cut by hand: a file name's reader takes the .1 of v1.17.1 for an
+	// extension, which made it and v1.17.0 the same release.
+	if i := strings.LastIndex(v, "-v"); i > 0 && firmware.IsShortRole(v[:i]) {
+		return v[i+1:]
 	}
 	return v
 }

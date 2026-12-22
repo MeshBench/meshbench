@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**285**<!--verbdoc:public--> public verbs a script can call and
-**50**<!--verbdoc:internal--> internal callbacks it cannot, **335**<!--verbdoc:total-->
+**288**<!--verbdoc:public--> public verbs a script can call and
+**50**<!--verbdoc:internal--> internal callbacks it cannot, **338**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **285**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
-  the workbench keeps to itself, **335**<!--verbdoc:total--> registered in
+- **288**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
+  the workbench keeps to itself, **338**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -244,8 +244,10 @@ Two verbs are **not** in this table:
 | `firmware.comeback` | — | — | *none* — the firmware starter asking whether a changed network is owed a start |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes`, `linux`, `linux_presets`, `linux_placeholders`, `linux_runs_in` | `wb.firmware.details(build)` |
+| `firmware.devices` | `source` string, `role` string, `variant` string, `on_disk` bool | `devices`, `count` | `wb.firmware.devices(source=\|role=\|variant=\|on_disk=)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |
 | `firmware.failed` | *a bare string*, `reason` string | — | *none* — the firmware starter reporting a failure |
+| `firmware.fleet` | — | `groups`, `count` | `wb.firmware.fleet()` |
 | `firmware.import` | *a bare string*, `path` string, `role` string, `board` string, `label` string, `version` string, `dialect` string, `source` string | `version`, `role`, `board`, `path`, `bytes` | `wb.firmware.import_(path, role, board=None, label="")` |
 | `firmware.import_many` | *a bare string*, `items` array, `pin` bool, `apply` bool, `watch` bool | `imported`, `refused`, `rows` | `wb.firmware.import_many(items, pin=False, apply=False)` |
 | `firmware.inspect` | *a bare string*, `paths` array, `items` array | `rows`, `count` | `wb.firmware.inspect(*paths)` |
@@ -256,9 +258,10 @@ Two verbs are **not** in this table:
 | `firmware.published` | — | `published`, `builds` | *none* — the catalogue fetch landing its answer; wb.firmware.scan() asks for one |
 | `firmware.reload` | *a bare string*, `version` string, `role` string, `board` string | `version`, `board`, `source`, `restarted` | `wb.firmware.reload(version, board=None)` |
 | `firmware.rescan` | — | `scanning`, `count` | `wb.firmware.scan()` |
-| `firmware.set` | *a bare string*, `version` string, `node` string, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.set` | *a bare string*, `version` string, `node` string, `nodes` array, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
+| `firmware.shelf` | `device` string, `source` string, `role` string, `variant` string, `on_disk` bool | `device`, `lines`, `count` | `wb.firmware.shelf(device, source=\|role=\|variant=\|on_disk=)` |
 | `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
-| `firmware.source.fetch` | `source` string, `file` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file)` |
+| `firmware.source.fetch` | `source` string, `file` string, `version` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file, version=)` |
 | `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
 | `firmware.source.remove` | *a bare string*, `source` string | `removed` | `wb.firmware.remove_source(source)` |
 | `firmware.sources` | — | `sources`, `count` | `wb.firmware.sources()` |

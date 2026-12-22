@@ -75,6 +75,7 @@ func (b *Bridge) writeConsole(p []byte) {
 	}
 	b.mu.Lock()
 	b.noteFramed(p)
+	b.noteEcho(p)
 	w := b.console
 	if w == nil {
 		b.backlog = append(b.backlog, p...)

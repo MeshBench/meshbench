@@ -136,6 +136,11 @@
         "type": "string",
         "what": "the build's file name, as firmware.builds lists it",
         "required": true
+      },
+      {
+        "name": "version",
+        "type": "string",
+        "what": "which release's, where one file name is in several, as every build for this computer is; absent is the newest"
       }
     ],
     "returns": [

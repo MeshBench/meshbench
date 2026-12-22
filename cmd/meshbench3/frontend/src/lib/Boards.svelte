@@ -4,6 +4,7 @@
   // time: several emulators at once take the machine down.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import type { Line } from './fwwords';
   import { poll } from './parts.svelte';
 
   type Cell = { Capability: string; State: string; Detail: string };
@@ -11,6 +12,14 @@
   let version = $state('v1.17.1');
   let rows = $state<Row[]>([]);
   let probing = $state('');
+  // MeshCore's own releases, newest first, so a new one is offered the day it
+  // is out; the last few are what anybody compares.
+  let releases = $state<string[]>(['v1.17.1']);
+  $effect(() => { B.Ask('firmware.shelf', { source: 'meshcore', role: 'simple_repeater' }).then(r => {
+    const all = (((r.value as any)?.lines ?? []) as Line[]).flatMap(l => l.builds).filter(b => !b.pre && b.runs === 'emulated').sort((a, b) => b.released.localeCompare(a.released)).map(b => b.version);
+    const got = [...new Set(all)].slice(0, 8);
+    if (got.length) releases = got.includes(version) ? got : [...got, version];
+  }); });
 
   $effect(() => { const v = version; B.Ask('board.matrix', { version: v }); });
   $effect(() => poll('boards', 2000, x => { rows = (x?.rows ?? []) as Row[]; }));
@@ -28,7 +37,7 @@
 </script>
 
 <div class="bar">
-  <label>Build <select bind:value={version}>{#each ['v1.17.0', 'v1.17.1', 'v1.18.0'] as v}<option>{v}</option>{/each}</select></label>
+  <label>Build <select bind:value={version}>{#each releases as v}<option>{v}</option>{/each}</select></label>
   <span class="note">What each board was last seen to do under this build, booted for real in the emulator. Checks run one at a time.</span>
 </div>
 {#if rows.length}

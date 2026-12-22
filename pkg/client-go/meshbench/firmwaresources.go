@@ -44,11 +44,56 @@ func (f Firmware) SourceBuilds(ctx context.Context, device, role string, flashOn
 		Builds []map[string]any `json:"builds"`
 	}
 	p := map[string]any{"device": device, "role": role, "flash_only": flashOnly}
-	return out.Builds, f.w.CallInto(ctx, "firmware.builds", p, &out)
+	err := f.w.CallInto(ctx, "firmware.builds", p, &out)
+	return out.Builds, err
+}
+
+// BuildFilter narrows Devices and Shelf; every part that is set has to hold.
+// Variant is how a companion connects or what else its name adds: ble, usb.
+type BuildFilter struct {
+	Source, Role, Variant string
+	OnDisk                bool
+}
+
+func (b BuildFilter) params() map[string]any {
+	return map[string]any{"source": b.Source, "role": b.Role, "variant": b.Variant, "on_disk": b.OnDisk}
+}
+
+// Devices is every device a build exists for, this computer first.
+func (f Firmware) Devices(ctx context.Context, by BuildFilter) ([]map[string]any, error) {
+	var out struct {
+		Devices []map[string]any `json:"devices"`
+	}
+	err := f.w.CallInto(ctx, "firmware.devices", by.params(), &out)
+	return out.Devices, err
+}
+
+// Shelf is the builds for a device ("" for all, "this computer" for builds
+// that run on it), a line per publisher and program, newest first, published
+// and downloaded together.
+func (f Firmware) Shelf(ctx context.Context, device string, by BuildFilter) ([]map[string]any, error) {
+	var out struct {
+		Lines []map[string]any `json:"lines"`
+	}
+	p := by.params()
+	p["device"] = device
+	err := f.w.CallInto(ctx, "firmware.shelf", p, &out)
+	return out.Lines, err
+}
+
+// Fleet is what the network's nodes run, a group per build, with the newer
+// release where there is one.
+func (f Firmware) Fleet(ctx context.Context) ([]map[string]any, error) {
+	var out struct {
+		Groups []map[string]any `json:"groups"`
+	}
+	err := f.w.CallInto(ctx, "firmware.fleet", nil, &out)
+	return out.Groups, err
 }
 
 // Fetch puts one source's build in the library. It returns once the fetch
-// has started: wait on the job.
-func (f Firmware) Fetch(ctx context.Context, source, file string) error {
-	return f.w.Do(ctx, "firmware.source.fetch", map[string]any{"source": source, "file": file})
+// has started: wait on the job. version says which release, where several have
+// a file of that name; empty is the newest.
+func (f Firmware) Fetch(ctx context.Context, source, file, version string) error {
+	return f.w.Do(ctx, "firmware.source.fetch", map[string]any{"source": source, "file": file, "version": version})
 }

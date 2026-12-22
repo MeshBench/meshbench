@@ -46,6 +46,11 @@ func Wires(radioBase uint32, radioSCK, panelSCK int, hasPanel bool) string {
 		}
 		out += port("secondport", stockSPIName, home)
 	}
+	// The two controllers I2C shares an address with. A firmware may drive the
+	// radio from either of them.
+	for _, shared := range []string{"twi0", "twi1"} {
+		out += fmt.Sprintf("%s:\n    Wires: %s\n\n", shared, wiresName)
+	}
 	return out
 }
 

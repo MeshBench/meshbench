@@ -233,6 +233,7 @@ var asks = map[string]bool{
 	"experiment.state": true, "firmware.sources": true, "firmware.sources.check": true,
 	"firmware.source.add": true, "firmware.source.remove": true, "firmware.builds": true,
 	"firmware.source.fetch": true, "firmware.inspect": true, "firmware.import_many": true,
+	"firmware.devices": true, "firmware.shelf": true, "firmware.fleet": true, "board.profiles": true, "node.set_firmware": true,
 	"firmware.watch": true, "firmware.watching": true, "firmware.reload": true,
 	"usb.state":        true,
 	"usb.plug":         true,

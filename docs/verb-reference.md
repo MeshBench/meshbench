@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 335 verbs: 285 a script may call and
+The store registers 338 verbs: 288 a script may call and
 50 the workbench calls on itself, which the socket refuses. Of those,
-335 say what they are for and 0 do not yet; the ones that
+338 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2531,6 +2531,31 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `wb.firmware.details(build)`
 
+### `firmware.devices`
+
+List every device a build exists for, this computer first, with how many builds are published for it, how many are here and how many nodes run one.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | optional | one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's |
+| `role` | string | optional | one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them |
+| `variant` | string | optional | builds with this in their variant: ble, usb, observer; ble finds ble_ps too |
+| `on_disk` | bool | optional | only the builds already on this computer |
+
+**Answers** `devices`, `count`. Each device has `device`, `runs_here`, `builds`, `on_disk` and `in_use`. This computer is `this computer`. `runs_here` is false for a board MeshBench does not emulate, whose builds only real hardware can run. Read from what the sources last answered, so it costs no network. With a filter, only the devices with a build that matches are listed, this computer always among them, and the counts are of the matching builds.
+
+**Example** - see which boards there is firmware for
+
+```json
+{"id":1,"method":"firmware.devices","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.devices(source=|role=|variant=|on_disk=)`
+
 ### `firmware.download`
 
 Fetch a published build now rather than at the moment a node first needs it, which is what somebody about to work offline wants.
@@ -2570,6 +2595,24 @@ Report that bringing the mesh up failed, and cancel a play that was waiting on i
 **Answers** Answers with nothing: it is a report, and what it changes is the status line and whether a waiting play is still waiting.
 
 **Client** none: the firmware starter reporting a failure
+
+### `firmware.fleet`
+
+Say what the open network's nodes run, one group per application, board and build, with whether that build is here and the newer release from the same publisher if there is one.
+
+**Takes** nothing.
+
+**Answers** `groups`, `count`. Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.
+
+**Example** - see whether any node is behind the newest release
+
+```json
+{"id":1,"method":"firmware.fleet","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.fleet()`
 
 ### `firmware.import`
 
@@ -2784,6 +2827,7 @@ Pin a build to nodes, which is what decides what each one starts and is the step
 |---|---|---|---|
 | `version` | string | required, primary | the version or imported label to pin; refused when absent. Where the build's role can be known - it is on disk, published, or named role-first like repeater-v1.17.1 - nodes of another role are not pinned to it and are counted in `mismatched`; a label nothing answers to is only found out at the next start |
 | `node` | string | optional | pin this one node by name; absent means every node the role filter leaves |
+| `nodes` | array | optional | pin these nodes, a list of names, and no others; absent means every node the other filters leave |
 | `role` | string | optional | only nodes running under this role, pinned or implied by their kind; absent means all of them |
 | `board` | string | optional | the board the image is for, so a fleet of emulated nodes can be pinned in one call; absent leaves each node's board as it is, and an explicit empty string moves them back to a build for this machine. Unlike node.set_firmware, absent does not mean native here: clearing three hundred boards is not what a caller who only named a version asked for |
 | `apply` | bool | optional | restart the pinned nodes that are running, so they run the new build now; absent, a pin takes effect only when each node next starts |
@@ -2797,6 +2841,32 @@ Pin a build to nodes, which is what decides what each one starts and is the step
 ```
 
 **Client** `wb.firmware.use(version, role=|node=)`
+
+### `firmware.shelf`
+
+List the builds for one device as a line per publisher and program, newest first, each saying whether it is here and what would fetch it: what the sources offer and what the library holds, joined.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `device` | string | optional | a board, by MeshBench's name or a publisher's, or 'this computer'; absent is every device |
+| `source` | string | optional | one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's |
+| `role` | string | optional | one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them |
+| `variant` | string | optional | builds with this in their variant: ble, usb, observer; ble finds ble_ps too |
+| `on_disk` | bool | optional | only the builds already on this computer |
+
+**Answers** `device`, `lines`, `count`. Each line has `source`, `source_name`, `role`, `variant` (ble, usb, bridge_espnow...), `device` and `builds`. A build has `version` as published, `label` and `role` as the library files it - what a node pins - `board`, `released`, `pre`, `newest` for the line's newest release, `bytes`, `on_disk`, `in_use`, `runs`, `why` when it cannot run here, and `fetch`, the verb and params that download it, where it is not here and can be. Builds no source offers are the line whose source is `yours`. A board nothing is published for is refused; a filter that leaves nothing answers no lines.
+
+**Example** - see MeshCore's own repeaters for a Heltec V3
+
+```json
+{"id":1,"method":"firmware.shelf","params":{"device":"Heltec_v3","role":"repeater","source":"meshcore"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.shelf(device, source=|role=|variant=|on_disk=)`
 
 ### `firmware.source.add`
 
@@ -2831,6 +2901,7 @@ Fetch one build from a source and put it in the library under its label, ready f
 |---|---|---|---|
 | `source` | string | required | the source's id |
 | `file` | string | required | the build's file name, as firmware.builds lists it |
+| `version` | string | optional | which release's, where one file name is in several, as every build for this computer is; absent is the newest |
 
 **Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
 
@@ -2842,7 +2913,7 @@ Fetch one build from a source and put it in the library under its label, ready f
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `wb.firmware.fetch(source, file)`
+**Client** `wb.firmware.fetch(source, file, version=)`
 
 ### `firmware.source.fetched`
 
@@ -5977,7 +6048,7 @@ Say what this machine already holds of everything downloaded at runtime, what it
 
 **Takes** nothing.
 
-**Answers** `rows`, `resources`. `rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.
+**Answers** `rows`, `resources`. `rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, the emulated `boards` that need it, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.
 
 **Example** - see what this machine already holds
 

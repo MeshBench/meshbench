@@ -28,6 +28,8 @@ var heltecT096Board = Board{
 		SPIBase:  0x4002F000,
 		NssPort:  "gpio0",
 		NssPin:   5,
+		// platformio.ini: P_LORA_SCLK 40, P1.08.
+		RadioSCK: 40,
 		IrqPort:  "gpio0",
 		IrqPin:   21,
 		// The user button, PIN_BUTTON1 = P1.10. This variant configures it

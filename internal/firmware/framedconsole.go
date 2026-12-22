@@ -16,12 +16,7 @@ package firmware
 // frames that might, but nothing types a command line at a companion through
 // TypeLine - its traffic is framed by whoever sends it.
 
-import (
-	"bytes"
-
-	"github.com/MeshBench/meshbench/internal/mesh/companion"
-	"github.com/MeshBench/meshbench/internal/mesh/proto"
-)
+import "bytes"
 
 // defmtMarker opens every log record on such a port.
 var defmtMarker = []byte{0xFF, 0x00}
@@ -46,8 +41,14 @@ func (b *Bridge) Framed() bool {
 // takes one: as text with a line ending, or as a CMD_RUN_CLI_COMMAND frame on
 // a console that takes only frames.
 func (b *Bridge) TypeLine(cmd string) error {
+	if now, held := b.held(cmd); held {
+		if len(now) == 0 {
+			return nil
+		}
+		return b.Type(now)
+	}
 	if b.Framed() {
-		return b.Type(companion.Frame(append([]byte{byte(proto.CmdRunCLICommand)}, cmd...)))
+		return b.Type(frameLine(cmd))
 	}
 	return b.Type([]byte(cmd + "\r\n"))
 }

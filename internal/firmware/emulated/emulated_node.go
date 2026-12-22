@@ -303,6 +303,11 @@ func (e *EmulatedNode) ConsoleIn() io.Writer {
 	return e.serial
 }
 
+// ListensLate reports a board whose serial port takes bytes before its firmware
+// is there to read them, which is an ESP32's. An nRF52's console is a USB
+// device, and nothing reaches it until the firmware has brought it up.
+func (e *EmulatedNode) ListensLate() bool { return e.Emulator == QEMU }
+
 // Start brings the emulator up, with the chip inside it.
 //
 // bridge is the engine's listener for this node, as host:port. The radio joins

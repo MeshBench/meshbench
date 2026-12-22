@@ -72,6 +72,15 @@ namespace Antmicro.Renode.Peripherals.SPI
                 .WithValueField(0, 32, name: "PSEL.MOSI");
             controller.RegistersCollection.DefineRegister(PselMiso, Disconnected)
                 .WithValueField(0, 32, name: "PSEL.MISO");
+            // Nor are STOP and its event, which a driver waits on as it closes
+            // the controller. A transfer here is over by the time STOP is
+            // written, so there is nothing to stop and the event is at once.
+            var stopped = false;
+            controller.RegistersCollection.DefineRegister(TasksStop)
+                .WithValueField(0, 32, name: "TASKS_STOP", writeCallback: (_, value) => stopped |= value != 0);
+            controller.RegistersCollection.DefineRegister(EventsStopped)
+                .WithValueField(0, 32, name: "EVENTS_STOPPED", valueProviderCallback: _ => stopped ? 1u : 0u,
+                    writeCallback: (_, value) => stopped = value != 0);
         }
 
         public void Reset()
@@ -106,6 +115,8 @@ namespace Antmicro.Renode.Peripherals.SPI
             }
         }
 
+        private const long TasksStop = 0x14;
+        private const long EventsStopped = 0x104;
         private const long PselSck = 0x508;
         private const long PselMosi = 0x50C;
         private const long PselMiso = 0x510;

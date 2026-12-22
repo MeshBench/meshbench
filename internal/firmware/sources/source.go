@@ -44,13 +44,14 @@ type Source struct {
 	Pre bool `json:"pre,omitempty"`
 }
 
-// Listed is the five places that publish MeshCore today.
+// Listed is the places that publish MeshCore, or something that speaks it.
 var Listed = []Source{
 	{ID: Official, Name: "MeshCore", Kind: KindGitHub, Repo: "meshcore-dev/MeshCore", Note: "the official releases", Listed: true},
 	{ID: Native, Name: "For this computer", Kind: KindGitHub, Repo: "MeshBench/meshcore-native", Note: "MeshCore built to run on this computer", Listed: true},
 	{ID: "jhuebert", Name: "jhuebert", Kind: KindGitHub, Repo: "jhuebert/MeshCore", Note: "repeaters with filters and fleet commands, ESP-NOW and RS232 bridges", Listed: true},
 	{ID: "easyskymesh", Name: "EasySkyMesh", Kind: KindGitHub, Repo: "IoTThinks/EasySkyMesh", Note: "power saving and sensors", Listed: true},
 	{ID: "wadamesh", Name: "wadamesh", Kind: KindGitHub, Repo: "ALLFATHER-BV/wadamesh", Note: "touch-screen companion", Listed: true, Pre: true},
+	{ID: "zephcore", Name: "ZephCore", Kind: KindGitHub, Repo: "liquidraver/ZephCore", Note: "MeshCore on Zephyr instead of Arduino", Listed: true},
 }
 
 // Store keeps the sources somebody added, in one file.

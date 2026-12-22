@@ -17,13 +17,17 @@ type Crash struct {
 	// before printing, so it is kept as said rather than parsed.
 	Last string
 	// Reason is what ESP-IDF named the panic - the words in brackets after
-	// "panic'ed" - or "assert failed".
+	// "panic'ed" - or what Zephyr gave as the cause, or "assert failed".
 	Reason string
 }
 
 var (
 	guruLine   = regexp.MustCompile(`Guru Meditation Error: Core\s+\d+ panic'ed \(([^)]*)\)`)
 	assertText = []byte("assert failed:")
+	// Zephyr reports in two lines: the processor's cause, on an Xtensa part,
+	// and then the fatal error, which every part prints.
+	zephyrCause = regexp.MustCompile(`\bEXCCAUSE \d+ \(([^)]*)\)`)
+	zephyrFatal = regexp.MustCompile(`>>> ZEPHYR FATAL ERROR \d+: (.*)`)
 )
 
 // CrashWatch reads a console as it goes past and keeps what it says about
@@ -36,6 +40,7 @@ var (
 type CrashWatch struct {
 	mu      sync.Mutex
 	partial []byte
+	cause   string
 	crash   Crash
 }
 
@@ -63,6 +68,19 @@ func (w *CrashWatch) line(l []byte) {
 	if m := guruLine.FindSubmatch(l); m != nil {
 		w.crash.Count++
 		w.crash.Reason = string(m[1])
+		w.crash.Last = strings.TrimSpace(string(l))
+		return
+	}
+	if m := zephyrCause.FindSubmatch(l); m != nil {
+		w.cause = string(m[1])
+		return
+	}
+	if m := zephyrFatal.FindSubmatch(l); m != nil {
+		w.crash.Count++
+		w.crash.Reason, w.cause = w.cause, ""
+		if w.crash.Reason == "" {
+			w.crash.Reason = strings.TrimSpace(string(m[1]))
+		}
 		w.crash.Last = strings.TrimSpace(string(l))
 		return
 	}

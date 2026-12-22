@@ -23,6 +23,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.set", func(w *state.World, p any) (any, error) {
 		version, _ := session.StringField(p, "version")
 		node, _ := session.NamedField(p, "node")
+		names := namedNodes(p)
 		role, _ := session.NamedField(p, "role")
 		role = firmware.CanonicalRole(role)
 		if version == "" {
@@ -60,6 +61,9 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		var running []pinnedNode
 		n := s.UpdateNodes(w, func(n *scenario.Node, row *state.Node) bool {
 			if node != "" && n.Name != node {
+				return false
+			}
+			if names != nil && !names[n.Name] {
 				return false
 			}
 			// The role a node runs under, not the role it has been pinned
@@ -170,6 +174,22 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 			n, cards))
 		return map[string]any{"wiped": n, "root": root, "cards": cards}, nil
 	})
+}
+
+// namedNodes is the nodes parameter as a set, nil where none was given.
+func namedNodes(p any) map[string]bool {
+	m, _ := p.(map[string]any)
+	list, ok := m["nodes"].([]any)
+	if !ok {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, v := range list {
+		if name, ok := v.(string); ok {
+			out[name] = true
+		}
+	}
+	return out
 }
 
 // nodeStorageRoot is where nodes keep what they remember between runs.

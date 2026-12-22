@@ -1,0 +1,92 @@
+{
+  "firmware.devices": {
+    "what": "list every device a build exists for, this computer first, with how many builds are published for it, how many are here and how many nodes run one",
+    "params": [
+      {
+        "name": "source",
+        "type": "string",
+        "what": "one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's"
+      },
+      {
+        "name": "role",
+        "type": "string",
+        "what": "one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "what": "builds with this in their variant: ble, usb, observer; ble finds ble_ps too"
+      },
+      {
+        "name": "on_disk",
+        "type": "bool",
+        "what": "only the builds already on this computer"
+      }
+    ],
+    "returns": [
+      "devices",
+      "count"
+    ],
+    "answers": "Each device has `device`, `runs_here`, `builds`, `on_disk` and `in_use`. This computer is `this computer`. `runs_here` is false for a board MeshBench does not emulate, whose builds only real hardware can run. Read from what the sources last answered, so it costs no network. With a filter, only the devices with a build that matches are listed, this computer always among them, and the counts are of the matching builds.",
+    "example": {
+      "params": {},
+      "what": "see which boards there is firmware for"
+    }
+  },
+  "firmware.shelf": {
+    "what": "list the builds for one device as a line per publisher and program, newest first, each saying whether it is here and what would fetch it: what the sources offer and what the library holds, joined",
+    "params": [
+      {
+        "name": "device",
+        "type": "string",
+        "what": "a board, by MeshBench's name or a publisher's, or 'this computer'; absent is every device"
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "what": "one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's"
+      },
+      {
+        "name": "role",
+        "type": "string",
+        "what": "one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "what": "builds with this in their variant: ble, usb, observer; ble finds ble_ps too"
+      },
+      {
+        "name": "on_disk",
+        "type": "bool",
+        "what": "only the builds already on this computer"
+      }
+    ],
+    "returns": [
+      "device",
+      "lines",
+      "count"
+    ],
+    "answers": "Each line has `source`, `source_name`, `role`, `variant` (ble, usb, bridge_espnow...), `device` and `builds`. A build has `version` as published, `label` and `role` as the library files it - what a node pins - `board`, `released`, `pre`, `newest` for the line's newest release, `bytes`, `on_disk`, `in_use`, `runs`, `why` when it cannot run here, and `fetch`, the verb and params that download it, where it is not here and can be. Builds no source offers are the line whose source is `yours`. A board nothing is published for is refused; a filter that leaves nothing answers no lines.",
+    "example": {
+      "params": {
+        "device": "Heltec_v3",
+        "source": "meshcore",
+        "role": "repeater"
+      },
+      "what": "see MeshCore's own repeaters for a Heltec V3"
+    }
+  },
+  "firmware.fleet": {
+    "what": "say what the open network's nodes run, one group per application, board and build, with whether that build is here and the newer release from the same publisher if there is one",
+    "returns": [
+      "groups",
+      "count"
+    ],
+    "answers": "Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.",
+    "example": {
+      "params": {},
+      "what": "see whether any node is behind the newest release"
+    }
+  }
+}

@@ -5,12 +5,8 @@
 // the firmware drives is TWIM, which starts a transfer with TASKS_STARTTX and
 // reports progress through EVENTS_TXSTARTED, EVENTS_ERROR and EVENTS_STOPPED.
 // None of those arrive from the legacy model, so MeshCore's published nRF52
-// build spins here for ever while probing for sensors:
-//
-//     3c1ce: str   r6, [r3, #8]        ; TASKS_STARTTX
-//     3c1d4: ldr.w r2, [r3, #0x124]    ; EVENTS_ERROR
-//     3c1da: ldr.w r2, [r3, #0x150]    ; EVENTS_TXSTARTED
-//     3c1e0: beq.n 0x3c1d4
+// build spins here for ever while probing for sensors, reading EVENTS_ERROR and
+// EVENTS_TXSTARTED in turn.
 //
 // What this models is a bus with only what the board declares on it. An
 // address nobody claims goes unanswered, so ERROR is raised with the
@@ -18,12 +14,13 @@
 // gives on a board without one - not there - and carries on, rather than
 // waiting for a reply that cannot come. That stays the default.
 //
-// The block is also SPIM0 and SPIM1, the SPI master sharing each address: what
-// ENABLE holds decides which one runs (6 for TWIM, 7 for SPIM). Heltec's T114
-// bootloader drives the board's display on SPIM0 and polls EVENTS_END after
-// each byte, so a TASKS_START here completes at once. Nothing is behind it -
-// the panel is modelled on the SPIM the application uses - so the bootloader's
-// picture is not drawn, but it no longer waits for ever for a transfer to end.
+// The block is also SPIM0 and SPIM1, the SPI master sharing each address, and
+// the older TWI and SPI that move a byte at a time (NRF52840_SerialBytes): what
+// ENABLE holds decides which one runs - 1 SPI, 5 TWI, 6 TWIM, 7 SPIM. Which of
+// them drives a board's radio is the firmware's choice, so an SPI transfer goes
+// to whichever device MeshBenchSpiWires has on the pin PSEL.SCK names. Heltec's
+// T114 bootloader drives a display this way and polls EVENTS_END after each
+// byte, so a TASKS_START completes at once even with nothing there.
 //
 // A device registered at an address (a display, `oled: ... @ twi0 0x3C`) is
 // answered instead: the transfer's bytes move through EasyDMA between memory
@@ -35,6 +32,7 @@ using Antmicro.Renode.Core;
 using Antmicro.Renode.Core.Structure;
 using Antmicro.Renode.Core.Structure.Registers;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.SPI;
 
 namespace Antmicro.Renode.Peripherals.I2C
 {
@@ -94,15 +92,20 @@ namespace Antmicro.Renode.Peripherals.I2C
         public long Size => 0x1000;
         public GPIO IRQ { get; } = new GPIO();
 
+        // Wires is where the board's SPI devices hang, for a firmware that
+        // drives one from this block. Left out, an SPI transfer reads as a line
+        // nobody holds.
+        public MeshBenchSpiWires Wires { get; set; }
+
         private void DefineRegisters()
         {
             Registers.StartRx.Define(this)
                 .WithValueField(0, 32, FieldMode.Write,
-                                writeCallback: (_, __) => Transfer(receiving: true),
+                                writeCallback: (_, __) => Start(receiving: true),
                                 name: "TASKS_STARTRX");
             Registers.StartTx.Define(this)
                 .WithValueField(0, 32, FieldMode.Write,
-                                writeCallback: (_, __) => Transfer(receiving: false),
+                                writeCallback: (_, __) => Start(receiving: false),
                                 name: "TASKS_STARTTX");
             Registers.Stop.Define(this)
                 .WithValueField(0, 32, FieldMode.Write, writeCallback: (_, __) =>
@@ -110,6 +113,7 @@ namespace Antmicro.Renode.Peripherals.I2C
                     II2CPeripheral slave;
                     if(slaves.TryGetValue((int)address.Value, out slave))
                     {
+                        bytes.Stop(slave);
                         slave.FinishTransmission();
                     }
                     stopped.Value = true;
@@ -122,7 +126,25 @@ namespace Antmicro.Renode.Peripherals.I2C
                     UpdateInterrupt();
                 }, name: "TASKS_SUSPEND");
             Registers.Resume.Define(this)
-                .WithValueField(0, 32, FieldMode.Write, name: "TASKS_RESUME");
+                .WithValueField(0, 32, FieldMode.Write,
+                                writeCallback: (_, __) => ByteArrives(), name: "TASKS_RESUME");
+            Registers.RxdReady.Define(this)
+                .WithFlag(0, valueProviderCallback: _ => bytes.Ready, writeCallback: (_, v) => bytes.Ready = v, name: "TWI EVENTS_RXDREADY")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
+            Registers.TxdSent.Define(this)
+                .WithFlag(0, valueProviderCallback: _ => bytes.Sent, writeCallback: (_, v) => bytes.Sent = v, name: "TWI EVENTS_TXDSENT")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
+            Registers.ByteBoundary.Define(this)
+                .WithFlag(0, valueProviderCallback: _ => bytes.Boundary, writeCallback: (_, v) => bytes.Boundary = v, name: "TWI EVENTS_BB")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
+            Registers.Rxd.Define(this)
+                .WithValueField(0, 8, FieldMode.Read, valueProviderCallback: _ => TakeByte(), name: "TWI RXD")
+                .WithReservedBits(8, 24);
+            Registers.Txd.Define(this)
+                .WithValueField(0, 8, FieldMode.Write, writeCallback: (_, v) => ByteLeaves((byte)v), name: "TWI TXD")
+                .WithReservedBits(8, 24);
+            // PSEL.SCK in the SPI modes, and PSEL.SCL in the others.
+            Registers.SelectSck.Define(this, 0xFFFFFFFF).WithValueField(0, 32, out selectSck, name: "PSEL.SCK");
             Registers.SpiStart.Define(this)
                 .WithValueField(0, 32, FieldMode.Write,
                                 writeCallback: (_, __) => SpiTransfer(), name: "SPIM TASKS_START");
@@ -170,6 +192,11 @@ namespace Antmicro.Renode.Peripherals.I2C
             Registers.TxdAmount.Define(this).WithValueField(0, 16, FieldMode.Read,
                 valueProviderCallback: _ => txdAmount, name: "TXD.AMOUNT").WithReservedBits(16, 16);
 
+            // The whole mask in one write; the next two set and clear bits of it.
+            Registers.InterruptEnable.Define(this)
+                .WithValueField(0, 32, writeCallback: (_, v) => interruptEnabled = (uint)v,
+                                valueProviderCallback: _ => interruptEnabled, name: "INTEN")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
             Registers.InterruptEnableSet.Define(this)
                 .WithValueField(0, 32, FieldMode.Read | FieldMode.Set,
                                 writeCallback: (_, v) => interruptEnabled |= (uint)v,
@@ -181,21 +208,120 @@ namespace Antmicro.Renode.Peripherals.I2C
                                 valueProviderCallback: _ => interruptEnabled, name: "INTENCLR")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
 
+            Registers.OverRead.Define(this).WithValueField(0, 8, out overRead, name: "SPIM ORC")
+                .WithReservedBits(8, 24);
             Registers.Enable.Define(this)
                 .WithValueField(0, 32, writeCallback: (_, v) => enabled = (uint)v,
                                 valueProviderCallback: _ => enabled, name: "ENABLE");
         }
 
-        // An SPI transfer with no device on the other end: every byte goes
-        // out, MISO reads as nothing, and the three end events say so. STARTED
-        // shares its address with TWIM's RXSTARTED.
+        // An SPI transfer through EasyDMA: as many bytes as the longer buffer
+        // holds, padded out where there is nothing left to send. With no device
+        // on the pins MISO reads as nothing. STARTED shares its address with
+        // TWIM's RXSTARTED.
         private void SpiTransfer()
         {
             rxStarted.Value = true;
-            txdAmount = (uint)txdMaxCnt.Value;
-            rxdAmount = (uint)rxdMaxCnt.Value;
+            var device = SpiDevice();
+            var send = (int)txdMaxCnt.Value;
+            var want = (int)rxdMaxCnt.Value;
+            if(device != null)
+            {
+                var sent = sysbus.ReadBytes(txdPtr.Value, send);
+                var got = new byte[want];
+                for(var i = 0; i < System.Math.Max(send, want); i++)
+                {
+                    var back = device.Transmit(i < send ? sent[i] : (byte)overRead.Value);
+                    if(i < want)
+                    {
+                        got[i] = back;
+                    }
+                }
+                device.FinishTransmission();
+                sysbus.WriteBytes(got, rxdPtr.Value, want);
+            }
+            txdAmount = (uint)send;
+            rxdAmount = (uint)want;
             spiEndRx.Value = spiEnd.Value = spiEndTx.Value = true;
             UpdateInterrupt();
+        }
+
+        private void Start(bool receiving)
+        {
+            if(enabled != ByteTwi)
+            {
+                Transfer(receiving);
+                return;
+            }
+            II2CPeripheral slave;
+            if(!slaves.TryGetValue((int)address.Value, out slave))
+            {
+                // The controller stays on the bus until it is told to stop.
+                errorSource = AddressNack;
+                error.Value = true;
+                UpdateInterrupt();
+                return;
+            }
+            bytes.Start(slave, receiving);
+            if(receiving)
+            {
+                ByteArrives();
+            }
+        }
+
+        // One byte from the device, on the start and on each resume after it.
+        private void ByteArrives()
+        {
+            II2CPeripheral slave;
+            if(slaves.TryGetValue((int)address.Value, out slave) && bytes.Fetch(slave))
+            {
+                AtBoundary(slave);
+            }
+        }
+
+        private void ByteLeaves(byte value)
+        {
+            if(enabled == ByteSpi)
+            {
+                bytes.Exchange(SpiDevice(), value);
+                UpdateInterrupt();
+                return;
+            }
+            II2CPeripheral slave;
+            if(slaves.TryGetValue((int)address.Value, out slave) && bytes.Send(slave, value))
+            {
+                AtBoundary(slave);
+            }
+        }
+
+        // What the driver asked to follow a byte: it sets the stop before the
+        // last one, and a pause before any other.
+        private void AtBoundary(II2CPeripheral slave)
+        {
+            if((shorts.Value & ShortBoundaryStop) != 0)
+            {
+                bytes.Stop(slave);
+                Stop(slave);
+            }
+            else if((shorts.Value & ShortBoundarySuspend) != 0)
+            {
+                suspended.Value = true;
+            }
+            UpdateInterrupt();
+        }
+
+        private byte TakeByte()
+        {
+            var value = bytes.Read();
+            UpdateInterrupt();
+            return value;
+        }
+
+        // The device whose clock is on the pin the firmware chose.
+        private ISPIPeripheral SpiDevice()
+        {
+            var psel = (uint)selectSck.Value;
+            return Wires == null || (psel & PselDisconnected) != 0 ? null : Wires.On((int)(psel & 0x3F));
         }
 
         // Start, then either find nobody - the NACK an empty address gives -
@@ -287,6 +413,7 @@ namespace Antmicro.Renode.Peripherals.I2C
             base.Reset();
             rxdAmount = txdAmount = errorSource = interruptEnabled = 0;
             enabled = 0;
+            bytes.Reset();
             IRQ.Unset();
         }
 
@@ -294,10 +421,13 @@ namespace Antmicro.Renode.Peripherals.I2C
         {
             var pending =
                 (stopped.Value ? 1u << 1 : 0) |
+                (bytes.Ready ? 1u << 2 : 0) |
                 (spiEndRx.Value ? 1u << 4 : 0) |
                 (spiEnd.Value ? 1u << 6 : 0) |
+                (bytes.Sent ? 1u << 7 : 0) |
                 (spiEndTx.Value ? 1u << 8 : 0) |
                 (error.Value ? 1u << 9 : 0) |
+                (bytes.Boundary ? 1u << 14 : 0) |
                 (suspended.Value ? 1u << 18 : 0) |
                 (rxStarted.Value ? 1u << 19 : 0) |
                 (txStarted.Value ? 1u << 20 : 0) |
@@ -307,6 +437,10 @@ namespace Antmicro.Renode.Peripherals.I2C
         }
 
         private const uint AddressNack = 1u << 1;
+        private const uint ByteSpi = 1, ByteTwi = 5;
+        private const uint PselDisconnected = 1u << 31;
+        private const ulong ShortBoundarySuspend = 1u << 0;
+        private const ulong ShortBoundaryStop = 1u << 1;
         private const ulong ShortLastTxStartRx = 1u << 7;
         private const ulong ShortLastTxSuspend = 1u << 8;
         private const ulong ShortLastTxStop = 1u << 9;
@@ -314,11 +448,12 @@ namespace Antmicro.Renode.Peripherals.I2C
         private const ulong ShortLastRxStop = 1u << 12;
 
         private readonly Dictionary<int, II2CPeripheral> slaves = new Dictionary<int, II2CPeripheral>();
-        private IValueRegisterField shorts, address, rxdPtr, rxdMaxCnt, txdPtr, txdMaxCnt;
+        private IValueRegisterField shorts, address, rxdPtr, rxdMaxCnt, txdPtr, txdMaxCnt, selectSck, overRead;
         private uint rxdAmount, txdAmount, errorSource;
 
         private IFlagRegisterField stopped, error, suspended, rxStarted, txStarted, lastRx, lastTx;
         private IFlagRegisterField spiEndRx, spiEnd, spiEndTx;
+        private readonly NRF52840_SerialBytes bytes = new NRF52840_SerialBytes();
         private uint interruptEnabled, enabled;
 
         private enum Registers : long
@@ -330,20 +465,27 @@ namespace Antmicro.Renode.Peripherals.I2C
             Suspend = 0x01C,
             Resume = 0x020,
             Stopped = 0x104,
+            RxdReady = 0x108,
             SpiEndRx = 0x110,
             SpiEnd = 0x118,
+            TxdSent = 0x11C,
             SpiEndTx = 0x120,
             Error = 0x124,
+            ByteBoundary = 0x138,
             Suspended = 0x148,
             RxStarted = 0x14C,
             TxStarted = 0x150,
             LastRx = 0x15C,
             LastTx = 0x160,
             Shorts = 0x200,
+            InterruptEnable = 0x300,
             InterruptEnableSet = 0x304,
             InterruptEnableClear = 0x308,
             ErrorSource = 0x4C4,
             Enable = 0x500,
+            SelectSck = 0x508,
+            Rxd = 0x518,
+            Txd = 0x51C,
             RxdPtr = 0x534,
             RxdMaxCnt = 0x538,
             RxdAmount = 0x53C,
@@ -351,6 +493,7 @@ namespace Antmicro.Renode.Peripherals.I2C
             TxdMaxCnt = 0x548,
             TxdAmount = 0x54C,
             Address = 0x588,
+            OverRead = 0x5C0,
         }
     }
 }

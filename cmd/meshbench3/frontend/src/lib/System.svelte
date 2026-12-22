@@ -5,18 +5,19 @@
   import { B } from './api';
   import { D, S, toast, UI, setScale, resetLayout } from './store.svelte';
   import { F } from './files.svelte';
+  import Resources from './Resources.svelte';
   import Machine from './Machine.svelte';
   import History from './History.svelte';
   import Licences from './Licences.svelte';
   import Firmware from './Firmware.svelte';
-  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
+  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['resources', 'Resources'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
     const [mode, loss, seed, cache, cov, gpu, lock, half] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed'].map(get));
     v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on };
   }
-  $effect(() => { if (F.system && !['machine', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
+  $effect(() => { if (F.system && !['machine', 'resources', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
   function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
   async function gather() { toast((await B.Gather()).said); }
   async function dockAll() { toast((await B.DockAll()).said); }
@@ -45,7 +46,7 @@
     <span class="sp"></span>
     <button type="button" class="btn" onclick={() => (F.system = '')}>Back to the bench <kbd>Esc</kbd></button>
   </nav>
-  <main>
+  <main class:wide={F.system === 'firmware' || F.system === 'resources'}>
     {#if F.system === 'sim'}
       <h3>Simulation</h3>
       <div class="set"><div><b>Reception physics</b><small>Fast works out each link from its budget; the full chain demodulates every packet, which is slower and catches collisions.</small></div>
@@ -86,6 +87,8 @@
         <div class="seg" role="group" aria-label="Windows beside the main one"><button type="button" aria-pressed={above} onclick={() => setAbove(true)}>Stay above</button><button type="button" aria-pressed={!above} onclick={() => setAbove(false)}>Stack as usual</button></div></div>
     {:else if F.system === 'firmware'}
       <Firmware />
+    {:else if F.system === 'resources'}
+      <Resources />
     {:else if F.system === 'machine'}
       <Machine />
     {:else if F.system === 'help'}
@@ -120,6 +123,7 @@
   nav button[aria-current=true]{background:var(--s3);color:var(--ink)}
   .sp{flex:1}
   main{overflow:auto;padding:24px 32px;max-width:860px}
+  main.wide{max-width:1180px}
   main :global(h3){font-size:22px;margin-bottom:14px}
   main :global(h4){font-size:15px;margin:18px 0 6px}
   .set{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}

@@ -126,7 +126,19 @@ export class Firmware {
     return (await this._wb.call("firmware.builds", { device, role, flash_only: flashOnly }))?.builds ?? [];
   }
   /** Put one source's build in the library. Resolves once it has started. */
-  async fetch(source, file) { await this._wb.call("firmware.source.fetch", { source, file }); }
+  async fetch(source, file, version = "") { await this._wb.call("firmware.source.fetch", { source, file, version }); }
+  /** Every device a build exists for, this computer first. */
+  async devices({ source = "", role = "", variant = "", onDisk = false } = {}) {
+    return (await this._wb.call("firmware.devices", { source, role, variant, on_disk: onDisk }))?.devices ?? [];
+  }
+  /** The builds for a device, a line per publisher and program, newest first,
+   *  published and downloaded together. */
+  async shelf({ device = "", source = "", role = "", variant = "", onDisk = false } = {}) {
+    return (await this._wb.call("firmware.shelf", { device, source, role, variant, on_disk: onDisk }))?.lines ?? [];
+  }
+  /** What the network's nodes run, a group per build, with the newer release
+   *  where there is one. */
+  async fleet() { return (await this._wb.call("firmware.fleet"))?.groups ?? []; }
 
   /** Fetch a published build. It returns once the download has been asked for,
    *  not once it has landed: wait on the job.

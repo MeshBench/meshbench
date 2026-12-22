@@ -339,15 +339,29 @@ func copyFile(src, dst string, executable bool) error {
 	}
 	defer func() { _ = in.Close() }()
 
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	// Written beside it and moved into place. A build some node is running
+	// cannot be opened for writing, and one half copied is a build that starts
+	// and fails somewhere else.
+	out, err := os.CreateTemp(filepath.Dir(dst), ".importing-*")
 	if err != nil {
 		return err
 	}
+	defer func() { _ = os.Remove(out.Name()) }()
 	if _, err := io.Copy(out, in); err != nil {
 		_ = out.Close()
 		return err
 	}
-	return out.Close()
+	if err := out.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(out.Name(), mode); err != nil {
+		return err
+	}
+	if err := os.Rename(out.Name(), dst); err != nil {
+		// Windows alone: it will not replace a program that is running.
+		return fmt.Errorf("firmware: %s is in use, so stop the nodes running it first: %w", filepath.Base(dst), err)
+	}
+	return nil
 }
 
 // sameFile reports whether src and dst name the identical file, by identity

@@ -32,8 +32,21 @@ func EasyDMASPI(radioBase uint32) string {
 	if radioBase == stockSPIBase {
 		return ""
 	}
-	return fmt.Sprintf("%s: SPI.NRF52840_SPI @ sysbus 0x%X\n    easyDMA: true\n\n",
-		stockSPIName, stockSPIBase)
+	return spim(stockSPIName, stockSPIBase)
+}
+
+// RadioSPI declares the controller the board's own firmware drives the radio
+// from.
+func RadioSPI(base uint32) string { return spim("radiospi", base) }
+
+// spim declares an SPI controller with EasyDMA and its interrupt. Declaring one
+// again drops the interrupt the stock platform gave it, which a firmware that
+// polls for the end of a transfer never misses and one that sleeps until the
+// interrupt waits for on every transfer. The part numbers a peripheral's
+// interrupt by its address.
+func spim(name string, base uint32) string {
+	return fmt.Sprintf("%s: SPI.NRF52840_SPI @ sysbus 0x%X\n    easyDMA: true\n    -> nvic@%d\n\n",
+		name, base, (base>>12)&0x3F)
 }
 
 // Panel puts the board's display on the wires at its clock pin, so it answers

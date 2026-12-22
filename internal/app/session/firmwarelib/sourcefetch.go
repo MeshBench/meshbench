@@ -28,7 +28,6 @@ type sourceRead struct {
 type sourceFetched struct {
 	b    sources.Build
 	path string
-	err  error
 }
 
 func registerSourceFetch(st *state.Store, s *session.Sim) {
@@ -81,6 +80,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.source.fetch", func(w *state.World, p any) (any, error) {
 		id, _ := session.StringField(p, "source")
 		file, _ := session.StringField(p, "file")
+		version, _ := session.StringField(p, "version")
 		if id == "" || file == "" {
 			return nil, session.BadParams("firmware.source.fetch needs a source and a file")
 		}
@@ -90,8 +90,11 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		}
 		var b *sources.Build
 		for i := range bs {
-			if bs[i].File == file {
+			// Newest first, so without a version the newest is taken: a build
+			// for this computer has one file name in every release.
+			if bs[i].File == file && (version == "" || bs[i].Version == version) {
 				b = &bs[i]
+				break
 			}
 		}
 		switch {
@@ -106,12 +109,16 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 			path, err := fetchFile(context.Background(), b, func(got, total int64) {
 				_, _ = st.Do(context.Background(), "job.progress", state.Job{ID: job, What: "fetching " + b.File, Done: int(got / 1024), Total: int(total / 1024)})
 			})
+			// Into the library before the job ends, so whoever waited on the
+			// job finds the build there.
+			if err == nil {
+				_, err = st.Do(context.Background(), "firmware.source.fetched", sourceFetched{b: b, path: path})
+			}
 			done := "fetched " + b.File + " as " + b.Label()
 			if err != nil {
 				done = "could not fetch " + b.File + ": " + err.Error()
 			}
 			_, _ = st.Do(context.Background(), "job.progress", state.Job{ID: job, What: done, Done: 1, Total: 1, Finished: true, Failed: err != nil})
-			_, _ = st.Do(context.Background(), "firmware.source.fetched", sourceFetched{b: b, path: path, err: err})
 		}(*b)
 		return map[string]any{"fetching": file, "label": b.Label(), "role": b.LibraryRole(), "device": b.Device, "job": job}, nil
 	})
@@ -121,17 +128,13 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		if !ok {
 			return nil, session.WrongCallback("firmware.source.fetched")
 		}
-		if f.err != nil {
-			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
-		}
 		board := f.b.Device
 		if f.b.Runs == sources.RunsHere {
 			board = ""
 		}
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
 		if _, err := cat.Import(f.path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
-			w.Say("could not put " + f.b.File + " in the library: " + plain.Why(err))
-			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
+			return nil, fmt.Errorf("it could not go in the library: %s", plain.Why(err))
 		}
 		fillLibrary(s, w)
 		w.Say(fmt.Sprintf("%s is in the library as %s %s", f.b.File, f.b.LibraryRole(), f.b.Label()))

@@ -40,17 +40,14 @@ func (e *EmulatedNode) renodeScript(conPort int, bridge string) (string, error) 
 	// A display is not on the radio's: both boards that carry one put it on the
 	// Arduino core's SPI1, which is the controller EasyDMASPI declares.
 	wiring := fmt.Sprintf(`%s
-radiospi: SPI.NRF52840_SPI @ sysbus 0x%X
-    easyDMA: true
-
-%slora: Radio.VirtualSX1262 @ spiwires %d
+%s%slora: Radio.VirtualSX1262 @ spiwires %d
     engineHost: "%s"
     enginePort: %d
     IRQ -> %s@%d
 
 %s:
     %d -> lora@0
-`, renode.EasyDMASPI(e.SPIBase), e.SPIBase, renode.Wires(e.SPIBase, e.RadioSCK, e.PanelSCK,
+`, renode.EasyDMASPI(e.SPIBase), renode.RadioSPI(e.SPIBase), renode.Wires(e.SPIBase, e.RadioSCK, e.PanelSCK,
 		e.PanelCS != 0 && renode.HasPanel(e.SPIBase, e.PanelPort, e.PanelWidth, e.PanelHgt)),
 		renode.RadioAt(e.RadioSCK), engineHost, enginePort, e.IrqPort,
 		e.IrqPin, e.NssPort, e.NssPin)
@@ -105,6 +102,8 @@ i @%[1]s/peripherals/NRF52840_BluetoothRadio.cs
 i @%[1]s/peripherals/NRF52840_CCM.cs
 i @%[1]s/peripherals/MeshBenchBleAir.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
+i @%[1]s/peripherals/MeshBenchSpiWires.cs
+i @%[1]s/peripherals/NRF52840_SerialBytes.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
 i @%[1]s/peripherals/NRF52840_QSPI.cs
@@ -114,7 +113,6 @@ i @%[1]s/peripherals/UsbdRegisters.cs
 i @%[1]s/peripherals/UsbCdcHost.cs
 i @%[1]s/peripherals/NRF52840_USBD.cs
 i @%[1]s/peripherals/NRF52840_GpioLatch.cs
-i @%[1]s/peripherals/MeshBenchSpiWires.cs
 
 mach create "%[2]s"
 machine LoadPlatformDescription @%[3]s

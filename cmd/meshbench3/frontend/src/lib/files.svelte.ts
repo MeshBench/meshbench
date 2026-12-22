@@ -13,7 +13,7 @@ export type Ask =
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
-  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'help' | 'licences' | 'history',
+  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'resources' | 'help' | 'licences' | 'history',
 });
 
 // sure asks before something that cannot be taken back, and answers whether

@@ -66,6 +66,9 @@ var softDeviceBase = map[uint32]string{
 // address 0" and it dereferences a null pointer as a structure. That one
 // difference is what made the published images look unrunnable.
 func (e *EmulatedNode) renodeFlash() (string, error) {
+	if err := e.forgetOtherBoard(); err != nil {
+		return "", err
+	}
 	regions, err := e.flashRegions()
 	if err != nil {
 		return "", err

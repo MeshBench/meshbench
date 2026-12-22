@@ -95,6 +95,9 @@ func Builds(src Source, rs []Release) []Build {
 			if !ok {
 				continue
 			}
+			// A tag that ends in the publisher's own name says it twice once
+			// the label puts the source in front.
+			b.Version = strings.TrimSuffix(b.Version, "-"+src.ID)
 			b.Source, b.Pre, b.URL, b.Bytes = src.ID, r.Pre, a.URL, a.Size
 			b.SHA256 = strings.TrimPrefix(a.Digest, "sha256:")
 			if len(r.Published) >= 10 {
@@ -106,7 +109,7 @@ func Builds(src Source, rs []Release) []Build {
 	return out
 }
 
-// read is one asset as a build, by whichever of the three shapes it has.
+// read is one asset as a build, by whichever of the four shapes it has.
 func read(name, tag string, devices map[string]bool) (Build, bool) {
 	if m := nativeName.FindStringSubmatch(name); m != nil {
 		if m[2] != runtime.GOOS || m[3] != runtime.GOARCH {
@@ -116,9 +119,13 @@ func read(name, tag string, devices map[string]bool) (Build, bool) {
 		if i := strings.LastIndex(tag, "-v"); i >= 0 {
 			v = tag[i+1:]
 		}
-		return Build{Board: "this computer", Role: m[1], Version: v, File: name, Format: "native", Runs: RunsHere}, true
+		return Build{Board: "this computer", Role: m[1], Version: v, Tag: tag, File: name, Format: "native", Runs: RunsHere}, true
 	}
 	if b, ok := ParseName(name); ok {
+		judge(&b)
+		return b, true
+	}
+	if b, ok := parseZephyr(name, tag); ok {
 		judge(&b)
 		return b, true
 	}

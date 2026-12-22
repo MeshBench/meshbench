@@ -117,6 +117,13 @@ namespace Antmicro.Renode.Peripherals.Analog
             Registers.Stopped.Define(this).WithFlag(0, out stopped, name: "EVENTS_STOPPED")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
 
+            // INTEN is the whole mask in one write, where the other two set and
+            // clear bits of it. Zephyr's driver uses it, and sleeps on the
+            // interrupt it asked for.
+            Registers.InterruptEnable.Define(this)
+                .WithValueField(0, 32, writeCallback: (_, v) => interruptEnabled = (uint)v,
+                                valueProviderCallback: _ => interruptEnabled, name: "INTEN")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
             Registers.InterruptEnableSet.Define(this)
                 .WithValueField(0, 32, FieldMode.Read | FieldMode.Set,
                                 writeCallback: (_, value) => interruptEnabled |= (uint)value,
@@ -263,6 +270,7 @@ namespace Antmicro.Renode.Peripherals.Analog
             ResultDone = 0x10C,
             CalibrateDone = 0x110,
             Stopped = 0x114,
+            InterruptEnable = 0x300,
             InterruptEnableSet = 0x304,
             InterruptEnableClear = 0x308,
             Status = 0x400,
