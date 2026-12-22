@@ -91,7 +91,7 @@ func TestARasterOverUnchosenBareEarthIsRefused(t *testing.T) {
 		// The fetch is what is missing, not the setting: downloads are on in
 		// this session, so naming the switch would send the reader to a
 		// control that is already where they want it.
-		for _, want := range []string{"free space", "downloads are on"} {
+		for _, want := range []string{"bare earth", "has not been downloaded yet"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("%s refused without saying %q: %v", verb, want, err)
 			}
@@ -124,7 +124,7 @@ func TestAChosenOfflineRasterAnswersAndCarriesItsGround(t *testing.T) {
 		t.Errorf("a run the operator asked for reads as a silent fallback: %v", g)
 	}
 	note, _ := g["note"].(string)
-	if !strings.Contains(note, "free space") {
+	if !strings.Contains(note, "more reach than the real place") {
 		t.Errorf("the ground note does not name what bare earth means: %q", note)
 	}
 	// And in the interface too: the chrome's caveat line reads this.

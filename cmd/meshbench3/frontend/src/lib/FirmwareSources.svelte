@@ -57,6 +57,7 @@
   const runsAs = (b: Build) => (b.runs === 'emulated' ? `▶ Emulated ${b.device}` : b.runs === 'this computer' ? '▶ This computer' : '○ Flash only');
 
   async function check(id = '') { const r = await B.Ask('firmware.sources.check', id ? { source: id } : {}); toast(r.said || (r.ok ? 'Checking for new builds' : r.said)); await read(); }
+  const bad = $derived(srcs.filter(s => s.failed));
   async function add() {
     const r = await B.Ask('firmware.source.add', { where, name: named });
     toast(r.said);
@@ -100,13 +101,14 @@
           <div class="row">{#if s.kind === 'github'}<button type="button" class="btn" disabled={s.reading} onclick={() => check(s.id)}>{s.reading ? 'Checking…' : 'Check for new builds'}</button>{/if}{#if !s.listed}<button type="button" class="btn ghost" onclick={() => remove(s.id)}>Remove</button>{/if}</div></div>
       {/if}
     {/if}
+    {#if !only && bad.length}<p class="err">Could not check {bad.length === srcs.length ? 'any source' : bad.map(s => s.name).join(', ')}: {bad[0].failed}</p>{/if}
     <div class="filters">
       <label>Search<input bind:value={q} placeholder="A board, a version…" /></label>
       <label>Device<select bind:value={device}><option value="">Every device</option>{#each devices as d}<option value={d.name}>{d.name}{d.here ? '' : ' (flash only)'}</option>{/each}</select></label>
       <div class="seg" role="group" aria-label="Role">{#each ROLES as [v, l]}<button type="button" aria-pressed={role === v} onclick={() => (role = v)}>{l}</button>{/each}</div>
       <label class="tick"><input type="checkbox" bind:checked={flash} /> Flash-only too</label>
     </div>
-    <p class="dim count">{shown.length} {shown.length === 1 ? 'build' : 'builds'}{device ? ` for ${device}` : ''} · {here} run here{!every.length ? '. Nothing read yet: press Check every source.' : ''}</p>
+    <p class="dim count">{shown.length} {shown.length === 1 ? 'build' : 'builds'}{device ? ` for ${device}` : ''} · {here} run here{!every.length && !bad.length ? '. Nothing read yet: press Check every source.' : ''}</p>
     <div class="list">
       {#each shown.slice(0, 200) as b (k(b))}
         <button type="button" class="b" aria-expanded={pick === k(b)} onclick={() => (pick = pick === k(b) ? '' : k(b))}>
