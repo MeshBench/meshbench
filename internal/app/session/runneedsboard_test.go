@@ -1,6 +1,7 @@
 package session
 
 import (
+	"slices"
 	"testing"
 
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
@@ -11,16 +12,11 @@ import (
 // probe it named never lifted the refusal, and the view it named had gone.
 // The run now asks, with the verb that says yes.
 func TestAnUncheckedBoardIsOfferedRatherThanRefused(t *testing.T) {
-	name := ""
-	for _, b := range hw.Boards() {
-		if (b.QEMU != nil || b.Renode != nil) && !hw.EmulationSupported(b.Name) {
-			name = b.Name
-			break
-		}
-	}
-	if name == "" {
-		t.Skip("every board with wiring has been checked")
-	}
+	// Every board wired today has been checked, so one is unchecked for this.
+	const name = "Heltec_v3"
+	was := hw.EmulationVerified
+	t.Cleanup(func() { hw.EmulationVerified = was })
+	hw.EmulationVerified = slices.DeleteFunc(slices.Clone(was), func(b string) bool { return b == name })
 	s := &Sim{nodes: []scenario.Node{{Name: "a", Kind: scenario.SimpleRepeater,
 		Firmware: scenario.FirmwareRef{Board: name, Version: "v1.17.1"}}}}
 	asked := func() bool {

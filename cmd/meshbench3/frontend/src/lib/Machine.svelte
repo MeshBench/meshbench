@@ -50,7 +50,7 @@
 
 <h4>Setup</h4>
 {#each groups as g}
-  <div class="grp"><b>{g.name}</b>
+  <div class="grp"><b>{g.name === 'Emulator toolchain' ? 'Emulated boards' : g.name}</b>
     {#each g.rows as r}{@const p = plainRow(r.name)}<div class="row {r.state}"><span class="m">{MARK[r.state] ?? '·'}</span><div><b>{p.title}</b>{#if r.cost}<span class="cost">{r.cost}</span>{/if}{#if p.line}<small>{p.line}</small>
       <details><summary>More</summary><small>{r.name}: {r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}</details>{:else}<small>{r.what}</small>{#if r.do}<small class="do">{r.do}</small>{/if}{/if}
       {#if r.verb === 'resource.fetch' && r.params}<DownloadBar k={fkey(r.params)} retry={() => fetchIt(r.params)} />{/if}</div>

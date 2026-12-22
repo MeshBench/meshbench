@@ -181,7 +181,7 @@ var modes = []Mode{
 				[]string{"download firmware", "my build", "compile", "import build", "release"}, nil, false},
 			{"resources", "Downloads and setup", "Runtime downloads, licences, setup check, terrain cache.",
 				[]string{"resource.list", "resource.fetch", "resource.remove", "resource.licence", "resource.licence.hide", "setup.check", "terrain.cache", "terrain.cache_dir"},
-				[]string{"disk", "cache", "licence", "setup", "missing"}, nil, false},
+				[]string{"disk", "cache", "licence", "setup", "missing", "this computer", "this machine", "emulator"}, nil, false},
 			{"updates", "Updates", "Channel, check, download, release notes.",
 				[]string{"update.allow", "update.channel", "update.check", "update.download", "update.notes", "update.reveal", "update.status"},
 				[]string{"update", "new version", "beta", "nightly"}, nil, false},
