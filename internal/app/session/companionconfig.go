@@ -13,6 +13,7 @@ package session
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -133,7 +134,7 @@ func radioFrame(c *compSession, p any) ([]byte, bool, error) {
 		freq = float64(self.FreqKHz)
 	}
 	if !hasBW {
-		bw = float64(self.BWKHz)
+		bw = self.BWKHz
 	}
 	if !hasSF {
 		sf = float64(self.SF)
@@ -155,5 +156,5 @@ func radioFrame(c *compSession, p any) ([]byte, bool, error) {
 		return nil, false, fmt.Errorf("coding rate 4/%g is not between 4/5 and 4/8", cr)
 	}
 	// Bandwidth goes out in Hz while it comes back in kHz - see SetRadioParams.
-	return proto.SetRadioParams(uint32(freq), uint32(bw*1000), uint8(sf), uint8(cr)), true, nil
+	return proto.SetRadioParams(uint32(freq), uint32(math.Round(bw*1000)), uint8(sf), uint8(cr)), true, nil
 }

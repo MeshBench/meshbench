@@ -44,7 +44,7 @@ func (c *companionTab) radioPane(t *theme.Theme, gtx layout.Context, cs state.Co
 		c.setting(t, "Name", &c.setName, cs.Name, "what this node advertises"),
 		settingHeading(t, "Modem"),
 		c.setting(t, "Frequency", &c.setFreq, freqShown(cs), "kHz"),
-		c.setting(t, "Bandwidth", &c.setBW, kHzShown(cs.BWKHz), "kHz"),
+		c.setting(t, "Bandwidth", &c.setBW, bwShown(cs.BWKHz), "kHz"),
 		c.setting(t, "Spreading factor", &c.setSF, u8Shown(cs.SF), "5 to 12"),
 		c.setting(t, "Coding rate", &c.setCR, u8Shown(cs.CR), "4/5 to 4/8"),
 		c.setting(t, "TX power", &c.setTx, u8Shown(cs.TxDBm), txNote(cs)),
@@ -196,11 +196,11 @@ func freqShown(cs state.Companion) string {
 	return fmt.Sprintf("%d (%.3f MHz)", cs.FreqKHz, float64(cs.FreqKHz)/1000)
 }
 
-func kHzShown(v uint32) string {
+func bwShown(v float64) string {
 	if v == 0 {
 		return ""
 	}
-	return strconv.FormatUint(uint64(v), 10)
+	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
 func u8Shown(v uint8) string {

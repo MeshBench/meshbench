@@ -604,7 +604,8 @@ letting a script fan out.
 |---|---|---|
 | `Connected` | `bool` | the workbench holds the port |
 | `Name`, `Key` | `string` | what the node said about itself, which can differ from what the scenario believes — and when it does, the node is right |
-| `FreqKHz`, `BWKHz` | `uint32` | |
+| `FreqKHz` | `uint32` | |
+| `BWKHz` | `float64` | |
 | `SF`, `CR`, `TxDBm` | `uint8` | |
 | `MaxTxDBm` | `uint8` | the ceiling the radio reports |
 | `PathHashBytes` | `int` | 1, 2 or 3; **zero means the node has not said** — firmware older than v10 does not report it |

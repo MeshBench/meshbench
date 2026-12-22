@@ -155,7 +155,9 @@ func decodeSelfInfo(b []byte) (*SelfInfo, error) {
 		// mirroring what CMD_SET_RADIO_PARAMS expects. Dividing both by 1000
 		// reported an 869 MHz node as running on 0.869 MHz.
 		si.FreqKHz = binary.LittleEndian.Uint32(b[i:])
-		si.BWKHz = binary.LittleEndian.Uint32(b[i+4:]) / 1000
+		// Not divided as a whole number: 62.5 kHz, which most of Europe runs,
+		// came out as 62 and was then written back to the node.
+		si.BWKHz = float64(binary.LittleEndian.Uint32(b[i+4:])) / 1000
 		si.SF, si.CR = b[i+8], b[i+9]
 		i += 10
 	}

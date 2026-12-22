@@ -240,7 +240,7 @@ type SelfInfo struct {
 	AdvLat        float64
 	AdvLon        float64
 	FreqKHz       uint32
-	BWKHz         uint32
+	BWKHz         float64
 	SF            uint8
 	CR            uint8
 	MaxTxPowerDBm uint8

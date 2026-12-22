@@ -95,7 +95,7 @@ func registerRadioReconcile(st *state.Store, s *Sim) {
 
 		rep := scenarioRadio{
 			FreqMHz: float64(self.FreqKHz) / 1000,
-			BwHz:    float64(self.BWKHz) * 1000,
+			BwHz:    self.BWKHz * 1000,
 			SF:      int(self.SF), CR: int(self.CR),
 			TxDBm: float64(self.TxPowerDBm),
 		}
@@ -138,9 +138,10 @@ func registerRadioReconcile(st *state.Store, s *Sim) {
 			}
 			s.nodes[i].TxPowerDBm = float64(self.TxPowerDBm)
 			s.nodes[i].Radio.CentreHz = float64(self.FreqKHz) * 1000
-			s.nodes[i].Radio.BandwidthHz = float64(self.BWKHz) * 1000
+			s.nodes[i].Radio.BandwidthHz = self.BWKHz * 1000
 			s.nodes[i].Radio.SpreadFactor = int(self.SF)
-			s.nodes[i].Radio.CodingRate = int(self.CR)
+			// The node says the denominator, 5 to 8, and the model counts 1 to 4.
+			s.nodes[i].Radio.CodingRate = int(self.CR) - 4
 			changed = true
 		}
 		if !changed {

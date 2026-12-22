@@ -163,6 +163,9 @@ Espressif's QEMU fork at -23.
 - Opening another network ends an experiment that was running on the last one.
 - **Watch a message travel** waits for the firmware after a network is opened
   again, and a comparison counts the runs that have finished.
+- A companion on 62.5 kHz is no longer read as 62, nor moved to it when another
+  of its radio settings is changed. Taking up what a node says about its radio
+  (`node.radio_adopt`) keeps the coding rate right.
 - Saving never writes one network over another that a script had closed.
 - The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
   and restarted for ever.

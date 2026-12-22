@@ -76,7 +76,7 @@ func TestDecodeSelfInfo(t *testing.T) {
 	if si.Name != "Dunkeld Companion" {
 		t.Fatalf("name = %q", si.Name)
 	}
-	if si.TxPowerDBm != 22 || si.SF != 8 || si.CR != 8 || si.FreqKHz != 869618 || si.BWKHz != 62 {
+	if si.TxPowerDBm != 22 || si.SF != 8 || si.CR != 8 || si.FreqKHz != 869618 || si.BWKHz != 62.5 {
 		t.Fatalf("radio = %+v", si)
 	}
 	if int(si.AdvLat*1000) != 56747 {

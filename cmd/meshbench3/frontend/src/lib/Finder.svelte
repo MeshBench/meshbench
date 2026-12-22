@@ -46,6 +46,9 @@
     if (e.key === 'ArrowUp') { cur = Math.max(0, cur - 1); e.preventDefault(); }
     if (e.key === 'Enter') { if (cur < nodeHits.length) pickNode(nodeHits[cur].i); else if (hits[cur - nodeHits.length]) pick(hits[cur - nodeHits.length]); }
   }
+  // Escape from anywhere in it: pressing Browse everything takes the focus out
+  // of the box, and it then could not be closed from the keyboard.
+  const away = (e: KeyboardEvent) => { if (e.key === 'Escape' && S.finder) { S.finder = false; browse = false; } };
   const groups = $derived([
     ['goal', 'Things you can find out'],
     ['place', 'Places in the app'],
@@ -54,6 +57,7 @@
   const popular = ['solar', 'why no link', 'undo', 'wireshark', 'faster', 'firmware', 'coverage', 'phone app'];
 </script>
 
+<svelte:window onkeydown={away} />
 <div class="finder" class:open={S.finder}>
   <label class="box">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
