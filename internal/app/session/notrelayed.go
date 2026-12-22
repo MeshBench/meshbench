@@ -74,11 +74,16 @@ func ruledOut(n scenario.Node, d packet.Dissection, sc state.PacketScope) string
 	switch {
 	case !sc.Scoped || sc.Note != "":
 		return ""
+	case sc.Name == "" && slices.ContainsFunc(n.Regions, func(r string) bool { return strings.HasPrefix(r, "$") }):
+		// A private region's key is not made from its name, so this may be it.
+		return ""
 	case sc.Name == "":
-		return "sent to a region that no node here is in"
+		return "sent to a region that no node here has or sends to"
 	}
 	for _, r := range strings.Split(sc.Name, ", ") {
-		if slices.Contains(n.Regions, r) {
+		if slices.ContainsFunc(n.Regions, func(has string) bool {
+			return strings.TrimPrefix(has, "#") == strings.TrimPrefix(r, "#")
+		}) {
 			return ""
 		}
 	}

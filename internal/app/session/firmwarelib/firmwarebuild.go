@@ -96,7 +96,7 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 			Source: src, Role: role, Label: label, Log: sink,
 		})
 		if err != nil {
-			reason := fmt.Sprintf("%s: %v", role, err)
+			reason := buildWhy(err, tail.lines())
 			_, _ = st.Do(ctx, "job.progress", state.Job{ID: id,
 				What: "build failed - " + reason, Done: i, Total: len(roles),
 				Finished: true, Failed: true})

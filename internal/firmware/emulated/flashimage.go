@@ -250,7 +250,7 @@ func PadImage(src, dst string) (int, error) {
 // thought they were starting a board.
 func ClassifyESPImage(data []byte) (flashMB int, err error) {
 	if len(data) < 0x1004 {
-		return 0, fmt.Errorf("firmware: too small to be a merged image")
+		return 0, fmt.Errorf("it is too small to be a whole ESP32 image; use the merged .bin")
 	}
 	// Where the header lives differs by part, so it is looked for rather than
 	// assumed: an ESP32 boots its bootloader from 0x1000 and a merged image
@@ -264,8 +264,8 @@ func ClassifyESPImage(data []byte) (flashMB int, err error) {
 		hdr = 0x1000 // ESP32
 	}
 	if hdr < 0 {
-		return 0, fmt.Errorf("firmware: no image header at 0x0 or 0x1000; " +
-			"it is probably an application-only build rather than a merged one")
+		return 0, fmt.Errorf("no firmware image starts in this file. " +
+			"An ESP32 board needs the merged .bin, not the smaller one for updating")
 	}
 	sizes := map[byte]int{0: 1, 1: 2, 2: 4, 3: 8, 4: 16}
 	mb, ok := sizes[data[hdr+3]>>4]

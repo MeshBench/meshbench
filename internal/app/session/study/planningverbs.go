@@ -246,11 +246,11 @@ func projectsDir() (string, error) {
 func notWritten(dir string, err error) error {
 	switch {
 	case plain.DiskFull(err):
-		return fmt.Errorf("the disk %s is on is full: %w", dir, err)
+		return fmt.Errorf("the disk %s is on is full; make some room, or save it somewhere else", dir)
 	case errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "read-only"):
-		return fmt.Errorf("MeshBench is not allowed to write in %s: %w", dir, err)
+		return fmt.Errorf("MeshBench is not allowed to write in %s; save it somewhere else", dir)
 	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("there is no folder %s: %w", dir, err)
+		return fmt.Errorf("there is no folder %s", dir)
 	}
 	return err
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/mesh/packet"
+	"github.com/MeshBench/meshbench/internal/world/provider"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -44,6 +45,17 @@ func TestScopeIsConfirmedAgainstCandidates(t *testing.T) {
 	}
 	if got.Candidates != 3 {
 		t.Errorf("checked %d candidates, want 3", got.Candidates)
+	}
+}
+
+// A repeater's region is often held without its #, which is how node.regions
+// reads it back. The firmware makes the same key of both.
+func TestARegionIsTheSameWithoutItsHash(t *testing.T) {
+	if provider.RegionKey("sco") != provider.RegionKey("#sco") {
+		t.Error("sco and #sco made different keys")
+	}
+	if provider.RegionKey("$sco") == provider.RegionKey("#sco") {
+		t.Error("a private region took a public one's key")
 	}
 }
 

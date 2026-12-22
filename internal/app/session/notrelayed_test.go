@@ -14,7 +14,7 @@ import (
 func TestANodeThatStayedQuietSaysWhatRuledItOut(t *testing.T) {
 	nodes := []scenario.Node{
 		{Name: "Bo", Kind: scenario.Companion},
-		{Name: "In", Kind: scenario.SimpleRepeater, Regions: []string{"sco"}},
+		{Name: "In", Kind: scenario.SimpleRepeater, Regions: []string{"#sco"}},
 		{Name: "Out", Kind: scenario.SimpleRepeater, Regions: []string{"ioi"}},
 		{Name: "None", Kind: scenario.SimpleRepeater},
 		{Name: "Any", Kind: scenario.SimpleRepeater, AllowAnyFlood: true},
@@ -32,7 +32,7 @@ func TestANodeThatStayedQuietSaysWhatRuledItOut(t *testing.T) {
 		}
 	}
 	pk.Scope.Name = ""
-	if w := notRelayedWhy(pk, packet.Dissection{}, nodes, 60_000)["In"]; !strings.Contains(w, "no node here is in") {
+	if w := notRelayedWhy(pk, packet.Dissection{}, nodes, 60_000)["In"]; !strings.Contains(w, "no node here has") {
 		t.Errorf("a region nobody holds: %q", w)
 	}
 	pk.Scope = state.PacketScope{}

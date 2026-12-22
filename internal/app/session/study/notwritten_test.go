@@ -1,7 +1,6 @@
 package study
 
 import (
-	"errors"
 	"io/fs"
 	"strings"
 	"syscall"
@@ -20,7 +19,7 @@ func TestAFolderThatWillNotTakeASaveIsNamed(t *testing.T) {
 		{&fs.PathError{Op: "open", Path: "/x/a.json", Err: syscall.ENOENT}, "no folder /x"},
 	} {
 		got := notWritten("/x", c.err)
-		if !strings.Contains(got.Error(), c.want) || !errors.Is(got, c.err) {
+		if !strings.Contains(got.Error(), c.want) || strings.Contains(got.Error(), "permission denied") {
 			t.Errorf("%v became %q", c.err, got)
 		}
 	}

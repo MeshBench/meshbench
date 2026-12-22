@@ -175,6 +175,9 @@ Espressif's QEMU fork at -23.
 - What a study says when the ground is not down yet is in plain words.
 - A site that refuses a download is named, with what it said and when it is
   worth asking again; so is a proxy that will not let it through.
+- A branch that does not build says which line of which file stopped it.
+- A region named without its `#` is recognised in a message's scope, as MeshCore
+  itself treats the two as one.
 - **Heard, did not relay** says why for each node, where it is known: the kind of
   node it is, a set route, or a region it is not in (`packet.journey`,
   `not_relayed_why`).
