@@ -61,7 +61,7 @@ func TestDecodeSelfInfo(t *testing.T) {
 	// As the firmware sends them: freq = _prefs.freq(MHz) * 1000, so kHz;
 	// bw = _prefs.bw(kHz) * 1000, so Hz. Two fields, two units.
 	b = binary.LittleEndian.AppendUint32(b, 869618)
-	b = binary.LittleEndian.AppendUint32(b, 62*1000)
+	b = binary.LittleEndian.AppendUint32(b, 62500)
 	b = append(b, 8, 8)
 	b = append(b, "Dunkeld Companion"...)
 

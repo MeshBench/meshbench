@@ -26,6 +26,8 @@
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
+  // An observer or an emitter never has firmware, so there is none to wait for.
+  const mute = $derived(n.k === 'o' || n.k === 'e');
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
   const consoleLines = $derived(bench ? BV.console : D.console);
@@ -122,7 +124,7 @@
     {#if !bench}<NodeShape node={n.name} />{/if}
     {@render unsaved()}
     {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
-    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
+    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {mute ? 'It runs no firmware of its own.' : n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
     {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
@@ -137,12 +139,12 @@
     <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
-      {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
+      {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
-      {#if !bench}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
+      {#if !bench && !mute}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>
-    <h4 class="sub">Who relayed it</h4>
-    <WhoRelayed {api} node={n.name} />
+    {#if !mute}<h4 class="sub">Who relayed it</h4>
+    <WhoRelayed {api} node={n.name} />{/if}
     {#if !S.guided}
       <details class="adv"><summary>Advanced</summary>
         <p class="note">A test packet goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour.</p>
