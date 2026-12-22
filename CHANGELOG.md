@@ -155,6 +155,8 @@ Espressif's QEMU fork at -23.
 - **A companion reached over Bluetooth takes what it is sent.** Everything
   after the opening went to the board's serial port, where a Bluetooth build
   has no companion. Commands go over the link, each after the last is answered.
+- The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
+  and restarted for ever.
 - Firmware comes back after a node is placed, deleted or changed, and after
   going back to a checkpoint. A node whose program has died reads as stopped,
   and starts again.

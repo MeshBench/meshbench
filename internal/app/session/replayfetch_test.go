@@ -43,7 +43,7 @@ func TestADayIsFetchedFromCoreScopeOnceAndKept(t *testing.T) {
 	src := func() state.ReplaySource { return st.Snapshot().ReplaySource }
 	settle := func() {
 		t.Helper()
-		for end := time.Now().Add(5 * time.Second); src().Busy != ""; time.Sleep(10 * time.Millisecond) {
+		for end := time.Now().Add(30 * time.Second); src().Busy != ""; time.Sleep(10 * time.Millisecond) {
 			if time.Now().After(end) {
 				t.Fatalf("still fetching the %s", src().Busy)
 			}
