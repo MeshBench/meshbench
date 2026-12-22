@@ -98,12 +98,39 @@ Espressif's QEMU fork at -23.
   the session and writes them beside the capture. **`companion.raw_reply`**
   reads what the firmware answered a raw command.
 
+- `nodes.undelete` puts back what the last delete took, and deleting a node or
+  clearing a bench offers **Undo**. `node.rename` renames a node on the map,
+  and its name, antenna and gain are on its panel.
+- A network, or a bench, that was not saved when MeshBench stopped is offered
+  at the next start, and a save that fails offers **Save it somewhere else**.
+- A crash with no known fix offers the build the node ran before
+  (`node.previous_firmware`) and a report to copy.
+- `plan.routes` answers `gap` when there is no route: the nearest two nodes
+  either side of the break, which the map shows.
+- `bench.serve` takes a `port`; `bluetooth.state` says how long an update has
+  left (`left_s`).
+- Measuring a network's links can be stopped, from Events and jobs.
+- The archive for Linux carries `start-meshbench.sh`, which starts MeshBench or
+  names the libraries this computer lacks and the command that installs them.
+- Five more emulated boards pass the board probe and are offered: the T-Beam
+  SX1262, T-Beam 1W, Station G3, Heltec Wireless Paper and Vision Master E213.
+  Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
+
 ### Changed
+- What went wrong stays on screen until it is closed, stacked beside any other.
+- Failures that reach the network say what happened in plain words, the same
+  way for every download.
+- A node cannot be given a position, power, height or name that makes no sense,
+  and firmware built for another chip is refused at import.
+- The Breadboard has no flood button. Traffic starts from a node's own
+  firmware, and **Send an advert** is on its panel.
+- This computer, in Settings, says what each thing is for in a line, with the
+  detail under **More**.
 - **The Breadboard keeps its bench**: a build or link change restarts only
   what it has to, the companion's app link reconnects by itself, settings a
   restart would lose are shown, a reload keeps the drawing, and a failed build
   keeps the compiler's own words.
-- **Chip model virtual-sx1262 v1.7.0** (ABI 1.10): the part's time in each
+- **Chip model virtual-sx1262 v1.8.0** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard.
 - **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
@@ -121,6 +148,22 @@ Espressif's QEMU fork at -23.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Two messages with the same words are two messages in a fast run.** Each was
+  stamped from the computer's clock, so two sent within one of its seconds were
+  the same message, and every repeater dropped the second as already heard.
+  They are stamped from the run's clock, which also makes a run repeat exactly.
+- **A companion reached over Bluetooth takes what it is sent.** Everything
+  after the opening went to the board's serial port, where a Bluetooth build
+  has no companion. Commands go over the link, each after the last is answered.
+- Firmware comes back after a node is placed, deleted or changed, and after
+  going back to a checkpoint. A node whose program has died reads as stopped,
+  and starts again.
+- USB is plugged in on Linux without the `usbip` package.
+- The Mac application asks for Bluetooth rather than closing. The Linux virtual
+  machine ends when MeshBench does, however it ends.
+- The deb asks for every library the window needs, and an AppImage reads a path
+  from the folder it was started in.
+- A settings file that cannot be read is kept beside the new one, and said.
 - The emulated nRF52840 reads as an nRF52840 (FICR part code 8, revision 2).
   It read as an unknown part, so a SoftDevice treated it as a chip without
   USB, never cleared the POWER USB events, and a bootloader that enabled their

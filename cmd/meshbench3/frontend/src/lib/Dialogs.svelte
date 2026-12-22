@@ -10,7 +10,7 @@
   $effect(() => { if (F.open) listProjects(); });
   async function answer(v: any) { const a = F.ask; F.ask = null; if (a) await (a.then as (x: any) => Promise<void>)(v); }
   // A question of yes or no is waited on, so closing it has to answer no.
-  function cancel() { if (F.ask?.kind === 'sure') answer(false); else F.ask = null; }
+  function cancel() { if (F.ask?.kind === 'sure') answer(F.ask.no ? null : false); else F.ask = null; }
   const SIZE: Record<string, string> = { 'fixture-fife-strict': '58 nodes', 'fixture-fife-permissive': '58 nodes', 'fixture-scotland-strict': 'the national network', 'fixture-scotland-permissive': 'the national network', 'fixture-scotland-ireland-strict': 'Scotland and Ireland together', 'fixture-scotland-ireland-permissive': 'Scotland and Ireland together', 'fixture-fem-e22': 'an E22 module test' };
   function rule(p: string) { return p.endsWith('-strict') ? 'strict reception' : p.endsWith('-permissive') ? 'permissive reception' : ''; }
 </script>
@@ -49,7 +49,7 @@
       </form>
     {:else if F.ask.kind === 'sure'}
       <p>{F.ask.body}</p>
-      <div class="row"><span class="sp"></span><button type="button" class="btn" onclick={() => answer(false)}>Cancel</button><button type="button" class="btn pri" onclick={() => answer(true)}>{F.ask.yes}</button></div>
+      <div class="row">{#if F.ask.no}<button type="button" class="btn" onclick={() => answer(false)}>{F.ask.no}</button>{/if}<span class="sp"></span><button type="button" class="btn" onclick={cancel}>{F.ask.no ? 'Not now' : 'Cancel'}</button><button type="button" class="btn pri" onclick={() => answer(true)}>{F.ask.yes}</button></div>
     {:else}
       <p>{F.ask.body}</p>
       <div class="row"><button type="button" class="btn pri" onclick={() => answer(true)}>Save first</button><button type="button" class="btn" onclick={() => answer(false)}>Don't save</button><span class="sp"></span><button type="button" class="btn" onclick={() => (F.ask = null)}>Cancel</button></div>

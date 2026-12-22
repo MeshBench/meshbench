@@ -178,7 +178,13 @@ func (b *Bridge) Recover(take bool) Result {
 	}
 	out := Result{OK: true}
 	if take && was.Network != "" {
-		if out = b.Open(filepath.Join(r.from, networkFile)); !out.OK {
+		// Opened under the name it had, which is what its tab then says.
+		kept := filepath.Join(r.from, networkFile)
+		if named := filepath.Join(r.from, filepath.Base(was.Network)+".json"); os.Rename(kept, named) == nil {
+			kept = named
+		}
+		if out = b.Open(kept); !out.OK {
+			_ = os.Rename(kept, filepath.Join(r.from, networkFile)) // still offered next time
 			return out
 		}
 		// The journal's own entry for the open marks it clean when it is

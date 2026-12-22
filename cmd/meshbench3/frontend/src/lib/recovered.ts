@@ -8,7 +8,9 @@ export async function offerRecovered() {
   const was = await B.Recovered();
   const parts = [was.network && `the network ${was.network}`, was.board && 'what was on the Breadboard'].filter(Boolean);
   if (!parts.length) return;
-  const yes = await sure('Bring back your last work?', `MeshBench stopped without closing at ${was.when}. It kept ${parts.join(' and ')}, as it was a few seconds before.`, 'Bring it back');
+  const yes = await sure('Bring back your last work?', `MeshBench stopped without closing at ${was.when}. It kept ${parts.join(' and ')}, as it was a few seconds before.`, 'Bring it back', 'Discard it');
+  // Neither: it is kept, and offered at the next start.
+  if (yes === null) return;
   const r = await B.Recover(yes);
   if (!r.ok) return toast(r.said);
   if (!yes) return;

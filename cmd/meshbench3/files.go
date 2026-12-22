@@ -305,9 +305,9 @@ func (b *Bridge) networkName() string {
 	defer b.mu.Unlock()
 	name := b.name
 	if name == "" {
-		name = strings.TrimSuffix(strings.TrimPrefix(b.view.Project, "fixture-"), ".json")
+		name = strings.TrimSuffix(strings.TrimPrefix(filepath.Base(b.view.Project), "fixture-"), ".json")
 	}
-	if name == "" {
+	if name == "" || name == "." {
 		name = "this network"
 	}
 	return name

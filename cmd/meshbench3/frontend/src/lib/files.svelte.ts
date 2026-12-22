@@ -7,7 +7,7 @@ import { forget } from './board.svelte';
 
 export type Ask =
   | { kind: 'name'; title: string; note: string; value: string; label?: string; yes?: string; blank?: boolean; then: (name: string) => Promise<void> }
-  | { kind: 'sure'; title: string; body: string; yes: string; then: (yes: boolean) => Promise<void> }
+  | { kind: 'sure'; title: string; body: string; yes: string; no?: string; then: (yes: boolean | null) => Promise<void> }
   | { kind: 'confirm'; title: string; body: string; then: (save: boolean) => Promise<void> };
 
 export const F = $state({
@@ -18,8 +18,10 @@ export const F = $state({
 
 // sure asks before something that cannot be taken back, and answers whether
 // the person said yes. Closing the question is a no.
-export function sure(title: string, body: string, yes: string): Promise<boolean> {
-  return new Promise(done => { F.ask = { kind: 'sure', title, body, yes, then: async v => done(v) }; });
+// With a third choice, `no` names the button that answers false, and closing
+// the question answers null: it decides nothing.
+export function sure(title: string, body: string, yes: string, no?: string): Promise<boolean | null> {
+  return new Promise(done => { F.ask = { kind: 'sure', title, body, yes, no, then: async v => done(v) }; });
 }
 
 export const fieldOpen = () => !!D.view && !D.view.closed;

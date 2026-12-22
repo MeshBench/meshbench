@@ -64,6 +64,9 @@ func TestUnsavedWorkOutlivesAKilledWindow(t *testing.T) {
 	if n := next.cur().st.Snapshot().Nodes; len(n) != 1 || n[0].Name != "Hilltop" {
 		t.Errorf("brought back %+v", n)
 	}
+	if got := next.networkName(); got != was.Network {
+		t.Errorf("%q came back as %q", was.Network, got)
+	}
 	next.catchUp()
 	if !next.Dirty() {
 		t.Error("what was brought back counts as saved")
