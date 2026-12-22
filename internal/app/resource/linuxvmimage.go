@@ -103,9 +103,9 @@ func (t *Toolchain) assembleLinuxVM(ctx context.Context, rel toolRelease,
 	if err != nil {
 		return err
 	}
-	image := map[string]cpioEntry{
-		"/init":                       {data: agent, mode: 0o755},
-		"/lib64/ld-linux-x86-64.so.2": {link: vmLib + "ld-linux-x86-64.so.2", mode: 0o777},
+	image := map[string]linuxvm.CPIOEntry{
+		"/init":                       {Data: agent, Mode: 0o755},
+		"/lib64/ld-linux-x86-64.so.2": {Link: vmLib + "ld-linux-x86-64.so.2", Mode: 0o777},
 	}
 	var kernel []byte
 	total, done := linuxVMBytes(), int64(0)
@@ -124,7 +124,7 @@ func (t *Toolchain) assembleLinuxVM(ctx context.Context, rel toolRelease,
 				kernel = files[from]
 				continue
 			}
-			image[to] = cpioEntry{data: files[from], mode: 0o755}
+			image[to] = linuxvm.CPIOEntry{Data: files[from], Mode: 0o755}
 		}
 	}
 	addParents(image)
@@ -187,18 +187,18 @@ func tarGzFiles(file string, want []string) (map[string][]byte, error) {
 
 // addParents adds every directory the files sit in, and the ones the agent
 // mounts onto.
-func addParents(image map[string]cpioEntry) {
+func addParents(image map[string]linuxvm.CPIOEntry) {
 	for _, d := range []string{"/proc", "/sys", "/dev", "/tmp", "/n"} {
-		image[d] = cpioEntry{dir: true, mode: 0o755}
+		image[d] = linuxvm.CPIOEntry{Dir: true, Mode: 0o755}
 	}
 	for name := range image {
 		for d := path.Dir(name); d != "/"; d = path.Dir(d) {
-			image[d] = cpioEntry{dir: true, mode: 0o755}
+			image[d] = linuxvm.CPIOEntry{Dir: true, Mode: 0o755}
 		}
 	}
 }
 
-func (t *Toolchain) writeLinuxVM(rel toolRelease, kernel []byte, image map[string]cpioEntry) error {
+func (t *Toolchain) writeLinuxVM(rel toolRelease, kernel []byte, image map[string]linuxvm.CPIOEntry) error {
 	if kernel == nil {
 		return fmt.Errorf("resource: the kernel package had no kernel in it")
 	}
@@ -218,7 +218,7 @@ func (t *Toolchain) writeLinuxVM(rel toolRelease, kernel []byte, image map[strin
 		return err
 	}
 	g := gzip.NewWriter(f)
-	err = writeCPIO(g, image)
+	err = linuxvm.WriteCPIO(g, image)
 	if cerr := g.Close(); err == nil {
 		err = cerr
 	}

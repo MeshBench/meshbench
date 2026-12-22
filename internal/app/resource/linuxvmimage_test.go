@@ -10,15 +10,17 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 )
 
 // The kernel unpacks newc records: magic, thirteen hex fields, the name
 // NUL-terminated and padded to four, the data padded to four.
 func TestCPIOIsNewc(t *testing.T) {
 	var b bytes.Buffer
-	if err := writeCPIO(&b, map[string]cpioEntry{
-		"/init": {data: []byte("abc"), mode: 0o755},
-		"/opt":  {dir: true, mode: 0o755},
+	if err := linuxvm.WriteCPIO(&b, map[string]linuxvm.CPIOEntry{
+		"/init": {Data: []byte("abc"), Mode: 0o755},
+		"/opt":  {Dir: true, Mode: 0o755},
 	}); err != nil {
 		t.Fatal(err)
 	}

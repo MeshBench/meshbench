@@ -1,4 +1,4 @@
-package resource
+package linuxvm
 
 import (
 	"fmt"
@@ -7,17 +7,17 @@ import (
 	"strings"
 )
 
-// cpioEntry is one file or directory in an initramfs.
-type cpioEntry struct {
-	data []byte
-	mode uint32 // permission bits; a nil data with dir set is a directory
-	dir  bool
-	link string
+// CPIOEntry is one file or directory in an initramfs.
+type CPIOEntry struct {
+	Data []byte
+	Mode uint32 // permission bits; a nil Data with Dir set is a directory
+	Dir  bool
+	Link string
 }
 
-// writeCPIO writes files as the "newc" archive the kernel unpacks an
+// WriteCPIO writes files as the "newc" archive the kernel unpacks an
 // initramfs from, parents before children.
-func writeCPIO(w io.Writer, files map[string]cpioEntry) error {
+func WriteCPIO(w io.Writer, files map[string]CPIOEntry) error {
 	names := make([]string, 0, len(files))
 	for n := range files {
 		names = append(names, n)
@@ -26,17 +26,17 @@ func writeCPIO(w io.Writer, files map[string]cpioEntry) error {
 	ino := 1
 	for _, n := range names {
 		e := files[n]
-		mode := e.mode
+		mode := e.Mode
 		switch {
-		case e.dir:
+		case e.Dir:
 			mode |= 0o040000
-		case e.link != "":
+		case e.Link != "":
 			mode |= 0o120000
-			e.data = []byte(e.link)
+			e.Data = []byte(e.Link)
 		default:
 			mode |= 0o100000
 		}
-		if err := cpioRecord(w, ino, strings.TrimPrefix(n, "/"), mode, e.data); err != nil {
+		if err := cpioRecord(w, ino, strings.TrimPrefix(n, "/"), mode, e.Data); err != nil {
 			return err
 		}
 		ino++

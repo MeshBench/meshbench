@@ -161,6 +161,8 @@ Espressif's QEMU fork at -23.
 - USB is plugged in on Linux without the `usbip` package.
 - The Mac application asks for Bluetooth rather than closing. The Linux virtual
   machine ends when MeshBench does, however it ends.
+- The Linux virtual machine boots the agent of the MeshBench that starts it. It
+  went on booting the one from whichever MeshBench had fetched the image.
 - The deb asks for every library the window needs, and an AppImage reads a path
   from the folder it was started in.
 - A settings file that cannot be read is kept beside the new one, and said.

@@ -95,10 +95,14 @@ func boot(ctx context.Context) (*VM, error) {
 	if err != nil {
 		return nil, err
 	}
+	initrd, err := withAgent(image)
+	if err != nil {
+		return nil, fmt.Errorf("prepare the Linux VM: %w", err)
+	}
 	args := []string{
 		"-machine", "q35", "-cpu", "max", "-m", "512", "-smp", fmt.Sprint(min(4, runtime.NumCPU())),
 		"-display", "none", "-serial", "null", "-monitor", "none", "-nodefaults", "-no-user-config",
-		"-kernel", filepath.Join(image, "vmlinuz"), "-initrd", filepath.Join(image, "initramfs.gz"),
+		"-kernel", filepath.Join(image, "vmlinuz"), "-initrd", initrd,
 		"-append", "console=ttyS0 quiet panic=-1",
 		// The guest restarts to end itself, when this program has gone or it
 		// has crashed, and QEMU ends with it.
