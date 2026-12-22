@@ -1,5 +1,7 @@
 package state
 
+import "slices"
+
 // Warning is something that went wrong and has to be read.
 //
 // The status line is one line, and the next thing said replaces it: settings
@@ -12,6 +14,9 @@ type Warning struct {
 	ID   uint64 `json:"id"`
 	AtMs uint32 `json:"at_ms"`
 	Text string `json:"text"`
+	// ofNetwork marks one about the network that is open, which means nothing
+	// once another is.
+	ofNetwork bool
 }
 
 // maxWarnings bounds the list. Past this the oldest go: a mesh dying a node a
@@ -20,7 +25,13 @@ const maxWarnings = 20
 
 // Warn says something as Say does, and keeps it until it is dismissed. The
 // same words standing already are not kept twice.
-func (w *World) Warn(msg string) {
+func (w *World) Warn(msg string) { w.warn(msg, false) }
+
+// WarnOfNetwork is Warn for something that is only true of the network open
+// now, such as a node whose program ended: it goes when the network does.
+func (w *World) WarnOfNetwork(msg string) { w.warn(msg, true) }
+
+func (w *World) warn(msg string, ofNetwork bool) {
 	w.Say(msg)
 	for _, have := range w.Warnings {
 		if have.Text == msg {
@@ -28,10 +39,15 @@ func (w *World) Warn(msg string) {
 		}
 	}
 	w.warned++
-	w.Warnings = append(w.Warnings, Warning{ID: w.warned, AtMs: w.NowMs, Text: msg})
+	w.Warnings = append(w.Warnings, Warning{ID: w.warned, AtMs: w.NowMs, Text: msg, ofNetwork: ofNetwork})
 	if len(w.Warnings) > maxWarnings {
 		w.Warnings = w.Warnings[len(w.Warnings)-maxWarnings:]
 	}
+}
+
+// DismissOfNetwork puts away what was only true of the network being replaced.
+func (w *World) DismissOfNetwork() {
+	w.Warnings = slices.DeleteFunc(slices.Clone(w.Warnings), func(x Warning) bool { return x.ofNetwork })
 }
 
 // Dismiss puts away one warning, or every one for an ID of zero, and says how

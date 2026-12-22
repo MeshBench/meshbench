@@ -4,7 +4,7 @@
 // place.
 import type { View } from './api';
 
-export type Notice = { key: string; text: string; warning?: number; from?: 'field' | 'board' };
+export type Notice = { key: string; text: string; warning?: number; session?: View['session']; from?: 'field' | 'board' };
 
 let fade: ReturnType<typeof setTimeout> | undefined;
 export const T = $state({ msg: '', label: '', act: null as null | (() => void), failures: [] as Notice[] });
@@ -44,8 +44,11 @@ export function warned(v: View, from: 'field' | 'board') {
     const k = `${from}/${v.session}/${w.id}`;
     if (shown.has(k)) continue;
     shown.add(k);
-    fail(w.text, { warning: w.id, from });
+    fail(w.text, { warning: w.id, session: v.session, from });
   }
+  // Put away by the session: another network was opened, or a script closed it.
+  const kept = (n: Notice) => n.warning === undefined || n.from !== from || n.session !== v.session || (v.warnings ?? []).some(w => w.id === n.warning);
+  if (!T.failures.every(kept)) T.failures = T.failures.filter(kept);
 }
 
 export function close(n: Notice, dismiss: (n: Notice) => void) {

@@ -70,7 +70,7 @@ func registerValidate(st *state.Store, s *session.Sim) {
 	st.HandleInternal("validate.failed", func(w *state.World, p any) (any, error) {
 		msg := session.SoleString(p)
 		w.Jobs = session.FinishJob(w.Jobs, "validate")
-		w.Warn("could not compare with the real network: " + msg)
+		w.WarnOfNetwork("could not compare with the real network: " + msg)
 		return nil, nil
 	})
 

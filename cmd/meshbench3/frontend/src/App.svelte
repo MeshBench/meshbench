@@ -271,7 +271,7 @@
 {/if}
 
 <style>
-  .app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  .app{height:calc(100% - var(--fails,0px));display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
   .docs{display:flex;align-items:center;gap:4px;padding:6px 10px 0;background:var(--sunk);border-bottom:1px solid var(--line)}
   /* Field tabs keep the order they were opened in; the menu comes first and
      the Breadboard and New bench after every Field. */

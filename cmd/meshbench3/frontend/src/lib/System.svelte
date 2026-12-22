@@ -113,7 +113,7 @@
 
 <style>
   .btns{display:flex;gap:6px;flex-wrap:wrap}
-  .sys{position:fixed;inset:0;z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
+  .sys{position:fixed;inset:0 0 var(--fails,0px);z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
   nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}
   nav h2{font-size:20px;margin:0 8px 12px}
   nav button:not(.btn){border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;color:var(--dim);font-size:14px}

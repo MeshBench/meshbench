@@ -171,7 +171,32 @@ func TestOneCrashedFirmwareDoesNotFreezeTheOthers(t *testing.T) {
 	// And why, not only who: the operator is told what to do about it, and
 	// a process that has gone and a node that missed its deadline want
 	// different things done.
-	if failures[0].Why == "" {
-		t.Error("the failure gave no reason")
+	if why := failures[0].Why; why != "its firmware program ended" {
+		t.Errorf("the failure said %q", why)
+	}
+}
+
+// Stopping an experiment closes its engine while a tick is still under way.
+// Every node that tick then found closed was reported as having stopped
+// answering, on a mesh somebody had just stopped themselves.
+func TestAClosedEngineDoesNotCallItsNodesFailed(t *testing.T) {
+	e := engine.New(flat{100}, engine.Config{StepMs: 10})
+	br, err := firmware.Listen("127.0.0.1:0", "node")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Add(node("node", 56.70, -3.90, 22), &firmware.Node{Bridge: br, Backend: noopBackend{}})
+	fake := dialFake(t, br.Addr())
+	waitAttached(t, br)
+	if err := e.Step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	fake.waitAcked(t, 1)
+	if err := e.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_ = e.Step(context.Background())
+	if down := e.FirmwareFailures(); len(down) != 0 {
+		t.Errorf("a closed engine reported %+v", down)
 	}
 }

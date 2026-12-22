@@ -27,9 +27,9 @@
 <Notices />
 
 <style>
-  .solo{height:100vh;display:flex;flex-direction:column;gap:8px;padding:0}
+  .solo{height:calc(100vh - var(--fails,0px));display:flex;flex-direction:column;gap:8px;padding:0}
   .solo:has(h3){padding:12px 14px}
-  .solo :global(.insp){border-left:0;height:100vh}
+  .solo :global(.insp){border-left:0;height:100%}
   h3{margin:0;font-size:17px}
   .note{padding:16px}
 </style>

@@ -165,6 +165,7 @@ func Register(st *state.Store, s *Sim) {
 		// blank network started after Fife had been accepted said "no study
 		// area" and still fetched only Fife.
 		s.areas = boundariesOf(f.areas)
+		w.DismissOfNetwork()
 		w.Sends, w.Assertions = f.sends, f.assertions
 		s.pinned, w.PinnedLinks = f.links, f.links
 		w.Seed = 9001
