@@ -32,8 +32,17 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 	_, _ = st.Do(ctx, "sim.play", nil)
 	defer func() {
 		e.mu.Lock()
-		e.running = false
 		left := e.left
+		e.mu.Unlock()
+		done, release := session.Finishing(ctx)
+		defer release()
+		if left {
+			// The cell in flight may have said how far it had got after the
+			// network, and its progress line, were taken away.
+			_, _ = st.Do(done, "job.done", "experiment")
+		}
+		e.mu.Lock()
+		e.running = false
 		// Last thing this goroutine does with the matrix: closed here so that
 		// "the previous run has let go of the results" is a fact a start can
 		// test rather than a guess it has to make.
@@ -43,8 +52,6 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 		e.mu.Unlock()
 		// A stopped sweep must still pause the clock and say it finished, or
 		// the map keeps running against an experiment that is over.
-		done, release := session.Finishing(ctx)
-		defer release()
 		if left {
 			// The network it ran on has gone, and the clock and the panels
 			// belong to the one that took its place.
@@ -72,6 +79,9 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 			}
 			e.mu.Unlock()
 
+			if ctx.Err() != nil {
+				return
+			}
 			done++
 			_, _ = st.Do(ctx, "job.progress", state.Job{
 				ID: "experiment", What: "running arms",
