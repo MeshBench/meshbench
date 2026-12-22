@@ -21,7 +21,14 @@ const tilesPerGB = 4096
 // where the cache lives on disk.
 func registerTileCache(st *state.Store, s *Sim) {
 	st.Handle("terrain.cache", func(w *state.World, p any) (any, error) {
-		if v, ok := numField(p, "gb"); ok && v >= 0.25 {
+		v, asked, err := numAsked("terrain.cache", "gb", p)
+		if err != nil {
+			return nil, err
+		}
+		if asked {
+			if v, err = inRange("terrain.cache", "gb", v, 0.25, 1024); err != nil {
+				return nil, err
+			}
 			tiles := int(v * tilesPerGB)
 			s.tileCacheTiles = tiles
 			s.applyMemoryCeiling()

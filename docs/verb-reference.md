@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 328 verbs: 281 a script may call and
-47 the workbench calls on itself, which the socket refuses. Of those,
-328 say what they are for and 0 do not yet; the ones that
+The store registers 333 verbs: 285 a script may call and
+48 the workbench calls on itself, which the socket refuses. Of those,
+333 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -871,6 +871,29 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.read_regions()`
 
+### `node.rename`
+
+Give a node another name, and carry it to everything that finds the node by name.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node to rename, by its name now |
+| `to` | string | required | its new name, up to 64 characters; one the network already holds is refused |
+
+**Answers** `node`, `was`. Links measured to the node, its scheduled traffic, the checks that name it and its stored settings all follow. The network is put together again, so running firmware restarts and the run goes back to its beginning; a companion connected to the node is let go.
+
+**Example** - name a repeater after where it stands
+
+```json
+{"id":1,"method":"node.rename","params":{"node":"R1","to":"Hill repeater"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.rename", ...)`
+
 ### `node.set_board`
 
 Say what hardware a node is, which is a change to the physics and not a label: the transmit ceiling, the receive chain's noise figure and the battery the energy model runs on all come off the board.
@@ -1375,6 +1398,24 @@ Recompute every node's counters now rather than at the next tick, and answer wit
 ```
 
 **Client** `wb.nodes.refresh_stats()`
+
+### `nodes.undelete`
+
+Put back the nodes last removed from the network, as they were.
+
+**Takes** nothing.
+
+**Answers** `restored`, `nodes`. One step back: the nodes the last delete, trim or cut to a study area took out, with their boards, builds, regions and antennas. Refused when nothing has been removed since the network was opened.
+
+**Example** - take back a delete that was the wrong node
+
+```json
+{"id":1,"method":"nodes.undelete","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("nodes.undelete")`
 
 ## Boards
 
@@ -2393,6 +2434,18 @@ List the builds one node could change to: its role's builds for this computer, n
 ```
 
 **Client** `wb.firmware.choices(node)`
+
+### `firmware.comeback`
+
+**The workbench's own callback. The socket refuses it.**
+
+Ask whether a network that changed while its firmware was up is owed a start.
+
+**Takes** nothing.
+
+**Answers** Asked by the firmware starter as it finishes, because a start under way when the network changed belonged to the one that has gone. It answers nothing; the start is said on the status line.
+
+**Client** none: the firmware starter asking whether a changed network is owed a start
 
 ### `firmware.delete`
 
@@ -3525,6 +3578,7 @@ Open a real endpoint onto one simulated node, so an unmodified companion client 
 | `node` | string | optional | the node to serve; absent takes the first companion in the scenario, because an endpoint is what is wanted before a node has been chosen |
 | `kind` | string | optional | "serial" for a pseudo-terminal a serial client opens; "usb" for a USB serial device this computer attaches over USB/IP, which a browser's Web Serial and a flasher see as a board on a cable (plug it in with usb.plug); "ble" to advertise the node on this machine's Bluetooth adapter, so a phone finds it the way it finds a radio (Linux, Windows and macOS, one node at a time; Windows advertises it under the computer's own name; a board whose companion is on its own Bluetooth needs bluetooth.connect first); anything else, absent included, listens on TCP on every interface and a port the operating system picks the first time this node is served |
 | `name` | string | optional | for "ble", the name to advertise; absent is MSIM- and the node's name |
+| `port` | number | optional | for TCP, the port to listen on, refused when something else holds it; absent keeps the node's last port, or has the operating system pick one |
 
 **Answers** `node`, `addr`. Serving takes the port off the workbench, so a companion session on that node is released rather than shared. A second call for the same node replaces the listener rather than adding one, and keeps the address: the port is drawn once per node and asked for again on every serve after, including after a drop, because a client already pointed at the first address cannot be told about a second. A port taken by something else in the meantime moves the endpoint and says so. Over BLE, `addr` is the advertised name. The node still runs its USB build: the peripheral turns each frame into one notification and each write into a frame, so this tests a client against a simulated mesh rather than MeshCore's own BLE transport. It goes when the endpoint is dropped.
 
@@ -6309,6 +6363,42 @@ What the last update check found, without asking anything.
 **Client** `wb.update.status()`
 
 Planned, not written: no client defines `wb.update` yet - whether a newer release exists and getting it onto the disk. Call the verb itself in the meantime.
+
+### `warnings.dismiss`
+
+Put away one warning, or all of them.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `id` | number | optional, primary | the warning to put away, by the id warnings.list gives it; absent puts every one away |
+
+**Answers** `dismissed`, `left`. How many went and how many are still standing. An id nothing holds dismisses nothing and is not refused, because somebody else may have put it away first.
+
+**Example** - clear them before a run, so what is there afterwards belongs to it
+
+```json
+{"id":1,"method":"warnings.dismiss","params":{}}
+```
+
+**Client** `wb.call("warnings.dismiss")`
+
+### `warnings.list`
+
+Read what has gone wrong and not been put away: settings that could not be read or saved, a node whose program ended, a job that failed.
+
+**Takes** nothing.
+
+**Answers** `warnings`. Each has an `id`, the simulated instant it was raised and the sentence. The status line holds one sentence and loses it to the next, so this is where a failure is still found later. The last twenty are kept; the log has every one.
+
+**Example** - see what a run that looks wrong has already said about itself
+
+```json
+{"id":1,"method":"warnings.list","params":{}}
+```
+
+**Client** `wb.call("warnings.list")`
 
 ## The window
 

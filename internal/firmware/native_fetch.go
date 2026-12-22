@@ -228,9 +228,7 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 		if p, ok := c.cachedBinary(role, version); ok {
 			return p, nil
 		}
-		return "", fmt.Errorf("%w\n\nThe GitHub API is also how the catalogue lists builds; if this is "+
-			"a rate limit, set GITHUB_TOKEN (e.g. export GITHUB_TOKEN=$(gh auth token)) or wait an hour. "+
-			"Already-downloaded firmware keeps working without it", err)
+		return "", fmt.Errorf("could not ask GitHub which builds there are: %w", err)
 	}
 
 	// Three things worth knowing when this fails, and the old message gave

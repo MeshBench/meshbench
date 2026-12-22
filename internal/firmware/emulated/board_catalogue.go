@@ -453,9 +453,11 @@ func (e *RateLimitedError) Error() string {
 	if !e.Until.IsZero() {
 		when = " until " + e.Until.Format("15:04")
 	}
-	return "GitHub's API allowance for this address is used up" + when +
-		"; set GITHUB_TOKEN (export GITHUB_TOKEN=$(gh auth token)) to raise it. " +
-		"Already-downloaded images keep working without it"
+	if when == "" {
+		when = " for up to an hour"
+	}
+	return "GitHub is limiting how often this computer may ask" + when +
+		"; anything already downloaded keeps working"
 }
 
 // rateLimited is the refusal when that is what resp is, and nil otherwise.

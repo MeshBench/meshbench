@@ -15,6 +15,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/diag"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
@@ -54,7 +55,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 				done += " for " + board
 			}
 			if err != nil {
-				done = "download failed: " + plainDownloadError(err)
+				done = "download failed: " + plain.Why(err)
 				diag.Printf("firmware", "download %s %s %s: %v", role, version, board, err)
 			}
 			_, _ = st.Do(ctx, "job.progress", state.Job{

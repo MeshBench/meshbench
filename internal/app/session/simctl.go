@@ -10,6 +10,7 @@ package session
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -24,11 +25,13 @@ func registerSimControl(st *state.Store, s *Sim) {
 	// answered for the length of the run, which is indistinguishable from a
 	// hang.
 	st.Handle("sim.run", func(w *state.World, p any) (any, error) {
-		forMs := uint32(10_000)
-		if v, ok := numField(p, "for_ms"); ok && v > 0 {
-			forMs = uint32(v)
+		// To the end of a 32-bit millisecond clock, which is 49 days: past it
+		// the end of the run wrapped round to before its beginning.
+		v, err := numInRange("sim.run", "for_ms", p, 10_000, 1, float64(math.MaxUint32-w.NowMs))
+		if err != nil {
+			return nil, err
 		}
-		w.RunUntilMs = w.NowMs + forMs
+		w.RunUntilMs = w.NowMs + uint32(v)
 		w.Playing = true
 		w.Say(fmt.Sprintf("running to %.1f s", float64(w.RunUntilMs)/1000))
 		return map[string]any{
@@ -139,10 +142,25 @@ func registerSimControl(st *state.Store, s *Sim) {
 	// same control said honestly. A factor is accepted and converted so an
 	// existing script keeps working.
 	st.Handle("sim.speed", func(w *state.World, p any) (any, error) {
-		if v, ok := namedNum(p, "step_ms"); ok && v > 0 {
-			st.SetStepMs(uint32(v))
-		} else if v, ok := namedNum(p, "factor"); ok && v > 0 {
-			st.SetStepMs(uint32(float64(baseStepMs) * v))
+		step, stepSaid, err := namedNumAsked("sim.speed", "step_ms", p)
+		if err != nil {
+			return nil, err
+		}
+		factor, factorSaid, err := namedNumAsked("sim.speed", "factor", p)
+		if err != nil {
+			return nil, err
+		}
+		if stepSaid || factorSaid {
+			if !stepSaid {
+				step = float64(baseStepMs) * factor
+			}
+			// Said in the caller's own unit: a factor refused as a step is a
+			// number they never typed.
+			if math.IsNaN(step) || step < 1 || step > maxStepMs {
+				return nil, badParams("sim.speed takes a factor from %g to %g, or step_ms from 1 to %d",
+					1.0/baseStepMs, float64(maxStepMs)/baseStepMs, maxStepMs)
+			}
+			st.SetStepMs(uint32(step))
 		}
 		w.Say(fmt.Sprintf("%d ms per tick", st.StepMs()))
 		return map[string]any{"step_ms": st.StepMs()}, nil
@@ -151,3 +169,7 @@ func registerSimControl(st *state.Store, s *Sim) {
 
 // baseStepMs is what a factor of one means.
 const baseStepMs = 10
+
+// maxStepMs is the most simulated time one tick may carry. The window offers
+// up to 256 times; past ten seconds a tick the clock is jumping over traffic.
+const maxStepMs = 10_000

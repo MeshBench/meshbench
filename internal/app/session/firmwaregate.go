@@ -170,8 +170,8 @@ func (s *Sim) firmwareStartBlocker() error {
 	// firmware at all, so a 58-node Fife mesh reported a denominator two
 	// larger than the number of nodes the sentence is about.
 	return fmt.Errorf(
-		"no firmware for %d of %d nodes, so this run would be half a mesh: %s. "+
-			"Pin one in the Firmware panel, or download it there",
+		"%d of %d nodes have no firmware to run: %s. "+
+			"Choose or download a build for them in the Firmware panel",
 		len(missing), s.firmwareNodes(), strings.Join(namedFew(missing), ", "))
 }
 

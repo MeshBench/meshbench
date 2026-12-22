@@ -119,15 +119,15 @@ func TestTimeFormatsAllLandInTheRightCentury(t *testing.T) {
 }
 
 // An HTML login page decoded as JSON gives "invalid character '<'", which says
-// nothing about what went wrong. The error has to quote what came back.
+// nothing about what went wrong. The error says a web page came back, and whose.
 func TestErrorsQuoteTheResponse(t *testing.T) {
 	cs := &provider.CoreScope{BaseURL: "http://cs.test", HTTP: &fakeHTTP{body: "<!doctype html>\n<title>Sign in</title>"}}
 	_, err := cs.Nodes(context.Background())
 	if err == nil {
 		t.Fatal("an HTML page was accepted as a node list")
 	}
-	if !strings.Contains(err.Error(), "doctype") {
-		t.Errorf("error does not quote the body: %v", err)
+	if !strings.Contains(err.Error(), "web page") {
+		t.Errorf("the error does not say what came back: %v", err)
 	}
 
 	cs401 := &provider.CoreScope{BaseURL: "http://cs.test", HTTP: &fakeHTTP{status: 401, body: `{"error":"bad token"}`}}

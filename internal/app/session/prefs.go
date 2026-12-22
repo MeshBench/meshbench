@@ -127,7 +127,13 @@ func (s *Sim) LoadPrefs() error {
 	p, err := readPrefs(path)
 	if err != nil {
 		diag.Printf("prefs", "%v", err)
-		return err
+		// Kept, because the next setting changed writes the file again: one
+		// slipped comma cost somebody every choice they had ever made.
+		aside := path + ".damaged"
+		if rerr := os.Rename(path, aside); rerr != nil {
+			return fmt.Errorf("%w; the defaults are in use", err)
+		}
+		return fmt.Errorf("%w; the defaults are in use, and the old file is kept as %s", err, aside)
 	}
 	if p == nil {
 		// No file yet: nothing has been chosen, and nothing is applied. The
@@ -182,7 +188,9 @@ func (s *Sim) savePrefs(w *state.World) error {
 	if err := writePrefs(path, s.prefs); err != nil {
 		diag.Printf("prefs", "%v", err)
 		if w != nil {
-			w.Say("settings not saved: " + err.Error())
+			// Kept until it is read: the verb that asked goes on to say what
+			// it set, and that sentence took this one's place.
+			w.Warn("settings not saved, so this will be forgotten when MeshBench closes: " + err.Error())
 		}
 		return err
 	}

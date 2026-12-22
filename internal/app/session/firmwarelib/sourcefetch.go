@@ -3,6 +3,7 @@ package firmwarelib
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/sources"
 )
@@ -58,9 +60,16 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		}
 		ss := sourcesOf(s)
 		delete(ss.reading, r.id)
+		if errors.Is(r.err, sources.ErrNoRepository) && neverRead(r.id) {
+			// Just typed, and there is no such place. Kept, it sat in the list
+			// failing for ever.
+			_ = sourceStore().Remove(r.id)
+			w.Warn(plain.Why(r.err) + ", so it was not kept as a source")
+			return nil, nil
+		}
 		if r.err != nil {
-			ss.failed[r.id] = r.err.Error()
-			w.Say("could not read the firmware source " + r.id + ": " + r.err.Error())
+			ss.failed[r.id] = plain.Why(r.err)
+			w.Say("could not read the firmware source " + r.id + ": " + plain.Why(r.err))
 			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		delete(ss.failed, r.id)
@@ -121,7 +130,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		}
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
 		if _, err := cat.Import(f.path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
-			w.Say("could not put " + f.b.File + " in the library: " + err.Error())
+			w.Say("could not put " + f.b.File + " in the library: " + plain.Why(err))
 			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
 		fillLibrary(s, w)
@@ -155,6 +164,12 @@ func checkSources(st *state.Store, s *session.Sim, w *state.World, todo []source
 		w.Say(fmt.Sprintf("checking %d firmware source(s) for new builds", len(ids)))
 	}
 	return ids
+}
+
+// neverRead is whether a source has yet to answer once.
+func neverRead(id string) bool {
+	_, err := os.Stat(cachePath(id))
+	return os.IsNotExist(err)
 }
 
 func saveRead(id string, rs []sources.Release) error {

@@ -9,11 +9,11 @@ package study
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/world/provider"
 )
 
@@ -34,7 +34,10 @@ func registerValidate(st *state.Store, s *session.Sim) {
 		if url == "" {
 			return nil, fmt.Errorf("no source: set one with import.set_source")
 		}
-		url = strings.TrimRight(url, "/")
+		url, err := session.WebAddress(url)
+		if err != nil {
+			return nil, err
+		}
 		// A day when nobody says otherwise, and a refusal when somebody says
 		// something unusable. Zero, a negative and the string "twelve" all used
 		// to come out as twenty-four, so the report said it had compared a
@@ -51,14 +54,14 @@ func registerValidate(st *state.Store, s *session.Sim) {
 			since := time.Now().Add(-time.Duration(hours) * time.Hour)
 			out, err := session.FetchReceptions(context.Background(), url, since, s.Nodes())
 			if err != nil {
-				_, _ = st.Do(context.Background(), "validate.failed", err.Error())
+				_, _ = st.Do(context.Background(), "validate.failed", plain.Why(err))
 				return
 			}
 			// Reported, not discarded: an error returned to a goroutine
 			// nobody reads is a step that silently did not happen, and the
 			// next thing to run then calibrates against nothing.
 			if _, err := st.Do(context.Background(), "validate.compare", out); err != nil {
-				_, _ = st.Do(context.Background(), "validate.failed", err.Error())
+				_, _ = st.Do(context.Background(), "validate.failed", plain.Why(err))
 			}
 		}()
 		return map[string]any{"fetching": true, "hours": hours}, nil
@@ -67,7 +70,7 @@ func registerValidate(st *state.Store, s *session.Sim) {
 	st.HandleInternal("validate.failed", func(w *state.World, p any) (any, error) {
 		msg := session.SoleString(p)
 		w.Jobs = session.FinishJob(w.Jobs, "validate")
-		w.Say("validate: " + msg)
+		w.Warn("could not compare with the real network: " + msg)
 		return nil, nil
 	})
 

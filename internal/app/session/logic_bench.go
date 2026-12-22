@@ -18,7 +18,7 @@ import (
 // disconnect first, because two verbs dispatched separately arrive in
 // whichever order the scheduler picks - and serve landing before disconnect
 // released the port out from under the client that had just taken it.
-func (s *Sim) serve(name, kind string) (state.Endpoint, string, error) {
+func (s *Sim) serve(name, kind string, port int) (state.Endpoint, string, error) {
 	if s.eng == nil {
 		return state.Endpoint{}, "", ErrNoSimulation
 	}
@@ -48,7 +48,7 @@ func (s *Sim) serve(name, kind string) (state.Endpoint, string, error) {
 			link, err = s.eng.ServeCompanionUSB(name, srv, pidCodesVID, pidCodesPID)
 		}
 	default:
-		link, moved, err = s.serveTCP(name)
+		link, moved, err = s.serveTCP(name, port)
 	}
 	if err != nil {
 		return state.Endpoint{}, "", err
@@ -78,7 +78,16 @@ func (s *Sim) serve(name, kind string) (state.Endpoint, string, error) {
 // that error reads like a permissions problem. Every serve after that asks for
 // the same one back: a client attached to the first address cannot be told
 // about a second, so a re-serve that moved left it talking to a closed socket.
-func (s *Sim) serveTCP(name string) (*engine.CompanionLink, string, error) {
+func (s *Sim) serveTCP(name string, asked int) (*engine.CompanionLink, string, error) {
+	if asked != 0 {
+		// A port somebody named is that port or a refusal: another in its
+		// place is an address their client was not told about.
+		link, err := s.eng.ServeCompanionTCP(name, fmt.Sprintf("0.0.0.0:%d", asked))
+		if err != nil {
+			return nil, "", fmt.Errorf("port %d is not free on this computer: choose another, or leave it out to have one picked", asked)
+		}
+		return link, "", nil
+	}
 	if port, ok := s.servedPort(name); ok {
 		link, err := s.eng.ServeCompanionTCP(name, fmt.Sprintf("0.0.0.0:%d", port))
 		if err == nil {

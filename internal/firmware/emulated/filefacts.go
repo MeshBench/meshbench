@@ -57,6 +57,9 @@ var uf2Families = map[uint32]string{
 // espChips is the chip ID in an ESP image's extended header.
 var espChips = map[uint16]string{0: "ESP32", 2: "ESP32-S2", 5: "ESP32-C3", 9: "ESP32-S3", 12: "ESP32-C2", 13: "ESP32-C6"}
 
+// anyESP32 is an image whose header does not say which of the family it is.
+const anyESP32 = "ESP32 family"
+
 // maxInspect is the most of a file read to answer what it is. Larger than any
 // flash a board here has, so a whole image is always read whole.
 const maxInspect = 64 << 20
@@ -155,7 +158,7 @@ func binFacts(data []byte) FileFacts {
 		}
 		f.Chip = espChips[binary.LittleEndian.Uint16(data[hdr+12:])]
 		if f.Chip == "" {
-			f.Chip = "ESP32 family"
+			f.Chip = anyESP32
 		}
 		f.Partitions = HasPartitionTable(data)
 		if f.Partitions {

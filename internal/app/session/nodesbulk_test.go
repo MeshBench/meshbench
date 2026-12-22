@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -16,9 +17,17 @@ import (
 
 func bulkSession(t *testing.T, names ...string) (*state.Store, context.Context) {
 	t.Helper()
-	st, _ := Boot(Options{NoPrefs: true, Headless: true})
+	st, sm := Boot(Options{NoPrefs: true, Headless: true})
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
+	// A session left measuring goes on into the next test, and a graphics
+	// driver starting up there writes its cache into that test's directory.
+	t.Cleanup(func() {
+		for end := time.Now().Add(10 * time.Second); sm.warming() && time.Now().Before(end); {
+			time.Sleep(10 * time.Millisecond)
+		}
+		sm.Close()
+	})
 	go st.Run(ctx)
 	if _, err := st.Do(ctx, "project.new", map[string]any{}); err != nil {
 		t.Fatal(err)

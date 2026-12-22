@@ -3,6 +3,7 @@ package sources
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -34,6 +35,10 @@ type Asset struct {
 // separately, and the one before it.
 const releasesRead = 8
 
+// ErrNoRepository is GitHub knowing nothing by that name, which no amount of
+// trying again will change.
+var ErrNoRepository = errors.New("GitHub has no repository called")
+
 // Fetch asks GitHub for a source's newest releases.
 func Fetch(ctx context.Context, h firmware.Doer, repo string) ([]Release, error) {
 	if h == nil {
@@ -52,7 +57,7 @@ func Fetch(ctx context.Context, h firmware.Doer, repo string) ([]Release, error)
 	defer func() { _ = resp.Body.Close() }()
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
-		return nil, fmt.Errorf("GitHub has no repository called %s, or it is private", repo)
+		return nil, fmt.Errorf("%w %s, or it is private", ErrNoRepository, repo)
 	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests:
 		return nil, fmt.Errorf("GitHub is limiting how often this computer may ask; try again within the hour")
 	case resp.StatusCode != http.StatusOK:

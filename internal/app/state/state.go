@@ -89,6 +89,7 @@ type Snapshot struct {
 	// PinnedLinks are the open network's measured path losses. Shared, not
 	// copied: the session replaces the slice rather than editing it.
 	PinnedLinks []scenario.PinnedLink
+	Warnings    []Warning
 	// Matrix is the sweep last loaded, or nil.
 	Matrix *Matrix
 	// Energy is the site study last run, or nil.

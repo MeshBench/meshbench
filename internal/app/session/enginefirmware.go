@@ -89,13 +89,13 @@ func sayFirmwareFailures(w *state.World, down []engine.FirmwareFailure) {
 	const named = 5
 	for i, f := range down {
 		if i == named {
-			w.Say(fmt.Sprintf("and %d more node(s) stopped answering in the same tick",
+			w.Warn(fmt.Sprintf("and %d more node(s) stopped answering in the same tick",
 				len(down)-named))
 			return
 		}
-		w.Say(fmt.Sprintf(
-			"%s stopped answering and has been dropped from this run: %s; "+
-				"the rest of the mesh keeps going", f.Name, f.Why))
+		w.Warn(fmt.Sprintf(
+			"%s stopped answering: %s. The rest of the mesh keeps going; "+
+				"start it again from its panel", f.Name, f.Why))
 	}
 }
 

@@ -76,6 +76,8 @@ type Sim struct {
 	comeBack bool
 	// startedFor is the engine the last whole-mesh start was for.
 	startedFor *engine.Engine
+	// removed is what the last change took out of the network, for undoing.
+	removed []scenario.Node
 	// installFn puts a loaded network in place - the world's copy, the
 	// engine, and the tick. Held here because opening a fixture and starting
 	// a blank network are the same act with different contents, and a blank
@@ -383,6 +385,7 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 	}()
 	if s.eng != nil {
 		s.noteFirmwareUp()
+		s.noteRemoved(nodes)
 		_ = s.eng.Close()
 	}
 	s.nodes = nodes

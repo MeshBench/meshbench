@@ -7,6 +7,8 @@
 package state
 
 import (
+	"github.com/MeshBench/meshbench/internal/diag/plain"
+
 	"context"
 	"errors"
 	"fmt"
@@ -173,7 +175,7 @@ func (s *Store) Run(ctx context.Context) {
 			v, err := h(&s.world, c.params)
 			s.journalRecord(c.verb, c.params, err)
 			s.publish()
-			c.reply <- result{v, err}
+			c.reply <- result{v, plain.Error(err)}
 		case <-tick.C:
 			// Answer everything waiting before stepping.
 			//
@@ -194,7 +196,7 @@ func (s *Store) Run(ctx context.Context) {
 					v, err := h(&s.world, c.params)
 					s.journalRecord(c.verb, c.params, err)
 					s.publish()
-					c.reply <- result{v, err}
+					c.reply <- result{v, plain.Error(err)}
 				default:
 					drained = 64
 				}
@@ -236,7 +238,8 @@ func (s *Store) Do(ctx context.Context, verb string, params any) (any, error) {
 		case <-s.done:
 			return nil, ErrStopped
 		default:
-			return h(ctx, params)
+			v, err := h(ctx, params)
+			return v, plain.Error(err)
 		}
 	}
 	reply := make(chan result, 1)
@@ -307,6 +310,7 @@ func (s *Store) publish() {
 		Project:  s.world.Project,
 		Jobs:     jobs,
 		Status:   s.world.Status,
+		Warnings: append([]Warning(nil), s.world.Warnings...),
 		Log:      log,
 		FullLog:  fullLog,
 		Said:     s.world.Said,

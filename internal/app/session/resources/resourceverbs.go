@@ -14,6 +14,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerResources(st *state.Store, s *session.Sim) {
@@ -94,7 +95,7 @@ func registerResources(st *state.Store, s *session.Sim) {
 			case err != nil && ctx.Err() != nil:
 				end.What, end.Failed = "the "+name+" download was stopped", true
 			case err != nil:
-				end.What, end.Failed = "download failed: "+err.Error(), true
+				end.What, end.Failed = "download failed: "+plain.Why(err), true
 			}
 			_, _ = st.Do(done, "job.progress", end)
 			if err != nil {

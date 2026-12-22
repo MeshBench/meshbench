@@ -121,6 +121,11 @@
           "name": "name",
           "type": "string",
           "what": "for \"ble\", the name to advertise; absent is MSIM- and the node's name"
+        },
+        {
+          "name": "port",
+          "type": "number",
+          "what": "for TCP, the port to listen on, refused when something else holds it; absent keeps the node's last port, or has the operating system pick one"
         }
       ],
       "returns": [
@@ -2302,6 +2307,10 @@
         "runnable": true
       }
     },
+    "firmware.comeback": {
+      "what": "ask whether a network that changed while its firmware was up is owed a start",
+      "answers": "Asked by the firmware starter as it finishes, because a start under way when the network changed belonged to the one that has gone. It answers nothing; the start is said on the status line."
+    },
     "firmware.delete": {
       "what": "remove one build from the cache, to reclaim the disk or to prove a download works by taking away what it produced",
       "params": [
@@ -4447,6 +4456,36 @@
         "what": "read one running node's live region map"
       }
     },
+    "node.rename": {
+      "what": "give a node another name, and carry it to everything that finds the node by name",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node to rename, by its name now"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "what": "its new name, up to 64 characters; one the network already holds is refused"
+        }
+      ],
+      "returns": [
+        "node",
+        "was"
+      ],
+      "answers": "Links measured to the node, its scheduled traffic, the checks that name it and its stored settings all follow. The network is put together again, so running firmware restarts and the run goes back to its beginning; a companion connected to the node is let go.",
+      "example": {
+        "params": {
+          "node": "R1",
+          "to": "Hill repeater"
+        },
+        "what": "name a repeater after where it stands"
+      }
+    },
     "node.set_board": {
       "what": "say what hardware a node is, which is a change to the physics and not a label: the transmit ceiling, the receive chain's noise figure and the battery the energy model runs on all come off the board",
       "params": [
@@ -5150,6 +5189,18 @@
         "params": {},
         "what": "read every node's state and counters",
         "runnable": true
+      }
+    },
+    "nodes.undelete": {
+      "what": "put back the nodes last removed from the network, as they were",
+      "returns": [
+        "restored",
+        "nodes"
+      ],
+      "answers": "One step back: the nodes the last delete, trim or cut to a study area took out, with their boards, builds, regions and antennas. Refused when nothing has been removed since the network was opened.",
+      "example": {
+        "params": {},
+        "what": "take back a delete that was the wrong node"
       }
     },
     "packet.close": {
@@ -7451,6 +7502,39 @@
           "name": "coverage-review"
         },
         "what": "keep the layout a coverage study is read in"
+      }
+    },
+    "warnings.dismiss": {
+      "what": "put away one warning, or all of them",
+      "params": [
+        {
+          "name": "id",
+          "type": "number",
+          "primary": true,
+          "what": "the warning to put away, by the id warnings.list gives it; absent puts every one away"
+        }
+      ],
+      "returns": [
+        "dismissed",
+        "left"
+      ],
+      "answers": "How many went and how many are still standing. An id nothing holds dismisses nothing and is not refused, because somebody else may have put it away first.",
+      "example": {
+        "params": {},
+        "what": "clear them before a run, so what is there afterwards belongs to it",
+        "runnable": true
+      }
+    },
+    "warnings.list": {
+      "what": "read what has gone wrong and not been put away: settings that could not be read or saved, a node whose program ended, a job that failed",
+      "returns": [
+        "warnings"
+      ],
+      "answers": "Each has an `id`, the simulated instant it was raised and the sentence. The status line holds one sentence and loses it to the next, so this is where a failure is still found later. The last twenty are kept; the log has every one.",
+      "example": {
+        "params": {},
+        "what": "see what a run that looks wrong has already said about itself",
+        "runnable": true
       }
     },
     "waterfall.capture": {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	worldenv "github.com/MeshBench/meshbench/internal/rf/environ"
 )
 
@@ -156,7 +157,7 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 							"what had already been written is cached")
 					return
 				}
-				_, _ = st.Do(done, "environ.failed", err.Error())
+				_, _ = st.Do(done, "environ.failed", plain.Why(err))
 				return
 			}
 			note := "already cached"
@@ -200,7 +201,7 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 
 	st.HandleInternal("environ.failed", func(w *state.World, p any) (any, error) {
 		w.Jobs = session.FinishJob(w.Jobs, "environ-fetch")
-		w.Say("building pull failed: " + session.PrimaryString(p, "reason"))
+		w.Warn("the buildings did not arrive: " + session.PrimaryString(p, "reason"))
 		return nil, nil
 	})
 }

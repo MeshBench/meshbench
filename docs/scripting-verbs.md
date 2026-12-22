@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**281**<!--verbdoc:public--> public verbs a script can call and
-**47**<!--verbdoc:internal--> internal callbacks it cannot, **328**<!--verbdoc:total-->
+**285**<!--verbdoc:public--> public verbs a script can call and
+**48**<!--verbdoc:internal--> internal callbacks it cannot, **333**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **281**<!--verbdoc:public--> public verbs, plus **47**<!--verbdoc:internal-->
-  the workbench keeps to itself, **328**<!--verbdoc:total--> registered in
+- **285**<!--verbdoc:public--> public verbs, plus **48**<!--verbdoc:internal-->
+  the workbench keeps to itself, **333**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -148,6 +148,7 @@ Two verbs are **not** in this table:
 | `node.reflash_failed` | *a bare string*, `reason` string | — | *none* — the store telling itself a reflash failed |
 | `node.reflashed` | *a bare string*, `message` string | — | *none* — the store telling itself a reflash finished |
 | `node.regions` | *a bare string*, `node` string | `node`, `regions`, `default_scope` | `node.read_regions()` |
+| `node.rename` | *a bare string*, `node` string, `to` string | `node`, `was` | `wb.call("node.rename", ...)` |
 | `node.set_board` | *a bare string*, `node` string, `board` string | `node`, `board` | `node.board = ...` |
 | `node.set_firmware` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.firmware = build` |
 | `node.set_firmware_only` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.set_firmware(build, apply=False)` |
@@ -171,6 +172,7 @@ Two verbs are **not** in this table:
 | `nodes.select` | *a bare string*, `node` string | `selected` | `wb.nodes.select(name)` |
 | `nodes.select_many` | *a bare string*, `names` array | `selected` | `wb.nodes.select(*names)` |
 | `nodes.stats` | — | `nodes`, `stats` | `wb.nodes.refresh_stats()` |
+| `nodes.undelete` | — | `restored`, `nodes` | `wb.call("nodes.undelete")` |
 
 ### Boards
 
@@ -237,6 +239,7 @@ Two verbs are **not** in this table:
 | `firmware.built` | — | `built` | *none* — the build worker telling the store it finished |
 | `firmware.built_record` | — | — | *none* — the build worker telling the store what it built |
 | `firmware.choices` | *a bare string*, `node` string, `older` bool | `node`, `role`, `current`, `board`, `builds`, `board_builds` | `wb.firmware.choices(node)` |
+| `firmware.comeback` | — | — | *none* — the firmware starter asking whether a changed network is owed a start |
 | `firmware.delete` | *a bare string*, `path` string | `deleted` | `wb.firmware.delete(build)` |
 | `firmware.details` | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board`, `native`, `on_disk`, `path`, `settings_path`, `bytes`, `modified`, `in_use`, `kind`, `bootable`, `flash_mb`, `coproc_at_reset`, `card_required`, `dialect`, `notes`, `linux`, `linux_presets`, `linux_placeholders`, `linux_runs_in` | `wb.firmware.details(build)` |
 | `firmware.download` | *a bare string*, `role` string, `version` string, `board` string | `downloading`, `role`, `version`, `board`, `job` | `wb.firmware.download(role, version, board=None)` |
@@ -304,7 +307,7 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `bench.drop` | `node` string | `dropped` | `node.unserve()` |
 | `bench.refresh` | — | — | `wb.endpoints` |
-| `bench.serve` | `node` string, `kind` string, `name` string | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'usb'\|'ble', name=)` |
+| `bench.serve` | `node` string, `kind` string, `name` string, `port` number | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'usb'\|'ble', name=)` |
 | `bench.stray` | — | `at` | `wb.endpoints.stray()` - *planned*, no client defines `wb.endpoints` yet; call the verb |
 | `radio.deliver` | `node` string, `hex` string, `as` string | `node`, `as`, `bytes`, `delivered` | `node.deliver(frame_hex, as_='ok')` |
 | `radio.preset` | *a bare string*, `preset` string, `node` string | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
@@ -489,6 +492,8 @@ Two verbs are **not** in this table:
 | `update.reveal` | — | `opened` | `wb.update.reveal()` - *planned*, no client defines `wb.update` yet; call the verb |
 | `update.staged` | *a bare string*, `path` string | `staged` | *none* — the update download reporting back from its own worker |
 | `update.status` | — | `build`, `latest`, `tag`, `newer`, `available`, `notes`, `published`, `checked`, `asset`, `bytes`, `artefact`, `why`, `staged`, `feed`, `error`, `allowed`, `asked` | `wb.update.status()` - *planned*, no client defines `wb.update` yet; call the verb |
+| `warnings.dismiss` | *a bare string*, `id` number | `dismissed`, `left` | `wb.call("warnings.dismiss")` |
+| `warnings.list` | — | `warnings` | `wb.call("warnings.list")` |
 
 ### The window
 

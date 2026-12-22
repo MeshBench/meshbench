@@ -18,10 +18,10 @@ import (
 func TestPlayingWithNoMatrixSaysNothingCanBeReceived(t *testing.T) {
 	_, s := register(t)
 
-	// An empty session says nothing, because there is nothing to measure
-	// between and no traffic anybody is about to send.
-	if got := s.playLine(); got != "playing" {
-		t.Fatalf("an empty session was warned at: %q", got)
+	// An empty session says what to do about it: "playing" over a bench with
+	// nothing on it read as a run that was not working.
+	if got := s.playLine(); !strings.Contains(got, "place a repeater") {
+		t.Fatalf("an empty session said only %q", got)
 	}
 
 	s.nodes = []scenario.Node{

@@ -184,7 +184,13 @@ func Register(st *state.Store, s *Sim) {
 		s.build(f.scene, 869.618)
 		// Another network, not a change to this one: its firmware starts when
 		// somebody presses play.
-		s.comeBack = false
+		s.comeBack, s.removed = false, nil
+		// Nor are its companions this one's. A node of the same name had the
+		// last network's connection and everything said over it.
+		for name := range s.comps {
+			s.dropCompanion(name)
+		}
+		s.publishCompanions(w)
 		// The term the build settled on, now rather than at the first tick:
 		// a network opened and not yet run showed 0 dB in Validate and Live
 		// feed while Simulation said 25.1.
@@ -314,6 +320,8 @@ func Register(st *state.Store, s *Sim) {
 	s.installFn = installBody
 	registerClockVerbs(st, s)
 	registerComeBack(st, s)
+	registerRemovedNodes(st, s)
+	registerWarnings(st)
 	st.Handle("links.recompute", func(w *state.World, _ any) (any, error) {
 		// Also the verb a node move calls when the drag ends, so dragging a
 		// node across a country does not recompute every frame of the drag.

@@ -14,7 +14,9 @@ import (
 // runningMesh is a small mesh of stand-ins, started and playing.
 func runningMesh(t *testing.T, names ...string) (*state.Store, context.Context) {
 	t.Helper()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	d := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", d)
+	t.Setenv("APPDATA", d)
 	t.Setenv(fakenative.EnvMode, fakenative.ModeAttach)
 	t.Setenv(firmware.EnvNativeBinary, fakenative.Path())
 	t.Setenv(firmware.EnvNodeFS, t.TempDir())

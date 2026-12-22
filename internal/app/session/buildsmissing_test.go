@@ -109,7 +109,7 @@ func TestTheRefusalCountsNodesRatherThanTheQuotedFew(t *testing.T) {
 		t.Fatal("twenty nodes with nothing pinned did not block the run")
 	}
 	got := err.Error()
-	if !strings.Contains(got, "no firmware for 20 of 20 nodes") {
+	if !strings.Contains(got, "20 of 20 nodes have no firmware to run") {
 		t.Errorf("the count is not the number of nodes:\n%s", got)
 	}
 	// And the quoted list is still short, with the rest counted.

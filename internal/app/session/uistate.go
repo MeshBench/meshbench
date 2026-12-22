@@ -59,7 +59,14 @@ func registerSessionState(st *state.Store, s *Sim) {
 		if err := need(); err != nil {
 			return nil, err
 		}
-		if v, ok := numField(p, "scale"); ok && v > 0 {
+		v, asked, err := numAsked("ui.scale", "scale", p)
+		if err != nil {
+			return nil, err
+		}
+		if asked {
+			if v, err = inRange("ui.scale", "scale", v, 0.5, 3); err != nil {
+				return nil, err
+			}
 			s.ui.SetScale(v)
 			w.Say(fmt.Sprintf("interface scale %.2f", v))
 		}

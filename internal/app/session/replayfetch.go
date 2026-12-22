@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/world/provider"
 )
 
@@ -62,7 +63,7 @@ func registerReplayFetchVerbs(st *state.Store) {
 		src := &w.ReplaySource
 		src.Busy = ""
 		if got.err != nil {
-			src.Failed = got.err.Error()
+			src.Failed = plain.Why(got.err)
 			endReplayJob(w, "replay-observers", "listing the observers failed: "+src.Failed)
 			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}
@@ -146,7 +147,7 @@ func registerReplayFetchVerbs(st *state.Store) {
 		src := &w.ReplaySource
 		src.Busy = ""
 		if got.err != nil {
-			src.Failed = got.err.Error()
+			src.Failed = plain.Why(got.err)
 			endReplayJob(w, "replay-fetch", "fetching the day failed: "+src.Failed)
 			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
 		}

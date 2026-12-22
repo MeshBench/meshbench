@@ -25,6 +25,24 @@ func isESP32Board(board string) bool {
 	return strings.HasPrefix(strings.ToUpper(b.MCU), "ESP32")
 }
 
+// refuseAnotherChip turns away an image for a part this board has not got: an
+// ESP32 flash given to an nRF52840, or the other way about. Browse says so
+// beside the file; the verb stored it all the same, and it was found out by a
+// board that never came up.
+func refuseAnotherChip(path, board string) error {
+	if board == "" {
+		return nil
+	}
+	b, err := hw.BoardByName(board)
+	if err != nil {
+		return badParams("%v", err)
+	}
+	if why := emulated.InspectFile(path).WhyNotOn(b.MCU); why != "" {
+		return badParams("%s does not run on a %s: %s", filepath.Base(path), board, why)
+	}
+	return nil
+}
+
 // refuseHalfAnImage turns away an application-only build before it is stored.
 //
 // A published release for an ESP32 board carries two files whose names differ

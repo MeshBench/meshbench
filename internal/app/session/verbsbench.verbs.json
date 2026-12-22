@@ -46,6 +46,11 @@
         "name": "name",
         "type": "string",
         "what": "for \"ble\", the name to advertise; absent is MSIM- and the node's name"
+      },
+      {
+        "name": "port",
+        "type": "number",
+        "what": "for TCP, the port to listen on, refused when something else holds it; absent keeps the node's last port, or has the operating system pick one"
       }
     ],
     "returns": [

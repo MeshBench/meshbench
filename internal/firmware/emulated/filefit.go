@@ -32,7 +32,7 @@ func (f FileFacts) WhyNotOn(mcu string) string {
 	switch {
 	case f.Chip != mcu && !strings.HasPrefix(f.Chip, "ESP32"):
 		return fmt.Sprintf("built for %s, and this is an %s board", f.Chip, mcu)
-	case f.Chip != mcu:
+	case f.Chip != mcu && f.Chip != anyESP32:
 		return fmt.Sprintf("an %s image, and this is an %s board", f.Chip, mcu)
 	case f.Format != "bin":
 		return "an ESP32 board starts from a whole flash image (.bin), and this is a ." + f.Format

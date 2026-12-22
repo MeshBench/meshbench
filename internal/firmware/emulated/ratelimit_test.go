@@ -14,7 +14,7 @@ func TestARateLimitIsSaid(t *testing.T) {
 	resp.Header.Set("X-RateLimit-Remaining", "0")
 	resp.Header.Set("X-RateLimit-Reset", "1792894182")
 	got := rateLimited(resp)
-	if got == nil || !strings.Contains(got.Error(), "GITHUB_TOKEN") || got.Until.Unix() != 1792894182 {
+	if got == nil || !strings.Contains(got.Error(), "limiting how often") || got.Until.Unix() != 1792894182 {
 		t.Errorf("a rate limit read as %v", got)
 	}
 	resp.Header.Set("X-RateLimit-Remaining", "12")

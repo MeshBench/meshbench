@@ -15,7 +15,7 @@ func TestANodeStartedMidRunCountsFromItsOwnStart(t *testing.T) {
 	n := &Node{}
 	n.state.Store(&nodeState{spec: scenario.Node{Name: "Obs"}})
 	e := &Engine{nodes: []*Node{n}, firmwareAt: 900_000,
-		firmwareDown: map[string]bool{"Obs": true}}
+		firmwareDown: map[string]string{"Obs": "it exited"}}
 	if !e.adopt(0, &firmware.Node{}, 0) {
 		t.Fatal("not adopted")
 	}

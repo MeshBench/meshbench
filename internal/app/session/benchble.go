@@ -26,7 +26,7 @@ func (s *Sim) serveBLE(name, local string) (state.Endpoint, string, error) {
 	if err := s.companionReachable(name); err != nil {
 		return state.Endpoint{}, "", err
 	}
-	ep, moved, err := s.serve(name, "tcp")
+	ep, moved, err := s.serve(name, "tcp", 0)
 	if err != nil {
 		return state.Endpoint{}, "", err
 	}

@@ -55,6 +55,9 @@ type World struct {
 	// PinnedLinks are the open network's measured path losses, carried so a
 	// save writes back what was opened rather than dropping it.
 	PinnedLinks []scenario.PinnedLink
+	// Warnings are what went wrong and has not been put away: see Warn.
+	Warnings []Warning
+	warned   uint64
 	// Links are the pairs that can hear each other, with the weaker
 	// direction's margin. Computed when the network changes rather than per
 	// frame: it is an n-squared path loss, and the answer only moves when a

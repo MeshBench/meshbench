@@ -1,0 +1,6 @@
+{
+  "firmware.comeback": {
+    "what": "ask whether a network that changed while its firmware was up is owed a start",
+    "answers": "Asked by the firmware starter as it finishes, because a start under way when the network changed belonged to the one that has gone. It answers nothing; the start is said on the status line."
+  }
+}

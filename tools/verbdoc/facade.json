@@ -125,6 +125,11 @@
     "firmware.start": "wb.firmware.start()",
     "firmware.state": "wb.firmware.state()  /  wb.firmware.wait_started()",
     "firmware.started": "",
+    "firmware.comeback": "",
+    "node.rename": "wb.call(\"node.rename\", ...)",
+    "nodes.undelete": "wb.call(\"nodes.undelete\")",
+    "warnings.list": "wb.call(\"warnings.list\")",
+    "warnings.dismiss": "wb.call(\"warnings.dismiss\")",
     "firmware.failed": "",
     "console.type": "node.console.send(line)",
     "console.read": "node.console.read()  /  node.console.tail",
@@ -353,6 +358,7 @@
     "node.reflash_failed": "the store telling itself a reflash failed",
     "board.probe_finished": "a probe worker reporting back",
     "firmware.started": "the firmware starter reporting back",
+    "firmware.comeback": "the firmware starter asking whether a changed network is owed a start",
     "firmware.failed": "the firmware starter reporting a failure",
     "fleet.replies": "the reply collector, called only by its own goroutine",
     "links.set": "the warm publishing its matrix",
@@ -567,6 +573,7 @@
         "terrain",
         "gpu",
         "job",
+        "warnings",
         "update"
       ]
     },
