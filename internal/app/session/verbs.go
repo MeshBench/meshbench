@@ -198,6 +198,9 @@ func Register(st *state.Store, s *Sim) {
 		// feed while Simulation said 25.1.
 		w.ExcessLossDB, w.Calibrated = s.excessLossDB, s.excessSet
 		w.Links = nil
+		// Nothing in it is running yet. Left as they were, nodes of the same
+		// name went on reading "running" until the clock next moved.
+		w.Stats = s.nodeStats(nil)
 		// Always through warm, never a shortcut off a carried matrix: a
 		// carry-in - in-process or from disk under this geometry's
 		// fingerprint - primes the cache but is not proof every pair is

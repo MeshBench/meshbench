@@ -366,7 +366,7 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Pinned = append(v.Pinned, Pin{A: p.A, B: p.B, LossDB: p.LossDB, Note: p.Note})
 	}
 	recode(s.Experiment, &v.Exp.Arms)
-	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
+	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = runsDone(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
 	if b.outward != nil {
 		b.outward(&v)
 	}

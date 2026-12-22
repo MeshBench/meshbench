@@ -144,10 +144,21 @@ type Event struct {
 // Exp is the A/B matrix as far as it has got: one summary per arm, and
 // what it concluded or why it cannot yet.
 type Exp struct {
-	Arms    []map[string]any `json:"arms"`
-	Cells   int              `json:"cells"`
-	Verdict string           `json:"verdict"`
-	Warning string           `json:"warning"`
+	Arms []map[string]any `json:"arms"`
+	// Cells is how many runs have finished, not how many were asked for.
+	Cells   int    `json:"cells"`
+	Verdict string `json:"verdict"`
+	Warning string `json:"warning"`
+}
+
+func runsDone(rows []state.RunRow) int {
+	n := 0
+	for _, r := range rows {
+		if r.State == "done" || r.State == "failed" {
+			n++
+		}
+	}
+	return n
 }
 
 // Comp is a companion session: the chat the phone app would show.

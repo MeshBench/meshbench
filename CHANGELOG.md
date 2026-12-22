@@ -161,6 +161,8 @@ Espressif's QEMU fork at -23.
 - A new experiment starts at none finished, and sending a message while one is
   running says so, with a button to stop it.
 - Opening another network ends an experiment that was running on the last one.
+- **Watch a message travel** waits for the firmware after a network is opened
+  again, and a comparison counts the runs that have finished.
 - Saving never writes one network over another that a script had closed.
 - The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
   and restarted for ever.
