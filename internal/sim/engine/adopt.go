@@ -67,6 +67,7 @@ func (e *Engine) StartedWith(n *Node) (scenario.FirmwareRef, bool) {
 // it off, so a reader that asked only whether there was one saw a node whose
 // program had died an hour ago as running, and refused to start it.
 func (e *Engine) StoppedAnswering(name string) (string, bool) {
+	e.noteGone()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	why, down := e.firmwareDown[name]
@@ -77,6 +78,7 @@ func (e *Engine) StoppedAnswering(name string) (string, bool) {
 // closes what is left of them, so a start finds those nodes empty. Named nodes
 // only, or every one when none is named.
 func (e *Engine) DetachStopped(names ...string) {
+	e.noteGone()
 	want := map[string]bool{}
 	for _, n := range names {
 		want[n] = true

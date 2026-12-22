@@ -200,3 +200,33 @@ func TestAClosedEngineDoesNotCallItsNodesFailed(t *testing.T) {
 		t.Errorf("a closed engine reported %+v", down)
 	}
 }
+
+// On a paused run nothing ticks, so a program that ended was counted as
+// running, and starting the firmware passed over it.
+func TestAProgramThatEndsWhilePausedIsNoticed(t *testing.T) {
+	e := engine.New(flat{100}, engine.Config{StepMs: 10})
+	defer func() { _ = e.Close() }()
+	br, err := firmware.Listen("127.0.0.1:0", "node")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Add(node("node", 56.70, -3.90, 22), &firmware.Node{Bridge: br, Backend: noopBackend{}})
+	fake := dialFake(t, br.Addr())
+	waitAttached(t, br)
+	if n := e.FirmwareCount(); n != 1 {
+		t.Fatalf("%d running before it ended", n)
+	}
+	fake.crash()
+	for deadline := time.Now().Add(5 * time.Second); e.FirmwareCount() != 0; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("still counted as running")
+		}
+	}
+	if down := e.FirmwareFailures(); len(down) != 1 || down[0].Why != "its firmware program ended" {
+		t.Errorf("reported %+v", down)
+	}
+	e.DetachStopped()
+	if n, _ := e.NodeByName("node"); e.FirmwareOf(n) != nil {
+		t.Error("a start would have passed over it")
+	}
+}

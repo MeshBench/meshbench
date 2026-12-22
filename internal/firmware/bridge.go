@@ -477,13 +477,6 @@ func (b *Bridge) send(kind byte, payload []byte) error {
 	return err
 }
 
-// Attached reports whether an emulator is connected.
-func (b *Bridge) Attached() bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.conn != nil
-}
-
 func (b *Bridge) Close() error {
 	b.mu.Lock()
 	wasOpen := !b.closed

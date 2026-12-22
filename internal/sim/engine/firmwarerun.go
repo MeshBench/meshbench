@@ -197,6 +197,27 @@ func (e *Engine) markFirmwareDown(name string, fw *firmware.Node, why string) {
 	why += emulatorReason(fw)
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.markDownLocked(name, why)
+}
+
+// noteGone marks every node whose program has ended since the last tick. A
+// tick finds that out for itself; on a paused run nothing ticks, so the node
+// went on counting as running and a start left it as it was.
+func (e *Engine) noteGone() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, n := range e.nodes {
+		if n.Firmware == nil || n.Firmware.Bridge == nil || !n.Firmware.Bridge.Gone() {
+			continue
+		}
+		if _, down := e.firmwareDown[n.specRef().Name]; down {
+			continue
+		}
+		e.markDownLocked(n.specRef().Name, whyDown("", firmware.ErrClosed)+emulatorReason(n.Firmware))
+	}
+}
+
+func (e *Engine) markDownLocked(name, why string) {
 	if e.firmwareDown == nil {
 		e.firmwareDown = map[string]string{}
 	}

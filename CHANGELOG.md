@@ -168,6 +168,8 @@ Espressif's QEMU fork at -23.
   (`node.radio_adopt`) keeps the coding rate right.
 - On the breadboard, clicking a link's label picks that link, not one crossing
   under it. An observer is shown as listening rather than not started.
+- A node whose program ends while the run is paused shows as stopped at once,
+  and starting the firmware starts it again.
 - Saving never writes one network over another that a script had closed.
 - The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
   and restarted for ever.
