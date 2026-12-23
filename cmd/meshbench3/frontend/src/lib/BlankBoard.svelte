@@ -12,7 +12,7 @@
   let board = $state('');
   let st = $state<St>({ powered: false });
   let role = $state('');
-  let seen = $state('');
+  let seen = $state(''), kept = $state('');
   const roles = [['', 'Read it from what was flashed'], ['simple_repeater', 'Repeater'], ['companion_radio_usb', 'Companion, USB'], ['companion_radio_ble', 'Companion, Bluetooth'], ['simple_room_server', 'Room server']];
 
   async function read() {
@@ -22,9 +22,9 @@
     st = (s.value ?? { powered: false }) as St;
   }
   $effect(() => { read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
-  async function power() { const r = await B.Ask('usb.blank', { board }); toast(r.said); await read(); }
+  async function power() { kept = ''; const r = await B.Ask('usb.blank', { board }); toast(r.said); await read(); }
   async function reset() { const r = await B.Ask('board.reset', { node: st.name ?? '' }); toast(r.said); await read(); }
-  async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); await read(); }
+  async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string; kept?: boolean; version?: string; role?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); kept = v?.kept ? `${roles.find(x => x[0] === v.role)?.[1] ?? v.role} ${v.version}` : ''; await read(); }
 </script>
 
 <div class="blank">
@@ -55,6 +55,7 @@
           <label>What was flashed <select bind:value={role}>{#each roles as [v, l] (v)}<option value={v}>{l}</option>{/each}</select></label>
           <button type="button" class="btn pri" onclick={keep}>Keep it in the library</button>
         </div>
+        {#if kept}<p class="ok"><i></i>Kept as {kept}. It is with the other builds for {boardLabel(st.board)}, and any node on one can run it.</p>{/if}
       </li>
     </ol>
   {/if}

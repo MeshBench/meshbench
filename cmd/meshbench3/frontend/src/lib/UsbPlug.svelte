@@ -4,14 +4,17 @@
   // out so it can be run by hand. Every fact is the session's usb.state.
   import { B } from './api';
   import { toast } from './store.svelte';
+  import { leaf } from './paths';
   import { DL, fetchFor } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
 
+  // seen is what a browser's port list calls it: the device's own name, then
+  // the port the system gave it.
   let { node, api, seen = $bindable('') }: { node: string; seen?: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
   type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string; needs_driver?: boolean; asks?: boolean; port?: string; label?: string; waiting?: string; driver_page?: string; unplugged?: boolean };
   let st = $state<St>({ served: false });
 
-  async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) { st = r.value as St; seen = st.attached ? st.label || '' : ''; } }
+  async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) { st = r.value as St; seen = st.attached && st.port ? `MeshBench ${node} (${leaf(st.port)})` : ''; } }
   $effect(() => { node; read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function plug() { const r = await api.Do('usb.plug', { node }); toast(r.said); await read(); }
   // The driver Windows needs: downloaded here, then its own installer opens.
