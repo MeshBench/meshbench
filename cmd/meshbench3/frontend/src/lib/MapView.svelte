@@ -92,7 +92,7 @@
       const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
       if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : away) return;
       away = true;
-      if (!ready) setTimeout(() => map.setStyle(BARE, { diff: false }));
+      if (!ready) setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
     });
     map.on('sourcedata', e => { if (away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') away = false; });
     map.on('mousedown', boxStart);
@@ -118,7 +118,7 @@
     let raf = 0;
     const loop = () => { now = performance.now(); if (S.pulses.length) S.pulses = S.pulses.filter(p => now - p.t0 < 700); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); setMap(null); map.remove(); };
+    return () => { cancelAnimationFrame(raf); ready = mounted = false; setMap(null); map.remove(); };
   });
 
   $effect(() => {
@@ -136,7 +136,6 @@
   // The nodes and links lie over the map, so the wheel and a drag that start
   // on one are passed down to it: a busy network was mostly places where the
   // map could not be zoomed or moved.
-  let footH = $state(0);
   let pressed: MouseEvent | null = null;
   function pass(e: MouseEvent) {
     e.preventDefault();
@@ -180,7 +179,7 @@
   // The session's coverage raster, fetched when a new one lands and shown
   // under the overlay. Turned on by itself, because asking for coverage and
   // then having to find a switch to see it is one step too many.
-  let covNote = $state('');
+  let covNote = $state(''), footH = $state(0);
   $effect(() => {
     const key = D.view?.covKey;
     if (!ready || !key) return;
@@ -188,6 +187,9 @@
       if (!r.url) return;
       const coords: [[number, number], [number, number], [number, number], [number, number]] = [[r.west, r.north], [r.east, r.north], [r.east, r.south], [r.west, r.south]];
       lastCov = { url: r.url, coordinates: coords };
+      // Left, or changing its style, since it was asked for: there is no map
+      // to draw on now, and the next style puts the coverage back itself.
+      if (!ready) return;
       const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
       if (src) src.updateImage({ url: r.url, coordinates: coords });
       else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
@@ -199,8 +201,8 @@
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
   async function clearCoverage() {
     await run('coverage.clear');
-    if (map.getLayer('cov')) map.removeLayer('cov');
-    if (map.getSource('cov')) map.removeSource('cov');
+    if (ready && map.getLayer('cov')) map.removeLayer('cov');
+    if (ready && map.getSource('cov')) map.removeSource('cov');
     lastCov = null; covNote = ''; layers.Coverage = false;
   }
   // Search asks for the map to come to a node by bumping MT.centre; a

@@ -28,6 +28,14 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -30.
 
 ### Added
+- A running board's screen can be touched and typed on: in a node's Device tab,
+  click the picture to touch a board with a touch panel, and type where it has a
+  keyboard. Its buttons sit underneath and are held for as long as the mouse
+  holds them, so a long press reaches the firmware as one. `board.touch` takes
+  `picture` for a point on the drawn screen, and `board.profiles` names the
+  boards with `touch` and a `keyboard`
+- Moving a node on the map, and starting a new breadboard over one with parts
+  on it, can be undone from the message that says so
 - The Firmware page starts from what the network runs, one line per build with
   the newer release and an Update beside it, then every build that exists for a
   device: pick a board, and filter by what it does (Repeater, Companion, Room
@@ -164,6 +172,23 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A drag let go in the wrong place, or with Escape pressed, puts the thing
+  back: a part from the shelf, a part on the bench, a node on the map. Only the
+  left button drags, a click with Move no longer shifts a node, and a node lands
+  where it is put however it was held
+- The map zooms and moves with the pointer over a node or a link
+- The shelf works from the keyboard
+- In a small window, or with coverage drawn, the map's buttons and notes no
+  longer lie over each other, and menus stay inside the window
+- Boards added to the bench keep clear of each other, and a bench made smaller
+  still shows every part
+- A window that reloads keeps the tab of an unsaved breadboard
+- An emulated ESP32 board is no longer told to fetch a bootloader it does not
+  use, and `node.bootloader` refuses one as it says
+- `board.screenshot` puts its picture in place whole, so a window reading it
+  never meets half of one
+- `board.press` checks the pin of a board chosen on the breadboard, as it did
+  for one the network names
 - The **Debugger** switch on a node's Device page works on a native node, where it
   was always refused, and goes back when the session says no; on a Mac the
   command it gives is `lldb`
