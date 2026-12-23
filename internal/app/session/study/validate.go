@@ -9,6 +9,7 @@ package study
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -50,9 +51,10 @@ func registerValidate(st *state.Store, s *session.Sim) {
 		id := "validate"
 		w.StartJob(state.Job{
 			ID: id, What: "fetching observations", Total: 1})
+		nodes := slices.Clone(s.Nodes())
 		go func() {
 			since := time.Now().Add(-time.Duration(hours) * time.Hour)
-			out, err := session.FetchReceptions(context.Background(), url, since, s.Nodes())
+			out, err := session.FetchReceptions(context.Background(), url, since, nodes)
 			if err != nil {
 				_, _ = st.Do(context.Background(), "validate.failed", plain.Why(err))
 				return
