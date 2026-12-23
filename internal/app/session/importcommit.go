@@ -152,7 +152,7 @@ func registerImport(st *state.Store, s *Sim) {
 			hours = v
 		}
 		id := "infer"
-		w.Jobs = append(w.Jobs, state.Job{ID: id, What: "reading traffic"})
+		w.StartJob(state.Job{ID: id, What: "reading traffic"})
 		url := s.imp.url
 		// The window is what the caller asked for, and until recently it was
 		// accepted, echoed back and then dropped: every import read the most

@@ -989,7 +989,7 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running |
+| `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet |
 
 **Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
 
@@ -5986,7 +5986,7 @@ Download one runtime resource as a job that can be stopped, which is how a headl
 | `kind` | string | optional | which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
 | `version` | string | optional | the release to fetch, named rather than bare; the row's own version overrides it wherever the row carries one |
 
-**Answers** `fetching`, `version`, `job`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name>`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
+**Answers** `fetching`, `version`, `job`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name> <version>`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
 
 **Example** - fetch the SoftDevice an emulated nRF52 boots
 

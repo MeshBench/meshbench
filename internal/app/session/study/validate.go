@@ -48,7 +48,7 @@ func registerValidate(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		id := "validate"
-		w.Jobs = append(w.Jobs, state.Job{
+		w.StartJob(state.Job{
 			ID: id, What: "fetching observations", Total: 1})
 		go func() {
 			since := time.Now().Add(-time.Duration(hours) * time.Hour)

@@ -36,7 +36,7 @@ func registerJobControl(st *state.Store) {
 				return nil, nil
 			}
 		}
-		w.Jobs = append(w.Jobs, j)
+		w.StartJob(j)
 		return nil, nil
 	})
 

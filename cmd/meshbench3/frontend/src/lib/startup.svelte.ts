@@ -6,7 +6,7 @@
 import { BB } from './api';
 import { MB, type BNode } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
-import { toast } from './store.svelte';
+import { fail } from './messages.svelte';
 
 // A reply that says a line was not taken. MeshCore answers a good setting
 // with OK and a bad one with an error, unknown command or a usage line.
@@ -65,7 +65,8 @@ async function keepUp() {
     const r = await BB.Do('node.start', { node: n.name });
     // A start already under way is not a failure: the next look tries again.
     // Nor is a node the session says is running while the view still lagged.
-    if (!r.ok && !/while the firmware is starting|is already running/.test(r.said)) toast(`${n.name} would not start: ${r.said}`);
+    // Nor is a build still to be downloaded: Play asks about that one.
+    if (!r.ok && !/while the firmware is starting|is already running|not downloaded yet/.test(r.said)) fail(`${n.name} would not start: ${r.said}`);
   }
 }
 
@@ -90,7 +91,7 @@ export async function watchStarts() {
   let stopped = false;
   for (const n of due) {
     const why = await runScript(n);
-    if (why) { stopped = true; toast(`${n.name}'s start-up script stopped the run. ${why}`); }
+    if (why) { stopped = true; fail(`${n.name}'s start-up script stopped the run. ${why}`); }
   }
   if (playing && !stopped) await BB.Do('sim.play', {});
   busy = false;

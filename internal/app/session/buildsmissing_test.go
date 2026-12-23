@@ -199,3 +199,20 @@ func TestAPinToAnotherRolesBuildIsReportedAsSuch(t *testing.T) {
 		}
 	}
 }
+
+// One node is started on the store's goroutine, so a build that is not here is
+// refused there rather than fetched while every other verb waits.
+func TestStartingANodeWithoutItsBuildIsRefusedRatherThanFetched(t *testing.T) {
+	t.Setenv(firmware.EnvNativeBinary, "")
+	node := repeaterNode("Hill")
+	node.Firmware = scenario.FirmwareRef{Version: "repeater-v0.0.0-not-a-release"}
+	s := &Sim{nodes: []scenario.Node{node}}
+
+	err := s.startNode(t.Context(), "Hill", 1)
+	if err == nil || !strings.Contains(err.Error(), "not downloaded yet") {
+		t.Fatalf("starting a node whose build is missing: %v", err)
+	}
+	if err := s.nodeBuildMissing("Somebody else"); err != nil {
+		t.Errorf("another node's build was held against this one: %v", err)
+	}
+}

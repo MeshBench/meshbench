@@ -150,7 +150,7 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 		// started by accident. state.Job carries a Cancel and the jobs strip
 		// draws it; this job simply never supplied one.
 		ctx, stop := context.WithCancel(context.Background())
-		w.Jobs = append(w.Jobs, state.Job{ID: id, What: what, Total: 1, Cancel: stop})
+		w.StartJob(state.Job{ID: id, What: what, Total: 1, Cancel: stop})
 		w.Say(fmt.Sprintf("pulling %s footprints: %d patch(es) around the "+
 			"nodes, %.0f km2", source, len(patches), patchesAreaKm2(patches)))
 		go func() {

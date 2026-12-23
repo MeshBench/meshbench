@@ -59,8 +59,8 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 		go func() {
 			defer func() { b.starting.Store(false); cancel() }()
 			err := l.sm.PlayWhenReady(ctx, l.st, 0, 0)
-			if err != nil && ctx.Err() == nil && b.app != nil {
-				b.app.Event.Emit("said", "Could not start: "+err.Error())
+			if err != nil && ctx.Err() == nil {
+				b.fail("Could not start: " + err.Error())
 			}
 		}()
 		return Result{OK: true, Said: "Bringing the mesh up, then playing"}

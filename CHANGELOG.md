@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -28.
+Espressif's QEMU fork at -30.
 
 ### Added
 - The Firmware page starts from what the network runs, one line per build with
@@ -339,6 +339,13 @@ Espressif's QEMU fork at -28.
   application failed its own check and restarted once on every fresh board.
 - The screen lights on ESP32 firmware written in Rust, `mesh-rs` among it. The
   I2C bus never reported that the screen had answered.
+- A download tried again, or both SoftDevices fetched in one session, no longer
+  leaves a job that never finishes.
+- A Play that fails while the mesh is coming up leaves its reason on screen
+  until it is closed, rather than for three seconds.
+- The question asked when a build is missing carries on by itself once the build
+  has arrived. Starting one node no longer holds everything else up while it
+  downloads: it says the build is not here yet.
 - Serving a node over this computer's Bluetooth says, on Linux, whether
   Bluetooth is off, missing, or its service stopped, and what to do. It works
   again after the service restarts.

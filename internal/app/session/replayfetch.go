@@ -170,7 +170,7 @@ func registerReplayFetchVerbs(st *state.Store) {
 }
 
 func startReplayJob(w *state.World, id, what string) {
-	w.Jobs = append(finishJob(w.Jobs, id), state.Job{ID: id, What: what, Total: 1})
+	w.StartJob(state.Job{ID: id, What: what, Total: 1})
 }
 
 // endReplayJob finishes the job, failed when there is a reason.

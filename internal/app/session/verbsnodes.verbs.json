@@ -183,7 +183,7 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "which node starts; a name this network has not got is refused, and so is a node that is already running"
+        "what": "which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet"
       }
     ],
     "returns": [

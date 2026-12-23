@@ -281,6 +281,32 @@ type Job struct {
 	Failed bool
 }
 
+// StartJob puts a job on the list, in place of the last one of its name.
+//
+// Progress is matched by ID and finds the first row that has it, so a second
+// row under one name is never updated: a download that had failed and was tried
+// again finished, and its row said it was still running for the rest of the
+// session.
+func (w *World) StartJob(j Job) {
+	kept := make([]Job, 0, len(w.Jobs)+1)
+	for _, was := range w.Jobs {
+		if was.ID != j.ID {
+			kept = append(kept, was)
+		}
+	}
+	w.Jobs = append(kept, j)
+}
+
+// JobRunning says whether the job of this name is still in flight.
+func (w *World) JobRunning(id string) bool {
+	for i := range w.Jobs {
+		if w.Jobs[i].ID == id {
+			return !w.Jobs[i].Finished
+		}
+	}
+	return false
+}
+
 // JobsRunning is how many jobs are still in flight.
 //
 // A finished job is deliberately left in the list by some of the things that

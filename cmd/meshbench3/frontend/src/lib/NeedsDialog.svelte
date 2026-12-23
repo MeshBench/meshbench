@@ -23,6 +23,17 @@
       sizes = m;
     });
   });
+  // Something else can bring the piece in while the question is still up: a
+  // node given its build fetches it too. Nothing is left to ask then, so what
+  // was pressed carries on.
+  $effect(() => {
+    if (!NEEDS.open || NEEDS.busy) return;
+    const id = setInterval(async () => {
+      const rows = await (NEEDS.check ?? (() => runNeeds(NEEDS.api!)))();
+      if (NEEDS.open && !NEEDS.busy && !rows.length) finish(true);
+    }, 1500);
+    return () => clearInterval(id);
+  });
   const allow = (n: Need) => n.kind === 'permission';
   const allAllow = $derived(NEEDS.rows.every(allow));
   const allUpdate = $derived(NEEDS.rows.length > 0 && NEEDS.rows.every(n => n.update));

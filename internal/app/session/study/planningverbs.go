@@ -53,7 +53,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		// combined differently. Rasterising 311 of them takes minutes, so this
 		// runs as a job and reports rather than blocking the store.
 		id := "coverage-" + mode
-		w.Jobs = append(w.Jobs, state.Job{
+		w.StartJob(state.Job{
 			ID: id, What: "coverage: " + mode, Total: len(w.Nodes)})
 		names := make([]string, 0, len(w.Nodes))
 		for _, n := range w.Nodes {

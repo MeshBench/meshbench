@@ -28,6 +28,7 @@ var assets embed.FS
 
 func init() {
 	application.RegisterEvent[string]("said")
+	application.RegisterEvent[string]("failed")
 	application.RegisterEvent[View]("view")
 	application.RegisterEvent[View]("benchview")
 	application.RegisterEvent[[]string]("confirmquit")
