@@ -1,6 +1,9 @@
 package engine
 
-import "github.com/MeshBench/meshbench/internal/world/scenario"
+import (
+	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
+)
 
 // PinFirmware changes which build a node will run the next time it starts,
 // and reports how many nodes it changed.
@@ -77,6 +80,7 @@ func (e *Engine) PinBoard(name, board string, role scenario.Role) int {
 			s.Firmware.Board = board
 			if role != "" {
 				s.Firmware.Role = role
+				s.Kind = s.Kind.Running(role)
 			}
 		})
 		n++
@@ -94,6 +98,19 @@ func (e *Engine) PinBlank(name, board string) {
 			nd.changeSpec(func(s *scenario.Node) {
 				s.Firmware = scenario.FirmwareRef{Board: board, Blank: true}
 			})
+		}
+	}
+}
+
+// PinLinux gives a node its own Linux launch, or nil to run its build as the
+// build is set up, so the engine's copy of the scenario starts it the way the
+// panels say.
+func (e *Engine) PinLinux(name string, l *firmware.LinuxLaunch) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, nd := range e.nodes {
+		if nd.specRef().Name == name {
+			nd.changeSpec(func(s *scenario.Node) { s.Firmware.Linux = l })
 		}
 	}
 }

@@ -24,8 +24,8 @@ func TestYearRoundsTheSquareDropsTheLeapDayAndCaches(t *testing.T) {
 		for at := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC); at.Year() == 2024; at = at.Add(time.Hour) {
 			ts, v = append(ts, fmt.Sprint(at.Unix())), append(v, "5")
 		}
-		_, _ = fmt.Fprintf(w, `{"hourly":{"time":[%s],"temperature_2m":[%s],"shortwave_radiation":[%s]}}`,
-			strings.Join(ts, ","), strings.Join(v, ","), strings.Join(v, ","))
+		_, _ = fmt.Fprintf(w, `{"hourly":{"time":[%s],"temperature_2m":[%s],"shortwave_radiation":[%s],"diffuse_radiation":[%s]}}`,
+			strings.Join(ts, ","), strings.Join(v, ","), strings.Join(v, ","), strings.Join(v, ","))
 	}))
 	defer srv.Close()
 	a := Archive{BaseURL: srv.URL, Dir: t.TempDir()}
@@ -73,12 +73,20 @@ func TestMeasuredLightBelongsToTheHourBeforeItsStamp(t *testing.T) {
 			b.WriteString("0")
 		}
 	}
+	b.WriteString(`],"diffuse_radiation":[0`)
+	for i := 1; i < 8760; i++ {
+		if i == 10 {
+			b.WriteString(",120")
+		} else {
+			b.WriteString(",0")
+		}
+	}
 	b.WriteString(`]}}`)
 	hs, err := decode(strings.NewReader(b.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hs[9].GHIWM2 != 300 || hs[10].GHIWM2 != 0 {
+	if hs[9].GHIWM2 != 300 || hs[9].DiffuseWM2 != 120 || hs[10].GHIWM2 != 0 {
 		t.Errorf("09:00 hour %v W/m², 10:00 hour %v; want the light in the 09:00 hour", hs[9].GHIWM2, hs[10].GHIWM2)
 	}
 }

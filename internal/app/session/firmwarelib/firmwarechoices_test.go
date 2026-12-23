@@ -39,7 +39,7 @@ func TestBoardChoicesPutTheNodesOwnBoardFirst(t *testing.T) {
 		{Role: "simple_repeater", Version: "v1.18.0", Board: "Heltec_v3", OnDisk: true},
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v3"},
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "RAK_4631"},
-		{Role: "simple_repeater", Version: "v1.19.0", Board: "Station_G2"},
+		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v2"},
 		{Role: "companion_radio_usb", Version: "v1.19.0", Board: "Heltec_v3"},
 	}
 	got := boardChoices(lib, "simple_repeater", "RAK4631", []string{"Heltec_v3", "RAK_4631"}, false)
@@ -64,5 +64,16 @@ func TestOlderReleasesListEveryVersionNewestFirst(t *testing.T) {
 	}
 	if len(vs) != 3 || vs[0] != "v1.19.0" || vs[1] != "v1.17.1" || vs[2] != "v1.9.0" {
 		t.Fatalf("every release, newest first: %v", vs)
+	}
+}
+
+func TestAReleaseNumberKeepsItsPatch(t *testing.T) {
+	for in, want := range map[string]string{"repeater-v1.17.1": "v1.17.1", "room-server-v1.19.0": "v1.19.0", "v1.18.0": "v1.18.0", "main": "main", "my-v2-fix": "my-v2-fix"} {
+		if got := releaseNumber(in); got != want {
+			t.Errorf("releaseNumber(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if !newerVersion(releaseNumber("repeater-v1.17.1"), releaseNumber("repeater-v1.17.0")) {
+		t.Error("v1.17.1 is not newer than v1.17.0")
 	}
 }

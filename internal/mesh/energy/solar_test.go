@@ -11,15 +11,15 @@ import (
 // split into direct and diffuse light is wrong.
 func TestMeasuredSunFavoursASouthTiltInWinter(t *testing.T) {
 	sun := energy.SunAt(56.72, -3.72, 355, 12)
-	const ghi = 180 // a bright winter noon, W/m²
+	noon := energy.Hour{GHIWM2: 180, DiffuseWM2: 70} // a bright winter one
 	flat := energy.Panel{PeakW: 50}
 	south := energy.Panel{PeakW: 50, TiltDeg: 60, AzimuthDeg: 180}
 	north := energy.Panel{PeakW: 50, TiltDeg: 60, AzimuthDeg: 0}
-	f, s, n := flat.HarvestFromGHIW(sun, 355, ghi), south.HarvestFromGHIW(sun, 355, ghi), north.HarvestFromGHIW(sun, 355, ghi)
+	f, s, n := flat.HarvestFromHour(sun, noon), south.HarvestFromHour(sun, noon), north.HarvestFromHour(sun, noon)
 	if !(s > f && f > n) {
 		t.Fatalf("south %.2f W, flat %.2f W, north %.2f W: want south > flat > north", s, f, n)
 	}
-	if w := south.HarvestFromGHIW(energy.SunAt(56.72, -3.72, 355, 0.5), 355, ghi); w != 0 {
+	if w := south.HarvestFromHour(energy.SunAt(56.72, -3.72, 355, 0.5), noon); w != 0 {
 		t.Fatalf("midnight harvest %.2f W, want 0", w)
 	}
 }

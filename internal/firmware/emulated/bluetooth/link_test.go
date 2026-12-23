@@ -186,3 +186,61 @@ func TestALinkAcknowledgesTheBoardHangingUp(t *testing.T) {
 		t.Errorf("the link ended with %v, want it lost", c.Link.Err())
 	}
 }
+
+// One advert already on air when the board took the connection can arrive
+// after its first answer, and is not the board letting the link go; a run of
+// them with no connection event between is.
+func TestALateAdvertDoesNotEndALink(t *testing.T) {
+	air, err := Listen()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = air.Close() }()
+	board := dialFake(t, air)
+	advert := []byte{0x40, 6, 1, 2, 3, 4, 5, 0xC0}
+	taken := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-taken:
+				return
+			default:
+			}
+			board.send(AdvertisingAccess, advert)
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	step := make(chan struct{})
+	go func() {
+		if _, _, ok := board.receive(); !ok {
+			return
+		}
+		close(taken)
+		time.Sleep(10 * time.Millisecond)
+		board.send(connectionAccess, []byte{0x01 | 1<<2, 0}) // the first answer
+		board.send(AdvertisingAccess, advert)                // late, from before it
+		board.send(connectionAccess, []byte{0x01 | 1<<3, 0}) // the link goes on
+		<-step
+		for range lostAfter {
+			board.send(AdvertisingAccess, advert)
+		}
+	}()
+	c, err := air.Dial(5 * time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-c.Link.Done():
+		t.Fatalf("one late advert ended the link: %v", c.Link.Err())
+	case <-time.After(200 * time.Millisecond):
+	}
+	close(step)
+	select {
+	case <-c.Link.Done():
+		if !errors.Is(c.Link.Err(), ErrLinkLost) {
+			t.Errorf("the link ended with %v, want it lost", c.Link.Err())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the board advertising again did not end the link")
+	}
+}

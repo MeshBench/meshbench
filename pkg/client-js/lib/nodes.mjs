@@ -408,13 +408,25 @@ export class Node {
    *  it. */
   async wipe() { await this._wb.call("node.wipe", { node: this.name }); }
 
-  /** Make the fix this crashed board's row names under `crash`, and start it
-   *  again. Resolves to the fix made.
-   *
-   *  One is known: a build that uses the floating point unit before its
-   *  scheduler starts has the unit turned on at reset, a setting kept with the
-   *  build. Refused for a node with no fix named. */
-  async apply_fix() { return ((await this._wb.call("node.apply_fix", { node: this.name })) ?? {}).fix ?? ""; }
+  /** Which bootloader and SoftDevice this emulated nRF52 board holds, and
+   *  where they came from: `from` is `maker`, `update` or `none`. A board
+   *  keeps them when its application changes; `fits` is false when the pinned
+   *  build needs another SoftDevice. */
+  async bootloader() { return (await this._wb.call("node.bootloader", { node: this.name })) ?? {}; }
+
+  /** Restart this node with the maker's bootloader and SoftDevice back, as
+   *  reflashing the factory image does. What the firmware stored is kept. */
+  async restore_bootloader() { await this._wb.call("node.bootloader_restore", { node: this.name }); }
+
+  /** Read, or with `launch` set, this node's own command line and wiring for
+   *  a build that is a program for a Linux board: an object of args, env,
+   *  spidev, gpiochip, dio1, busy, nss and reset, or false to go back to the
+   *  build's. The answer carries build_linux, own and runs. */
+  async linux(launch) {
+    const p = { node: this.name };
+    if (launch !== undefined) p.linux = launch;
+    return (await this._wb.call("node.linux", p)) ?? {};
+  }
 
   // ---- waiting ---------------------------------------------------------
 

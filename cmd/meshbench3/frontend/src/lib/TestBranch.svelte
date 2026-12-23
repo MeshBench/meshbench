@@ -6,6 +6,7 @@
   import { BB } from './api';
   import { toast } from './store.svelte';
   import { MB, loadTemplate } from './bench.svelte';
+  import { buildLog, followBuild } from './buildref';
   import { settle } from './emu.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -15,12 +16,12 @@
 
   async function go() {
     if (!ref.trim()) return;
-    working = true; failed = null;
+    working = true; failed = null; step = 'Fetching…';
     const p: Record<string, string> = { repo: repo.trim(), ref: ref.trim(), ...(companion ? {} : { role: 'simple_repeater' }) };
     const start = await BB.Do('firmware.build_ref', p);
     if (!start.ok) { working = false; failed = { reason: start.said, tail: [] }; return; }
     const label = (start.value as any)?.label as string, checkout = (start.value as any)?.checkout as string;
-    const res = (await waitBuilt(checkout)) as any;
+    const res = await followBuild(BB, checkout, s => (step = s || step));
     if (!res?.ok) { working = false; failed = { reason: res?.reason ?? 'the build stopped', tail: res?.tail ?? [], log: res?.log }; return; }
     if (onto === 'chain') { loadTemplate('chain'); settle(); }
     const names: string[] = [];
@@ -51,23 +52,8 @@
     }
     return late;
   }
-  // waitBuilt follows firmware.build_result until this build has answered.
-  async function waitBuilt(checkout: string) {
-    for (let t = 0; t < 1800; t++) {
-      await new Promise(res => setTimeout(res, 1000));
-      // The fetch and the build share one job, which says which it is on.
-      const jobs = ((await BB.Part('jobs').catch((): null => null)) ?? []) as { id: string; What: string; what?: string }[];
-      const j = jobs.find(x => x.id === 'firmware-build' || (x as any).ID === 'firmware-build') as any;
-      if (j) step = j.What ?? j.what ?? step;
-      const r = await BB.Do('firmware.build_result', {});
-      const v = r.value as any;
-      if (v && 'ok' in v && v.source === checkout) return v;
-    }
-    return { ok: false, reason: 'no answer in half an hour' };
-  }
   async function copyLog() {
-    const r = await BB.Do('firmware.build_result', { full: 'true' });
-    const text = (r.value as any)?.text as string;
+    const text = await buildLog(BB);
     if (!text) { toast('There is no log to copy: the fetch stopped before anything was built.'); return; }
     await navigator.clipboard.writeText(text);
     toast(`Copied the build log, ${text.split('\n').length} lines`);

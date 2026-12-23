@@ -2,8 +2,10 @@
   import LinkPanel from './LinkPanel.svelte';
   // The guided goals. Every verdict here is read back from the session after
   // the verbs ran; nothing is written in advance.
-  import { D, S, openForm, home, band, toast, ensureReady } from './store.svelte';
+  import { D, S, openForm, home, band, weakestLink, toast, ensureReady } from './store.svelte';
   import { B } from './api';
+  import { F } from './files.svelte';
+  import { db } from './decibels';
 
   const KITS = [
     { name: 'Small', what: 'Heltec V3, 3 m pole, 22 dBm', board: 'Heltec_v3', h: 3, tx: 22 },
@@ -39,15 +41,45 @@
   let from = $state(''), to = $state(''), text = $state('Testing, can anyone hear this?');
   $effect(() => { if (!from && comps.length) { from = comps[0]; to = comps[1] ?? comps[0]; } });
   let sentAt = $state(0);
+  // Past this much simulated time a flood has finished, however many relays:
+  // still nothing means it is not coming.
+  const waited = $derived(((D.view?.now ?? 0) - sentAt) / 1000);
+  // follow opens the packet itself: who heard it, who missed it, and why.
+  async function follow() {
+    const sent = [...(D.view?.sends ?? [])].filter(s => s.from === from && s.at >= sentAt && s.packet);
+    if (!sent.length) return toast(`${from} never transmitted it: its firmware is still waiting to send, or did not take the message.`);
+    await call('packet.open', { id: String(sent[0].packet) });
+    S.guided = false; S.home = false; S.flow = ''; S.mode = 'explain'; S.item = 'packet'; S.sel = { kind: 'none' }; S.dock = 'Packet';
+  }
   const arrived = $derived((D.comps.find(c => c.node === to)?.msgs ?? []).filter(m => !m.mine && m.text.includes(text.slice(0, 40))));
-  // up waits for the named nodes' firmware, starting the run if it has not
-  // been; a companion with no firmware has no port to connect to.
+  // up has the run playing and the named nodes' firmware up. Playing even
+  // when the firmware already is: a paused run carries nothing, and a message
+  // sent into one waits at "0.0 s since sending" for as long as anybody looks.
+  let down = $state<string[]>([]);
+  // sweeping is an experiment standing in the way of a message.
+  let sweeping = $state(false);
+  async function stopSweep() {
+    busy = true;
+    await call('experiment.stop');
+    for (let i = 0; i < 120 && D.view?.jobs?.length; i++) await new Promise(r => setTimeout(r, 500));
+    sweeping = false;
+    await send();
+  }
+  // again starts the ones that did not come up, and carries on once they have.
+  async function again() {
+    busy = true; err = '';
+    for (const n of down) { await call('node.stop', { node: n }); await call('node.start', { node: n }); }
+    down = []; busy = false;
+    await send();
+  }
   async function up(names: string[]) {
+    down = []; sweeping = false;
+    if (((await B.Ask('experiment.state', {})).value as any)?.running) { sweeping = true; err = 'An experiment is running, and it has the network until it finishes.'; return false; }
     const running = () => names.every(x => D.nodes.find(n => n.name === x)?.state === 'running');
-    if (running()) return true;
     if (!S.playing) { if (!(await ensureReady(B))) return false; await call('sim.play'); }
+    if (running()) return true;
     for (let i = 0; i < 180 && !running(); i++) await new Promise(r => setTimeout(r, 500));
-    if (!running()) err = 'The firmware did not come up within 90 seconds.';
+    if (!running()) { down = names.filter(x => D.nodes.find(n => n.name === x)?.state !== 'running'); err = `${down.join(' and ')} did not start within 90 seconds.`; }
     return running();
   }
   async function send() {
@@ -90,6 +122,15 @@
   }
   const pct = (x: any) => (typeof x === 'number' ? (x <= 1 ? x * 100 : x).toFixed(1) + '%' : '-');
 
+  // How long is left, which the session works out from the runs it has done.
+  let left = $state<number | null>(null);
+  const mins = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} seconds` : `${Math.round(s / 60)} minutes`);
+  $effect(() => {
+    if (S.flow !== 'compare' || S.step !== 2) return;
+    const t = setInterval(async () => { left = ((await B.Ask('experiment.state', {})).value as any)?.left_s ?? null; }, 2000);
+    return () => clearInterval(t);
+  });
+
   function next() {
     err = '';
     if (S.flow === 'site' && S.step === 1) return placeSite();
@@ -114,7 +155,8 @@
         {#if site < 0}<p class="note">Placing…</p>
         {:else}
           <div class="verdict" class:bad={!siteLinks.length}><b>{siteLinks.length ? `It hears ${siteLinks.length} ${siteLinks.length === 1 ? 'node' : 'nodes'}` : 'It hears nobody from here'}</b>
-            {siteLinks.filter(l => l[3] > 10).length} strongly, {siteLinks.filter(l => l[3] <= 10).length} with little to spare. Both directions have to close for a link to count.</div>
+            {siteLinks.filter(l => l[3] > 10).length} strongly, {siteLinks.filter(l => l[3] <= 10).length} with little to spare. Both directions have to close for a link to count.{#if D.view?.ground !== 'terrain'} <b class="bare">Worked out over flat ground: hills are not here yet, so this is the most it could be.</b>{/if}</div>
+          {#if D.view?.ground !== 'terrain'}<button type="button" class="btn" onclick={() => call('terrain.allow', { on: 'true' })}>Use the real hills</button>{/if}
           <button type="button" class="btn" onclick={() => call('coverage.compute', { node: SITE })}>Show the ground it covers</button>
           <button type="button" class="lnk" onclick={() => { S.sel = { kind: 'node', i: site }; S.flow = ''; }}>Open it as a node</button>
         {/if}
@@ -122,7 +164,7 @@
         <div class="btns"><button type="button" class="btn pri" onclick={home}>Keep it</button><button type="button" class="btn" onclick={async () => { await call('nodes.delete', { node: SITE }); S.ghost = null; S.step = 0; }}>Remove it and try another spot</button></div>
       {/if}
     {:else if S.flow === 'msg'}
-      {#if !comps.length}<p class="note">This network has no companions to send from. Place one first.</p>
+      {#if !comps.length}<p class="note">This network has no companions, and a message needs one to be sent from and one to arrive at.</p><button type="button" class="btn" onclick={() => openForm('nodes.place')}>Add a companion</button>
       {:else if S.step === 0}
         <label class="fld">From<select bind:value={from}>{#each comps as c}<option>{c}</option>{/each}</select></label>
         <label class="fld">Watch it arrive at<select bind:value={to}>{#each comps as c}<option>{c}</option>{/each}</select></label>
@@ -132,8 +174,11 @@
       {:else}
         {#if arrived.length}
           <div class="verdict"><b>Arrived at {to}{arrived[0].hops > 0 ? ` over ${arrived[0].hops} ${arrived[0].hops === 1 ? 'hop' : 'hops'}` : ''}.</b> {arrived[0].snr ? `Received at ${arrived[0].snr} dB SNR.` : 'The node reports no hop count or SNR for channel messages.'} The relays it crossed lit up on the map.</div>
+        {:else if waited > 60}
+          <div class="verdict bad"><b>It did not reach {to}.</b> A minute has passed since it was sent, and a flood is over in a few seconds. Every relay it did reach is on the map.</div>
+          <button type="button" class="btn pri" onclick={follow}>Show where it stopped</button>
         {:else}
-          <div class="verdict bad"><b>Not at {to} yet.</b> Watch the map: each relay lights the link it crossed. Simulated time since sending: {(((D.view?.now ?? 0) - sentAt) / 1000).toFixed(1)} s.</div>
+          <div class="verdict bad"><b>Not at {to} yet.</b> Watch the map: each relay lights the link it crossed. Simulated time since sending: {waited.toFixed(1)} s.</div>
         {/if}
         <button type="button" class="btn" onclick={send}>Send it again</button>
       {/if}
@@ -141,19 +186,19 @@
       {#if !link}<div class="ask">Click a line on the map. Two nodes that cannot hear each other have no line: pick them here instead.</div>
         <LinkPanel />
       {:else if S.step === 0}
-        <div class="ask">The link between <b>{D.nodes[link[0]].name}</b> and <b>{D.nodes[link[1]].name}</b>, the weakest one that still works. Click another line to change.</div>
+        <div class="ask">The link between <b>{D.nodes[link[0]].name}</b> and <b>{D.nodes[link[1]].name}</b>{S.sel.kind === 'link' && S.sel.i === weakestLink() ? ', the weakest one that still works' : ''}. Click another line to change.</div>
         <details class="other"><summary>Two nodes with no line between them</summary><LinkPanel /></details>
       {:else}
         <div class="verdict" class:bad={link[3] < 3}><b>{link[3] > 10 ? 'They hear each other well both ways.' : link[3] > 0 ? 'They only just hear each other.' : 'At least one direction does not close.'}</b>
           {D.nodes[link[1]].name} hears {D.nodes[link[0]].name} with {link[4]} dB to spare; the other way it is {link[5]} dB. {band(link[3])}.</div>
-        {#each D.view?.budgets ?? [] as bd, i}<details open={i === 0}><summary>{bd.From ?? 'One way'} to {bd.To ?? 'the other'}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
+        {#each D.view?.budgets ?? [] as bd, i}<details open={i === 0}><summary>{bd.From ?? 'One way'} to {bd.To ?? 'the other'}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{db(t.DB)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{db(bd.MarginDB)} dB</b></dd></dl></details>{/each}
         <button type="button" class="lnk" onclick={() => { S.guided = false; S.flow = ''; S.mode = 'explain'; S.item = 'linkb'; }}>Open the link tools</button>
       {/if}
     {:else if S.flow === 'compare'}
       {#if S.step === 0}
         <label class="fld">Build A<select bind:value={bA}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
         <label class="fld">Build B<select bind:value={bB}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
-        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p>{:else if bA === bB}<p class="note">Pick two different builds: one build against itself has no difference to find.</p>{/if}
+        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p><button type="button" class="btn" onclick={() => (F.system = 'firmware')}>Get two builds</button>{:else if builds.length < 2}<p class="note">You have one repeater build. A comparison needs a second.</p><button type="button" class="btn" onclick={() => (F.system = 'firmware')}>Get another release</button>{:else if bA === bB}<p class="note">Pick two different builds: one build against itself has no difference to find.</p>{/if}
       {:else if S.step === 1}
         <div class="ask">One flood from {comps[0] ?? 'the first node'}, 90 seconds a run, three seeds each. Each run is its own engine, so nothing else on the map changes.</div>
       {:else}
@@ -161,12 +206,14 @@
         {#if ex?.arms?.length}
           <table class="t"><thead><tr><th></th><th>Runs</th><th>Delivered</th><th>Sent</th><th>Airtime</th></tr></thead>
             <tbody>{#each ex.arms as a}<tr><td>{a.Arm}</td><td>{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td>{pct(a.Delivered)}</td><td>{a.TX?.toFixed?.(0) ?? '-'}</td><td>{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
-        {:else}<p class="note">Running: {ex?.cells ?? 0} runs finished.</p>{/if}
+        {:else}<p class="note">Running: {ex?.cells ?? 0} of 6 runs finished{left != null ? `, about ${mins(left)} left` : '. How long it will take shows once the first is done'}.</p>{/if}
         {#if ex?.verdict}<div class="verdict"><b>{ex.verdict}</b></div>{:else if ex?.warning}<p class="note">{ex.warning}</p>{/if}
         <button type="button" class="lnk" onclick={() => { S.guided = false; S.flow = ''; S.mode = 'compare'; S.item = 'exp'; }}>Open the full results</button>
       {/if}
     {/if}
     {#if err}<p class="err">{err}</p>{/if}
+    {#if err && sweeping}<div class="btns"><button type="button" class="btn pri" disabled={busy} onclick={stopSweep}>Stop the experiment</button></div>{/if}
+    {#if err && down.length}<div class="btns"><button type="button" class="btn pri" disabled={busy} onclick={again}>Start {down.length > 1 ? 'them' : 'it'} again</button><button type="button" class="btn" onclick={() => { S.flow = ''; S.home = false; S.guided = false; S.sel = { kind: 'node', i: D.nodes.findIndex(n => n.name === down[0]) }; S.ntab = 'Overview'; }}>Show me why</button></div>{/if}
     <div class="btns nav">
       {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
       {#if S.step < goal.steps.length - 1}
@@ -201,5 +248,6 @@
   .kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:12px}
   .t{width:100%;border-collapse:collapse;font-size:13px}.t th{color:var(--dim);font-weight:500;text-align:right}.t td{text-align:right;padding:4px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px}.t td:first-child,.t th:first-child{text-align:left}
   .err{margin:0;color:var(--warn);font-size:13px}
+  .bare{color:var(--warn);font-weight:500}
   details summary{cursor:pointer;color:var(--crest)}
 </style>

@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -93,8 +94,8 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		return nil, fmt.Errorf("boundary: search: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("boundary: search returned %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("searching for the area: %w", err)
 	}
 
 	var rows []struct {
@@ -215,8 +216,8 @@ func (c *Client) ReverseSearch(ctx context.Context, lat, lon float64) ([]Found, 
 		return nil, fmt.Errorf("boundary: reverse lookup: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("boundary: reverse lookup returned %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("finding the area: %w", err)
 	}
 
 	var row struct {

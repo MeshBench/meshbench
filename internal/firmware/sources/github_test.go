@@ -35,7 +35,7 @@ func TestReleasesBecomeBuilds(t *testing.T) {
 
 	host := "meshcore-simple_repeater-" + runtime.GOOS + "-" + runtime.GOARCH
 	nb := Builds(Source{ID: Native}, []Release{{Tag: "repeater-v1.19.0", Assets: []Asset{{Name: host}, {Name: "meshcore-simple_repeater-plan9-mips"}}}})
-	if len(nb) != 1 || nb[0].Runs != RunsHere || nb[0].Version != "v1.19.0" || nb[0].Role != "simple_repeater" || nb[0].Label() != "v1.19.0" {
+	if len(nb) != 1 || nb[0].Runs != RunsHere || nb[0].Version != "v1.19.0" || nb[0].Role != "simple_repeater" || nb[0].Label() != "repeater-v1.19.0" {
 		t.Errorf("native: %+v", nb)
 	}
 }
@@ -91,5 +91,41 @@ func TestSourcesAreAddedOnceAndListedOnesStay(t *testing.T) {
 	}
 	if err := st.Remove(s.ID); err != nil {
 		t.Error(err)
+	}
+}
+
+// ZephCore names its files for Zephyr board targets and leaves the version to
+// the release's tag.
+func TestAZephyrReleaseIsReadByBoardRoleAndTag(t *testing.T) {
+	got := Builds(Source{ID: "zephcore"}, []Release{{Tag: "1.19.1-zephcore", Assets: []Asset{
+		{Name: "rak4631-repeater-e6da09f.uf2"},
+		{Name: "rak4631-repeater-e6da09f.zip"},
+		{Name: "heltec_wifi_lora32_v3-esp32s3-procpu-companion-e6da09f-merged.bin"},
+		{Name: "heltec_wifi_lora32_v3-esp32s3-procpu-companion-e6da09f-update.bin"},
+		{Name: "heltec_t114-companion-noscreen-e6da09f.uf2"},
+		{Name: "heltec_wifi_lora32_v43-esp32s3-procpu-repeater-e6da09f-merged.bin"},
+		{Name: "SoftDevice_v6_formatter.uf2"},
+		{Name: "xiao_mg24-repeater-e6da09f.hex"},
+	}}})
+	want := []struct {
+		device, role, variant string
+		runs                  Runs
+	}{
+		{"RAK_4631", "simple_repeater", "", RunsEmulated},
+		{"Heltec_v3", "companion_radio", "", RunsEmulated},
+		// The application alone, for a board that already has the rest.
+		{"Heltec_v3", "companion_radio", "", RunsFlashOnly},
+		{"Heltec_t114", "companion_radio", "noscreen", RunsEmulated},
+		// The V4.3 has another front end than the V4 MeshBench has.
+		{"", "simple_repeater", "", RunsFlashOnly},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("read %d builds, want %d: %+v", len(got), len(want), got)
+	}
+	for i, w := range want {
+		b := got[i]
+		if b.Device != w.device || b.Role != w.role || b.Variant != w.variant || b.Runs != w.runs || b.Label() != "zephcore-1.19.1" {
+			t.Errorf("%s: %q %q %q %q %q, want %+v", b.File, b.Device, b.Role, b.Variant, b.Runs, b.Label(), w)
+		}
 	}
 }

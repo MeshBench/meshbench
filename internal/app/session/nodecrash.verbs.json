@@ -1,26 +1,27 @@
 {
-  "node.apply_fix": {
-    "what": "make the fix a crashed emulated board's row names under crash.fix - today one: a build that uses the floating point unit before its scheduler starts has the unit turned on at reset - then start the board again",
+  "node.previous_firmware": {
+    "what": "put a node back on the build it ran before the one it has now, and start it again",
     "params": [
       {
         "name": "node",
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "the crashed node; refused when absent, unknown, or when its row names no fix"
+        "what": "the node to put back; refused when absent, unknown, or when it has only had one build since the network was opened"
       }
     ],
     "returns": [
       "node",
-      "fix",
-      "restarted"
+      "version",
+      "board",
+      "role"
     ],
-    "answers": "`fix` is the fix made, as the row named it (coproc_at_reset). The setting is kept with the build, so every node running it starts that way from now on; firmware.update turns it off again. Refused, saying so, for a node that has not crashed in a way the workbench knows a fix for.",
+    "answers": "The answer names the build it is going back to. Going back is a change of build like any other, so asking again returns to the one it left. As with `node.set_firmware`, a node that will not start arrives afterwards as `node.reflash_failed`.",
     "example": {
       "params": {
-        "node": "Heltec"
+        "node": "Hilltop"
       },
-      "what": "start a fork's build that crashed with a Coprocessor exception with its floating point unit on"
+      "what": "go back after a new build crashes"
     }
   }
 }

@@ -19,6 +19,11 @@ var (
 	leFeatures = []byte{0x21, 0, 0, 0, 0, 0, 0, 0}
 )
 
+const (
+	vendorGroup    = 0x3f
+	unknownCommand = 0x01
+)
+
 // supportedCommands says every command is supported except the two that
 // would move LE Secure Connections' elliptic curve into the controller:
 // Bluedroid then does it in software, and this controller has none to give.
@@ -38,10 +43,12 @@ func (c *Controller) command(op uint16, p []byte) {
 	diag.Printf("bluetooth", "hci command %04x %x", op, p)
 	ok := []byte{0}
 	switch op {
+	case 0x0c35: // Host Number Of Completed Packets, which is never answered
+		return
 	case 0x0c03: // Reset
 		c.mu.Lock()
 		link := c.link
-		c.link, c.advertising, c.advData = nil, false, nil
+		c.link, c.advertising, c.advData, c.scanData = nil, false, nil, nil
 		c.mu.Unlock()
 		if link != nil {
 			link.end(errors.New("bluetooth: the board reset its Bluetooth"))
@@ -96,6 +103,12 @@ func (c *Controller) command(op uint16, p []byte) {
 			c.advData = append([]byte(nil), p[1:1+int(p[0])]...)
 		}
 		c.mu.Unlock()
+	case 0x2009: // LE Set Scan Response Data
+		c.mu.Lock()
+		if len(p) > 0 && int(p[0]) < len(p) {
+			c.scanData = append([]byte(nil), p[1:1+int(p[0])]...)
+		}
+		c.mu.Unlock()
 	case 0x200a: // LE Set Advertising Enable
 		c.mu.Lock()
 		c.advertising = len(p) > 0 && p[0] == 1 && c.link == nil
@@ -108,6 +121,12 @@ func (c *Controller) command(op uint16, p []byte) {
 	default:
 		if c.statusThenEvent(op, p) {
 			return
+		}
+		// A maker's own command is unknown here, and has to be answered so.
+		// Told it was done, with no answer in it, NimBLE takes the
+		// controller to be broken and resets it, for ever.
+		if op>>10 == vendorGroup {
+			ok[0] = unknownCommand
 		}
 	}
 	c.event(0x0e, append([]byte{1, byte(op), byte(op >> 8)}, ok...)...)

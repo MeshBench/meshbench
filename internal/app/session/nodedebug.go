@@ -12,6 +12,7 @@ import (
 	"debug/elf"
 	"fmt"
 	"net"
+	"runtime"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
@@ -107,8 +108,9 @@ func nativeDebug(name string, b *native.Native) map[string]any {
 	pid := b.PID()
 	syms := symbols(b.Path)
 	note := "a breakpoint holds this node and the rest of the run goes on; when it is let go it " +
-		"catches up to the run's clock. On Linux, attaching needs ptrace permission: " +
-		"kernel.yama.ptrace_scope 0, or the debugger run as root"
+		"catches up to the run's clock"
+	attach, mi, permit := nativeDebugger(runtime.GOOS, pid, b.Path)
+	note += ". " + permit
 	if syms == "stripped" {
 		note += ". This binary has no symbols: build the firmware with meshbench dev from a " +
 			"checkout to debug it at source level"
@@ -116,12 +118,31 @@ func nativeDebug(name string, b *native.Native) map[string]any {
 	return map[string]any{
 		"node": name, "debugging": true, "backend": "native",
 		"pid": pid, "binary": b.Path, "symbols": syms,
-		"attach": fmt.Sprintf("gdb -p %d %s", pid, b.Path),
+		"attach": attach,
 		"vscode": map[string]any{
 			"name": "MeshBench " + name, "type": "cppdbg", "request": "attach",
-			"program": b.Path, "processId": fmt.Sprint(pid), "MIMode": "gdb",
+			"program": b.Path, "processId": fmt.Sprint(pid), "MIMode": mi,
 		},
 		"note": note,
+	}
+}
+
+// nativeDebugger is the debugger a system comes with or commonly has, as a
+// command to paste, and what that system asks before it lets one attach. A Mac
+// has lldb and no gdb. The path is quoted: a home folder's name can hold a space.
+func nativeDebugger(goos string, pid int, path string) (attach, mi, permit string) {
+	switch goos {
+	case "darwin":
+		return fmt.Sprintf("lldb -p %d", pid), "lldb",
+			"lldb comes with Xcode's command line tools, and macOS may ask for your password " +
+				"the first time it attaches"
+	case "windows":
+		return fmt.Sprintf("gdb -p %d \"%s\"", pid, path), "gdb",
+			"On Windows, gdb comes with MSYS2 or MinGW"
+	default:
+		return fmt.Sprintf("gdb -p %d \"%s\"", pid, path), "gdb",
+			"On Linux, attaching needs ptrace permission: kernel.yama.ptrace_scope 0, or the " +
+				"debugger run as root"
 	}
 }
 

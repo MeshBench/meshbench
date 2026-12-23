@@ -59,7 +59,7 @@ func TestHeadlessPlayRefusesAHalfMesh(t *testing.T) {
 	if err == nil {
 		t.Fatal("headless -play started a run against two nodes with no firmware pinned")
 	}
-	for _, want := range []string{"Alpha", "Beta", "half a mesh"} {
+	for _, want := range []string{"Alpha", "Beta", "no firmware to run"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q does not name %q", err.Error(), want)
 		}

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"math"
 	"testing"
 
@@ -25,7 +26,7 @@ func TestTheGroundVerdictAsksAboutTheProfilesRatherThanTheBox(t *testing.T) {
 	zoom := terrain.DefaultZoom
 
 	onProfile := map[[2]int]bool{}
-	for _, k := range profileTiles(f.scene, zoom) {
+	for _, k := range profileTiles(context.Background(), f.scene, zoom) {
 		onProfile[k] = true
 	}
 	if len(onProfile) == 0 {
@@ -67,7 +68,7 @@ func TestOneNodeStillGetsAGroundAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := profileTiles(f.scene[:1], terrain.DefaultZoom); len(got) != 0 {
+	if got := profileTiles(context.Background(), f.scene[:1], terrain.DefaultZoom); len(got) != 0 {
 		t.Fatalf("one node should walk no profiles; got %d tiles", len(got))
 	}
 	s := &Sim{}

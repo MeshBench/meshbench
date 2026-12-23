@@ -190,34 +190,16 @@ func TestAPanelNeedsSomewhereToDraw(t *testing.T) {
 	}
 }
 
-// The coprocessor lie is off unless asked for, by the build or by the
-// environment, and the environment's spelling of "no" is honoured.
-func TestCoprocessorAtResetIsOptIn(t *testing.T) {
-	t.Setenv(qemu.EnvCoprocAtReset, "")
-	if has(t, base().Arg("r"), "cp-at-reset=on") {
-		t.Error("the coprocessor lie must be off by default")
-	}
-	c := base()
-	c.CoprocAtReset = true
-	if !has(t, c.Arg("r"), "cp-at-reset=on") {
-		t.Error("a build that asks for it must get it")
-	}
-
-	for _, off := range []string{"0", "false", "FALSE"} {
-		t.Setenv(qemu.EnvCoprocAtReset, off)
-		if qemu.CoprocAtReset() {
-			t.Errorf("%q should not turn it on", off)
+// Published firmware uses the floating point unit before turning it on, and
+// runs on real boards, so the machine starts with it on: ZephCore's T-Beam
+// build stopped in its main thread for want of it.
+func TestAChipStartsWithItsFloatingPointUnitOn(t *testing.T) {
+	for _, machine := range []string{"esp32", "esp32s3"} {
+		c := base()
+		c.Machine = machine
+		if !has(t, c.Arg("r"), "cp-at-reset=on") {
+			t.Errorf("an %s started with its floating point unit off", machine)
 		}
-	}
-	for _, on := range []string{"1", "yes", "on"} {
-		t.Setenv(qemu.EnvCoprocAtReset, on)
-		if !qemu.CoprocAtReset() {
-			t.Errorf("%q should turn it on", on)
-		}
-	}
-	t.Setenv(qemu.EnvCoprocAtReset, "1")
-	if !has(t, base().Arg("r"), "cp-at-reset=on") {
-		t.Error("the environment must be able to force it on for a board that did not ask")
 	}
 }
 
@@ -241,8 +223,10 @@ func TestThePMUIsWiredOnlyWhenPresent(t *testing.T) {
 		t.Error("a board with no PMU must not have one wired")
 	}
 	c := base()
-	c.PMU = 0x34
-	if !has(t, c.Arg("r"), "pmu-addr=52") {
-		t.Error("a board with a PMU must have it at its address")
+	c.PMU, c.PMUChip = 0x34, 2101
+	for _, want := range []string{"pmu-addr=52", "pmu-chip=2101"} {
+		if !has(t, c.Arg("r"), want) {
+			t.Errorf("a board with a power chip must have %s", want)
+		}
 	}
 }

@@ -180,6 +180,9 @@ func (p *resourcesPanel) row(t *theme.Theme, gtx layout.Context,
 func (p *resourcesPanel) rowHead(t *theme.Theme, gtx layout.Context,
 	r state.ResourceRow) layout.Dimensions {
 	label, ink := resourceStateInk(t, r.State)
+	if r.Outdated {
+		label, ink = "other release", t.P.Warn
+	}
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(comp.Text(t, t.Sz.Section, t.P.Ink, r.Name)),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -232,6 +235,9 @@ func (p *resourcesPanel) rowActions(t *theme.Theme, gtx layout.Context,
 	w.fetch.Label = "Fetch"
 	if present {
 		w.fetch.Label = "Re-fetch"
+	}
+	if r.Outdated {
+		w.fetch.Label = "Update"
 	}
 	w.remove.Label = "Remove"
 	if p.confirm == key {

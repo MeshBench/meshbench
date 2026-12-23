@@ -67,35 +67,60 @@ func usbAddr(addr string) (server, busid string) {
 	return rest[:i], rest[i+1:]
 }
 
-// attachCommand is what plugs a device in on this computer, run as the
-// administrator it needs, or why this computer cannot.
-func attachCommand(server, busid string) ([]string, error) {
-	port := ""
+// attach is how one served device is plugged in on this computer.
+type attach struct {
+	run   func() ([]byte, error) // plugs it in, asking for a password
+	shown string                 // the same thing to run by hand, where there is one
+}
+
+// attachHere is how this computer plugs a device in, as the administrator that
+// needs, or why it cannot.
+func attachHere(server, busid string) (attach, error) {
+	args := []string{"attach", "-r", "127.0.0.1", "-b", busid}
 	if i := strings.LastIndex(server, ":"); i >= 0 && server[i+1:] != "3240" {
-		port = server[i+1:]
+		args = append([]string{"--tcp-port", server[i+1:]}, args...)
 	}
+	usbipCmd := "usbip " + strings.Join(args, " ")
+	_, noTool := exec.LookPath("usbip")
 	switch runtime.GOOS {
 	case "linux":
-		if _, err := exec.LookPath("usbip"); err != nil {
-			return nil, fmt.Errorf("this computer has no usbip command: install your system's usbip package (usbip on Arch and Fedora, linux-tools-generic on Ubuntu)")
+		if _, err := exec.LookPath("pkexec"); err != nil {
+			return attach{}, fmt.Errorf("plugging in needs the system's password prompt (pkexec), which this computer does not have")
 		}
-		cmd := "modprobe vhci-hcd && usbip "
-		if port != "" {
-			cmd += "--tcp-port " + port + " "
+		a := attach{run: func() ([]byte, error) { return attachLinux(server, busid, "pkexec") }}
+		if noTool == nil {
+			a.shown = "sudo sh -c 'modprobe vhci-hcd && " + usbipCmd + "'"
 		}
-		return []string{"pkexec", "sh", "-c", cmd + "attach -r 127.0.0.1 -b " + busid}, nil
+		return a, nil
 	case "windows":
-		if _, err := exec.LookPath("usbip"); err != nil {
-			return nil, fmt.Errorf("this computer has no usbip command: install usbip-win2, the signed USB/IP driver for Windows")
+		if noTool != nil {
+			return attach{}, fmt.Errorf("Windows needs a USB/IP driver to see a node as a USB device, and this computer has none: usbip-win2 is the signed one") //nolint:staticcheck // the system's name starts the sentence
 		}
-		args := "attach -r 127.0.0.1 -b " + busid
-		if port != "" {
-			args = "--tcp-port " + port + " " + args
-		}
-		return []string{"powershell", "-NoProfile", "-Command",
-			"Start-Process usbip -Verb RunAs -Wait -ArgumentList '" + args + "'"}, nil
+		cmd := "Start-Process usbip -Verb RunAs -Wait -ArgumentList '" + strings.Join(args, " ") + "'"
+		return attach{shown: usbipCmd, run: func() ([]byte, error) {
+			return exec.Command("powershell", "-NoProfile", "-Command", cmd).CombinedOutput() //nolint:gosec,noctx // usbip by name, with the port this session served; it waits for the person at the prompt
+		}}, nil
 	}
-	return nil, fmt.Errorf("%s has no USB/IP client, so a node cannot be plugged in as a USB device here; serve it over TCP or as a virtual serial port instead", runtime.GOOS)
+	return attach{}, fmt.Errorf("a Mac has no way to see a node as a USB device")
+}
+
+// attachLinux imports the device itself and has an administrator's shell hand
+// the connection to the kernel. as is the command that asks for the password.
+func attachLinux(server, busid string, as ...string) ([]byte, error) {
+	c, devid, speed, err := usbip.Import(context.Background(), server, busid)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = c.Close() }()
+	f, err := c.File()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	argv := append(as, "sh", "-c", usbip.AttachScript(devid, speed))
+	cmd := exec.Command(argv[0], argv[1:]...) //nolint:gosec,noctx // pkexec by name, and a script of our own; it waits for the person at the prompt
+	cmd.Stdin = f
+	return cmd.CombinedOutput()
 }
 
 // usbTarget is a node the session offers as a USB device, by name.
@@ -120,10 +145,10 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 		h.mu.Unlock()
 		out := map[string]any{"node": name, "served": true, "server": server, "busid": busid,
 			"attached": attached(), "plugging": plugging, "failed": failed}
-		if cmd, err := attachCommand(server, busid); err != nil {
+		if a, err := attachHere(server, busid); err != nil {
 			out["cannot"] = err.Error()
-		} else {
-			out["command"] = strings.Join(cmd, " ")
+		} else if a.shown != "" {
+			out["command"] = a.shown
 		}
 		return out, nil
 	})
@@ -136,7 +161,7 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 		if attached() {
 			return nil, fmt.Errorf("%s is already plugged in", name)
 		}
-		cmd, err := attachCommand(usbAddr(addr))
+		how, err := attachHere(usbAddr(addr))
 		if err != nil {
 			return nil, err
 		}
@@ -145,7 +170,7 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 		h.plugging[name], h.failed[name] = true, ""
 		h.mu.Unlock()
 		go func() {
-			out, err := exec.Command(cmd[0], cmd[1:]...).CombinedOutput() //nolint:gosec,noctx // usbip and pkexec by name, with the port this session served; the attach waits for the person at the password prompt
+			out, err := how.run()
 			why := ""
 			if err != nil {
 				why = strings.TrimSpace(string(out))

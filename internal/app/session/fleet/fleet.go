@@ -41,7 +41,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 			targets = append(targets, n.Name)
 		}
 		if len(targets) == 0 {
-			return nil, fmt.Errorf("no node is running firmware, so there is nothing to send to")
+			return nil, nobodyToSendTo(s, only, kind)
 		}
 		sort.Strings(targets)
 
@@ -63,7 +63,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 			mark := buf.Mark()
 			buf.Echo(cmd)
 			en, _ := s.Engine().NodeByName(name)
-			if err := en.Firmware.Bridge.Type([]byte(cmd + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(cmd); err != nil {
 				replies[name] = "send failed: " + err.Error()
 				continue
 			}
@@ -149,10 +149,13 @@ func registerFleet(st *state.Store, s *session.Sim) {
 				}
 			}
 		}
-		only, _ := session.StringField(p, "node")
+		which, err := namedNodes(s, "nodes.regions", p)
+		if err != nil {
+			return nil, err
+		}
 		n, live := 0, 0
 		for i := range s.Nodes() {
-			if only != "" && s.Nodes()[i].Name != only {
+			if which != nil && !which[s.Nodes()[i].Name] {
 				continue
 			}
 			old := s.Nodes()[i].Regions
@@ -169,7 +172,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 			}
 		}
 		for i := range w.Nodes {
-			if only == "" || w.Nodes[i].Name == only {
+			if which == nil || which[w.Nodes[i].Name] {
 				w.Nodes[i].Regions = append([]string(nil), regions...)
 			}
 		}
@@ -186,10 +189,13 @@ func registerFleet(st *state.Store, s *session.Sim) {
 		if v, ok := session.BoolField(p, "on"); ok {
 			on = v
 		}
-		only, _ := session.StringField(p, "node")
+		which, err := namedNodes(s, "nodes.allow_flood", p)
+		if err != nil {
+			return nil, err
+		}
 		n := 0
 		for i := range s.Nodes() {
-			if only != "" && s.Nodes()[i].Name != only {
+			if which != nil && !which[s.Nodes()[i].Name] {
 				continue
 			}
 			s.Nodes()[i].AllowAnyFlood = on

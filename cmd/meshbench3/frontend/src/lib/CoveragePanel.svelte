@@ -52,7 +52,7 @@
   {/if}
   {#if ask === 'plan' && !busy}<button type="button" class="btn" onclick={addUp}>What it adds up to</button>{/if}
   {#if sums}<dl class="kv"><dt>Places nobody reaches</dt><dd>{sums.gap_cells} of {sums.known_cells} cells</dd><dt>Repeaters heard, on average</dt><dd>{Number(sums.redundancy).toFixed(1)}</dd><dt>Places one failure would cut off</dt><dd>{sums.single_point_of_failure}</dd></dl>{/if}
-  <p class="note">A best case: no multipath{D.view?.ground === 'terrain' ? '' : ', and bare earth where the ground is not downloaded'}. Detail is set in System › Map and ground; clear it with × on the map.</p>
+  <p class="note">A best case: no multipath{D.view?.ground === 'terrain' ? '' : ', and bare earth where the ground is not downloaded'}. Detail is set in Settings › Map and ground; clear it with × on the map.</p>
 {/if}
 
 <style>

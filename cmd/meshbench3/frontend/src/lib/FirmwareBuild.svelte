@@ -4,6 +4,8 @@
   // use it, and asks again before it goes.
   import { B } from './api';
   import { toast } from './store.svelte';
+  import { pickOpen } from './parts.svelte';
+  import LinuxLaunch from './LinuxLaunch.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
   let { row, ondone }: { row: Row; ondone: () => void } = $props();
@@ -23,6 +25,24 @@
     const r = await B.Ask('firmware.update', { ...id, ...p });
     toast(r.said); ondone();
   }
+  // The ELF the image was built from, for a console that logs with defmt.
+  async function symbols() {
+    const p = await pickOpen('Symbols (ELF)', '*');
+    if (p) await update({ symbols: p });
+  }
+  // Taking it again from the file it came from, now or whenever that file
+  // changes: firmware.reload and firmware.watch.
+  async function watch(on: boolean) {
+    const r = await B.Ask('firmware.watch', { ...id, board: row.board, on });
+    toast(r.ok ? (on ? 'Auto-reload on' : 'Auto-reload off') : r.said);
+    if (r.ok) d.watching = on;
+  }
+  async function reload() {
+    const r = await B.Ask('firmware.reload', { ...id, board: row.board });
+    const n = ((r.value as any)?.restarted ?? []).length;
+    toast(r.ok ? `Reloaded${n ? `; restarting ${n} ${n === 1 ? 'node' : 'nodes'}` : ''}` : r.said);
+    ondone();
+  }
   async function del() {
     if (!sure) { sure = true; return; }
     const r = await B.Ask('firmware.delete', { path: row.path });
@@ -37,14 +57,18 @@
     <label><span>Notes</span><textarea rows="2" bind:value={notes} onchange={() => update({ notes })}></textarea></label>
     <dl>
       <dt>Role</dt><dd>{row.role.replace(/_/g, ' ')}</dd>
-      <dt>Runs as</dt><dd>{d.native ? 'this machine, natively' : `${row.board || 'a board'}, emulated`}</dd>
+      <dt>Runs as</dt><dd>{d.native ? (d.linux ? (d.linux_runs_in === 'a Linux VM' ? 'a Linux VM on this computer' : 'this machine, as a Linux board') : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
-      {#if !d.native}<dt>Start</dt><dd><label class="sw"><input type="checkbox" checked={!!d.coproc_at_reset} onchange={e => update({ coproc_at_reset: (e.currentTarget as HTMLInputElement).checked })} /> floating point on at reset</label></dd>{/if}
+      {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
+      {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
+        <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}
+      {#if d.native}<LinuxLaunch launch={d.linux ?? null} presets={d.linux_presets ?? []} placeholders={d.linux_placeholders ?? []} onsave={l => update({ linux: l })} />{/if}
       <dt>On disk</dt><dd class="p">{d.path}</dd>
     </dl>
     <div class="btns">
+      {#if d.source}<button type="button" class="btn" onclick={reload}>Reload now</button>{/if}
       <button type="button" class="btn" class:danger={sure} onclick={del}>{sure ? `Delete it${row.in_use ? `, though ${row.in_use} ${row.in_use === 1 ? 'node uses' : 'nodes use'} it` : ''}` : 'Delete'}</button>
       {#if sure}<button type="button" class="btn ghost" onclick={() => (sure = false)}>Keep it</button>{/if}
     </div>
@@ -57,6 +81,7 @@
   input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
   dl{display:grid;grid-template-columns:70px 1fr;gap:4px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
   .p{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;color:var(--dim)}
+  .symrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}
   .sw{display:flex;gap:6px;align-items:center}
   .danger{border-color:var(--fail);color:var(--fail)}
   .note{margin:0}

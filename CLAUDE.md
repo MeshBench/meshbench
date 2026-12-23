@@ -58,6 +58,8 @@ cmd/meshbench3/   the Wails shell for the redesigned interface, its own module,
                   driving the same session package as the binary
 
 internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
+  plain/              why a network request failed, in the words of somebody
+                      waiting on it, once for every download there is
 
 internal/rf/        radio physics — knows nothing of nodes, networks or the app
   geo/                great-circle distance and bearing, once
@@ -90,6 +92,12 @@ internal/firmware/  running real firmware against the radio, native or emulated;
                       as a child process
   fakenative/         a stand-in for that child process, so the lifecycle
                       around it can be tested without a MeshCore build
+  linuxvm/            a build for a Linux board, on a computer that cannot run
+                      it directly: one small QEMU guest per bench, its agent
+                      and the bridges carried over one virtio-serial port
+    guest/              the agent, the guest's first process: starts and stops
+                        each node's program and carries its bridge
+    guestbin/           where go generate builds that agent for embedding
   emulated/           the emulator runner: the node, the flash images, and what
                       a published image boots against
     qemu/               the QEMU -machine argument, composed from a board's wiring
@@ -248,7 +256,9 @@ tools/              what builds, generates and drives it, none of it shipped
                         watch unit, the USB device controller and the host at
                         the other end of it, the radio, AES-CCM, and the RTC, TIMER
                         and PPI the SoftDevice's Bluetooth timing needs,
-                        and the PWM a board's bootloader drives its LED with
+                        the PWM a board's bootloader drives its LED with,
+                        the GPIO latch, and the wires that put each SPI device
+                        on the pins it is soldered to
   esp32/              the ESP32 half of the emulated backend: Espressif's QEMU
                       fork, which Renode has no platform for
     btsig/              the signatures that find Espressif's Bluetooth
@@ -408,6 +418,17 @@ The only thing that crosses the network is *data*: terrain tiles, and the
 optional CoreScope and Beacon feeds. Terrain caches permanently and has an
 offline mode that fails loudly; the feeds are all optional. Nothing in the
 simulation depends on anything we run.
+
+## The installer is all anybody installs
+
+**Everything works for somebody who installed MeshBench the usual way and
+nothing else**, on Windows, macOS and Linux. Whatever a feature needs beyond
+the installer - a tool, a library, a virtual machine image, a firmware's
+runtime - is fetched and set up by the resource manager (`resource.fetch`, a
+row in `setup.check`) on every platform it runs on. A feature that needs the
+person to install a package, run a command or use `sudo` is not finished.
+Where something genuinely cannot be fetched, `setup.check` and the manual say
+so in plain words, rather than leaving it to be discovered.
 
 ## Where each thing sits: session, bridge, page
 

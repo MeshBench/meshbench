@@ -1,0 +1,48 @@
+{
+  "warnings.dismiss": {
+    "what": "put away one warning, or all of them",
+    "params": [
+      {
+        "name": "id",
+        "type": "number",
+        "primary": true,
+        "what": "the warning to put away, by the id warnings.list gives it; absent puts every one away"
+      }
+    ],
+    "returns": [
+      "dismissed",
+      "left"
+    ],
+    "answers": "How many went and how many are still standing. An id nothing holds dismisses nothing and is not refused, because somebody else may have put it away first.",
+    "example": {
+      "params": {},
+      "what": "clear them before a run, so what is there afterwards belongs to it",
+      "runnable": true
+    }
+  },
+  "warnings.list": {
+    "what": "read what has gone wrong and not been put away: settings that could not be read or saved, a node whose program ended, a job that failed",
+    "returns": [
+      "warnings"
+    ],
+    "answers": "Each has an `id`, the simulated instant it was raised and the sentence. The status line holds one sentence and loses it to the next, so this is where a failure is still found later. The last twenty are kept; the log has every one.",
+    "example": {
+      "params": {},
+      "what": "see what a run that looks wrong has already said about itself",
+      "runnable": true
+    }
+  },
+  "warnings.raise": {
+    "what": "internal: the window keeping something it could not do where the session's own warnings are",
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the sentence; refused when empty"
+      }
+    ],
+    "answers": "Nothing. The same words standing already are not kept twice."
+  }
+}

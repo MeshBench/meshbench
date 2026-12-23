@@ -1,50 +1,37 @@
 <script lang="ts">
-  // Who is busiest. The session keeps running totals, so a window shorter
-  // than the run is the difference between now and a total kept from that
-  // long ago; until the run is that old, the window is the whole run.
-  import { D } from './store.svelte';
-  import { poll } from './parts.svelte';
+  // Who is busiest, as the session counts it: over the whole run, or over the
+  // last stretch of it.
+  import { B } from './api';
 
-  type Score = { Name: string; Sent: number; Heard: number; AirtimeMs: number; DutyCyclePct: number; UniqueDelivery: number; RedundantRelay: number };
-  // The duty limit for the band these networks use; near it is said in words.
-  const LIMIT = 10;
+  type Score = { name: string; sent: number; heard: number; airtime_ms: number; duty_cycle_pct: number; unique_deliveries: number; redundant_relays: number; duty?: 'over' | 'near' };
   let rows = $state<Score[]>([]);
-  let past: { at: number; s: Record<string, Score> }[] = [];
+  let limit = $state(0);
   let win = $state(0);
 
-  $effect(() => poll('scores', 1000, (v: Score[] | null) => {
-    rows = v ?? [];
-    const at = D.view?.now ?? 0;
-    if (past.length && at < past[past.length - 1].at) past = []; // back to the start
-    past.push({ at, s: Object.fromEntries(rows.map(r => [r.Name, r])) });
-    if (past.length > 900) past.shift();
-  }));
-
-  const now = $derived(D.view?.now ?? 0);
-  const shown = $derived.by(() => {
-    const base = win ? past.find(p => p.at >= now - win * 1000) : undefined;
-    const span = base && base.at > 0 ? now - base.at : now;
-    return rows.map(r => {
-      const o = base && base.at > 0 ? base.s[r.Name] : undefined;
-      const d = (k: keyof Score) => (r[k] as number) - ((o?.[k] as number) ?? 0);
-      const air = d('AirtimeMs');
-      return { name: r.Name, sent: d('Sent'), heard: d('Heard'), air, duty: o ? (span > 0 ? (air / span) * 100 : 0) : r.DutyCyclePct, del: d('UniqueDelivery'), red: d('RedundantRelay') };
-    }).filter(x => x.sent || x.heard).sort((a, b) => b.duty - a.duty || b.sent - a.sent);
+  $effect(() => {
+    const last_s = win;
+    let live = true;
+    const tick = async () => {
+      const v = (await B.Ask('nodes.scores', { last_s })).value as any;
+      if (live && v) { rows = v.scores; limit = v.duty_limit_pct; }
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => { live = false; clearInterval(t); };
   });
   const WINS: [number, string][] = [[60, 'Last minute'], [600, 'Last 10 minutes'], [0, 'Whole run']];
-  const flag = (d: number) => (d >= LIMIT ? 'over limit' : d >= LIMIT * 0.8 ? 'near limit' : '');
 </script>
 
 <div class="top">
   {#each WINS as [s, label]}<button type="button" class="pill" aria-pressed={win === s} onclick={() => (win = s)}>{label}</button>{/each}
-  <span class="note">Busiest first. Duty is the share of the time spent sending; the limit here is {LIMIT}%.</span>
+  <span class="note">Busiest first. Duty is the share of the time spent sending; the limit here is {limit}%.</span>
 </div>
-{#if shown.length}
+{#if rows.length}
   <table>
     <thead><tr><th>Node</th><th class="num">Sent</th><th class="num">Heard</th><th class="num">Airtime</th><th class="num">Duty</th><th class="num">Delivered</th><th class="num">Relayed again</th></tr></thead>
-    <tbody>{#each shown as r (r.name)}
-      <tr><td>{r.name}</td><td class="num">{r.sent}</td><td class="num">{r.heard}</td><td class="num">{(r.air / 1000).toFixed(1)} s</td>
-        <td class="num" class:warn={!!flag(r.duty)}>{r.duty.toFixed(1)}%{flag(r.duty) ? ` · ${flag(r.duty)}` : ''}</td><td class="num">{r.del}</td><td class="num">{r.red}</td></tr>
+    <tbody>{#each rows as r (r.name)}
+      <tr><td>{r.name}</td><td class="num">{r.sent}</td><td class="num">{r.heard}</td><td class="num">{(r.airtime_ms / 1000).toFixed(1)} s</td>
+        <td class="num" class:warn={!!r.duty}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` · ${r.duty} limit` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
     {/each}</tbody>
   </table>
 {:else}<p class="note">Nobody has sent anything{win ? ' in this window' : ' yet'}. Press Play.</p>{/if}

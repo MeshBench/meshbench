@@ -79,3 +79,24 @@ func TestAnExperimentWillNotStartIfItsRunsEndBeforeTheSend(t *testing.T) {
 
 	mentions(t, refuses(t, st, "experiment.start", nil), "nothing would be sent")
 }
+
+// Another network opened during an experiment was drawn with the last one's
+// clock and timeline until the experiment finished, and then showed its
+// results as though they were about the network on screen.
+func TestOpeningANetworkEndsTheExperimentOnTheLast(t *testing.T) {
+	st, s := aNetwork(t)
+	e := matrixOf(s)
+	stopped := false
+	e.mu.Lock()
+	e.Senders, e.running, e.cancel = []string{"West Lomond"}, true, func() { stopped = true }
+	e.results = make([]Result, 3)
+	e.mu.Unlock()
+	if _, err := st.Do(t.Context(), "project.new", nil); err != nil {
+		t.Fatal(err)
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !stopped || e.running || len(e.results) != 0 || len(e.Senders) != 0 {
+		t.Errorf("stopped %v, running %v, %d results, senders %v", stopped, e.running, len(e.results), e.Senders)
+	}
+}

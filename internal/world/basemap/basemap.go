@@ -36,6 +36,7 @@ import (
 	"sync"
 
 	"github.com/MeshBench/meshbench/internal/diag"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // Store fetches and caches basemap tiles.
@@ -243,8 +244,8 @@ func (s *Store) Fetch(ctx context.Context, l Layer, z, x, y int) error {
 		s.mu.Unlock()
 		return nil
 	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("basemap: %s returned %s", tileName(l, z, x, y), resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return fmt.Errorf("map tile %s: %w", tileName(l, z, x, y), err)
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))

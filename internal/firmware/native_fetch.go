@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -60,8 +61,8 @@ func (c *NativeCatalogue) fetchList(ctx context.Context) ([]NativeImage, error) 
 		return nil, fmt.Errorf("firmware: fetch native catalogue: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("firmware: native catalogue returned %s", resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, err
 	}
 
 	var releases []ghRelease
@@ -153,8 +154,8 @@ func (c *NativeCatalogue) Fetch(ctx context.Context, img NativeImage) (string, e
 		return "", fmt.Errorf("firmware: download %s: %w", img.Name(), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("firmware: download %s returned %s", img.Name(), resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", err
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
 	if err != nil {
@@ -228,9 +229,7 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 		if p, ok := c.cachedBinary(role, version); ok {
 			return p, nil
 		}
-		return "", fmt.Errorf("%w\n\nThe GitHub API is also how the catalogue lists builds; if this is "+
-			"a rate limit, set GITHUB_TOKEN (e.g. export GITHUB_TOKEN=$(gh auth token)) or wait an hour. "+
-			"Already-downloaded firmware keeps working without it", err)
+		return "", fmt.Errorf("could not ask GitHub which builds there are: %w", err)
 	}
 
 	// Three things worth knowing when this fails, and the old message gave
@@ -263,7 +262,7 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 		}
 	}
 	if len(roles) == 0 {
-		return "", fmt.Errorf("firmware: no native builds published for MeshCore %s", version)
+		return "", fmt.Errorf("%s is not published for this computer; it may be somebody's own build", version)
 	}
 	sort.Strings(roles)
 	sort.Strings(platforms)
@@ -326,8 +325,8 @@ func (c *NativeCatalogue) fetchDirect(ctx context.Context, role, version string)
 		return "", fmt.Errorf("firmware: download %s: %w", name, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("firmware: %s@%s is not published at %s (%s)", role, version, url, resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return "", fmt.Errorf("%s %s: %w", role, version, err)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
 	if err != nil {

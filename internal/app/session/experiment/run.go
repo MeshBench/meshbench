@@ -32,6 +32,16 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 	_, _ = st.Do(ctx, "sim.play", nil)
 	defer func() {
 		e.mu.Lock()
+		left := e.left
+		e.mu.Unlock()
+		done, release := session.Finishing(ctx)
+		defer release()
+		if left {
+			// The cell in flight may have said how far it had got after the
+			// network, and its progress line, were taken away.
+			_, _ = st.Do(done, "job.done", "experiment")
+		}
+		e.mu.Lock()
 		e.running = false
 		// Last thing this goroutine does with the matrix: closed here so that
 		// "the previous run has let go of the results" is a fact a start can
@@ -42,9 +52,15 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 		e.mu.Unlock()
 		// A stopped sweep must still pause the clock and say it finished, or
 		// the map keeps running against an experiment that is over.
-		done, release := session.Finishing(ctx)
-		defer release()
+		if left {
+			// The network it ran on has gone, and the clock and the panels
+			// belong to the one that took its place.
+			return
+		}
 		_, _ = st.Do(done, "sim.pause", nil)
+		// Published once more now nothing is running: the verdict is only drawn
+		// over a finished table, and the last cell was published before it was one.
+		_, _ = st.Do(done, "experiment.results", nil)
 		_, _ = st.Do(done, "experiment.finished", nil)
 	}()
 
@@ -61,9 +77,14 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 
 			r := runArm(ctx, s, e, arm, seed, nodes)
 			e.mu.Lock()
-			e.results = append(e.results, r)
+			if !e.left {
+				e.results = append(e.results, r)
+			}
 			e.mu.Unlock()
 
+			if ctx.Err() != nil {
+				return
+			}
 			done++
 			_, _ = st.Do(ctx, "job.progress", state.Job{
 				ID: "experiment", What: "running arms",
@@ -153,15 +174,26 @@ func registerExperimentDone(st *state.Store, s *session.Sim, e *experiment) {
 	})
 }
 
-// stepFor advances the engine for a stretch of real time, which is what a
-// process needs to boot: simulated time is free and wall time is not.
-func stepFor(ctx context.Context, eng *engine.Engine, d time.Duration) error {
+// settleFactor is how much simulated time stands in for a second of settling
+// where the firmware keeps the run's clock: what a second of real stepping came
+// to on the machine the settling times were chosen on.
+const settleFactor = 4
+
+// settle advances the engine until the firmware has read and answered what it
+// was just told. On this computer's clock where a board is emulated, since that
+// is the clock it boots on, and on the run's own otherwise.
+func settle(ctx context.Context, eng *engine.Engine, wallClock bool, d time.Duration) error {
 	deadline := time.Now().Add(d)
-	for time.Now().Before(deadline) {
+	until := eng.NowMs() + uint32(d.Milliseconds())*settleFactor
+	for {
+		if wallClock && !time.Now().Before(deadline) || !wallClock && eng.NowMs() >= until {
+			return nil
+		}
 		if err := eng.Step(ctx); err != nil {
 			return err
 		}
-		time.Sleep(2 * time.Millisecond)
+		if wallClock {
+			time.Sleep(2 * time.Millisecond)
+		}
 	}
-	return nil
 }

@@ -23,6 +23,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 	st.Handle("firmware.set", func(w *state.World, p any) (any, error) {
 		version, _ := session.StringField(p, "version")
 		node, _ := session.NamedField(p, "node")
+		names := namedNodes(p)
 		role, _ := session.NamedField(p, "role")
 		role = firmware.CanonicalRole(role)
 		if version == "" {
@@ -60,6 +61,9 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		var running []pinnedNode
 		n := s.UpdateNodes(w, func(n *scenario.Node, row *state.Node) bool {
 			if node != "" && n.Name != node {
+				return false
+			}
+			if names != nil && !names[n.Name] {
 				return false
 			}
 			// The role a node runs under, not the role it has been pinned
@@ -106,7 +110,7 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		if setBoard && board != "" {
 			said += " on " + board
 		}
-		w.Say(fmt.Sprintf("%d nodes pinned to %s", n, said))
+		w.Say(fmt.Sprintf("%s set to %s", counted(n, "node"), said))
 		if len(mismatched) > 0 {
 			w.Say(fmt.Sprintf("%d nodes not pinned: %s is a %s build, and they are not: %s",
 				len(mismatched), version, joinRoles(forRoles), strings.Join(mismatched, ", ")))
@@ -124,15 +128,16 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 			}
 			out["restarted"] = len(running)
 			if len(running) > 0 {
-				w.Say(fmt.Sprintf("restarting %d running nodes on %s", len(running), said))
+				w.Say(fmt.Sprintf("%s restarting on it", counted(len(running), "running node")))
 			}
 		} else {
 			out["running_unchanged"] = len(running)
 			if len(running) > 0 {
-				out["note"] = fmt.Sprintf("pinned, and it takes effect when each node next starts: "+
+				note := fmt.Sprintf("pinned, and it takes effect when each node next starts: "+
 					"%d running nodes are still on their old build until then; apply: true restarts them now",
 					len(running))
-				w.Say(out["note"].(string))
+				out["note"] = note
+				w.Say(note)
 			}
 		}
 		// Echoed only when it was asked for, so a caller can tell "left the
@@ -172,6 +177,22 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 	})
 }
 
+// namedNodes is the nodes parameter as a set, nil where none was given.
+func namedNodes(p any) map[string]bool {
+	m, _ := p.(map[string]any)
+	list, ok := m["nodes"].([]any)
+	if !ok {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, v := range list {
+		if name, ok := v.(string); ok {
+			out[name] = true
+		}
+	}
+	return out
+}
+
 // nodeStorageRoot is where nodes keep what they remember between runs.
 func nodeStorageRoot() string {
 	if v := os.Getenv("MESHBENCH_NODEFS"); v != "" {
@@ -182,4 +203,12 @@ func nodeStorageRoot() string {
 		return ""
 	}
 	return filepath.Join(dir, "meshbench", "nodefs")
+}
+
+// counted is a number of things, said as somebody would: "1 node", "2 nodes".
+func counted(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
 }

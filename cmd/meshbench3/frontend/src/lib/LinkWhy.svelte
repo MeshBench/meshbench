@@ -3,6 +3,7 @@
   // (link.pair, read back through link.result), shown as its verdict, the
   // margin each way, the ground between them and the budget term by term.
   // The same answer whether a line joins them or not.
+  import { db as one } from './decibels';
   import { B } from './api';
 
   let { a, b, auto = false }: { a: string; b: string; auto?: boolean } = $props();
@@ -35,7 +36,7 @@
     if (!why && asked === want.join('|')) said = 'The analysis did not finish; the status line says why.';
   }
 
-  const db = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(1)} dB`;
+  const db = (x: number) => `${x > 0 ? '+' : ''}${one(x)} dB`;
   const W = 320, H = 130, L = 34, R = 6, T = 8, Bm = 18;
   const span = $derived(why?.cut ? why.cut.samples[why.cut.samples.length - 1].dist_m || 1 : 1);
   const lo = $derived(why?.cut ? Math.min(...why.cut.samples.map(s => Math.min(s.bulged_m, s.los_m - s.fresnel_m))) : 0);

@@ -14,14 +14,7 @@ import (
 // one that only real hardware can run is refused with why, and one fetched
 // lands in the library under the label it was listed with.
 func TestAFolderSourcesBuildGoesIntoTheLibrary(t *testing.T) {
-	// Not t.TempDir: the session's GPU probe has Mesa write its shader cache
-	// under the cache home after the test is done with it, and t.TempDir
-	// fails a test whose folder is still being written to as it goes.
-	home, err := os.MkdirTemp("", "meshbench-sources")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(home) })
+	home := t.TempDir()
 	for _, v := range []string{"XDG_CACHE_HOME", "LOCALAPPDATA", "XDG_CONFIG_HOME", "APPDATA"} {
 		t.Setenv(v, home)
 	}

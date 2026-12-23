@@ -121,12 +121,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	if freq <= 0 {
 		freq = 869.618
 	}
-	var env environ.Provider
-	if s.Engine() != nil && s.Engine().Env != nil {
-		env = s.Engine().Env
-	} else if s.EnvDir() != "" {
-		env = environ.OpenTiles(s.EnvDir())
-	}
+	env, excess := s.Environment(), s.ExcessLossDB()
 	// Cache-only terrain: a raster that walks into the sea must draw
 	// a gap there, not stall a national job on tile downloads for
 	// water nobody radioed across. Missing ground is NoData, counted.
@@ -217,7 +212,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		stepM := math.Max(150, cellM)
 		opts := coverage.Options{
 			RemoteHeightAGLm: 1.5, RemoteTxPowerDBm: 20,
-			RemoteSensitivityDBm: -124, ProfileStepM: stepM,
+			// The person at the cell carries a radio set as the network's is.
+			RemoteSensitivityDBm: linkbudget.SensitivityDBm(infra[0]), ProfileStepM: stepM,
+			ExcessLossDB: excess,
 		}
 		var combined *coverage.Combined
 		if s.GPUWarm() {

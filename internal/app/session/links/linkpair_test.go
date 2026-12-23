@@ -149,7 +149,7 @@ func TestLinkPairSaysWhenThereIsNoGroundUnderIt(t *testing.T) {
 		t.Fatalf("an empty tile cache reports ground %v", g)
 	}
 	note, _ := g["note"].(string)
-	if !strings.Contains(note, "free space") {
+	if !strings.Contains(note, "more reach than the real place") {
 		t.Errorf("the ground note does not say what bare earth costs: %q", note)
 	}
 	if snap := st.Snapshot(); !snap.Ground.Bare() {

@@ -8,6 +8,7 @@
   import { boardLabel } from './emu.svelte';
   import { B } from './api';
   import { DL, fetchFor } from './downloads.svelte';
+  import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
 
   let sizes = $state<Record<string, number>>({});
@@ -22,10 +23,15 @@
       sizes = m;
     });
   });
-  const label = (n: Need) => n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
-    : n.kind === 'emulator' ? `The ${n.name} emulator`
+  const allow = (n: Need) => n.kind === 'permission';
+  const allAllow = $derived(NEEDS.rows.every(allow));
+  const allUpdate = $derived(NEEDS.rows.length > 0 && NEEDS.rows.every(n => n.update));
+  function without() { NEEDS.skipped = [...NEEDS.skipped, ...NEEDS.rows.map(n => n.name)]; finish(true); }
+  const label = (n: Need) => allow(n) ? `${boardLabel(n.name)} has not been checked here` : n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
+    : n.kind === 'emulator' ? (n.update ? `${plainRow(n.name).title}: newer copy` : `The ${n.name} emulator`)
     : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
-  const size = (n: Need) => { const b = sizes[`${n.name}|${n.version ?? ''}`] ?? Object.entries(sizes).find(([k]) => k.startsWith(n.name + '|') && !n.version)?.[1]; return b ? (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`) : ''; };
+  // What an update costs to download is not what the copy here takes up.
+  const size = (n: Need) => { if (n.update) return ''; const b = sizes[`${n.name}|${n.version ?? ''}`] ?? Object.entries(sizes).find(([k]) => k.startsWith(n.name + '|') && !n.version)?.[1]; return b ? (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`) : ''; };
   // A Breadboard's session knows its nodes as Board-<name>; people know the name.
   const plain = (n: Need) => n.nodes.map(x => x.replace(/^Board-/, ''));
   const who = (n: Need) => { const ns = plain(n); return ns.length > 2 ? `${ns.slice(0, 2).join(', ')} and ${ns.length - 2} more` : ns.join(' and '); };
@@ -43,6 +49,8 @@
       const got = await Promise.all(fresh.map(n => {
         const p: Record<string, string> = {};
         for (const [k, v] of Object.entries(n.params)) p[k] = String(v);
+        // Said yes to rather than fetched: there is no download to follow.
+        if (allow(n)) return NEEDS.api!.Do(n.verb, p);
         return fetchFor(NEEDS.api!, n.verb, p, key(n));
       }));
       if (!NEEDS.open) return;
@@ -55,6 +63,17 @@
     }
     NEEDS.busy = false;
   }
+  // A build published nowhere never arrives however often it is asked for, so
+  // the nodes waiting on it can go on one that is already here.
+  const others = $derived(NEEDS.rows.filter(n => n.instead && DL[key(n)]?.failed));
+  async function useHere() {
+    for (const n of others) for (const node of n.nodes) {
+      const r = await NEEDS.api!.Do('node.set_firmware_only', { node, version: n.instead!, role: n.name });
+      if (!r.ok) { toast(r.said); return; }
+    }
+    NEEDS.rows = await (NEEDS.check ?? (() => runNeeds(NEEDS.api!)))();
+    if (!NEEDS.rows.length) finish(true);
+  }
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && NEEDS.open && !NEEDS.busy) finish(false); }
 </script>
 
@@ -62,18 +81,18 @@
 {#if NEEDS.open}
   <div class="scrim" role="presentation">
     <div class="box" role="dialog" aria-modal="true" aria-labelledby="needs-h">
-      <h3 id="needs-h">{NEEDS.rows.length === 1 ? 'This needs something not yet downloaded' : `This needs ${NEEDS.rows.length} things not yet downloaded`}</h3>
+      <h3 id="needs-h">{allAllow ? 'Run a board nobody has checked?' : allUpdate ? 'Update the emulator first?' : NEEDS.rows.length === 1 ? 'This needs something not yet downloaded' : `This needs ${NEEDS.rows.length} things not yet downloaded`}</h3>
       <ul>
         {#each NEEDS.rows as n (key(n))}
           <li><b>{label(n)}</b>{#if size(n)}<span class="sz">{size(n)}</span>{/if}
-            <span class="n">{n.why[0].toUpperCase() + n.why.slice(1)}; {who(n)} {n.nodes.length === 1 ? 'waits' : 'wait'} on it.</span>
+            <span class="n">{n.why[0].toUpperCase() + n.why.slice(1)}{allow(n) || n.update ? `. For ${who(n)}.` : `; ${who(n)} ${n.nodes.length === 1 ? 'waits' : 'wait'} on it.`}</span>
             <span class="bar"><DownloadBar k={key(n)} /></span></li>
         {/each}
       </ul>
-      <p class="q">{NEEDS.busy ? NEEDS.after : failed ? 'It did not all arrive. Try again?' : NEEDS.rows.length === 1 ? 'Do you want to download it to proceed?' : 'Do you want to download them to proceed?'}</p>
+      <p class="q">{NEEDS.busy ? NEEDS.after : failed ? 'It did not all arrive. Try again?' : allAllow ? 'Do you want to run it anyway? MeshBench remembers a yes.' : allUpdate ? 'Resources in Settings has the same update.' : NEEDS.rows.length === 1 ? 'Do you want to download it to proceed?' : 'Do you want to download them to proceed?'}</p>
       <div class="btns">
         {#if NEEDS.busy}<button type="button" class="btn" onclick={() => finish(false)}>Stop waiting</button>
-        {:else}<button type="button" class="btn pri" onclick={fetchAll}>{failed ? 'Try again' : NEEDS.go}</button><button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
+        {:else}<button type="button" class="btn pri" onclick={fetchAll}>{failed ? 'Try again' : allAllow ? 'Run it anyway' : NEEDS.go}</button>{#if others.length}<button type="button" class="btn" onclick={useHere}>{others.length === 1 ? `Use ${others[0].instead}, already here` : 'Use the builds already here'}</button>{/if}{#if allUpdate}<button type="button" class="btn" onclick={without}>Play without it</button>{/if}<button type="button" class="btn" onclick={() => finish(false)}>Not now</button>{/if}
       </div>
       {#if NEEDS.busy}<p class="n">Stopping waiting leaves the downloads running; they are in Events and jobs.</p>{/if}
     </div>

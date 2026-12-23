@@ -20,9 +20,16 @@ import (
 
 func registerExcessLoss(st *state.Store, s *Sim) {
 	st.Handle("rf.excess_loss", func(w *state.World, p any) (any, error) {
-		if v, ok := numField(p, "db"); ok {
+		v, asked, err := numAsked("rf.excess_loss", "db", p)
+		if err != nil {
+			return nil, err
+		}
+		if asked {
 			if v < 0 {
-				return nil, fmt.Errorf("excess loss is a loss: %.1f dB would add signal", v)
+				return nil, badParams("excess loss is a loss: %.1f dB would add signal", v)
+			}
+			if v, err = inRange("rf.excess_loss", "db", v, 0, 100); err != nil {
+				return nil, err
 			}
 			s.excessLossDB, s.excessSet = v, true
 			w.ExcessLossDB, w.Calibrated = v, true

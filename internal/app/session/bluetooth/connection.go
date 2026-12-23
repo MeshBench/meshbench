@@ -39,6 +39,10 @@ type connection struct {
 	central *ble.Central
 	// sent and total are how far an update has got, in bytes of the image.
 	sent, total int
+	// first is when the first of it was sent, which the time left is judged
+	// from: reaching the bootloader is a different wait.
+	first     time.Time
+	firstSent int
 }
 
 func (c *connection) set(state, why string) {
@@ -55,6 +59,15 @@ func (c *connection) active() bool {
 		c.state == stateUpdating
 }
 
+// timeLeft is how long the rest will take at the pace so far, once there is
+// enough of a pace to go by: a few seconds and a few kilobytes.
+func timeLeft(sent, rest int, took time.Duration) (time.Duration, bool) {
+	if sent < 4096 || took < 5*time.Second || rest <= 0 {
+		return 0, false
+	}
+	return time.Duration(float64(took) * float64(rest) / float64(sent)), true
+}
+
 func (c *connection) view() map[string]any {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -62,6 +75,9 @@ func (c *connection) view() map[string]any {
 		"address": c.address, "paired": c.paired}
 	if c.total > 0 {
 		v["sent"], v["total"] = c.sent, c.total
+		if left, ok := timeLeft(c.sent-c.firstSent, c.total-c.sent, time.Since(c.first)); ok && c.state == stateUpdating {
+			v["left_s"] = int(left.Seconds())
+		}
 	}
 	return v
 }
@@ -71,26 +87,25 @@ func (c *connection) view() map[string]any {
 // serves a companion - TCP, a serial port, USB, the companion tab - reaches
 // this one over Bluetooth.
 func (c *connection) run(air ble.Radio, pin uint32, havePIN bool, say func(string)) {
-	central, err := air.Dial(advertWait)
-	if err != nil {
-		c.set(stateFailed, err.Error())
-		say(fmt.Sprintf("%s: Bluetooth connect failed: %v", c.node, err))
-		return
-	}
-	adv := central.Advert().Address
-	c.mu.Lock()
-	c.central = central
-	c.address = fmt.Sprintf("%02X:%02X:%02X:%02X:%02X:%02X", adv[5], adv[4], adv[3], adv[2], adv[1], adv[0])
-	c.mu.Unlock()
-	if havePIN {
+	central, err := c.dial(air)
+	if err == nil && havePIN {
 		c.set(statePairing, "")
-		if err := central.Secure(pin); err != nil {
-			c.fail(central, err, say)
-			return
+		err = central.Secure(pin)
+		if errors.Is(err, ble.ErrSecureOnly) {
+			central.Link.Close()
+			if central, err = c.dial(air); err == nil {
+				err = central.SecureConnections(pin)
+			}
 		}
-		c.mu.Lock()
-		c.paired = true
-		c.mu.Unlock()
+		if err == nil {
+			c.mu.Lock()
+			c.paired = true
+			c.mu.Unlock()
+		}
+	}
+	if err != nil {
+		c.fail(central, err, say)
+		return
 	}
 	if _, err := central.ATT.ExchangeMTU(ble.MTU); err != nil {
 		c.fail(central, err, say)
@@ -114,8 +129,24 @@ func (c *connection) run(air ble.Radio, pin uint32, havePIN bool, say func(strin
 	say(fmt.Sprintf("%s: Bluetooth connection lost: %v", c.node, central.Link.Err()))
 }
 
+// dial waits for the board to advertise and connects to it.
+func (c *connection) dial(air ble.Radio) (*ble.Central, error) {
+	central, err := air.Dial(advertWait)
+	if err != nil {
+		return nil, err
+	}
+	adv := central.Advert().Address
+	c.mu.Lock()
+	c.central = central
+	c.address = fmt.Sprintf("%02X:%02X:%02X:%02X:%02X:%02X", adv[5], adv[4], adv[3], adv[2], adv[1], adv[0])
+	c.mu.Unlock()
+	return central, nil
+}
+
 func (c *connection) fail(central *ble.Central, err error, say func(string)) {
-	central.Link.Close()
+	if central != nil {
+		central.Link.Close()
+	}
 	c.set(stateFailed, err.Error())
 	say(fmt.Sprintf("%s: Bluetooth: %v", c.node, err))
 }

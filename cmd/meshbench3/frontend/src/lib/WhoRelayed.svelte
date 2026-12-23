@@ -2,7 +2,7 @@
   // Who carried one message on: the session's packet.journey for a node's last
   // send, or the three lists an open packet already carries. The page only
   // lays them out.
-  type J = { origin: string; kind?: string; transmissions: number; relayed_by: string[]; heard_not_relayed: string[]; never_heard: string[]; hops?: { by: string; at_ms: number; heard: string[] }[] };
+  type J = { origin: string; kind?: string; transmissions: number; relayed_by: string[]; heard_not_relayed: string[]; not_relayed_why?: Record<string, string>; never_heard: string[]; hops?: { by: string; at_ms: number; heard: string[] }[] };
   let { api = undefined, node = '', given = undefined }: { api?: { Do: (v: string, p: Record<string, any>) => Promise<any> }; node?: string; given?: J } = $props();
   let got = $state<J | undefined>(), why = $state(''), busy = $state(false);
   const j = $derived(given ?? got);
@@ -24,7 +24,7 @@
     <dl class="kv">
       <dt>Sent by</dt><dd>{j.origin}{j.kind ? ` · ${j.kind}` : ''} · {j.transmissions} {j.transmissions === 1 ? 'copy' : 'copies'} on air</dd>
       <dt>Relayed by</dt><dd>{j.relayed_by.length ? j.relayed_by.join(' → ') : 'nobody'}</dd>
-      <dt>Heard, did not relay</dt><dd>{names(j.heard_not_relayed)}</dd>
+      <dt>Heard, did not relay</dt><dd>{#each j.heard_not_relayed as n}<div><b>{n}</b>{j.not_relayed_why?.[n] ? `: ${j.not_relayed_why[n]}` : ''}</div>{:else}nobody{/each}</dd>
       <dt>Never heard it</dt><dd>{names(j.never_heard)}</dd>
     </dl>
     {#if j.hops?.length}

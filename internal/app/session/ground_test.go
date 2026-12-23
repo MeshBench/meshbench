@@ -34,11 +34,11 @@ func TestGroundIsThreeStatesAndNotTwo(t *testing.T) {
 }
 
 // The note is the honesty line, so it has to name the consequence rather than
-// the missing file. "No terrain" reads as a missing decoration; free space is
-// a claim about every ridge in the study area.
-func TestTheGroundNoteNamesFreeSpaceAndNotJustTheGap(t *testing.T) {
+// the missing file. "No terrain" reads as a missing decoration; flat ground
+// is a claim about every ridge in the study area.
+func TestTheGroundNoteNamesTheConsequenceAndNotJustTheGap(t *testing.T) {
 	bare := groundFrom(terrain.Estimate{Tiles: 40}, true)
-	for _, want := range []string{"free space", "most optimistic", "bare earth"} {
+	for _, want := range []string{"no hill in the way", "more reach than the real place", "bare earth"} {
 		if !strings.Contains(bare.Note, want) {
 			t.Errorf("a bare-earth study never says %q: %s", want, bare.Note)
 		}
@@ -62,11 +62,11 @@ func TestAChosenBareEarthRunIsNotTheSameAsASilentOne(t *testing.T) {
 	}
 	// The accident names the fetch, because that is what is missing. Pointing
 	// at the switch would be wrong: the switch is already on.
-	if !strings.Contains(accident.Note, "downloads are on") {
+	if !strings.Contains(accident.Note, "has not been downloaded yet") {
 		t.Errorf("the accidental case does not name the fetch: %s", accident.Note)
 	}
-	if strings.Contains(chosen.Note, "downloads are on") {
-		t.Errorf("a machine with downloads off is told they are on: %s", chosen.Note)
+	if strings.Contains(chosen.Note, "has not been downloaded yet") {
+		t.Errorf("a machine with downloads off is told to wait for one: %s", chosen.Note)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestOnlyTheUnchosenBareEarthStudyIsRefused(t *testing.T) {
 		t.Fatal("a study over ground nobody chose to do without answered anyway")
 	}
 	if !strings.Contains(err.Error(), "coverage.map") ||
-		!strings.Contains(err.Error(), "free space") {
+		!strings.Contains(err.Error(), "bare earth") {
 		t.Errorf("the refusal does not say which verb or why: %v", err)
 	}
 	if w.Ground.State != state.GroundBare {
@@ -93,7 +93,7 @@ func TestOnlyTheUnchosenBareEarthStudyIsRefused(t *testing.T) {
 		groundFrom(terrain.Estimate{Tiles: 40}, true)); err != nil {
 		t.Fatalf("a deliberate offline run was refused: %v", err)
 	}
-	if !strings.Contains(strings.Join(w.Log, "\n"), "free space") {
+	if !strings.Contains(strings.Join(w.Log, "\n"), "bare earth") {
 		t.Errorf("a deliberate offline run said nothing about its ground: %v", w.Log)
 	}
 

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -10,12 +9,12 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
-	"strings"
 	"sync"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/firmware/native"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // AttachNative starts a real MeshCore build for every node that runs firmware.
@@ -211,15 +210,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 					stderr = f
 				}
 			}
-			backend = &native.Native{
-				Path:    path,
-				Role:    string(role),
-				WorkDir: dir,
-				Log:     stderr,
-				Seed:    nativeIdentitySeed(seed, n.specRef().Name),
-				SF:      e.Config.SF, BandwidthKHz: e.Config.BandwidthHz / 1000,
-				CodingRate: e.Config.CodingRate,
-			}
+			backend = e.nativeBackend(n.specRef(), path, dir, stderr, seed)
 		}
 		fw, err := firmware.Start(ctx, n.specRef().Name, backend)
 		if err != nil {
@@ -323,154 +314,48 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 	return nil
 }
 
-// errClosedDuringAttach is what an attach says about a node it started, or was
-// about to start, for an engine that has since been closed.
-//
-// Reported rather than absorbed, and reported as a failure: the caller asked
-// for firmware on a network that no longer exists, and answering "started"
-// would have the session counting nodes it does not own.
-var errClosedDuringAttach = errors.New("the engine closed while its firmware was starting")
-
-// isClosed says whether Close has already run.
-func (e *Engine) isClosed() bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.closed
-}
-
-// attachBudget is how long a firmware process gets to connect back, scaled by
-// how many are being brought up at once.
-//
-// The connect itself is a socket handshake - milliseconds when a node has a
-// core to itself. But up to workers processes start together, and each one
-// brings MeshCore's loop, RadioLib and a virtual chip up before it answers; on
-// a busy machine the last of a full dozen is scheduled late enough to miss a
-// flat ten seconds, which is a loaded runner rather than a hung node. So the
-// budget grows with the contention, for the same reason bootAdvanceTimeout
-// does. Generous on purpose: this deadline exists to turn a process that will
-// never connect into an error, not to police startup latency.
-func attachBudget(workers int) time.Duration {
-	if d := time.Duration(workers) * 5 * time.Second; d > 30*time.Second {
-		return d
-	}
-	return 30 * time.Second
-}
-
-// bootAdvanceTimeout is how long a node gets to simulate its boot offset.
-//
-// Proportional, because the work is: a node told to advance two minutes runs
-// two minutes of firmware, radio driver and virtual chip. The floor keeps a
-// zero offset from having no patience at all.
-func bootAdvanceTimeout(offsetMs uint32) time.Duration {
-	// Twenty times the simulated span, with a generous floor.
-	//
-	// The factor is not caution, it is measurement: a dozen nodes advance
-	// concurrently, each running MeshCore's loop, its driver, RadioLib and a
-	// virtual chip for every simulated millisecond, and together they run
-	// several times slower than real time. A factor of two failed all 154 nodes
-	// on a five-second offset.
-	//
-	// Generous on purpose. This deadline exists to turn a hang into an error,
-	// not to police performance - if it ever fires, something is stuck.
-	d := time.Duration(offsetMs) * time.Millisecond * 20
-	if d < 60*time.Second {
-		return 60 * time.Second
-	}
-	return d
-}
-
-// exiter is implemented by a backend that can say its process is gone before
-// anything ever attached to it. Optional, the same way TeeConsole in
-// firmware.Start is: the native backend has a real child process to ask
-// about; the emulated backend has a virtual machine, and forcing it to
-// answer a question about an exec.Cmd it does not have would be the wrong
-// kind of coupling.
-type exiter interface {
-	// Exited closes once the process is gone, whatever took it.
-	Exited() <-chan struct{}
-	// ExitError describes how, once Exited has closed.
-	ExitError() error
-	// StderrTail is the last of what the process said on its way out.
-	StderrTail() string
-}
-
-func waitAttached(ctx context.Context, n *firmware.Node, timeout time.Duration) error {
-	ex, canExit := n.Backend.(exiter)
-	var exited <-chan struct{}
-	if canExit {
-		exited = ex.Exited()
-	}
-	deadline := time.Now().Add(timeout)
-	for !n.Bridge.Attached() {
-		if err := ctx.Err(); err != nil {
-			return err
+// nativeBackend is a node's build for this machine, started on the node's own
+// radio: the one its transmissions are timed by. The run's was passed here
+// while phyOf timed the air by the node's, so a node set apart from the run's
+// settings estimated its airtime for one modulation while the engine held the
+// channel for another, and gave up on each send before the engine said it had
+// finished.
+func (e *Engine) nativeBackend(n *scenario.Node, path, dir string, stderr io.Writer, seed uint64) firmware.Backend {
+	radio := e.phyOf(n)
+	linux := linuxLaunch(n, path)
+	// A build for a Linux board, on a computer that cannot run it directly,
+	// goes to the bench's Linux VM; everything else about it is the same.
+	if linux != nil && linuxvm.Wanted() {
+		return &linuxvm.Node{
+			Name: n.Name, Path: path, Launch: *linux, Log: stderr,
+			Radio: firmware.LinuxRadio{FreqMHz: radio.freqMHz, BandwidthKHz: radio.bandwidthHz / 1000,
+				SF: radio.sf, CodingRate: radio.codingRate},
+			Seed: uint32(nativeIdentitySeed(seed, n.Name)),
 		}
-		select {
-		case <-exited:
-			// The process left before the bridge ever heard from it, so
-			// waiting out the rest of the budget would only be reporting a
-			// timeout for a cause that is already known. The exit itself, and
-			// whatever it said on the way out, is a better answer than a
-			// deadline.
-			return exitedBeforeAttaching(ex)
-		default:
-		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("firmware started but never connected within %v", timeout)
-		}
-		time.Sleep(2 * time.Millisecond)
 	}
-	return nil
+	return &native.Native{
+		Path:         path,
+		Role:         string(n.Application()),
+		WorkDir:      dir,
+		Log:          stderr,
+		Seed:         nativeIdentitySeed(seed, n.Name),
+		SF:           radio.sf,
+		BandwidthKHz: radio.bandwidthHz / 1000,
+		CodingRate:   radio.codingRate,
+		// A build for a Linux board says so in its settings, and how it is
+		// started; everything else about the node is the same.
+		Linux:   linux,
+		FreqMHz: radio.freqMHz,
+	}
 }
 
-// exitedBeforeAttaching turns a backend's own account of its dead process
-// into the error waitAttached returns.
-func exitedBeforeAttaching(ex exiter) error {
-	msg := "firmware exited before connecting"
-	if err := ex.ExitError(); err != nil {
-		msg = fmt.Sprintf("%s: %v", msg, err)
+// linuxLaunch is how a Linux build is started on this node: the node's own
+// launch where it has one, the build's otherwise. A node's launch applies only
+// to a build that is a Linux program; it does not make a native build one.
+func linuxLaunch(n *scenario.Node, path string) *firmware.LinuxLaunch {
+	build := firmware.LoadBuildSettings(path).Linux
+	if build != nil && n.Firmware.Linux != nil {
+		return n.Firmware.Linux
 	}
-	tail := strings.TrimSpace(ex.StderrTail())
-	if tail != "" {
-		msg = fmt.Sprintf("%s:\n%s", msg, tail)
-	}
-	// A node that died in the dynamic linker exits 1 having written nothing we
-	// wrote, and fifty-six of them at once read as a firmware fault. Saying so
-	// here costs one line and is the difference between a cause and a symptom.
-	if why := firmware.WhyTheHostCannotRunIt(tail); why != "" {
-		msg = fmt.Sprintf("%s\n%s", msg, why)
-	}
-	return errors.New(msg)
+	return build
 }
-
-// bootOffsetMs is how far into its own life a node already is when the run
-// starts.
-//
-// Splitmix64 over the run seed and the node index: deterministic, cheap, and
-// well distributed for adjacent indices — a plain multiply leaves the low bits
-// correlated, which would stagger nodes into a handful of groups rather than
-// spreading them.
-func bootOffsetMs(seed uint64, i int) uint32 {
-	x := seed + uint64(i+1)*0x9E3779B97F4A7C15
-	x ^= x >> 30
-	x *= 0xBF58476D1CE4E5B9
-	x ^= x >> 27
-	x *= 0x94D049BB133111EB
-	x ^= x >> 31
-	return uint32(x % bootSpreadMs)
-}
-
-// bootSpreadMs is the window boot offsets are drawn from.
-//
-// Two minutes - the repeater's own advert interval - was the right window when
-// the radio was a stub: a node's boot offset costs nothing to simulate if
-// nothing happens during it. With MeshCore's real driver over RadioLib over a
-// virtual chip, every one of those milliseconds runs the firmware's loop and a
-// pile of SPI, and 154 nodes drawing from a two-minute window took half an hour
-// to attach.
-//
-// Eight seconds keeps what the stagger is for. The point was never the width of
-// the window but that nodes do not all start their advert timers on the same
-// millisecond, which eight seconds breaks just as thoroughly - and MeshCore
-// jitters its adverts on top of this anyway.
-const bootSpreadMs = 8_000

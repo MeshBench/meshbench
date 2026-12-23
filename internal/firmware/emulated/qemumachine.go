@@ -7,7 +7,7 @@ import "github.com/MeshBench/meshbench/internal/firmware/emulated/qemu"
 func (e *EmulatedNode) machineString(radioAt string) string {
 	return qemu.Config{
 		Machine: e.Machine, SPI: e.SPI, NSS: e.NSS, Busy: e.Busy, DIO1: e.DIO1,
-		FEM: e.FEM, PSRAMOctal: e.PSRAMOctal, PMU: e.PMU, CoprocAtReset: e.CoprocAtReset,
+		FEM: e.FEM, PSRAMOctal: e.PSRAMOctal, PMU: e.PMU, PMUChip: e.PMUChip,
 		ButtonPath: e.ButtonPath, ButtonPins: e.ButtonPins,
 		KbdAddr: e.KbdAddr, TouchAddr: e.TouchAddr,
 		CardPath: e.CardPath, CardCS: e.CardCS,

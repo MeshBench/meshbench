@@ -77,10 +77,6 @@ func TestAWeatherYearForAPlaceLeftIsDropped(t *testing.T) {
 // one, rather than run at a boot's current or at none.
 func TestAYearAtTheMeasuredDrawWantsARunFirst(t *testing.T) {
 	st, _, ctx := powerSession(t)
-	if _, err := st.Do(ctx, "energy.enable", map[string]any{"on": true}); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _, _ = st.Do(ctx, "energy.enable", map[string]any{"on": false}) })
 	if _, err := st.Do(ctx, "node.power", map[string]any{"node": "R", "capacity_mah": 3000.0, "panel_w": 5.0}); err != nil {
 		t.Fatal(err)
 	}

@@ -62,17 +62,27 @@ func (b *Bridge) Open(name string) Result {
 	}
 	r := b.call("project.open", name)
 	if r.OK {
-		b.mu.Lock()
 		// A shipped network is named bare and is never written over, so
 		// saving it asks for a name; a file opened by its path is saved
 		// back under its own.
-		b.name = ""
+		own := ""
 		if strings.Contains(name, "/") {
-			b.name = strings.TrimSuffix(filepath.Base(name), ".json")
+			own = strings.TrimSuffix(filepath.Base(name), ".json")
 		}
-		b.mu.Unlock()
+		b.called(own)
 	}
 	return r
+}
+
+// called remembers the name the network now open is saved under.
+func (b *Bridge) called(name string) {
+	s := b.snap()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.name = name
+	if s != nil {
+		b.nameOf = s.Project
+	}
 }
 
 // New starts an empty network on this bench.
@@ -81,9 +91,7 @@ func (b *Bridge) New() Result {
 		return Result{Said: "this bench cannot start a network"}
 	}
 	r := b.call("project.new", nil)
-	b.mu.Lock()
-	b.name = ""
-	b.mu.Unlock()
+	b.called("")
 	return r
 }
 
@@ -103,10 +111,25 @@ func (b *Bridge) Save(name string) Result {
 	}
 	r := b.call("project.save", map[string]any{"name": name})
 	if r.OK {
-		b.mu.Lock()
-		b.name = name
-		b.mu.Unlock()
+		b.called(name)
 		r.Said = "Saved as " + name
+	}
+	return r
+}
+
+// SaveTo writes the network to a file of the person's choosing, for when the
+// usual folder will not take it. Saving goes there from then on only if it is
+// opened from there: the network keeps the name it had.
+func (b *Bridge) SaveTo(path string) Result {
+	if b.cur() == nil {
+		return Result{Said: "nothing is open on this bench"}
+	}
+	r := b.call("project.copy", map[string]any{"path": path})
+	if r.OK {
+		b.mu.Lock()
+		b.dirty = false
+		b.mu.Unlock()
+		r.Said = "Saved as " + path
 	}
 	return r
 }
@@ -137,7 +160,7 @@ func (b *Bridge) RunTo(seconds float64) Result {
 	}
 	go func() {
 		if err := l.sm.PlayWhenReady(b.ctx, l.st, 0, 0); err != nil {
-			b.say("Could not start: " + err.Error())
+			b.fail("Could not start: " + err.Error())
 			return
 		}
 		at := float64(0)
@@ -151,7 +174,7 @@ func (b *Bridge) RunTo(seconds float64) Result {
 			return
 		}
 		if r := b.call("sim.run", map[string]any{"for_ms": forMs}); !r.OK {
-			b.say(r.Said)
+			b.fail(r.Said)
 		}
 	}()
 	return Result{OK: true, Said: "Bringing the mesh up, then running to " + clockText(seconds)}
@@ -206,21 +229,41 @@ var asks = map[string]bool{
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
-	"firmware.details": true, "firmware.update": true, "board.matrix": true, "board.probe": true,
-	"experiment.state": true, "firmware.sources": true, "firmware.sources.check": true,
+	"firmware.details": true, "firmware.update": true, "node.linux": true, "board.matrix": true, "board.probe": true,
+	"experiment.state": true, "nodes.scores": true, "firmware.sources": true, "firmware.sources.check": true,
 	"firmware.source.add": true, "firmware.source.remove": true, "firmware.builds": true,
-	"firmware.source.fetch": true,
-	"usb.state":             true,
-	"usb.plug":              true,
-	"usb.blank.boards":      true,
-	"usb.blank":             true,
-	"usb.blank.state":       true,
-	"usb.blank.finish":      true,
+	"firmware.source.fetch": true, "firmware.inspect": true, "firmware.import_many": true,
+	"firmware.devices": true, "firmware.shelf": true, "firmware.fleet": true, "board.profiles": true, "node.set_firmware": true,
+	"firmware.watch": true, "firmware.watching": true, "firmware.reload": true,
+	"usb.state":        true,
+	"usb.plug":         true,
+	"usb.blank.boards": true,
+	"usb.blank":        true,
+	"usb.blank.state":  true,
+	"usb.blank.finish": true,
+	"board.reset":      true,
 }
 
 func (b *Bridge) say(s string) {
 	if b.app != nil {
 		b.app.Event.Emit("said", s)
+	}
+}
+
+// PageFailed records a part of the page that threw, in the session's log where
+// an exported log carries it.
+func (b *Bridge) PageFailed(what, why string) {
+	if len(why) > 2000 {
+		why = why[:2000]
+	}
+	b.warn("The " + what + " stopped working: " + why)
+}
+
+// fail is say for something that did not work, which the page keeps on screen
+// until it is closed.
+func (b *Bridge) fail(s string) {
+	if b.app != nil {
+		b.app.Event.Emit("failed", s)
 	}
 }
 
@@ -261,14 +304,19 @@ func unsavedOf(b *Bridge) []string {
 	if !b.Dirty() {
 		return behind
 	}
+	return append([]string{b.networkName()}, behind...)
+}
+
+// networkName is what the Field in front is called, saved or not.
+func (b *Bridge) networkName() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	name := b.name
 	if name == "" {
-		name = strings.TrimSuffix(strings.TrimPrefix(b.view.Project, "fixture-"), ".json")
+		name = strings.TrimSuffix(strings.TrimPrefix(filepath.Base(b.view.Project), "fixture-"), ".json")
 	}
-	if name == "" {
+	if name == "" || name == "." {
 		name = "this network"
 	}
-	return append([]string{name}, behind...)
+	return name
 }

@@ -29,7 +29,8 @@ func statRows(stats []state.NodeStat) []map[string]any {
 		out = append(out, map[string]any{
 			"name": n.Name, "backend": n.Backend, "firmware": n.Firmware,
 			"running": n.Running, "state": st, "board": n.Board,
-			"pid": n.PID,
+			"stopped_why": n.StoppedWhy,
+			"pid":         n.PID,
 			// Absent rather than zero where nothing measured them. A caller
 			// reading a number believes it, and 0 CPU for every node on a Mac
 			// is not a light mesh, it is a sampler that reads /proc on a
@@ -57,7 +58,7 @@ func statRows(stats []state.NodeStat) []map[string]any {
 		// a caller tests for the key rather than reading a number.
 		if c := n.Crash; c != nil {
 			out[len(out)-1]["crash"] = map[string]any{
-				"count": c.Count, "last": c.Last, "reason": c.Reason, "fix": c.Fix}
+				"count": c.Count, "last": c.Last, "reason": c.Reason, "quiet": c.Quiet}
 		}
 		// Region lines typed and not yet saved, and those a restart has lost,
 		// as the node's panel shows them. Absent where there are none, so a

@@ -74,8 +74,10 @@ func coverageMapGPU(s *session.Sim, grid propagation.HeightGrid, stations []cove
 		reach = append(reach, prepared{
 			idx: i, st: st, txAslM: ground + st.HeightAGLm,
 			budget: propagation.StationBudget{
-				TxPowerDBm: st.TxPowerDBm, SensitivityDBm: st.SensitivityDBm,
-				RemoteTxDBm: o.RemoteTxPowerDBm, RemoteGainDBi: o.RemoteGainDBi,
+				// The loss every path pays comes off both ends' power, which
+				// is the same sum and needs nothing of the kernel.
+				TxPowerDBm: st.TxPowerDBm - o.ExcessLossDB, SensitivityDBm: st.SensitivityDBm,
+				RemoteTxDBm: o.RemoteTxPowerDBm - o.ExcessLossDB, RemoteGainDBi: o.RemoteGainDBi,
 				RemoteSensitivityDBm: o.RemoteSensitivityDBm, Station: i,
 			},
 			gains: propagation.SampleGains(st.GainTowardsDBi),
@@ -268,6 +270,7 @@ func stationReaches(st coverage.Endpoint, r *coverage.Raster, o coverage.Options
 		v := terrain.FresnelParameter(bulge-clear, d1, d1, r.FreqMHz)
 		loss += terrain.KnifeEdgeDB(v)
 	}
+	loss += o.ExcessLossDB
 	const slack = 8
 	out := st.TxPowerDBm + slack + o.RemoteGainDBi - loss - o.RemoteSensitivityDBm
 	in := o.RemoteTxPowerDBm + o.RemoteGainDBi + slack - loss - st.SensitivityDBm

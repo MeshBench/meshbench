@@ -14,11 +14,15 @@ var lilygoT3S3Board = Board{
 	Emulated: true,
 	// Pins from variants/lilygo_t3s3/platformio.ini. Quad PSRAM, not octal:
 	// the two are probed differently and a firmware built for one reports the
-	// other as absent.
+	// other as absent. Two megabytes of it, in the ESP32-S3FH4R2 itself
+	// (LilyGo-LoRa-Series, docs/en/t3_s3_sx1262/t3_s3_sx1262_hw.md).
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 7, Busy: 34, DIO1: 33, LED: 37,
-		PSRAMMB:  8,
-		Verified: true,
+		PSRAMMB: 2,
+		// Serial is the USB port: ARDUINO_USB_CDC_ON_BOOT, in
+		// boards/t3_s3_v1_x.json.
+		ConsoleOnUSB: true,
+		Verified:     true,
 	},
 	Hardware: &Panel{
 		Screen: &Screen{

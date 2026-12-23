@@ -3,7 +3,10 @@ package environ
 import (
 	"context"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -199,5 +202,24 @@ func TestPatchIndexAgreesWithTheBoxes(t *testing.T) {
 		if got := idx.contains(c.lat, c.lon); got != c.want {
 			t.Fatalf("contains(%f,%f) = %v, want %v", c.lat, c.lon, got, c.want)
 		}
+	}
+}
+
+// Fetching buildings counted files, and one file is minutes: the job sat at
+// nothing with no way to tell it from a stall.
+func TestAPullCountsWhatItHasDownloaded(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(make([]byte, 5000))
+	}))
+	defer srv.Close()
+	var n atomic.Int64
+	resp, err := environGet(context.WithValue(context.Background(), pulledKey{}, &n), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if n.Load() != 5000 {
+		t.Errorf("counted %d of 5000 bytes", n.Load())
 	}
 }

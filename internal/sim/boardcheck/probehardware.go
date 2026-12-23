@@ -15,7 +15,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
-// probeBoardHardware fills the fem and power rows and returns the finished
+// probeBoardHardware fills the fem, console and power rows and returns the finished
 // report.
 //
 // Handed what it needs rather than resolving it again: under and sender are
@@ -102,13 +102,12 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 		report.set(Power, Untested, "could not read the console: "+err.Error())
 		return report
 	}
-	if err := under.Firmware.Bridge.Type([]byte("clock\r\n")); err != nil {
+	if err := under.Firmware.Bridge.TypeLine("clock"); err != nil {
+		report.set(Console, Untested, "nowhere to type at it: "+err.Error())
 		// No console, so ask over the air instead.
 		//
-		// A board booted under Renode has no console at all and cannot be
-		// given one without modelling the nRF52840's USB device: its firmware
-		// reads its command interface from Serial, which the Adafruit core
-		// puts on USB CDC, and the platform models two UARTs and no USB.
+		// A build can leave its console out, or put it somewhere this board has
+		// no wire to, and that says nothing about whether the board still runs.
 		//
 		// Relaying answers the question anyway, and answers it about the whole
 		// firmware rather than one task: a board that forwards somebody else's
@@ -129,7 +128,7 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 			return report
 		}
 		_ = e.Run(ctx, e.NowMs()+1_000)
-		if err := sender.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+		if err := sender.Firmware.Bridge.TypeLine("advert"); err != nil {
 			report.set(Power, Untested, "could not command the sender: "+err.Error())
 			return report
 		}
@@ -149,18 +148,22 @@ func probeBoardHardware(ctx context.Context, e *engine.Engine, report BoardRepor
 		return report
 	}
 	if !answeredOn(ctx, e, said, len(baseline), "->") {
+		report.set(Console, Failed,
+			"a command typed at it was never answered: this build's console is on "+
+				"a port the board's profile does not name")
 		report.set(Power, Untested,
 			"this build answers nothing on its console, so silence later would "+
 				"not mean it had stopped")
 		return report
 	}
+	report.set(Console, Passed, "answered a command typed at it")
 
 	before, err := said.ConsoleLog()
 	if err != nil {
 		report.set(Power, Untested, "could not read the console: "+err.Error())
 		return report
 	}
-	if err := under.Firmware.Bridge.Type([]byte("advert\r\n")); err != nil {
+	if err := under.Firmware.Bridge.TypeLine("advert"); err != nil {
 		report.set(Power, Untested, "no way to ask it: "+err.Error())
 		return report
 	}

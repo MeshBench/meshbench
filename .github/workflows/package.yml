@@ -75,6 +75,10 @@ jobs:
         # caches already survive between jobs. See ci.yml for the detail.
         with: { go-version: '1.27', cache: false }
 
+      # The window's page is built with Vite: packaging/build-window.sh.
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+
       # Checked before anything is built, because a missing tool used to
       # surface eight steps later as "no such release" - naming a
       # release that exists. That was gh, which is not part of a bare Ubuntu
@@ -101,6 +105,11 @@ jobs:
             gcc pkg-config libgl1-mesa-dev xorg-dev \
             libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          # The window is drawn by WebKitGTK; the AppImage carries it, which
+          # is what the gtk plugin, patchelf and dpkg-architecture are for.
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-dev libwebkit2gtk-4.1-dev glib-networking \
+            librsvg2-dev patchelf dpkg-dev
 
       - name: Licences are fresh
         # The window shows what the binary links. Regenerate and diff: a new
@@ -158,6 +167,9 @@ jobs:
             echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$' ||
               { echo "::error::version '$VERSION' is not X.Y.Z or X.Y.Z-dev.N"; exit 1; } ;;
           esac
+          # The window first: its script also builds the Linux VM's guest
+          # agent, which the binary below embeds as well.
+          packaging/build-window.sh dist/meshbench/meshbench3 "$VERSION"
           go build -trimpath \
             -ldflags "-X gioui.org/app.ID=io.github.meshbench.meshbench \
               -X github.com/MeshBench/meshbench/internal/world/basemap.defaultCartoKey=${CARTO_API_KEY} \
@@ -256,6 +268,7 @@ jobs:
           rm -rf /tmp/smoke-compact && mkdir -p /tmp/smoke-compact
           tar xzf dist/meshbench-linux-x86_64-compact.tar.gz -C /tmp/smoke-compact
           /tmp/smoke-compact/meshbench/meshbench workbench -version
+          /tmp/smoke-compact/meshbench/meshbench3 -version
           test "$(cat /tmp/smoke-compact/meshbench/VARIANT)" = compact
           test ! -e /tmp/smoke-compact/meshbench/qemu-system-xtensa
 
@@ -310,6 +323,7 @@ jobs:
           rm -rf /tmp/smoke && mkdir -p /tmp/smoke
           tar xzf dist/meshbench-linux-x86_64-bundled.tar.gz -C /tmp/smoke
           /tmp/smoke/meshbench/meshbench workbench -version
+          /tmp/smoke/meshbench/meshbench3 -version
           test -s /tmp/smoke/meshbench/LICENCES/INDEX.txt
           test "$(cat /tmp/smoke/meshbench/VARIANT)" = bundled
           # What the bundle actually carries, asked the way a node asks.
@@ -397,6 +411,10 @@ jobs:
         # -exclude-symbols directives in wgpu's Windows archive.
         with: { go-version: '1.27.5' }
 
+      # The window's page is built with Vite: packaging/build-window.sh.
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+
       - name: Build the bundle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -481,6 +499,15 @@ jobs:
           packaging/fetch-emulator.sh MeshBench/renode "$RENODE_RELEASE" \
             "$RENODE_ASSET_DARWIN_ARM64" Renode "$EMU"
           (cd "$EMU" && for f in *.tar.xz *.tar.gz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
+          # The Linux VM's emulator, in a directory of its own: its archive's
+          # top level is qemu/ as well, and the two must not merge.
+          mkdir -p "$EMU/qemu-x86_64"
+          packaging/fetch-emulator.sh MeshBench/qemu "$QEMUX86_RELEASE" \
+            "$QEMUX86_ASSET_DARWIN_ARM64" "QEMU x86_64" "$EMU/qemu-x86_64"
+          (cd "$EMU/qemu-x86_64" && for f in *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
+          if [ -d "$EMU/qemu-x86_64/qemu" ]; then
+            ln -sf ../Resources/emulators/qemu-x86_64/qemu/bin/qemu-system-x86_64 "$APP/Contents/MacOS/qemu-system-x86_64"
+          fi
           # MeshBench looks for an executable file beside its own binary, so
           # the links live in MacOS/ and point into Resources/.
           if [ -d "$EMU/qemu" ]; then
@@ -617,6 +644,10 @@ jobs:
         # caches already survive between jobs. See ci.yml for the detail.
         with: { go-version: '1.27', cache: false }
 
+      # The window's page is built with Vite: packaging/build-window.sh.
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+
       - name: Dependencies
         run: |
           sudo apt-get update
@@ -661,6 +692,10 @@ jobs:
           esac
           go run ./tools/licgen -text dist/meshbench/LICENCES
           mkdir -p dist/msi
+          # The window first: its script also builds the Linux VM's guest
+          # agent, which the binary below embeds as well.
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc \
+            packaging/build-window.sh dist/meshbench/meshbench3.exe "$VERSION"
           GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc \
           go build -trimpath \
             -ldflags "-H windowsgui -X gioui.org/app.ID=io.github.meshbench.meshbench \
@@ -738,6 +773,12 @@ jobs:
           for f in *.tar.gz *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done
           for f in *.zip; do [ -e "$f" ] || continue; unzip -q "$f" && rm "$f"; done
           cd ../..
+          # The Linux VM's emulator, in a directory of its own: its archive's
+          # top level is qemu/ as well, and the two must not merge.
+          mkdir -p dist/meshbench/qemu-x86_64
+          packaging/fetch-emulator.sh MeshBench/qemu "$QEMUX86_RELEASE" \
+            "$QEMUX86_ASSET_WINDOWS_AMD64" "QEMU x86_64" dist/meshbench/qemu-x86_64
+          (cd dist/meshbench/qemu-x86_64 && for f in *.tar.xz; do [ -e "$f" ] || continue; tar xf "$f" && rm "$f"; done)
           echo bundled > dist/meshbench/VARIANT
 
           # What the zip actually carries, asked the way a node asks.
@@ -745,9 +786,11 @@ jobs:
           cat > dist/meshbench/README.txt <<'TXT'
           MeshBench for Windows
 
-          Run meshbench.exe - it opens the workbench. From a terminal,
-          `meshbench.exe workbench` does the same and `meshbench.exe -version`
-          says which build this is.
+          Run meshbench3.exe - it opens the MeshBench window. It is drawn by
+          Microsoft's WebView2, which Windows 11 has and Windows 10 gets from
+          Windows Update. meshbench.exe beside it is the command line:
+          `meshbench.exe -version` says which build this is, and
+          `meshbench.exe workbench` opens the older window.
 
           Native MeshCore firmware is downloaded on first use and cached.
 

@@ -8,7 +8,7 @@
   import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
-  import { drawing, keepDrawing, restoreDrawing } from './boards.svelte';
+  import { applyBoard, drawing, keepDrawing, restoreDrawing } from './savedboards.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
@@ -16,7 +16,7 @@
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
-  import { sample } from './recorder.svelte';
+  import { sample } from './recording.svelte';
   import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';
@@ -178,6 +178,13 @@
       }
     return { x: 500 + MB.nodes.length * 30, y: 280 };
   }
+  // clearOf moves a dropped instrument off any already standing there: three
+  // dropped on one spot were one pile that could not be read.
+  function clearOf(p: { x: number; y: number }) {
+    const taken = (q: { x: number; y: number }) => W.list.some(w => Math.abs(w.x - q.x) < 150 && Math.abs(w.y - q.y) < 90);
+    for (let i = 0; i < 24 && taken(p); i++) p = { x: p.x + (i % 4 === 3 ? -480 : 160), y: p.y + (i % 4 === 3 ? 100 : 0) };
+    return p;
+  }
   function addPart(k: string, x?: number, y?: number, clickAdd = false) {
     if (x === undefined || y === undefined) ({ x, y } = freeSpot());
     if (k === 'phone') { const why = attachPhone(clickAdd ? MB.sel : nearestNode(x, y, 34)); if (why) toast(why); return; }
@@ -185,7 +192,7 @@
       // Added by a click it goes to the selected node; dropped, it is wired
       // only if it landed on one. Never to whatever happens to be nearest.
       const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-      const at = clickAdd && near ? { x: near.x + 90, y: near.y + 110 } : on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y };
+      const at = clearOf(on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y });
       addWidget(k, at.x, at.y, on); return;
     }
     // Any board from the shelf's full list: placed in the first role it has a
@@ -221,7 +228,6 @@
     addPart: (k, x, y) => addPart(k, x, y),
     openLink: k => { MB.link = k; MB.sel = -1; pop = { ...at }; },
     openWidget: w => (gpop = { id: w.id, ...at }),
-    send: i => { MB.sel = i; send(); },
     templates: () => (tplOpen = true),
   };
   function context(e: MouseEvent) {
@@ -271,18 +277,12 @@
     if (b === 'None') { delete MB.pins[MB.link]; MB.link = ''; pop = null; return; }
     MB.pins[MB.link] = { ab: L!, ba: L! };
   }
-  // send floods an advert from the chosen node through its real firmware; the
-  // relays it causes come back as trails and light the wires they crossed.
-  let sending = $state(false);
-  async function send() {
-    const n = MB.nodes[MB.sel >= 0 ? MB.sel : 0];
-    if (!n) return;
-    sending = true;
-    const why = await bringUp(n.name);
-    if (why) { sending = false; return toast(why); }
-    const r = n.k === 'r' ? await BB.Do('console.type', { node: n.name, command: 'advert' }) : await BB.Do('companion.advert', { node: n.name, flood: 'true' });
-    sending = false;
-    toast(r.ok ? `${n.name} sent a flood advert. Watch the wires light up.` : r.said);
+  // cleared empties the bench, or puts a template on it, and offers what was
+  // there back: neither asks first, so either can be taken back.
+  function cleared(what: string, change: () => void) {
+    const before = MB.nodes.length || W.list.length ? drawing() : '';
+    change(); tplOpen = false;
+    if (before) toast(what, 'Undo', () => applyBoard(JSON.parse(before)));
   }
   $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
@@ -290,6 +290,9 @@
   restoreDrawing();
   $effect(() => { sync(); });
   $effect(() => { keepDrawing(drawing()); });
+  // Counted over the parts on the bench, not over what the session last had:
+  // a cleared bench was still showing the last one's count.
+  const real = $derived(MB.nodes.filter(n => n.k !== 'o'));
   let curLink = $derived(MB.link ? (() => { const [i, j] = MB.link.split('-').map(Number); const p = MB.pins[MB.link]; return p ? { i, j, p, ab: p.ab, ba: p.ba } : null; })() : null);
   const BC: Record<string, string> = { Strong: '#8B6CFF', OK: '#6b5bb0', Weak: '#4a4370' };
 </script>
@@ -333,17 +336,16 @@
         {#if tplOpen}
           <div class="menu">
             {#each Object.entries(TEMPLATES) as [id, t]}
-              <button type="button" onclick={() => { loadTemplate(id); settle(); tplOpen = false; }}><b>{t.label}</b><small>{t.what}</small></button>
+              <button type="button" onclick={() => cleared(`${t.label} is on the bench`, () => { loadTemplate(id); settle(); })}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
             <button type="button" onclick={() => { testing = true; tplOpen = false; }}><b>Test a branch or PR…</b><small>Fetch somebody's MeshCore change, build it and put it on the repeaters</small></button>
-            <button type="button" onclick={() => { emptyBoard(); tplOpen = false; }}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
+            <button type="button" onclick={() => cleared('The bench is clear', emptyBoard)}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
           </div>
         {/if}
       </div>
       <span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
       <span class="sp"></span>
-      <button type="button" class="btn pri" onclick={send} disabled={!MB.nodes.length || sending}>{sending ? 'Bringing the board up…' : `Send a flood from ${MB.sel >= 0 ? MB.nodes[MB.sel]?.name : MB.nodes[0]?.name ?? '…'}`}</button>
-      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : BV.view ? `${(BV.view.nodes ?? []).filter(n => n.state === 'running').length} of ${(BV.view.nodes ?? []).filter(n => n.kind !== 'sdr-observer').length} running real firmware` : ''}</span>
+      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>
     </div>
     <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
       onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context} onwheel={wheel}>
@@ -355,12 +357,17 @@
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#E23D4E" stroke-width="1.5" stroke-dasharray="2 6" opacity=".7" />
         {:else}
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={MB.link === l.key ? '#FF7A3D' : BC[l.band]} stroke-width={l.band === 'Strong' ? 3 : 2} stroke-dasharray={l.band === 'Weak' ? '5 4' : undefined} />
-          <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" pointer-events="none">
-            <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke="#2C2840" />
-            <text y="4" font-size="11" text-anchor="middle" fill="#F2EFF9">{l.band}</text>
-          </g>
         {/if}
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" stroke-width="16" data-bl={l.key} style="cursor:pointer" />
+      {/each}
+      <!-- The labels after every line, and clickable themselves: a line crossing
+           under one was picked in place of the link it names. -->
+      {#each ps.filter(l => l.band !== 'None') as l}
+        {@const a = MB.nodes[l.i]}{@const b = MB.nodes[l.j]}
+        <g transform="translate({(a.x + b.x) / 2},{(a.y + b.y) / 2})" data-bl={l.key} style="cursor:pointer">
+          <rect x="-30" y="-11" width="60" height="22" rx="11" fill="#13111D" stroke="#2C2840" />
+          <text y="4" font-size="11" text-anchor="middle" fill="#F2EFF9">{l.band}</text>
+        </g>
       {/each}
       {#each MB.pulses as p}
         {@const a = MB.nodes[p.a]}{@const b = MB.nodes[p.b]}{@const f = Math.min(1, (now - p.t0) / 550)}

@@ -115,7 +115,7 @@
       {
         "name": "role",
         "type": "string",
-        "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+        "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
       }
     ],
     "returns": [
@@ -156,7 +156,7 @@
       {
         "name": "role",
         "type": "string",
-        "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+        "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
       }
     ],
     "returns": [
@@ -220,10 +220,34 @@
       "nodes",
       "stats"
     ],
-    "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. A session with no engine built has no counters to report and answers with none, which is not a failure.",
+    "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. `firmware` is the build the node is pinned to: an update the board took over Bluetooth or over the air is not in it, and asking the board its version is what says so. A session with no engine built has no counters to report and answers with none, which is not a failure.",
     "example": {
       "params": {},
       "what": "read every node's state and counters",
+      "runnable": true
+    }
+  },
+  "nodes.scores": {
+    "what": "rank the nodes by how much of the time they spend sending, over the whole run or the last stretch of it, which is how a repeater that is drowning the rest is found",
+    "params": [
+      {
+        "name": "last_s",
+        "type": "number",
+        "primary": true,
+        "what": "how many seconds of simulated time back to look, up to 600; absent or 0 is the whole run, and anything longer or below 0 is refused"
+      }
+    ],
+    "returns": [
+      "scores",
+      "over_ms",
+      "duty_limit_pct"
+    ],
+    "answers": "A row for each node that sent or heard something, busiest first. `over_ms` is the stretch the figures really cover: totals are kept every five seconds, so it runs up to five seconds longer than was asked for, and is the whole run where the run is shorter. `duty` is `over` at `duty_limit_pct` or more, `near` from four fifths of it, and absent below that.",
+    "example": {
+      "params": {
+        "last_s": 60
+      },
+      "what": "see who has been busiest in the last minute",
       "runnable": true
     }
   }

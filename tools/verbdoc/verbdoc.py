@@ -73,7 +73,7 @@ GROUPS = [(g["title"], g["prefixes"]) for g in _map["groups"]]
 # table entirely. Missing a spelling drops a registered verb out of the
 # document silently. handleInput is st.Handle for the verbs that write to a
 # node, which take at_ms.
-HANDLE = re.compile(r'(?:st\.Handle(?:Internal)?\(|s\.handleInput\(\s*st\s*,)\s*"([a-z0-9_.]+)"\s*,')
+HANDLE = re.compile(r'(?:st\.Handle(?:Internal|Outside)?\(|s\.handleInput\(\s*st\s*,)\s*"([a-z0-9_.]+)"\s*,')
 
 # The subset of HANDLE registered with HandleInternal specifically: the
 # workbench's own callbacks, which the socket refuses. Kept separate from

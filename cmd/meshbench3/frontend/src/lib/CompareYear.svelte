@@ -1,8 +1,7 @@
 <script lang="ts">
   // A year on solar for every compared repeater: each one's draw as this run
   // measured it, run through a whole year of sun on its own battery and
-  // panel, as power.year answers it. The solar model is switched off until it
-  // is trusted, so the first press says so and a second one switches it on.
+  // panel, as power.year answers it.
   import { BB } from './api';
   import { SERIES } from './bench.svelte';
   import { BV } from './board.svelte';
@@ -11,30 +10,21 @@
   type Year = { node: string; draw_ma: number; measured_by: string; soc: number[]; worst_soc: number; worst_day: number; dead_days: number; weather_year: number };
   let years = $state<Year[]>([]);
   let said = $state('');
-  let off = $state(false);
   let busy = $state(false);
   let hover = $state<number | null>(null);
 
   $effect(() => { names.join('|'); years = []; said = ''; });
   const ready = $derived((BV.view?.now ?? 0) >= 60_000);
 
-  async function run(allow = false) {
+  async function run() {
     busy = true; said = '';
-    if (allow) {
-      const e = await BB.Do('energy.enable', { on: 'true' });
-      if (!e.ok) { said = e.said; busy = false; return; }
-    }
     const got: Year[] = [];
     for (const node of names) {
       const r = await BB.Do('power.year', { node });
-      if (!r.ok) {
-        busy = false;
-        if (/not ready and is disabled/.test(r.said)) { off = true; return; }
-        said = r.said; return;
-      }
+      if (!r.ok) { busy = false; said = r.said; return; }
       got.push(r.value as Year);
     }
-    years = got; off = false; busy = false;
+    years = got; busy = false;
   }
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -63,16 +53,8 @@
 <section class="yr">
   <h5>A year on solar</h5>
   <p class="why">What each repeater drew in this run, carried through a whole year of sun on its own battery and panel. Only the firmware differs, so the gap is the firmware's.</p>
-  {#if off}
-    <div class="caveat" role="note">
-      <b>The solar model is not finished</b>
-      <p>Its answers have not been checked against real sites yet, so treat the year as a rough guide. It stays off until you ask for it, for this session only.</p>
-      <button type="button" class="btn" disabled={busy} onclick={() => run(true)}>{busy ? 'Working…' : 'Show the year anyway'}</button>
-    </div>
-  {:else}
-    <button type="button" class="btn" disabled={busy || !ready || names.length < 2} title={ready ? '' : 'Play at least a minute first, so each draw is measured'} onclick={() => run()}>{busy ? 'Working…' : years.length ? 'Run the year again' : 'Run the year for both'}</button>
-    {#if !ready}<small class="hint">Play at least a minute first, so each draw is measured.</small>{/if}
-  {/if}
+  <button type="button" class="btn" disabled={busy || !ready || names.length < 2} title={ready ? '' : 'Play at least a minute first, so each draw is measured'} onclick={() => run()}>{busy ? 'Working…' : years.length ? 'Run the year again' : 'Run the year for both'}</button>
+  {#if !ready}<small class="hint">Play at least a minute first, so each draw is measured.</small>{/if}
   {#if said}<p class="err" role="alert">{said}</p>{/if}
   {#if years.length}
     <p class="verdict">{verdict}</p>
@@ -89,7 +71,7 @@
       {/if}
     </svg>
     <p class="tip">{hover != null ? `${day(hover)}: ${years.map(v => `${v.node} ${pct(v.soc[hover!])}`).join(', ')}` : 'Lowest charge each day. Point at the chart for a day.'}</p>
-    <p class="why">{years[0].weather_year ? `Measured sunshine for ${years[0].weather_year} at the node's square, from Open-Meteo.` : 'No measured year of sunshine yet, so the usual Scottish months are used.'} Draws measured {years[0].measured_by === 'hardware' ? "from each board's emulated hardware" : 'from time on air'} over the run so far. The year starts on the charge the one before it ended on, not a full pack.</p>
+    <p class="why">{years[0].weather_year ? `Measured sunshine for ${years[0].weather_year} at the node's square, from Open-Meteo.` : 'No measured year of sunshine yet, so average months for central Scotland are used.'} Draws measured {years[0].measured_by === 'hardware' ? "from each board's emulated hardware" : 'from time on air'} over the run so far. The year starts on the charge the one before it ended on, not a full pack. Shade and snow are not counted, so take it as a best case.</p>
   {/if}
 </section>
 
@@ -104,6 +86,4 @@
   svg { width: 100%; display: block; background: #0b0a12; border-radius: 4px; }
   .tip { margin: 4px 0 0; font-size: 11.5px; color: #C3B0FF; min-height: 1.3em; }
   .err { color: #FF5C6C; }
-  .caveat { margin-top: 6px; padding: 8px 10px; border: 1px solid #5a4a1a; border-radius: 6px; }
-  .caveat p { margin: 4px 0 8px; color: #9A93B8; }
 </style>

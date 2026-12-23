@@ -49,31 +49,6 @@ and unlike a board image, it can be fetched again.
 
 **Verb:** `firmware.update {version, label, new_role, new_board}`
 
-## Coprocessors enabled at reset
-
-`coproc_at_reset`
-
-The Xtensa part resets with its coprocessors disabled and the firmware decides
-which of its tasks may use the floating point unit. A firmware whose exception
-handler saves floating point state before anything has enabled them takes a
-CoprocessorDisabled trap **inside an exception vector**, which is fatal, loops
-for ever, and hides everything behind it. The board looks like it simply
-stopped.
-
-On, the machine brings the coprocessors up enabled and that fault is not taken.
-
-**What it costs:** the machine is reporting `CPENABLE` in a way silicon does
-not. A firmware that genuinely mismanages that register is flattered by this
-rather than caught. Treat anything measured with it on as measured on a machine
-that is lying about a register. It exists to make the *next* fault visible, not
-to make a board work.
-
-Found on mesh-rs for the LilyGo T-Deck, where it took the run from 18,671,402
-refused stores to none. `docs/shortcomings.md` §3.5 has the whole account.
-
-`MESHBENCH_QEMU_COPROC_AT_RESET=1` forces it on for every board at once,
-which is the form a script reaching for it once wants.
-
 ## Needs a card in the board's slot
 
 `card_required`

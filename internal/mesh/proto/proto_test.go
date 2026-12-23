@@ -61,7 +61,7 @@ func TestDecodeSelfInfo(t *testing.T) {
 	// As the firmware sends them: freq = _prefs.freq(MHz) * 1000, so kHz;
 	// bw = _prefs.bw(kHz) * 1000, so Hz. Two fields, two units.
 	b = binary.LittleEndian.AppendUint32(b, 869618)
-	b = binary.LittleEndian.AppendUint32(b, 62*1000)
+	b = binary.LittleEndian.AppendUint32(b, 62500)
 	b = append(b, 8, 8)
 	b = append(b, "Dunkeld Companion"...)
 
@@ -76,7 +76,7 @@ func TestDecodeSelfInfo(t *testing.T) {
 	if si.Name != "Dunkeld Companion" {
 		t.Fatalf("name = %q", si.Name)
 	}
-	if si.TxPowerDBm != 22 || si.SF != 8 || si.CR != 8 || si.FreqKHz != 869618 || si.BWKHz != 62 {
+	if si.TxPowerDBm != 22 || si.SF != 8 || si.CR != 8 || si.FreqKHz != 869618 || si.BWKHz != 62.5 {
 		t.Fatalf("radio = %+v", si)
 	}
 	if int(si.AdvLat*1000) != 56747 {

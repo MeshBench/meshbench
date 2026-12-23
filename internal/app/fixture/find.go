@@ -71,7 +71,7 @@ func SearchDirs() []string {
 // answer is embedded rather than a path.
 func Find(nameOrPath string) (string, bool, error) {
 	if nameOrPath == "" {
-		return "", false, fmt.Errorf("fixture: nothing named")
+		return "", false, fmt.Errorf("no network was named")
 	}
 	// 1. Exactly what was asked for, if it is there.
 	if st, err := os.Stat(nameOrPath); err == nil && !st.IsDir() {
@@ -96,7 +96,7 @@ func Find(nameOrPath string) (string, bool, error) {
 		}
 	}
 	return "", false, fmt.Errorf(
-		"fixture: no fixture called %q - built in: %s", nameOrPath,
+		"there is no network file at %q. The ones that come with MeshBench are %s", nameOrPath,
 		strings.Join(Embedded(), ", "))
 }
 

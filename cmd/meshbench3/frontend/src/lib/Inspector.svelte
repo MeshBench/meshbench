@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bestCase } from './bestcase';
   import RunPlan from './RunPlan.svelte';
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
@@ -58,9 +59,9 @@
     workspace: WorkspacePanel, network: NetworkPanel,
   };
   // Items whose settings are a section of System.
-  const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'map'; what: 'physics' | 'library' | 'machine' }> = {
+  const SYS: Record<string, { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' }> = {
     physics: { section: 'sim', what: 'physics' }, library: { section: 'firmware', what: 'library' },
-    resources: { section: 'machine', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
+    resources: { section: 'resources', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
   };
   // Items whose control is one of a node's tabs, and which nodes it suits.
   const ON_NODE: Record<string, { tab: string; only?: 'any' | 'running' | 'companion' | 'emulated'; many?: boolean }> = {
@@ -82,8 +83,8 @@
   {:else if S.lens === 'bench' && MB.sel >= 0 && MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
     {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
-    <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{stateOf(n.name) || 'Not started'}</span><span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span><span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
-    <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), unsaved: unsavedOf(n.name), lost: lostOf(n.name), emulated: !!(n.board && n.bbuild), crash: crashOf(n.name) }}
+    <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{n.k === 'o' ? 'Listening' : stateOf(n.name) || 'Not started'}</span>{#if n.k !== 'o'}<span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span>{/if}<span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
+    <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), why: BV.view?.nodes?.find(x => x.name === n.name)?.stopped_why, unsaved: unsavedOf(n.name), lost: lostOf(n.name), emulated: !!(n.board && n.bbuild), crash: crashOf(n.name) }}
       onstartup={ls => { const have = new Set((n.script ?? '').split('\n').map(l => l.trim())); const add = [...ls.filter(l => !have.has(l)), ...(have.has('region save') ? [] : ['region save'])]; n.script = [(n.script ?? '').trimEnd(), ...add].filter(Boolean).join('\n'); toast(`${add.length} ${add.length === 1 ? 'line' : 'lines'} added to ${n.name}'s start-up script`); }}
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       <div class="setup">
@@ -146,7 +147,7 @@
       <p class="plain">{l[3] > 10 ? 'A solid link both ways.' : l[3] > 0 ? 'Works, with little to spare: a busy channel or wet leaves will cost it packets.' : 'Does not close in at least one direction.'}</p>
       <dl class="kv"><dt>{Bn.name} hears {A.name}</dt><dd>{l[4] > 0 ? '+' : ''}{l[4]} dB to spare</dd><dt>{A.name} hears {Bn.name}</dt><dd>{l[5] > 0 ? '+' : ''}{l[5]} dB to spare</dd></dl>
       {#if pin}<div class="pinned"><span>Runs on a measured {pin.loss_db.toFixed(1)} dB of path loss{pin.note ? `: ${pin.note}` : ''}, not the model's.</span><button type="button" class="btn" onclick={() => act('link.unpin', { a: A.name, b: Bn.name })}>Back to the model</button></div>
-      {:else}<p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: bare earth, no multipath ({D.view?.calib}).</p>{/if}
+      {:else}<p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: {bestCase(D.view)} ({D.view?.calib}).</p>{/if}
       <div class="btns"><button type="button" class="btn" onclick={() => act('link.pin', { a: A.name, b: Bn.name })}>{pin ? 'Change the measured loss' : 'Pin a measured loss'}</button><button type="button" class="btn" onclick={() => act('plan.routes')}>Routes through here</button></div>
       {#key A.name + '|' + Bn.name}<LinkWhy a={A.name} b={Bn.name} auto={S.why} />{/key}
     </div>

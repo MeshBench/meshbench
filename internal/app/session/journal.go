@@ -21,6 +21,17 @@ var journalPolls = []string{
 	"node.output",
 	"session.journal", "session.status",
 	"run.needs", "firmware.state",
+	"warnings.list", "project.copy", "nodes.search", "nodes.near", "node.antenna",
+	"bluetooth.state", "wifi.state", "usb.state", "usb.blank.boards", "usb.blank.state",
+	"companion.state", "experiment.state", "experiment.results", "test.results",
+	"firmware.builds", "firmware.choices", "firmware.details", "firmware.sources",
+	"fleet.replies", "import.describe", "link.result", "log.path", "map.layers",
+	"node.heard", "packet.journey", "provisioning.get", "resource.licence",
+	"session.checkpoints", "session.list", "ui.state", "boundary.list", "environ.list",
+	"replay.observers", "view.list", "ui.said",
+	"firmware.watching", "firmware.inspect", "firmware.pick", "firmware.build_result",
+	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning",
+	"panels.list", "replay.source", "replay.status", "session.describe",
 }
 
 // journalReads are the verbs that read when called with nothing but which
@@ -33,8 +44,11 @@ var journalReads = []string{
 	"coverage.resolution", "gpu.state", "emu.lockstep",
 	"terrain.cache", "terrain.ground", "terrain.allow",
 	"firmware.needed", "firmware.library", "firmware.installed",
-	"firmware.published", "board.profiles", "board.matrix",
+	"firmware.published", "firmware.devices", "firmware.shelf",
+	"firmware.fleet", "board.profiles", "board.matrix",
 	"project.list", "update.status", "resource.list", "setup.check",
+	"emu.esp32_half_speed", "node.linux", "node.card",
+	"study.margin", "ui.scale", "ui.keep_above",
 	"job.list", "node.radio", "node.channels", "node.power",
 }
 

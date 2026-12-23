@@ -85,3 +85,43 @@ func TestTestsIsolateThePerUserDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestSessionTestsKeepTheGraphicsDriverOut is the other half: Mesa follows
+// XDG_CACHE_HOME too, and writes its shader cache there from threads the test
+// cannot wait for. A test's folder then fails to delete, once in some hundreds
+// of runs, in whichever test measured a network first.
+func TestSessionTestsKeepTheGraphicsDriverOut(t *testing.T) {
+	const session, off = "internal/app/session", "MESA_SHADER_CACHE_DISABLE"
+	moves, quiet := map[string]bool{}, map[string]bool{}
+	uses := map[string]bool{"app/session": true}
+	for _, root := range []string{".", "../cmd"} {
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() && d.Name() == "node_modules" {
+				return fs.SkipDir
+			}
+			if d.IsDir() || !strings.HasSuffix(path, "_test.go") || path == "cachehome_test.go" {
+				return nil
+			}
+			b, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			dir, src := filepath.ToSlash(filepath.Dir(path)), string(b)
+			moves[dir] = moves[dir] || strings.Contains(src, "XDG_CACHE_HOME")
+			quiet[dir] = quiet[dir] || strings.Contains(src, off)
+			uses[dir] = uses[dir] || strings.Contains(src, session)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for dir := range moves {
+		if moves[dir] && uses[dir] && !quiet[dir] {
+			t.Errorf("%s moves the cache home and starts sessions, and never sets %s", dir, off)
+		}
+	}
+}

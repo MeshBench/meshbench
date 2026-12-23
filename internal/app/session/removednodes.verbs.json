@@ -1,0 +1,44 @@
+{
+  "node.rename": {
+    "what": "give a node another name, and carry it to everything that finds the node by name",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the node to rename, by its name now"
+      },
+      {
+        "name": "to",
+        "type": "string",
+        "required": true,
+        "what": "its new name, up to 64 characters; one the network already holds is refused"
+      }
+    ],
+    "returns": [
+      "node",
+      "was"
+    ],
+    "answers": "Links measured to the node, its scheduled traffic, the checks that name it and its stored settings all follow. The network is put together again, so running firmware restarts and the run goes back to its beginning; a companion connected to the node is let go.",
+    "example": {
+      "params": {
+        "node": "R1",
+        "to": "Hill repeater"
+      },
+      "what": "name a repeater after where it stands"
+    }
+  },
+  "nodes.undelete": {
+    "what": "put back the nodes last removed from the network, as they were",
+    "returns": [
+      "restored",
+      "nodes"
+    ],
+    "answers": "One step back: the nodes the last delete, trim or cut to a study area took out, with their boards, builds, regions and antennas. Refused when nothing has been removed since the network was opened.",
+    "example": {
+      "params": {},
+      "what": "take back a delete that was the wrong node"
+    }
+  }
+}

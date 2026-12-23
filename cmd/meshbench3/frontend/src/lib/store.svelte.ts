@@ -2,7 +2,8 @@ import { B } from './api';
 import type { Node, Verb, Mode, Goal, View, Comp } from './api';
 import { Events } from '@wailsio/runtime';
 import { fresh } from './trails';
-export { fresh };
+import { toast, fail, warned } from './messages.svelte';
+export { fresh, toast, fail };
 
 export type Sel =
   | { kind: 'none' }
@@ -37,6 +38,7 @@ export async function load() {
   Object.assign(D, { verbs, modes, goals, ready: true });
   apply(view);
   Events.On('said', (e: any) => { S.said = e.data; toast(e.data); });
+  Events.On('failed', (e: any) => { S.said = e.data; fail(e.data); });
   Events.On('view', (e: any) => apply(e.data as View));
 }
 
@@ -47,6 +49,7 @@ const facts = (n: any) => n ? [n.name, n.kind, n.lat, n.lon, n.state, n.board, n
 function apply(v: View) {
   if (!v) return;
   D.view = v;
+  warned(v, 'field');
   const nodes = v.nodes ?? [];
   // Everything a panel shows about a node, not only where it is: comparing
   // name, place and state alone kept a changed build, regions or height on
@@ -75,6 +78,10 @@ let sessionSel = '';
 let pinned = false;
 export function pin() { pinned = true; }
 
+// forgetFollowed has the next selection taken up whatever it is: on another
+// network the same name is another node.
+export function forgetFollowed() { sessionSel = ''; }
+
 function follow(names: string[]) {
   if (pinned) return;
   const k = names.join('\n');
@@ -92,19 +99,18 @@ export function selectedNames(): string[] {
   return [];
 }
 
-let toastT: any;
-export const T = $state({ msg: '', label: '', act: null as null | (() => void) });
-export function toast(m: string, label = '', act: null | (() => void) = null) {
-  // Nothing to say is not a message: a blank toast over one still showing
-  // would hide it.
-  if (!m) return;
-  T.msg = m; T.label = label; T.act = act; clearTimeout(toastT);
-  toastT = setTimeout(() => { T.msg = ''; T.act = null; }, act ? 5000 : 2800);
+// What a change that takes nodes away is undone with.
+const UNDO: Record<string, string> = { 'nodes.delete': 'nodes.undelete', 'nodes.delete_many': 'nodes.undelete', 'nodes.keep': 'nodes.undelete', 'boundary.prune': 'nodes.undelete' };
+
+// did says what a command came to, offering to take it back where it can be.
+export function did(verb: string, r: { ok: boolean; said: string }) {
+  if (r.ok && UNDO[verb]) toast(r.said, 'Undo', () => run(UNDO[verb]));
+  else toast(r.said);
 }
 
 export async function run(verb: string, params: Record<string, string> = {}) {
   const r = await B.Do(verb, params);
-  toast(r.said);
+  did(verb, r);
   S.playing = await B.Playing();
   return r;
 }
@@ -124,7 +130,8 @@ export async function act(verb: string, given: Record<string, string> = {}) {
   Object.assign(params, given);
   const r = await B.Do(verb, params);
   S.playing = await B.Playing();
-  toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
+  if (UNDO[verb]) did(verb, r);
+  else toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
   return r;
 }
 
@@ -137,7 +144,7 @@ export function goTo(mode: string, item: string) {
 export function startFlow(id: string) {
   S.home = false; S.guided = true; S.flow = id; S.step = 0; S.ghost = null; S.lens = 'map';
   if (id === 'mini') { S.flow = ''; S.lens = 'bench'; S.sel = { kind: 'none' }; return; }
-  if (id === 'link') { let w = -1; D.links.forEach((l, k) => { if (l[3] > 0 && (w < 0 || l[3] < D.links[w][3])) w = k; }); if (w >= 0) S.sel = { kind: 'link', i: w }; }
+  if (id === 'link') { const w = weakestLink(); if (w >= 0) S.sel = { kind: 'link', i: w }; }
   if (id === 'msg') S.sel = { kind: 'node', i: Math.max(0, D.nodes.findIndex(n => n.kind === 'companion')) };
   if (id === 'app') { S.flow = ''; S.sel = { kind: 'node', i: D.nodes.findIndex(n => n.kind === 'companion') }; S.ntab = 'Connect'; }
 }
@@ -158,7 +165,10 @@ export function pathBetween(a: number, b: number): number[] {
   if (!(b in prev)) return [a, b];
   const p: number[] = []; for (let x = b; x !== -1; x = prev[x]) p.unshift(x); return p;
 }
-export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 0 ? 'Weak' : 'Barely'; }
+// weakestLink is the link with the least to spare that still closes both
+// ways, which is where "why can't these two hear each other" starts.
+export function weakestLink() { let w = -1; D.links.forEach((l, k) => { if (l[3] > 0 && (w < 0 || l[3] < D.links[w][3])) w = k; }); return w; }
+export function band(m: number) { return m > 10 ? 'Strong' : m > 3 ? 'OK' : m > 0 ? 'Weak' : 'No link'; }
 
 // The speeds the clock offers, shared by the top bar and the Clock panel;
 // the fastest means as fast as this machine can.
@@ -180,18 +190,21 @@ export function resetLayout() {
 // fetch it. ensureReady answers true straight away when nothing is missing;
 // otherwise it shows the notice and answers once the downloads have landed,
 // or false when somebody chose not to.
-export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any> };
+export type Need = { kind: string; name: string; version?: string; board?: string; why: string; nodes: string[]; verb: string; params: Record<string, any>; instead?: string; update?: boolean };
 type Api = { Ask: (v: string, p: Record<string, any>) => Promise<any>; Do: (v: string, p: Record<string, string>) => Promise<any>; Part: (name: string) => Promise<any> };
 export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api: null as Api | null, done: null as null | ((ok: boolean) => void),
-  check: null as null | (() => Promise<Need[]>), go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
+  check: null as null | (() => Promise<Need[]>), skipped: [] as string[], go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
 export async function runNeeds(api: Api): Promise<Need[]> {
   const r = await api.Ask('run.needs', {});
   return r?.ok ? ((r.value as any)?.needs ?? []) : [];
 }
 export async function ensureReady(api: Api): Promise<boolean> {
-  const rows = await runNeeds(api);
+  // An update is offered once: a run starts without it, and somebody who said
+  // so is not asked again at every Play.
+  const wanted = async () => (await runNeeds(api)).filter(n => !(n.update && NEEDS.skipped.includes(n.name)));
+  const rows = await wanted();
   if (!rows.length) return true;
-  return offer(api, rows, () => runNeeds(api), 'Download and play', 'The run starts as soon as everything has landed.');
+  return offer(api, rows, wanted, rows.every(n => n.update) ? 'Update and play' : 'Download and play', 'The run starts as soon as everything has landed.');
 }
 
 // offer shows the notice for rows the caller already knows are missing, and

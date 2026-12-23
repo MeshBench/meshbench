@@ -181,6 +181,18 @@ These are not style. Each one is a way to make the simulator quietly lie.
 - **The simulator is kinder than the air.** Say so in the interface, and keep
   `docs/shortcomings.md` honest as the model changes.
 
+## The installer is all anybody installs
+
+Somebody who installed MeshBench the usual way, and nothing else, gets every
+feature on Windows, macOS and Linux. If your change needs a tool, a library,
+a virtual machine image or a firmware's runtime that the installer does not
+carry, the resource manager fetches and sets it up (`resource.fetch`, with a
+row in `setup.check`) on every platform it runs on. Asking people to install
+a package, run a command or use `sudo` first is what this rule exists to
+prevent: it is the difference between a feature that works and one that works
+for whoever wrote it. Where something genuinely cannot be fetched, say so in
+`setup.check` and the manual.
+
 ## If you touch the interface
 
 It is a native desktop application — Go and Gio. Not a web application. If a

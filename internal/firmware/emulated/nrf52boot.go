@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 // blankRegions is a board out of the box: the MBR, the SoftDevice and the
@@ -101,12 +102,15 @@ func bootloaderSoftDevice(path string) string {
 
 // nrf52BootloaderBase is where the Adafruit bootloader and its forks sit on an
 // nRF52840, nrf52MBREnd where the SoftDevice starts above Nordic's MBR,
-// nrf52BootSettings the page where it records what it flashed, and
-// nrf52GPREGRET the retained register an application asks it for DFU by.
+// nrf52MBRParams the MBR's parameter page, which Nordic's Secure Bootloader
+// also keeps its settings' backup in, nrf52BootSettings the page where a
+// bootloader records what it flashed, and nrf52GPREGRET the retained
+// register an application asks it for DFU by.
 const (
 	nrf52GPREGRET       = 0x4000051C
 	nrf52MBREnd         = 0x1000
 	nrf52BootloaderBase = 0xF4000
+	nrf52MBRParams      = 0xFE000
 	nrf52BootSettings   = 0xFF000
 )
 
@@ -137,6 +141,45 @@ func BootloaderHex(board string) string {
 	return found[len(found)-1]
 }
 
+// BootloaderFor is the board's bootloader to boot an image behind, or "" to
+// boot the image on its own.
+//
+// "" where the image is linked for a different SoftDevice from the one the
+// bootloader was built with. A bootloader and its SoftDevice are installed
+// together, so a board holding that bootloader cannot be running that image:
+// a firmware that wants another SoftDevice installs its own bootloader first,
+// as mesh-rs does on a Heltec T114 (Heltec's HT-n5262 is built for s140 6.1.1,
+// mesh-rs for 7.3.0 behind Nordic's Secure Bootloader). Pairing the two anyway
+// gives a combination no real board is in, and the bootloader rightly refuses
+// to start the application. Without a model of the firmware's own bootloader
+// the faithful choice is the image alone, as for a board whose bootloader has
+// not been fetched.
+func BootloaderFor(board, image string) string {
+	path := BootloaderHex(board)
+	if path == "" || !strings.EqualFold(filepath.Ext(image), ".uf2") {
+		return path
+	}
+	base, err := UF2Base(image)
+	if err != nil {
+		return path
+	}
+	want, known := softDeviceBase[base]
+	have := bootloaderSoftDevice(path)
+	if !known || have == "" || sameSoftDevice(have, want) {
+		return path
+	}
+	return ""
+}
+
+// sameSoftDevice compares two of the spellings above, where "7.x" is any 7.
+func sameSoftDevice(a, b string) bool {
+	major := func(v string) string { return strings.SplitN(v, ".", 2)[0] }
+	if strings.HasSuffix(a, ".x") || strings.HasSuffix(b, ".x") {
+		return major(a) == major(b)
+	}
+	return a == b
+}
+
 // KeptApplication is the application a board's bootloader last committed to
 // its flash, as the node's kept flash holds it, with the address it starts
 // at: what a flasher wrote over the board's USB, or an update over the air.
@@ -157,8 +200,12 @@ func KeptApplication(dir string) (uint32, []byte, bool) {
 		return 0, nil, false
 	}
 	settings := flash[nrf52BootSettings:]
-	size := binary.LittleEndian.Uint32(settings[8:])
-	if binary.LittleEndian.Uint16(settings) != 0x01 || size == 0 {
+	valid, size := binary.LittleEndian.Uint16(settings) == 0x01, binary.LittleEndian.Uint32(settings[8:])
+	if held := heldSettings(flash); held != nil {
+		valid = binary.LittleEndian.Uint32(held[ssBank0Code:]) == bankValidApp
+		size = binary.LittleEndian.Uint32(held[ssBank0Size:])
+	}
+	if !valid || size == 0 {
 		return 0, nil, false
 	}
 	// The application starts where the SoftDevice ends, which is the base

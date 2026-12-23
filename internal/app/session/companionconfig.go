@@ -13,6 +13,7 @@ package session
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -32,11 +33,11 @@ var pathHashModes = []int{1, 2, 3}
 //
 // Takes bytes, not the mode, because bytes is what the operator chose and the
 // off-by-one belongs in one place rather than at every call site.
-func setPathHash(en *engine.Node, bytes uint8) error {
+func (s *Sim) setPathHash(en *engine.Node, bytes uint8) error {
 	if bytes < 1 || int(bytes) > len(pathHashModes) {
 		return fmt.Errorf("path hashes are 1, 2 or 3 bytes, not %d", bytes)
 	}
-	return en.Firmware.Bridge.Type(compFrame(proto.SetPathHashMode(bytes - 1)))
+	return s.eng.CompanionStream(en).Type(compFrame(proto.SetPathHashMode(bytes - 1)))
 }
 
 func registerCompanionConfig(st *state.Store, s *Sim) {
@@ -51,7 +52,7 @@ func registerCompanionConfig(st *state.Store, s *Sim) {
 		}
 		var done []string
 		send := func(what string, frame []byte) error {
-			if err := en.Firmware.Bridge.Type(compFrame(frame)); err != nil {
+			if err := s.eng.CompanionStream(en).Type(compFrame(frame)); err != nil {
 				return err
 			}
 			done = append(done, what)
@@ -82,13 +83,13 @@ func registerCompanionConfig(st *state.Store, s *Sim) {
 			}
 		}
 		if n, ok := namedNum(p, "path_hash"); ok {
-			if err := setPathHash(en, uint8(n)); err != nil {
+			if err := s.setPathHash(en, uint8(n)); err != nil {
 				return nil, err
 			}
 			done = append(done, "path hashes")
 			// Read back rather than assumed: the firmware answers OK or
 			// ILLEGAL_ARG, and only the device query says what it now holds.
-			_ = en.Firmware.Bridge.Type(compFrame(proto.DeviceQuery()))
+			_ = s.eng.CompanionStream(en).Type(compFrame(proto.DeviceQuery()))
 		}
 
 		if len(done) == 0 {
@@ -99,7 +100,7 @@ func registerCompanionConfig(st *state.Store, s *Sim) {
 		c.note("configured: " + strings.Join(done, ", "))
 		// The node is the authority on what it now is, so ask it again rather
 		// than reflecting back what was sent.
-		_ = en.Firmware.Bridge.Type(compFrame(proto.AppStart("meshbench")))
+		_ = s.eng.CompanionStream(en).Type(compFrame(proto.AppStart("meshbench")))
 		s.publishCompanions(w)
 		return map[string]any{"set": done}, nil
 	})
@@ -133,7 +134,7 @@ func radioFrame(c *compSession, p any) ([]byte, bool, error) {
 		freq = float64(self.FreqKHz)
 	}
 	if !hasBW {
-		bw = float64(self.BWKHz)
+		bw = self.BWKHz
 	}
 	if !hasSF {
 		sf = float64(self.SF)
@@ -155,5 +156,5 @@ func radioFrame(c *compSession, p any) ([]byte, bool, error) {
 		return nil, false, fmt.Errorf("coding rate 4/%g is not between 4/5 and 4/8", cr)
 	}
 	// Bandwidth goes out in Hz while it comes back in kHz - see SetRadioParams.
-	return proto.SetRadioParams(uint32(freq), uint32(bw*1000), uint8(sf), uint8(cr)), true, nil
+	return proto.SetRadioParams(uint32(freq), uint32(math.Round(bw*1000)), uint8(sf), uint8(cr)), true, nil
 }

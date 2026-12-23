@@ -72,9 +72,9 @@ const (
 	BoardRAK4631 Board = "RAK_4631"
 	// SenseCap_Solar: nRF52840, SX1262, by Seeed.
 	BoardSenseCapSolar Board = "SenseCap_Solar"
-	// Station_G2: ESP32-S3, SX1262, by LILYGO.
+	// Station_G2: ESP32-S3, SX1262, by B&Q Consulting.
 	BoardStationG2 Board = "Station_G2"
-	// Station_G3_ESP32: ESP32-S3, SX1262, by LILYGO.
+	// Station_G3_ESP32: ESP32-S3, SX1262, by B&Q Consulting.
 	BoardStationG3ESP32 Board = "Station_G3_ESP32"
 	// Tbeam_SX1262: ESP32, SX1262, by LILYGO.
 	BoardTbeamSX1262 Board = "Tbeam_SX1262"

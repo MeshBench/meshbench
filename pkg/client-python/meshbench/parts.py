@@ -8,8 +8,8 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from . import errors
-from .sets import Board, Kind, Role
 from .firmware_sources import FirmwareSources
+from .sets import Board, Kind, Role
 from .types import Build, BuildDetails, Event, JobInfo, SimState
 from .wait import (
     EVENT_WAIT,
@@ -293,6 +293,58 @@ class Firmware(FirmwareSources):
             p["dialect"] = dialect
         return Build.parse(self._wb.call("firmware.import", p) or {})
 
+    def inspect(self, *paths: str) -> list[dict[str, Any]]:
+        """Say what each file or folder of builds is, what it would be imported
+        as, whether it runs there and which nodes it fits, importing nothing.
+        The dry run behind ``import_many``."""
+        return list(
+            (self._wb.call("firmware.inspect", {"paths": list(paths)}) or {}).get(
+                "rows"
+            )
+            or []
+        )
+
+    def import_many(
+        self, items: list[dict[str, str]], pin: bool = False, apply: bool = False
+    ) -> dict[str, Any]:
+        """Import several builds at once. Each item is a path with, optionally,
+        the board, role and label; what is left out is answered as ``inspect``
+        answers it. ``pin`` puts each on the nodes it fits, ``apply`` restarts
+        the running ones on it now."""
+        return (
+            self._wb.call(
+                "firmware.import_many", {"items": items, "pin": pin, "apply": apply}
+            )
+            or {}
+        )
+
+    def watch(
+        self, version: str, board: str | None = None, on: bool = True, role: str = ""
+    ) -> dict[str, Any]:
+        """Take a build again whenever the file it was imported from changes,
+        and restart the nodes running it; ``on=False`` stops."""
+        p: dict[str, Any] = {"version": version, "on": on}
+        if board is not None:
+            p["board"] = board
+        if role:
+            p["role"] = role
+        return self._wb.call("firmware.watch", p) or {}
+
+    def watching(self) -> list[dict[str, Any]]:
+        """The builds being watched, and the files they are taken from."""
+        return list((self._wb.call("firmware.watching", {}) or {}).get("builds") or [])
+
+    def reload(
+        self, version: str, board: str | None = None, role: str = ""
+    ) -> dict[str, Any]:
+        """Take a build again from its file now, restarting the running nodes on it."""
+        p: dict[str, Any] = {"version": version}
+        if board is not None:
+            p["board"] = board
+        if role:
+            p["role"] = role
+        return self._wb.call("firmware.reload", p) or {}
+
     def delete(self, build: Build) -> str:
         """Remove a build from the cache, and say what was removed.
 
@@ -328,10 +380,10 @@ class Firmware(FirmwareSources):
         label: str | None = None,
         new_role: Role | str | None = None,
         new_board: Board | str | None = None,
-        coproc_at_reset: bool | None = None,
         card_required: bool | None = None,
         dialect: str | None = None,
         notes: str | None = None,
+        linux: dict | bool | None = None,
     ) -> BuildDetails:
         """Rename a build, move it to another board or role, or change how it
         is run.
@@ -353,10 +405,10 @@ class Firmware(FirmwareSources):
             p["new_role"] = new_role
         if new_board is not None:
             p["new_board"] = new_board
-        if coproc_at_reset is not None:
-            p["coproc_at_reset"] = coproc_at_reset
         if card_required is not None:
             p["card_required"] = card_required
+        if linux is not None:
+            p["linux"] = linux
         if dialect is not None:
             p["dialect"] = dialect
         if notes is not None:

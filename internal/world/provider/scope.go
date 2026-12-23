@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"sort"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/diag"
 	"github.com/MeshBench/meshbench/internal/mesh/packet"
@@ -15,7 +16,14 @@ import (
 // SHA-256 of the name, truncated to 16 bytes — MeshCore's own derivation in
 // TransportKeyStore.cpp. The key is not in the packet, which is why a code can
 // only ever be *checked* against a candidate name rather than decoded into one.
+//
+// A name with no # in front is a hashtag region all the same: the firmware
+// puts one on before it hashes, so "sco" and "#sco" are one region. A name
+// starting $ is private, and its key is not made from the name at all.
 func RegionKey(name string) [16]byte {
+	if !strings.HasPrefix(name, "#") && !strings.HasPrefix(name, "$") {
+		name = "#" + name
+	}
 	digest := sha256.Sum256([]byte(name))
 	var key [16]byte
 	copy(key[:], digest[:16])

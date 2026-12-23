@@ -34,6 +34,22 @@
       "what": "find the ground nobody reaches"
     }
   },
+  "project.copy": {
+    "what": "write the network as it stands to a file of the window's own, so that changes nobody has saved outlive a crash",
+    "params": [
+      {
+        "name": "path",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the full path to write; only the window's recovery copy calls this, and it chooses the path"
+      }
+    ],
+    "returns": [
+      "path"
+    ],
+    "answers": "It writes what `project.save` writes and says nothing on the status line. The network keeps its name and still counts as unsaved."
+  },
   "project.list": {
     "what": "name everything that can be opened: what project.save has written, where it writes them, and the networks that shipped with this copy",
     "returns": [
@@ -49,7 +65,7 @@
     }
   },
   "project.save": {
-    "what": "write the nodes as they stand, and the margin they are judged against, into a named file under the user's config directory, so the setup can be opened again",
+    "what": "write the whole study into a named file under the user's config directory, so it can be opened again as it stands: the nodes, pinned links, study area and its margin, scheduled messages, checks, seed and any calibration",
     "params": [
       {
         "name": "name",

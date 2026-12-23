@@ -40,6 +40,7 @@ namespace Antmicro.Renode.Peripherals.USB
         public const long Ep0Status = 0x050;
         public const long Ep0Stall = 0x054;
         public const long EventsBase = 0x100;
+        public const long Shorts = 0x200;
         public const long InterruptEnable = 0x300;
         public const long InterruptEnableSet = 0x304;
         public const long InterruptEnableClear = 0x308;

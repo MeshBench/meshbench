@@ -6,18 +6,11 @@
   import { D, run, toast } from './store.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
+  import { packetsLive, packetsToFile, runName } from './packets.svelte';
 
   let open = $state(false);
-  const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-  const base = () => (D.project || 'network').split('/').pop()!.replace(/\.json$/, '').replace(/^fixture-/, '');
-
-  async function toFile() {
-    open = false;
-    const p = await pickSave('Record packets to a file', `${base()}-${stamp()}.pcapng`, '*.pcapng');
-    if (p) await run('capture.file', { path: p });
-  }
   async function exportLog() {
-    const p = await pickSave('Export the log', `${base()}-${stamp()}.log`, '*.log');
+    const p = await pickSave('Export the log', runName('log'), '*.log');
     if (p) await run('logs.export', { to: p });
   }
   async function where() {
@@ -33,8 +26,8 @@
       <button type="button" class="t" aria-expanded={open} onclick={() => (open = !open)}>Record packets ▾</button>
       {#if open}
         <div class="menu" role="menu">
-          <button type="button" role="menuitem" onclick={toFile}><b>To a file, for Wireshark later</b><span>.pcapng, every receiver's view</span></button>
-          <button type="button" role="menuitem" onclick={() => { open = false; run('capture.wireshark'); }}><b>Watch live in Wireshark</b><span>Opens it with our dissector</span></button>
+          <button type="button" role="menuitem" onclick={() => { open = false; packetsToFile(); }}><b>To a file, for Wireshark later</b><span>.pcapng, every receiver's view</span></button>
+          <button type="button" role="menuitem" onclick={() => { open = false; packetsLive(); }}><b>Watch live in Wireshark</b><span>Opens it with our dissector</span></button>
           <button type="button" role="menuitem" onclick={where}><b>Where is the full log?</b><span>The session's own log file</span></button>
         </div>
       {/if}

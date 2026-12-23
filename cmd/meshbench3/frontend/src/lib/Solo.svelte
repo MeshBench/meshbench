@@ -2,7 +2,8 @@
   // A node, its output log, or one panel alone in a window of its own: what
   // people put on a second screen. It reads the same session as the main window, so the
   // two never disagree.
-  import { D, S, load, T } from './store.svelte';
+  import { D, S, load } from './store.svelte';
+  import Notices from './Notices.svelte';
   import Inspector from './Inspector.svelte';
   import NodeOutput from './NodeOutput.svelte';
 
@@ -23,13 +24,12 @@
   {:else if show === 'output'}<h3>{node}</h3><NodeOutput {node} tall />
   {:else}<Inspector />{/if}
 </div>
-{#if T.msg}<div class="toast" role="status">{T.msg}</div>{/if}
+<Notices />
 
 <style>
-  .solo{height:100vh;display:flex;flex-direction:column;gap:8px;padding:0}
+  .solo{height:calc(100vh - var(--fails,0px));display:flex;flex-direction:column;gap:8px;padding:0}
   .solo:has(h3){padding:12px 14px}
-  .solo :global(.insp){border-left:0;height:100vh}
+  .solo :global(.insp){border-left:0;height:100%}
   h3{margin:0;font-size:17px}
   .note{padding:16px}
-  .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--s3);border:1px solid var(--line2);border-radius:10px;padding:8px 14px;font-size:13px}
 </style>

@@ -72,6 +72,12 @@ func registerExperimentResults(st *state.Store, s *session.Sim, e *experiment) {
 		} else {
 			w.ExperimentVerdict = ""
 		}
+		if w.ExperimentVerdict != "" {
+			out["verdict"] = w.ExperimentVerdict
+		}
+		if w.Matrix.BySeed != "" {
+			out["by_seed"] = w.Matrix.BySeed
+		}
 		return out, nil
 	})
 

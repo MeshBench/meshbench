@@ -176,7 +176,7 @@ type emulatorTool struct {
 // needs them and nothing else tells them where it goes.
 func (t emulatorTool) missing(name string) error {
 	msg := fmt.Sprintf("firmware: %s is not on this machine, and %s. "+
-		"Fetch it in the workbench under Help > Setup, or with resource.fetch "+
+		"Download it from the Resources page, or with resource.fetch "+
 		"over the control socket: it lands in %s, which is where a node looks.",
 		name, t.need, ToolsDir())
 	if t.ours != "" {
@@ -193,7 +193,7 @@ func (t emulatorTool) missing(name string) error {
 // and Renode's directory carries its own version, so neither can be assumed nor
 // listed: the shape is globbed for instead.
 func findIn(dir string, candidates []string) (string, bool) {
-	subdirs := []string{"", "qemu/bin", "qemu-meshbench/bin"}
+	subdirs := []string{"", "qemu/bin", "qemu-meshbench/bin", "qemu-x86_64/qemu/bin", "linux-vm"}
 	if matches, err := filepath.Glob(filepath.Join(dir, "renode*-portable")); err == nil {
 		for _, m := range matches {
 			subdirs = append(subdirs, filepath.Base(m))
@@ -249,6 +249,21 @@ var emulatorTools = map[string]emulatorTool{
 		need: "the ESP32 boards cannot start without it",
 		ours: "A distribution QEMU will not do: ours carries the SX1262 device " +
 			"and the GPIO implementation upstream has not got",
+	},
+	// The two a build for a Linux board needs on a computer that cannot run
+	// it directly: the emulator its virtual machine runs in, and the image.
+	"qemu-system-x86_64": {
+		env:  "MESHBENCH_LINUX_VM_QEMU",
+		need: "a build for a Linux board cannot start on this computer without it",
+		ours: "It is our QEMU fork's x86_64 build, carrying only what the Linux " +
+			"VM uses",
+	},
+	"linux-vm": {
+		env:   "MESHBENCH_LINUX_VM_IMAGE",
+		files: []string{"initramfs.gz"},
+		need:  "a build for a Linux board cannot start on this computer without it",
+		ours: "It is put together on this computer from Ubuntu's own packages " +
+			"when it is fetched",
 	},
 	"renode": {
 		env:  renode.EnvRenode,

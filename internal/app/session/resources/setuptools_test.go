@@ -15,7 +15,7 @@ import (
 // directory is underneath the binary's own.
 //
 // It is, whenever the binary is run out of /tmp, which is exactly what a
-// freshly built one is: a radioserver that had just been downloaded reported
+// freshly built one is: a tool that had just been downloaded reported
 // itself as bundled beside the binary, which is the one distinction the row
 // exists to make. Both paths are forced here so the case is reproduced rather
 // than waited for.
@@ -31,11 +31,11 @@ func TestAFetchedToolIsNotMistakenForABundledOne(t *testing.T) {
 	if !underDir(tools, filepath.Dir(exe)) {
 		t.Fatalf("the case is not set up: %s is not under %s", tools, filepath.Dir(exe))
 	}
-	got := whereFound(filepath.Join(tools, "radioserver"))
+	got := whereFound(filepath.Join(tools, "virtual-sx1262"))
 	if !strings.Contains(got, "tools directory") {
 		t.Errorf("a tool in %s reads as %q", tools, got)
 	}
-	if besideBinary(filepath.Join(tools, "radioserver")) {
+	if besideBinary(filepath.Join(tools, "virtual-sx1262")) {
 		t.Error("a tool in the tools directory counts as bundled beside the binary")
 	}
 	// The other direction still has to work: a tool actually beside the binary

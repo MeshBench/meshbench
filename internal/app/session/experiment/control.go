@@ -12,11 +12,49 @@ package experiment
 import (
 	"context"
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
+
+// leftSeconds is how long the cells still to run will take at the pace of the
+// ones that have. There is no answer until one has finished: how fast a machine
+// runs this mesh is not something to guess at.
+func (e *experiment) leftSeconds(now time.Time) (int, bool) {
+	done, total := len(e.results), e.runsTotal()
+	if !e.running || done == 0 || e.began.IsZero() {
+		return 0, false
+	}
+	each := now.Sub(e.began) / time.Duration(done)
+	return int((each * time.Duration(max(0, total-done))).Seconds() + 0.5), true
+}
+
+// leaveNetwork ends what was running on the network just replaced, and forgets
+// the results and senders that were only true of it. An experiment left going
+// kept drawing the last network's nodes, and its clock, over the new one.
+func leaveNetwork(s *session.Sim, w *state.World) {
+	e := matrixOf(s)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.running {
+		e.cancel()
+		e.running, e.left = false, true
+		s.BenchTake(nil)
+		w.Jobs = session.FinishJob(w.Jobs, "experiment")
+		w.Say("the experiment was stopped: it belonged to the network being replaced")
+	}
+	here := map[string]bool{}
+	for _, n := range s.Nodes() {
+		here[n.Name] = true
+	}
+	e.Senders = slices.DeleteFunc(slices.Clone(e.Senders), func(n string) bool { return !here[n] })
+	e.results = nil
+	w.ExperimentSenders = slices.Clone(e.Senders)
+	e.clearShown(w)
+}
 
 func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 	st.Handle("experiment.state", func(w *state.World, _ any) (any, error) {
@@ -26,6 +64,9 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		out["running"] = e.running
 		out["done"] = len(e.results)
 		out["status"] = e.status
+		if left, ok := e.leftSeconds(time.Now()); ok {
+			out["left_s"] = left
+		}
 		if n := len(e.log); n > 0 {
 			out["log"] = e.log[max(0, n-12):]
 		}
@@ -37,6 +78,10 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		if e.running {
 			e.mu.Unlock()
 			return nil, fmt.Errorf("an experiment is already running")
+		}
+		if slices.ContainsFunc(w.Jobs, func(j state.Job) bool { return j.ID == "sweep" && !j.Finished }) {
+			e.mu.Unlock()
+			return nil, fmt.Errorf("a load sweep is running, and it has the network until it finishes")
 		}
 		if len(s.Nodes()) == 0 {
 			e.mu.Unlock()
@@ -73,8 +118,9 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 						"to finish before a new run can have the results table")
 			}
 		}
-		e.running, e.results, e.status = true, nil, "starting"
-		e.done = make(chan struct{})
+		e.running, e.results, e.status, e.began = true, nil, "starting", time.Now()
+		e.done, e.left = make(chan struct{}), false
+		e.clearShown(w)
 		ctx, cancel := context.WithCancel(context.Background())
 		e.cancel = cancel
 		nodes := append([]scenario.Node(nil), s.Nodes()...)

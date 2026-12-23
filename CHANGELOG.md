@@ -24,10 +24,58 @@ had changed in them - which is the gap this file exists to close.
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
-the chip and the processor did; the chip model at virtual-sx1262 v1.7.0 and
-Espressif's QEMU fork at -23.
+the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
+Espressif's QEMU fork at -28.
 
 ### Added
+- The Firmware page starts from what the network runs, one line per build with
+  the newer release and an Update beside it, then every build that exists for a
+  device: pick a board, and filter by what it does (Repeater, Companion, Room
+  server, Other), by who publishes it, by Bluetooth or USB, or by what is
+  already here. `firmware.fleet`, `firmware.devices` and `firmware.shelf`
+  answer the same to a script
+- **The Station G2 runs**, with its screen and button
+- Resources is a page of its own in Settings, filtered by board, by kind and by
+  what is on this computer, and `resource.list` names the boards each row is for
+- ZephCore, MeshCore on Zephyr, is among the firmware sources. Its nRF52
+  builds run, and its Heltec V3, V4, Tracker V2, LilyGo T3S3 and T-Beam ones,
+  the companions over Bluetooth among them
+- The installers carry the MeshBench window (`meshbench3`) and open it: the Start menu entry on Windows, the application on macOS, the launcher entry from the deb and the AppImage. `meshbench` beside it stays the command line, and `meshbench workbench` still opens the older window. The deb asks for WebKitGTK 4.1; the AppImage carries its own, with the helper programs and TLS module it needs, so it starts on a desktop that has none; on Windows it is drawn by WebView2. No release build had included the window before, nor the Linux VM's guest agent, which both binaries now embed.
+- A console of defmt binary records reads whole when the build names the ELF
+  it was made from: the build's **Symbols** (`firmware.update` `symbols`)
+  give the format strings, so each record shows as its timestamp, level and
+  the line as written, numbers included. Without it the console still shows
+  each record's text.
+- An emulated nRF52 board keeps its bootloader and SoftDevice when its build
+  changes, as a real one does, so an update that replaces them (a
+  SoftDevice-and-bootloader package sent over Bluetooth, then any application
+  after it) stays on the board. `node.bootloader` says which it holds and
+  where they came from; `node.bootloader_restore` puts the maker's back. Both
+  are on the node's Device tab, which also says which update protocol the
+  bootloader speaks.
+- `bluetooth.update` speaks Nordic Secure DFU as well as the legacy protocol,
+  so a board behind a secure bootloader (mesh-rs's fleet bootloader) takes a
+  signed package, and the bootloader checks its signature on the emulated
+  CryptoCell. It puts the board into update mode the way an application asks
+  to be, through GPREGRET and a soft reset, rather than typing `start ota`,
+  so it works whatever the board runs; and it refuses a package made for the
+  other protocol by name.
+- Your own builds by Browse, one file or a whole folder: System > Firmware >
+  **Browse…** and **Browse a folder…** read every file before anything is
+  imported (`firmware.inspect`) - UF2 family, ESP32 chip and partition table,
+  ELF machine, Intel HEX, update packages, programs for this computer - and
+  show which board and application each is, whether it runs there and why
+  not, and the nodes on the bench it fits, the first file in the table having
+  a node where two fit it. **Import** (`firmware.import_many`) imports the
+  ticked ones and can pin them; Intel HEX and ARM ELF images are stored as
+  UF2. The old **Import my build…** button sent no role and was always
+  refused.
+- **Auto-reload on change** for an imported build (`firmware.watch`,
+  `firmware.watching`, `firmware.reload`): when the file it came from
+  changes and settles, the build is taken again and the running nodes on it
+  restart, so a firmware being built is on the bench when its build finishes.
+- A build for this machine can be a program made for a Linux board with an SX1262 on spidev, run unmodified: its settings (Linux program in its details, or `firmware.update linux`) give its command line, with the node's radio and wiring filled in, and the lines its radio uses; virtual-sx1262's preload library answers its radio and keeps its clock in step with the run. A node can carry its own command line and wiring for such a build (Own wiring in its Device tab, or `node.linux`), kept in the fixture. MeshCore's Linux port runs beside meshcore-native nodes and hears and is heard by them, and the same seed gives the same run. The library comes with the chip model, from virtual-sx1262 v1.8.0.
+- On Windows and macOS a build for a Linux board runs in a small Linux virtual machine, one for the bench, started the first time a Linux node needs it: QEMU's x86_64 build from our fork (using the Windows hypervisor where it is on) and an image put together on the computer from Ubuntu 26.04's kernel and C runtime and the chip model's preload library. Setup offers both as downloads and says which nodes need them; a build's details say where it runs. Its traffic is the same, transmission for transmission, as the same build run directly on Linux.
 - **MeshBench 3** (`cmd/meshbench3`), a Wails and Svelte window: Guided and
   Full modes, the Field map and the Breadboard, node tabs, the System screen,
   checkpoints and history. Every number it shows comes from a verb, so a
@@ -40,7 +88,7 @@ Espressif's QEMU fork at -23.
   workbench connects as a phone would, or this computer's own adapter
   advertises the board to a real phone (BlueZ, WinRT, CoreBluetooth). A
   repeater takes a MeshCore update over Bluetooth through its maker's
-  bootloader.
+  bootloader. A board that asks for Secure Connections pairing gets it.
 - **Wi-Fi on the ESP32 boards**: the board's own access point and web page,
   or the bench's network and its companion port (`wifi.set`).
 - **Virtual USB**: a board plugged in over USB/IP as a serial device, and blank
@@ -62,22 +110,298 @@ Espressif's QEMU fork at -23.
   the session and writes them beside the capture. **`companion.raw_reply`**
   reads what the firmware answered a raw command.
 
+- `nodes.undelete` puts back what the last delete took, and deleting a node or
+  clearing a bench offers **Undo**. `node.rename` renames a node on the map,
+  and its name, antenna and gain are on its panel.
+- A network, or a bench, that was not saved when MeshBench stopped is offered
+  at the next start, and a save that fails offers **Save it somewhere else**.
+- A crash with no known fix offers the build the node ran before
+  (`node.previous_firmware`) and a report to copy.
+- `plan.routes` answers `gap` when there is no route: the nearest two nodes
+  either side of the break, which the map shows.
+- `bench.serve` takes a `port`; `bluetooth.state` says how long an update has
+  left (`left_s`).
+- Measuring a network's links can be stopped, from Events and jobs.
+- The archive for Linux carries `start-meshbench.sh`, which starts MeshBench or
+  names the libraries this computer lacks and the command that installs them.
+- Five more emulated boards pass the board probe and are offered: the T-Beam
+  SX1262, T-Beam 1W, Station G3, Heltec Wireless Paper and Vision Master E213.
+  Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
+
 ### Changed
+- What went wrong stays on screen until it is closed, stacked beside any other.
+- Failures that reach the network say what happened in plain words, the same
+  way for every download.
+- A node cannot be given a position, power, height or name that makes no sense,
+  and firmware built for another chip is refused at import.
+- The Breadboard has no flood button. Traffic starts from a node's own
+  firmware, and **Send an advert** is on its panel.
+- This computer, in Settings, says what each thing is for in a line, with the
+  detail under **More**.
 - **The Breadboard keeps its bench**: a build or link change restarts only
   what it has to, the companion's app link reconnects by itself, settings a
   restart would lose are shown, a reload keeps the drawing, and a failed build
   keeps the compiler's own words.
-- **Chip model virtual-sx1262 v1.7.0** (ABI 1.10): the part's time in each
+- **Chip model virtual-sx1262 v1.8.1** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
-  air now rather than the last frame heard.
-- **QEMU v9.2.2-meshbench-sx1262-23**: lockstep under `-icount`, the power
-  record, and a classic ESP32 that comes back from a software reset.
+  air now rather than the last frame heard. Its Linux library loads on glibc
+  2.36 and later, which covers Ubuntu 24.04 and Debian 12.
+- **QEMU v9.2.2-meshbench-sx1262-30**: lockstep under `-icount`, the power
+  record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
+  USB OTG port, and the second analogue converter of both chips.
+- **The board checks have a Console column**: a command typed at the board is
+  answered, or the check fails and says why. The columns are in plain words.
+- **An emulated nRF52's SPI devices follow the pins they are wired to.** The
+  radio and the colour panel answer whichever SPI controller the firmware
+  points at their clock pin, not only the one the board's own firmware uses,
+  so a Heltec T114 image that drives its SX1262 from SPIM2 reaches the radio.
+  The pins are in the board profile (`RadioSCK`, `PanelSCK`); a board without
+  them keeps one device per controller.
+- **A board's bootloader is only booted under an image built for its
+  SoftDevice.** An image linked for another SoftDevice boots on its own, as
+  on a board whose firmware installed its own bootloader: Heltec's T114
+  bootloader is built for s140 6.1.1, and pairing it with the 7.x an image at
+  0x27000 needs left the board waiting in DFU mode.
+
+### Fixed
+- The **Debugger** switch on a node's Device page works on a native node, where it
+  was always refused, and goes back when the session says no; on a Mac the
+  command it gives is `lldb`
+- **Watch live in Wireshark**, on a computer without Wireshark, says what it is
+  and offers to record to a file instead
+- A downloaded emulator is noted with its release, and an older copy than this
+  build expects is said to be one, with **Update** beside it on Resources and an
+  offer when a run would use it (`outdated` and `installed` in `resource.list`,
+  `update` in `run.needs`). It was listed as the newest whatever it was, so
+  updating MeshBench left the old emulator behind
+- Typed commands are answered on the LilyGo T3S3 and T-Beam 1W, the Station G3,
+  the Heltec Wireless Tracker, Tracker V2, E213, E290 and Wireless Paper, and
+  the XIAO S3 boards. Their firmware talks on the chip's USB port, by one of two
+  controllers, and each was listened to on another wire or had no such
+  controller
+- Firmware started by MCUboot runs on an ESP32-S3 board that has PSRAM. The
+  flash and the PSRAM both answered the first read, so no image was found
+- MeshCore 1.19.0 starts on the T-Beam 1W, which reads a temperature sensor on
+  the chip's second analogue converter before its radio
+- The LilyGo T3S3 has the 2 MB of PSRAM its chip carries, not 8
+- An emulated nRF52's SPI controllers raise their interrupts, and its I2C, SPI
+  and analogue blocks take the registers Nordic's own drivers write. A firmware
+  that sleeps through a transfer reached its radio once and never again
+- The XIAO nRF52840 has the 2 MB flash chip Seeed fits to it
+- A node's settings wait until an emulated ESP32 echoes what is typed. Typed
+  while it was still starting, they could hang a firmware that takes the serial
+  port by interrupt
+- A crash reported by Zephyr is counted and named as Espressif's is, with its
+  one-press fix, and the fix types the node's settings again afterwards
+- A node changed to another board no longer keeps the last board's bootloader,
+  and a board left without firmware by an update that stopped part way says so
+- A build that nodes are running can be downloaded again
+- **Two messages with the same words are two messages in a fast run.** Each was
+  stamped from the computer's clock, so two sent within one of its seconds were
+  the same message, and every repeater dropped the second as already heard.
+  They are stamped from the run's clock, which also makes a run repeat exactly.
+- **A companion reached over Bluetooth takes what it is sent.** Everything
+  after the opening went to the board's serial port, where a Bluetooth build
+  has no companion. Commands go over the link, each after the last is answered.
+- What went wrong is said in a strip along the foot of the window, which covers
+  nothing. Stopping an experiment no longer reports its nodes as failed, and
+  messages about a network's nodes go when another network is opened.
+- A new experiment starts at none finished, and sending a message while one is
+  running says so, with a button to stop it.
+- Opening another network ends an experiment that was running on the last one.
+- **Watch a message travel** waits for the firmware after a network is opened
+  again, and a comparison counts the runs that have finished.
+- A companion on 62.5 kHz is no longer read as 62, nor moved to it when another
+  of its radio settings is changed. Taking up what a node says about its radio
+  (`node.radio_adopt`) keeps the coding rate right.
+- On the breadboard, clicking a link's label picks that link, not one crossing
+  under it. An observer is shown as listening rather than not started.
+- A node whose program ends while the run is paused shows as stopped at once,
+  and starting the firmware starts it again.
+- A background map that cannot be reached says so, with **Try again**, and
+  coverage is drawn over plain ground meanwhile.
+- What a study says when the ground is not down yet is in plain words.
+- A site that refuses a download is named, with what it said and when it is
+  worth asking again; so is a proxy that will not let it through.
+- Changing a node's build while the mesh starts no longer says it failed when the node is up on that build.
+- A saved recorder chart shows its first unit whole.
+- **Copy as a script** in History writes calls that run again, and leaves out what only reads.
+- **Find routes** uses the links the map draws, so it no longer plans a route over nodes with no link between them, or through a companion.
+- **Find routes** says why the first is best and where each new mast would stand, and puts a repeater there.
+- When a build cannot be downloaded, the notice offers one that is already here.
+- **Run the year** on a map node fetches the measured sunshine for its place.
+- A companion's **Scope** takes any region, and shows the one it has.
+- A branch that does not build says which line of which file stopped it.
+- A region named without its `#` is recognised in a message's scope, as MeshCore
+  itself treats the two as one.
+- **Heard, did not relay** says why for each node, where it is known: the kind of
+  node it is, a set route, or a region it is not in (`packet.journey`,
+  `not_relayed_why`).
+- **A year on solar** is on for everybody. The light on a panel is checked month
+  by month against PVGIS, the European Commission's solar service: a panel
+  tilted south read up to a third low in midwinter, and now agrees within 8%.
+  The average months used before a real year has come down gave half the winter
+  light and half as much again in summer, and are now that service's record.
+  `energy.enable` and `MESHBENCH_ENERGY` are gone, with nothing left to switch.
+- Saving never writes one network over another that a script had closed.
+- The RAK3112 has its 8 MB of RAM. Meshtastic's build for it stopped at start
+  and restarted for ever.
+- Firmware comes back after a node is placed, deleted or changed, and after
+  going back to a checkpoint. A node whose program has died reads as stopped,
+  and starts again.
+- USB is plugged in on Linux without the `usbip` package.
+- The Mac application asks for Bluetooth rather than closing. The Linux virtual
+  machine ends when MeshBench does, however it ends.
+- The Linux virtual machine boots the agent of the MeshBench that starts it. It
+  went on booting the one from whichever MeshBench had fetched the image.
+- The deb asks for every library the window needs, and an AppImage reads a path
+  from the folder it was started in.
+- A settings file that cannot be read is kept beside the new one, and said.
+- The emulated nRF52840 reads as an nRF52840 (FICR part code 8, revision 2).
+  It read as an unknown part, so a SoftDevice treated it as a chip without
+  USB, never cleared the POWER USB events, and a bootloader that enabled their
+  interrupt spent its life in that handler. Nordic's secure bootloader's USB
+  now enumerates, and its serial DFU answers over the bench's USB device.
+- The emulated CryptoCell gives its identity and SRAM window and runs its
+  RNG's DMA, which Nordic's bootloader library and MeshCore's init need; its
+  subtraction carry means "nothing borrowed", as Arm's runtime reads it; and
+  its multiply-accumulate reads its addend as wide as its other operands.
+  Every P-256 signature check failed before.
+- A bootloader the MBR copies into place is kept with the board, not only one
+  that changed the settings page.
+- A pinned build boots behind Nordic's Secure Bootloader. The build is laid
+  in flash as a programmer would lay it, and the bootloader is given the
+  record `nrfutil settings generate` writes beside it - the application's size
+  and CRC, built on the record the board already holds - where it was given an
+  Adafruit bootloader's, which it cannot read, and so waited in DFU mode. A
+  bootloader that does not name itself is told apart by its code alone, not by
+  the records above it, which change with every update.
+- An update over Bluetooth to a bootloader built on Nordic's SDK 11, such as
+  the Heltec T114's own, asks for a receipt every eight packets, which is what
+  its transport can hold. At ten, a bootloader that takes its time over each
+  packet ran out of room part way and answered 10 03 06.
+- Flash written one word at a time, as the MBR and a bootloader without its
+  SoftDevice write it, runs at speed. Each write window compared and kept the
+  whole megabyte, so copying a bootloader into place took longer than a
+  board's start is allowed and the node was declared failed part way.
+- A Bluetooth link survives an advert that arrives late, and the bench waits
+  for the board's reset before it connects to the bootloader.
+- POWER's EVENTS_POFWARN reads as zero rather than as a warning per read.
+- **nRF52 firmware written in Rust with embassy now runs on the emulated
+  boards** (mesh-rs on the SenseCAP Solar P1, XIAO nRF52840 and Heltec T114).
+  Six gaps in the Renode models, none of which MeshCore's Arduino builds reach:
+  - RTC1 has the part's four compare channels and an overflow event, which
+    embassy-nrf's clock counts from; its timers never fired.
+  - GPIO LATCH and DETECTMODE are modelled, so a wait on a pin through GPIOTE's
+    PORT event finds the pin that fired (it waited for ever on the radio's
+    BUSY line).
+  - The CryptoCell's random number generator, which mesh-rs takes its boot
+    entropy from and panics without.
+  - The CryptoCell's CLK_STATUS reports the clocks that are enabled.
+  - A modular PKA operation reads its operands at its own length plus the
+    engine's 64 extra bits, never past the register. Read at the next entry in
+    the size table, which mesh-rs leaves unset, the operand was one word, and
+    every Ed25519 key it made came from 32 bits of its scalar.
+  - The USB device controller's SHORTS register, which embassy-usb ends every
+    control transfer through; enumeration stopped at the first descriptor.
+- **An emulated nRF52 keeps all of its flash above the application across a
+  restart**, not only MeshCore's 28 kB filesystem. A firmware that stores
+  elsewhere (mesh-rs keeps a 256 kB store at `0xB3000`) found its format
+  marker kept and its data gone, and reported its storage corrupt. A node's
+  files kept by an earlier build of MeshBench load where they always did.
+- **A node whose console carries binary log records is typed at in frames.**
+  mesh-rs logs defmt records on its USB port and takes its command line only
+  as companion frames, so every command, provisioning line and probe sent to
+  it as text was dropped. MeshBench recognises such a console from what the
+  node says, sends each command line as a `CMD_RUN_CLI_COMMAND` frame, and
+  shows the log and the answers as text, with a line in the console saying
+  so.
+- **An emulated ESP32 or ESP32-S3 starts with its floating point unit on**, as
+  the real chips evidently do. Builds that use it while starting, some forks' and every
+  ZephCore companion for boards with native USB among them, stopped there and
+  restarted for ever. The build setting and environment variable that turned it
+  on by hand (`coproc_at_reset`, `MESHBENCH_QEMU_COPROC_AT_RESET`) are gone.
+- **An nRF52 board running Zephyr keeps time.** Clearing the chip's real-time
+  counter was reported as the counter wrapping round, so Zephyr's clock jumped
+  days ahead and nothing it had scheduled was sent.
+- **The original ESP32 boards run Zephyr.** They read as a revision 0 chip,
+  which newer firmware refuses to start on, and now read as revision 3; a
+  radio is reached from either of the chip's SPI controllers; and Bluetooth
+  starts again after the firmware restarts itself.
+- **A board that plays a sound carries on.** The ESP32-S3's sound hardware was
+  missing, so firmware that plays a tune as it starts, Meshtastic on the T-Deck
+  among it, waited for ever for the first note to finish. The sound goes
+  nowhere, and a microphone hears silence.
+- **Bluetooth runs on ESP32 firmware built on arduino-esp32 3.3**, which
+  Meshtastic 2.8 uses. The T-Beam's build stopped a few seconds in without it.
+- **Firmware whose bootloader writes to flash starts first time on ESP32.** The
+  flash chip kept saying a write was allowed after one had finished, so the
+  application failed its own check and restarted once on every fresh board.
+- The screen lights on ESP32 firmware written in Rust, `mesh-rs` among it. The
+  I2C bus never reported that the screen had answered.
+- Serving a node over this computer's Bluetooth says, on Linux, whether
+  Bluetooth is off, missing, or its service stopped, and what to do. It works
+  again after the service restarts.
+- A companion on Bluetooth is known by what the board advertises, so the card
+  offers a PIN for ZephCore's builds, whose name does not say Bluetooth. A
+  build with Bluetooth and no MeshCore companion says so.
+- **The T-Beam is the V1.2**, with the AXP2101 power chip. Firmware written for
+  that board alone found no power chip it knew and left the radio off.
+- A name two contacts share means the one heard last. A node that was wiped or
+  given another build keeps its name and gets a new key, and a login or a
+  message went to the old one, where nobody answers.
+- Building MeshCore from source no longer leaves its output in the temporary
+  folder.
+- The nodes table can be used from the keyboard, and every control has a name a
+  screen reader can say.
+- A node given another application's firmware becomes that kind of node. A
+  companion put on a repeater build was still sent the phone's messages, and
+  its console answered nothing.
+- `nodes.scores` says who has been busiest over the last stretch of a run,
+  `sweep.results` gives a sweep's averages and spread, and `experiment.results`
+  gives its verdict. Only the window had them, and it worked them out itself.
+- An experiment's results say what it found once it finishes, and what is wrong
+  with the numbers when something is: a run that failed, or arms that cannot be
+  compared. Two seeds of three is no longer called likely real.
+- Reset works on a blank board.
+- The coverage map charges the clutter loss every link and run is charged. It
+  left it out, 25 dB by default, and painted service over ground the network
+  does not reach. `meshbench link` and `meshbench coverage` take it as
+  `-excess`.
+- With buildings loaded, the Link view, a planned route to a new mast, the
+  gaps and redundancy maps and every experiment count them, as the run does.
+  Experiments use the radio realism settings too.
+- The Packet view no longer counts the sender among the nodes its message
+  reached.
+- Save keeps the whole study. It kept only the nodes, so the scheduled
+  messages, checks, study area, seed and calibration were gone when the
+  network was opened again, and nothing said so. Changing any of them now
+  counts as unsaved.
+- `meshbench test` and `meshbench serve` run a file at the clutter loss the
+  window gives it. They ran it with none, so one file's checks could pass in
+  one and fail in the other.
+- The load sweep runs every node's real firmware. It ran none, so nothing was
+  relayed and it reported the messages offered as what the mesh had carried.
+- An experiment on a network with no emulated board runs as fast as the
+  computer can, about twelve times faster on 58 nodes, and one seed gives the
+  same numbers every time.
+- A command typed at a Linux build is answered once. It was followed by an
+  empty line, answered with "Unknown command".
+- **A board that keeps restarting without printing why is said to**, on its
+  Overview and in `nodes.stats`. It used to read as running.
 
 ### Known limits
 - Virtual USB and the computer's Bluetooth advertising are tested on Linux;
   the Windows runs, and the phone side of Bluetooth advertising, are still
   open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
   device.
+
+### Fixed
+
+- **A native node is started on its own radio.** It was started on the run's
+  settings while the engine timed its transmissions by the node's, so a node
+  set apart from the run gave up on each send before the engine said it had
+  finished, and counted none as sent.
 
 ## [0.5.0] - 2026-12-11
 

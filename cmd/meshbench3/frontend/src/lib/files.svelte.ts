@@ -2,18 +2,27 @@
 // is a session of its own; closing one stops every node on it.
 import { Dialogs } from '@wailsio/runtime';
 import { B, BB } from './api';
-import { D, S, toast } from './store.svelte';
+import { D, S, forgetFollowed, toast } from './store.svelte';
 import { forget } from './board.svelte';
 
 export type Ask =
-  | { kind: 'name'; title: string; note: string; value: string; then: (name: string) => Promise<void> }
+  | { kind: 'name'; title: string; note: string; value: string; label?: string; yes?: string; blank?: boolean; then: (name: string) => Promise<void> }
+  | { kind: 'sure'; title: string; body: string; yes: string; no?: string; then: (yes: boolean | null) => Promise<void> }
   | { kind: 'confirm'; title: string; body: string; then: (save: boolean) => Promise<void> };
 
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
-  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'help' | 'licences' | 'history',
+  system: '' as '' | 'sim' | 'map' | 'firmware' | 'ui' | 'machine' | 'resources' | 'help' | 'licences' | 'history',
 });
+
+// sure asks before something that cannot be taken back, and answers whether
+// the person said yes. Closing the question is a no.
+// With a third choice, `no` names the button that answers false, and closing
+// the question answers null: it decides nothing.
+export function sure(title: string, body: string, yes: string, no?: string): Promise<boolean | null> {
+  return new Promise(done => { F.ask = { kind: 'sure', title, body, yes, no, then: async v => done(v) }; });
+}
 
 export const fieldOpen = () => !!D.view && !D.view.closed;
 
@@ -45,7 +54,7 @@ export async function openNet(name: string) {
 
 // forgetSelection clears what was picked on the last network, whose node
 // numbers mean nothing on another.
-export function forgetSelection() { D.nodes = []; D.links = []; S.pulses = []; S.sel = { kind: 'none' }; S.multi = []; }
+export function forgetSelection() { forgetFollowed(); D.nodes = []; D.links = []; S.pulses = []; S.sel = { kind: 'none' }; S.multi = []; }
 
 // switchField brings a Field open behind to the front.
 export async function switchField(i: number) {
@@ -73,17 +82,38 @@ export async function openElsewhere() {
 // shipped one is never overwritten, so it asks.
 export async function save(as = false) {
   F.menu = false;
-  if (S.lens === 'bench' && F.board) return (await import('./boards.svelte')).saveBoard(as);
+  if (S.lens === 'bench' && F.board) return (await import('./savedboards.svelte')).saveBoard(as);
   if (!fieldOpen()) return toast('Nothing is open to save');
   if (!as) {
     const r = await B.Save('');
     if (r.ok) return toast(r.said);
-    if (!r.missing?.length) return toast(r.said);
+    if (!r.missing?.length) return elsewhere(r.said);
   }
   return new Promise<void>(done => {
     F.ask = { kind: 'name', title: as ? 'Save as' : `Save ${title(D.project)}`, value: suggest(), note: `Saved with your other networks, in ${F.dir || 'your MeshBench folder'}`,
-      then: async name => { const r = await B.Save(name); toast(r.said); done(); } };
+      then: async name => {
+        await listProjects();
+        // Its own name again is an ordinary save.
+        if (F.mine.includes(name) && name !== D.view?.name && !(await sure(`Replace ${name}?`, `You already have a network called ${name}. Saving this one under the same name loses it.`, 'Replace it'))) return done();
+        const r = await B.Save(name); done(); if (r.ok) toast(r.said); else await elsewhere(r.said, name);
+      } };
   });
+}
+
+// elsewhere offers another folder when the usual one would not take it: a full
+// or read-only disk is no reason to lose the network.
+async function elsewhere(why: string, name = suggest()) {
+  if (!(await sure('It was not saved', why, 'Save it somewhere else'))) return;
+  const { pickSave } = await import('./parts.svelte');
+  const path = await pickSave('Save the network', `${name}.json`, '*.json');
+  if (path) toast((await B.SaveTo(path)).said);
+}
+
+// again puts the run back to its start, asking first when there is a run to
+// lose: with a mesh up, that is every node stopped and started.
+export async function again(api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string }> }, t: number, nodes: number) {
+  if (t > 0 && !(await sure('Start the run again?', `The clock goes back to 00:00:00 and ${nodes === 1 ? 'the node starts' : `all ${nodes} nodes start`} fresh. The network stays; scheduled sends are cleared.`, 'Start again'))) return;
+  toast((await api.Do('sim.reset', {})).said);
 }
 
 function suggest() {
@@ -110,7 +140,7 @@ function keepFirst(what: string, then: () => Promise<void>) {
 export async function closeField() {
   F.menu = false;
   const go = async () => { const others = (D.view?.others ?? []).length; await B.CloseFront(); forgetSelection(); if (!others) afterClose('map'); };
-  if (D.view?.dirty) return keepFirst(`Closing it stops the firmware on all ${D.nodes.length} nodes, and`, go);
+  if (D.view?.dirty) return keepFirst(`Closing it stops the firmware on ${D.nodes.length === 1 ? 'its one node' : `all ${D.nodes.length} nodes`}, and`, go);
   await go();
 }
 

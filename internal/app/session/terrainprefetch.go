@@ -23,7 +23,7 @@ import (
 // reads at tile edges. On a country this is a few tens of thousands of
 // entries against a bounding box's hundreds of thousands, and none of them
 // are sea nobody will ever ask about.
-func profileTiles(nodes []scenario.Node, zoom int) [][2]int {
+func profileTiles(ctx context.Context, nodes []scenario.Node, zoom int) [][2]int {
 	if zoom <= 0 {
 		zoom = terrain.DefaultZoom
 	}
@@ -48,6 +48,9 @@ func profileTiles(nodes []scenario.Node, zoom int) [][2]int {
 	// country's links and the Sahara under one stray equatorial node.
 	noise := dsp.NoiseFloorDBm(250e3, 6)
 	for i := range nodes {
+		if ctx.Err() != nil {
+			return nil
+		}
 		for j := i + 1; j < len(nodes); j++ {
 			a, b := nodes[i].Position, nodes[j].Position
 			distKm := geo.DistanceKm(a.Lat, a.Lon, b.Lat, b.Lon)
@@ -215,7 +218,7 @@ func (s *Sim) prefetchWarmTerrain(ctx context.Context, st *state.Store, nodes []
 	// box fetched twenty-eight thousand tiles of Atlantic while the operator
 	// watched the warm sit on zero percent. Each line is walked at half-tile
 	// steps with its neighbours taken along for the bilinear reads at edges.
-	tiles := profileTiles(nodes, ts.Zoom)
+	tiles := profileTiles(ctx, nodes, ts.Zoom)
 	// Progress totals are unknowable before the stat pass, so the job opens
 	// with what is being decided and re-opens with the real count the moment
 	// PrefetchTiles has one.

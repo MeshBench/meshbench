@@ -147,3 +147,43 @@ func TestTheControllerConnectsAndEncrypts(t *testing.T) {
 		t.Errorf("the link ended with %v", central.Link.Err())
 	}
 }
+
+// A companion is known by the service it advertises, in its advert or in its
+// answer to a scan. ZephCore's build does not say Bluetooth in its name, and
+// the card offered no way to connect to it.
+func TestACompanionIsKnownByItsAdvert(t *testing.T) {
+	for _, op := range []uint16{0x2008, 0x2009} {
+		c := newTestController(t)
+		h := dialHost(t, c)
+		data := append([]byte{18, 17, 0x07}, uartService[:]...)
+		if c.OffersSerial() {
+			t.Fatal("a silent board offers a companion")
+		}
+		h.command(op, data...)
+		h.event()
+		if !c.OffersSerial() {
+			t.Errorf("command %#x named the serial service and it was missed", op)
+		}
+	}
+}
+
+// The host counting packets back is not asking anything. NimBLE took the
+// answer it was given for one to a command it never sent, and reset.
+func TestTheHostsPacketCountIsNotAnswered(t *testing.T) {
+	h := dialHost(t, newTestController(t))
+	h.command(0x0c35, 1, 1, 0, 3, 0)
+	h.command(0x1009)
+	if code, p := h.event(); code != 0x0e || p[1] != 0x09 || p[2] != 0x10 {
+		t.Errorf("event %#x % x, want the answer to the command after it", code, p)
+	}
+}
+
+// A maker's own command answered as done, with nothing in the answer, was
+// taken for a broken controller, and NimBLE reset it without end.
+func TestAMakersOwnCommandIsUnknown(t *testing.T) {
+	h := dialHost(t, newTestController(t))
+	h.command(0xfc01)
+	if code, p := h.event(); code != 0x0e || !bytes.Equal(p, []byte{1, 0x01, 0xfc, unknownCommand}) {
+		t.Errorf("event %#x % x, want Command Complete saying the command is unknown", code, p)
+	}
+}

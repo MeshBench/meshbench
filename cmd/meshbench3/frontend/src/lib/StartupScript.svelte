@@ -20,7 +20,7 @@
 </div>
 
 <style>
-  .ss{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .ss{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:12px}
   .dim{margin:0;color:var(--dim);font-size:12px;line-height:1.45}
   textarea{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;background:var(--s0, #0b0a12);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px}

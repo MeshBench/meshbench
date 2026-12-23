@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -107,6 +108,8 @@ type Bridge struct {
 	start    Startup
 	unsaved  func() []string
 	quitting atomic.Bool
+	recovery *recovery
+	settled  chan struct{} // closed once the first network has opened
 
 	mu                sync.Mutex
 	view              View
@@ -115,6 +118,7 @@ type Bridge struct {
 	dirty, staleLinks bool
 	jseq              int64
 	projects          Projects
+	nameOf            string // the network b.name was given to: see called
 	// spare is another bench's session, which settings are read through
 	// while this one is closed.
 	spare      func() *live
@@ -234,6 +238,11 @@ func (b *Bridge) refresh(force bool) bool {
 		return true
 	}
 	b.sentClosed = false
+	if s.Project != b.nameOf {
+		// A script opened another network. Keeping the last one's name would
+		// have the next save write this one over it.
+		b.name, b.nameOf = "", s.Project
+	}
 	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name &&
 		b.view.Capture == s.CapturePath && b.view.Starting == (b.starting.Load() && !s.Playing)
 	if !force && s.Seq == b.lastSeq && same {
@@ -246,6 +255,7 @@ func (b *Bridge) refresh(force bool) bool {
 	}
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
+		Factor: session.SpeedFactor(s.StepMs), Warnings: slices.Clone(s.Warnings), Session: b.frontID(),
 		StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
 		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
@@ -262,7 +272,7 @@ func (b *Bridge) refresh(force bool) bool {
 		if n.Selected {
 			v.Selected = append(v.Selected, n.Name)
 		}
-		v.Nodes = append(v.Nodes, Node{Name: n.Name, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
+		v.Nodes = append(v.Nodes, Node{Name: n.Name, StoppedWhy: st.StoppedWhy, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
 			Running: st.RunningFirmware, Unsaved: st.Unsaved, Lost: st.Lost,
 			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs,
@@ -331,7 +341,7 @@ func (b *Bridge) refresh(force bool) bool {
 				ch = int(m.ChannelIdx)
 			}
 			cp.Msgs = append(cp.Msgs, Msg{From: m.From, Text: m.Text, Mine: m.Mine, Ch: ch, Hops: m.Hops,
-				SNR: round1(m.SNRdB), At: m.At.Format("15:04"), To: m.To, Delivered: m.Delivered})
+				SNR: round1(m.SNRdB), At: m.At.UTC().Format("15:04"), To: m.To, Delivered: m.Delivered})
 		}
 		for _, ct := range c.Contacts {
 			seen := ""
@@ -356,7 +366,7 @@ func (b *Bridge) refresh(force bool) bool {
 		v.Pinned = append(v.Pinned, Pin{A: p.A, B: p.B, LossDB: p.LossDB, Note: p.Note})
 	}
 	recode(s.Experiment, &v.Exp.Arms)
-	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = len(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
+	v.Exp.Cells, v.Exp.Verdict, v.Exp.Warning = runsDone(s.ExperimentRuns), s.ExperimentVerdict, s.ExperimentWarning
 	if b.outward != nil {
 		b.outward(&v)
 	}
@@ -423,7 +433,7 @@ func crashOf(c *state.NodeCrash) *Crash {
 	if c == nil {
 		return nil
 	}
-	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Fix: c.Fix}
+	return &Crash{Count: c.Count, Last: c.Last, Reason: c.Reason, Quiet: c.Quiet, Before: c.Before}
 }
 
 // resultsOf carries recorded checks across to the view.

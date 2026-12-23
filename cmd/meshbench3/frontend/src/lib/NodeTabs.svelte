@@ -17,13 +17,17 @@
   import BoardBluetooth from './BoardBluetooth.svelte';
   import BoardWiFi from './BoardWiFi.svelte';
   import NodeRadio from './NodeRadio.svelte';
+  import NodeShape from './NodeShape.svelte';
+  import { db } from './decibels';
   import CrashNote from './CrashNote.svelte';
 
-  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; crash?: { count: number; last: string; reason: string; fix: string } };
+  type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; quiet: boolean; before: string } };
   let { n, onsend, bench = false, children, power, onstartup }: {
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
+  // An observer or an emitter never has firmware, so there is none to wait for.
+  const mute = $derived(n.k === 'o' || n.k === 'e');
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
   const consoleLines = $derived(bench ? BV.console : D.console);
@@ -72,6 +76,8 @@
     a.WatchConsole(t === 'Console' ? name : '');
   });
 
+  // Every region some node on this network is in, for a companion to send to.
+  const scopes = $derived([...new Set([...D.nodes.flatMap(x => x.regions ?? []), ...(n.regions ?? [])].map(x => x.replace(/^#/, '')))].sort());
   let gear = $state(false);
   let out = $state(false);
   // The node Change build was opened from, while its window is up.
@@ -102,13 +108,26 @@
   const label = (v: string) => v.replace(/^[a-z]+\./, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 </script>
 
+<!-- What a restart would lose, where somebody is looking: the first tab as well as the console. -->
+{#snippet unsaved()}
+      {#if n.unsaved?.length}
+        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
+          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
+      {:else if n.lost?.length}
+        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
+          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
+      {/if}
+{/snippet}
+
 <nav class="tabs">{#each tabs as t}<button type="button" aria-pressed={S.ntab === t} onclick={() => (S.ntab = t)}>{t}</button>{/each}</nav>
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
-    {#if n.crash}<CrashNote node={n.name} crash={n.crash} {api} />{/if}
-    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
-    {#if n.state === 'stopped'}<p class="plain" role="status">{n.name} is off, so it is not on the air. <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
+    {#if !bench}<NodeShape node={n.name} />{/if}
+    {@render unsaved()}
+    {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
+    <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {mute ? 'It runs no firmware of its own.' : n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
@@ -122,12 +141,12 @@
     <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
-      {#if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
+      {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
-      {#if !bench}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
+      {#if !bench && !mute}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>
-    <h4 class="sub">Who relayed it</h4>
-    <WhoRelayed {api} node={n.name} />
+    {#if !mute}<h4 class="sub">Who relayed it</h4>
+    <WhoRelayed {api} node={n.name} />{/if}
     {#if !S.guided}
       <details class="adv"><summary>Advanced</summary>
         <p class="note">A test packet goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour.</p>
@@ -151,7 +170,7 @@
         {:else}<p class="note">{to === 'dm' ? 'No direct messages yet.' : 'Nothing on this channel yet.'}</p>{/each}
       </div>
       <form class="send" onsubmit={send}>{#if to === 'dm'}<label class="to">To<select bind:value={dmTo} aria-label="Send to">{#each names as c}<option>{c}</option>{:else}<option value="">no contacts yet</option>{/each}</select></label>{/if}<div class="row"><input bind:value={text} placeholder="Message {to === 'dm' ? dmTo || 'a contact' : chans.find(x => String(x.i) === to)?.c ?? 'channel ' + to}…" aria-label="Message" /><button type="submit" class="btn" disabled={!text.trim() || (to === 'dm' && !dmTo)}>Send</button></div>{#if last}<p class="result">{last}</p>{/if}</form>
-      <div class="row2"><label>Scope<select value={comp.scope} onchange={e => doit('companion.scope', { node: n.name, scope: (e.currentTarget as HTMLSelectElement).value })}><option value="">Unscoped</option><option>sco</option><option>ioi</option><option>wls</option></select></label>
+      <div class="row2"><label>Scope<input value={comp.scope} list="scopes-{n.name}" placeholder="Unscoped" title="The region its messages are sent to. Only repeaters in that region pass them on; empty is no region, which any repeater passes on." onchange={e => doit('companion.scope', { node: n.name, scope: e.currentTarget.value.trim() })} /><datalist id="scopes-{n.name}">{#each scopes as s}<option value={s}></option>{/each}</datalist></label>
         <button type="button" class="btn ghost" onclick={() => doit('companion.refresh', { node: n.name })}>Refresh contacts</button></div>
     {/if}
   {:else if S.ntab === 'Radio'}
@@ -159,7 +178,7 @@
     <div class="btns"><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>
     {#if !bench}
       <button type="button" class="link" onclick={strongest}>Its strongest link, in decibels</button>
-      {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{t.DB.toFixed(1)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{bd.MarginDB?.toFixed(1)} dB</b></dd></dl></details>{/each}
+      {#each (D.view?.budgets ?? []).filter(b => b.From === n.name || b.To === n.name) as bd, i}<details open={i === 0}><summary>{bd.From} to {bd.To}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{db(t.DB)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{db(bd.MarginDB)} dB</b></dd></dl></details>{/each}
       <NodeAir node={n.name} />
     {/if}
     {#if bench}<p class="note">On a breadboard each link's loss is set by hand, so antenna and height do not apply.</p>{/if}
@@ -167,18 +186,12 @@
     <div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
     {#if out}<NodeOutput node={n.name} {api} />
     {:else}
-      {#if n.unsaved?.length}
-        <div class="keep" role="status"><b>{n.unsaved.length} {n.unsaved.length === 1 ? 'setting' : 'settings'} not saved</b><span>{n.name} holds {n.unsaved.length === 1 ? 'it' : 'them'} in memory only, so a restart loses {n.unsaved.length === 1 ? 'it' : 'them'}: {n.unsaved.join(' · ')}</span>
-          <button type="button" class="btn" onclick={() => command('region save')}>Save on the node</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.unsaved ?? [])}>Add to its start-up script</button>{/if}</div>
-      {:else if n.lost?.length}
-        <div class="keep" role="status"><b>Lost when {n.name} restarted</b><span>{n.lost.join(' · ')}</span>
-          <button type="button" class="btn" onclick={async () => { for (const l of n.lost ?? []) await command(l); await command('region save'); }}>Type them again and save</button>{#if onstartup}<button type="button" class="btn" onclick={() => onstartup?.(n.lost ?? [])}>Add to its start-up script</button>{/if}</div>
-      {/if}
+      {@render unsaved()}
       <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
       {#if admins.length}
         <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
       {/if}
-      <input class="cmd" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
+      <input class="cmd" aria-label="Command" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
       {#if via}<p class="note">Goes as a remote-admin message, as a phone administers a repeater it cannot plug into; the answer comes back in {via}'s chat. {via} needs {n.name} among its contacts, from an advert it heard, and an admin login on it first.</p>{/if}
     {/if}
   {:else if S.ntab === 'Power'}
@@ -197,7 +210,7 @@
     <BoardWiFi node={n.name} {api} />
     <UsbPlug node={n.name} {api} />
   {:else if S.ntab === 'Device'}
-    <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button><button type="button" class="btn" onclick={() => doit('node.boardview', { node: n.name })}>Open the board view</button></div></div>
+    <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
     <NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
   {:else}
@@ -224,7 +237,7 @@
   .adv{margin-top:12px;font-size:13px}.adv summary{color:var(--dim);cursor:pointer}.adv .note{margin:6px 0;color:var(--faint)}
   .send{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px}
   .row{display:flex;gap:6px}
-  .send input,.send select,.cmd,.row2 select{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;min-height:36px;color:var(--ink)}
+  .send input,.send select,.cmd,.row2 input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;min-height:36px;color:var(--ink)}
   .send input:focus,.cmd:focus{border-color:var(--crest);outline:none}
   .result{margin:0;font-size:12.5px;color:var(--dim)}
   .chans{display:flex;gap:4px;flex-wrap:wrap}

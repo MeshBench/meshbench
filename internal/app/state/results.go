@@ -2,7 +2,10 @@
 // energy, routes, imports and the measurements taken against reality.
 package state
 
-import "time"
+import (
+	"math"
+	"time"
+)
 
 // ArmSummary is one arm of an experiment, averaged over its seeds.
 type ArmSummary struct {
@@ -61,6 +64,44 @@ type Matrix struct {
 	Arms   []string
 	Seeds  []uint64
 	Values []float64
+	// BySeed says whether the second arm beat the first on every seed or only
+	// on some, where the arms are alternatives. A load sweep's are not, and
+	// has none.
+	BySeed string
+}
+
+// MatrixRow is one arm over all its seeds: the mean, and how far the runs
+// spread, so one lucky seed is not mistaken for the arm.
+type MatrixRow struct {
+	Arm             string
+	Mean, Low, High float64
+	Runs            int
+}
+
+// Rows is each arm's summary. An arm that never ran has no runs, and its
+// numbers mean nothing.
+func (m *Matrix) Rows() []MatrixRow {
+	out := make([]MatrixRow, len(m.Arms))
+	n := len(m.Seeds)
+	for i, arm := range m.Arms {
+		r := MatrixRow{Arm: arm}
+		for _, v := range m.Values[i*n : i*n+n] {
+			if math.IsNaN(v) {
+				continue
+			}
+			if r.Runs == 0 {
+				r.Low, r.High = v, v
+			}
+			r.Low, r.High = min(r.Low, v), max(r.High, v)
+			r.Mean += v
+			r.Runs++
+		}
+		if r.Runs > 0 {
+			r.Mean /= float64(r.Runs)
+		}
+		out[i] = r
+	}
+	return out
 }
 
 // Energy is a year at one site.
@@ -136,6 +177,15 @@ type RouteSearch struct {
 	From, To string
 	Busy     bool
 	Failed   string
+	// Gap is where the way between them breaks today, nil when they are
+	// already joined or nothing has been measured.
+	Gap *RouteGap
+}
+
+// RouteGap is the two nodes nearest each other across a break in the network.
+type RouteGap struct {
+	A, B string
+	Km   float64
 }
 
 // ReplaySource is a CoreScope deployment being read for a recorded day: its
@@ -166,6 +216,18 @@ type Route struct {
 	Hops         int
 	LongestHopKm float64
 	Through      string
+	// Path is every point along it, and Masts the ones that would be built.
+	Path  [][2]float64
+	Masts []Mast
+	// Why the first route is first; empty on the rest.
+	Why string
+}
+
+// Mast is a place a route would have a new repeater, and the node nearest it.
+type Mast struct {
+	Lat, Lon, GroundM, HeightM float64
+	Near                       string
+	NearKm                     float64
 }
 
 // Import is what a fetch found, before anything is committed.
@@ -274,6 +336,10 @@ type ResourceRow struct {
 	Bytes     int64
 	Estimated bool
 	State     string
+	// Outdated is a copy here of another release than Version; Installed is
+	// that release, or empty when nobody noted it.
+	Outdated  bool
+	Installed string
 	Why       string
 	Auto      bool
 	Fetchable bool

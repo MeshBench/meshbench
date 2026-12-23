@@ -3,6 +3,7 @@ package session
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -52,18 +53,30 @@ func registerPresetsAndPlace(st *state.Store, s *Sim) {
 	st.Handle("nodes.place", func(w *state.World, p any) (any, error) { return s.placeNode(st, w, p) })
 }
 
+// placedTxDBm is what a node put down by hand sends at unless told.
+const placedTxDBm = 22
+
 // placeNode is nodes.place, callable from another verb already running on
 // the store, which asking the store again would wait on for ever.
 func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	name, _ := stringField(p, "name")
 	kind, _ := namedField(p, "kind")
-	lat, okLat := namedNum(p, "lat")
-	lon, okLon := namedNum(p, "lon")
-	if name == "" || !okLat || !okLon {
-		return nil, fmt.Errorf("nodes.place needs a name, a lat and a lon")
+	if err := usableName(name); err != nil {
+		return nil, err
+	}
+	lat, err := requiredNum("nodes.place", "lat", p, -90, 90)
+	if err != nil {
+		return nil, err
+	}
+	lon, err := requiredNum("nodes.place", "lon", p, -180, 180)
+	if err != nil {
+		return nil, err
 	}
 	if kind == "" {
 		kind = string(scenario.SimpleRepeater)
+	}
+	if !knownKind(kind) {
+		return nil, badParams("there is no kind of node called %q; there is %s", kind, strings.Join(kindNames(), ", "))
 	}
 	for _, n := range s.nodes {
 		if n.Name == name {
@@ -75,14 +88,15 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 		Kind:     scenario.Kind(kind),
 		Position: scenario.LatLon{Lat: lat, Lon: lon},
 	}
-	node.HeightAGLm = 10
-	node.TxPowerDBm = 22
 	node.Radio = placedRadio(s.nodes, lat, lon)
-	if v, ok := namedNum(p, "height_m"); ok {
-		node.HeightAGLm = v
+	// The tallest masts there are stand about 700 m, and no board here sends
+	// more than a watt or so; a figure past these is a slip of the keyboard,
+	// and it was priced as if somebody had meant it.
+	if node.HeightAGLm, err = namedNumInRange("nodes.place", "height_m", p, 10, 0, maxHeightM); err != nil {
+		return nil, err
 	}
-	if v, ok := namedNum(p, "tx_dbm"); ok {
-		node.TxPowerDBm = v
+	if node.TxPowerDBm, err = namedNumInRange("nodes.place", "tx_dbm", p, placedTxDBm, -30, maxTxDBm); err != nil {
+		return nil, err
 	}
 	// The hardware it is, if it was said.
 	//
@@ -119,7 +133,7 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	node.Firmware = firmwareOfNeighbours(s.nodes, node.Kind)
 	nodes := append(append([]scenario.Node(nil), s.nodes...), node)
 	s.buildSeeded(nodes, s.freqMHz, s.seed)
-	w.Nodes = stateNodes(nodes)
+	w.Nodes = keepSelected(w.Nodes, stateNodes(nodes))
 	// Not s.links() here: that measures every pair, inline, on the
 	// store's goroutine - 48,000 terrain profiles on a national network,
 	// with the whole application waiting on it. The warm publishes them

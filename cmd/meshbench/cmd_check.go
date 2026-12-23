@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
+	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/ui/comp"
@@ -75,7 +76,7 @@ func runTest(ctx context.Context, args []string) error {
 	e := engine.New(t, engine.Config{
 		FreqMHz: freq, SF: sf, BandwidthHz: bw, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: runSeed,
-		PinnedLinks: fx.Links,
+		PinnedLinks: fx.Links, ExcessPathLossDB: excessOf(fx),
 	})
 	defer func() { _ = e.Close() }()
 	for _, n := range fx.Nodes {
@@ -314,4 +315,14 @@ func testNodeStorage(keep bool) (words string, cleanup func(), err error) {
 		_ = os.RemoveAll(dir)
 	}
 	return "fresh, every node factory-new, removed after the run", cleanup, nil
+}
+
+// excessOf is the loss beyond the terrain a file is run at: what it was
+// calibrated to, else what the workbench gives a network nobody calibrated, so
+// that a check answers here as it does in the window.
+func excessOf(fx *fixture.Fixture) float64 {
+	if fx.ExcessLossDB != nil {
+		return *fx.ExcessLossDB
+	}
+	return session.DefaultExcessLossDB
 }

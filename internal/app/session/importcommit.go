@@ -10,10 +10,10 @@ package session
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/world/provider"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -40,15 +40,10 @@ type inferReading struct {
 func registerImport(st *state.Store, s *Sim) {
 	st.Handle("import.set_source", func(w *state.World, p any) (any, error) {
 		url, _ := stringField(p, "url")
-		if url == "" {
-			return nil, fmt.Errorf("import.set_source needs a url")
+		url, err := WebAddress(url)
+		if err != nil {
+			return nil, err
 		}
-		// A trailing slash is what anybody pastes from a browser, and the
-		// provider joins paths with a bare "/", so it asks for
-		// //api/receptions and gets the site's HTML back. Trimmed here rather
-		// than in the provider, because this is where a person's typing
-		// arrives.
-		url = strings.TrimRight(url, "/")
 		if s.imp == nil {
 			s.imp = &importState{}
 		}
@@ -63,7 +58,11 @@ func registerImport(st *state.Store, s *Sim) {
 			s.imp = &importState{}
 		}
 		if url != "" {
-			s.imp.url = url
+			at, err := WebAddress(url)
+			if err != nil {
+				return nil, err
+			}
+			s.imp.url = at
 		}
 		if s.imp.url == "" {
 			return nil, fmt.Errorf("no import source set")
@@ -153,7 +152,7 @@ func registerImport(st *state.Store, s *Sim) {
 			hours = v
 		}
 		id := "infer"
-		w.Jobs = append(w.Jobs, state.Job{ID: id, What: "reading traffic", Total: 1})
+		w.Jobs = append(w.Jobs, state.Job{ID: id, What: "reading traffic"})
 		url := s.imp.url
 		// The window is what the caller asked for, and until recently it was
 		// accepted, echoed back and then dropped: every import read the most
@@ -169,7 +168,7 @@ func registerImport(st *state.Store, s *Sim) {
 			}
 			packets, err := cs.PacketsSince(context.Background(), since, progress)
 			if err != nil {
-				_, _ = st.Do(context.Background(), "import.failed", err.Error())
+				_, _ = st.Do(context.Background(), "import.failed", plain.Why(err))
 				return
 			}
 			// Name the regions, not merely detect that traffic was scoped: the
@@ -349,13 +348,14 @@ func (s *Sim) importRegion(marginKm float64) *scenario.Region {
 // a project reported an empty board over the socket and no card slot at all
 // until somebody happened to touch its firmware; this one set no TrueRF, so a
 // hybrid receiver imported from a feed took calculated verdicts. Each builder
-// was exercised by its own tests and each passed. The first node is selected,
-// matching the interface's rule that opening a network puts the cursor on
-// something.
+// was exercised by its own tests and each passed. Nothing is
+// selected: a panel about a node nobody asked for is the first thing a person
+// had to close. A change to the network keeps the selection it had, through
+// keepSelected.
 func stateNodes(nodes []scenario.Node) []state.Node {
 	need := buildsNeedingCards()
 	out := make([]state.Node, 0, len(nodes))
-	for i, n := range nodes {
+	for _, n := range nodes {
 		slot := boardHasCardSlot(n.Board)
 		required := need[n.Firmware.Board+"\x00"+n.Firmware.Version] && slot
 		build := n.Firmware.Version
@@ -373,7 +373,8 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 			Firmware: build, Board: n.Firmware.Board,
 			Hardware: n.Board,
 			TrueRF:   n.TrueRF,
-			Selected: i == 0,
+			// Nobody has picked anything on a list just built: see keepSelected.
+			Selected: false,
 			// The antenna as well as everything else. This converter serves
 			// import, placement and the bulk verbs, and left without them a
 			// network that had just been imported drew no pattern and offered
@@ -384,6 +385,20 @@ func stateNodes(nodes []scenario.Node) []state.Node {
 		})
 	}
 	return out
+}
+
+// keepSelected carries what was selected over a change that rebuilt the list.
+func keepSelected(was, now []state.Node) []state.Node {
+	picked := map[string]bool{}
+	for i := range was {
+		if was[i].Selected {
+			picked[was[i].Name] = true
+		}
+	}
+	for i := range now {
+		now[i].Selected = picked[now[i].Name]
+	}
+	return now
 }
 
 func finishJob(jobs []state.Job, id string) []state.Job {

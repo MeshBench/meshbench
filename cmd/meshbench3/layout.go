@@ -59,8 +59,8 @@ var modes = []Mode{
 	{"build", "Build", "Set up the network", []Group{
 		{"Network", []Item{
 			{"canvas", "Select and arrange", "Click, box-select, drag, place and delete nodes; filter, search and trim the network.",
-				[]string{"tool.set", "nodes.select", "nodes.select_many", "nodes.add_to_selection", "nodes.move", "nodes.place", "nodes.delete", "nodes.delete_many", "nodes.search", "nodes.list", "nodes.near", "nodes.keep", "map.centre", "map.fit", "map.zoom", "map.filter", "map.layer", "map.layers", "map.basemap"},
-				[]string{"move", "delete", "remove", "add node", "trim", "zoom", "map", "layers", "basemap", "filter"}, nil, false},
+				[]string{"tool.set", "nodes.select", "nodes.select_many", "nodes.add_to_selection", "nodes.move", "nodes.place", "nodes.delete", "nodes.delete_many", "nodes.undelete", "node.rename", "nodes.search", "nodes.list", "nodes.near", "nodes.keep", "map.centre", "map.fit", "map.zoom", "map.filter", "map.layer", "map.layers", "map.basemap"},
+				[]string{"move", "delete", "remove", "undo", "rename", "add node", "trim", "zoom", "map", "layers", "basemap", "filter"}, nil, false},
 			{"import", "Import from CoreScope", "Source, area, preview, commit. Regions are read from real traffic at the end.",
 				[]string{"import.set_source", "import.describe", "import.fetch", "import.commit", "infer.run", "infer.apply"},
 				[]string{"corescope", "real network", "bring in", "load my network", "regions"}, []string{"Deployment link", "Area", "Preview", "Bring them in"}, false},
@@ -77,7 +77,7 @@ var modes = []Mode{
 				[]string{"frequency", "preset", "spreading factor", "sf", "bandwidth", "scope", "region", "sco", "flood"}, nil, false},
 			{"fw", "Firmware and boot", "Which build each node runs, what it is told at boot, start, stop, wipe.",
 				[]string{"firmware.set", "node.set_firmware", "node.set_firmware_only", "firmware.needed", "firmware.start", "firmware.state", "firmware.wipe", "node.wipe", "node.start", "node.stop", "provisioning.get", "provisioning.set", "provisioning.apply", "node.provisioning"},
-				[]string{"version", "build", "flash", "reflash", "boot", "reset", "wipe", "erase", "start", "stop"}, nil, false},
+				[]string{"version", "build", "flash", "reflash", "meshtastic", "start-up script", "startup script", "boot script", "boot", "reset", "wipe", "erase", "start", "stop"}, nil, false},
 		}},
 		{"Ground and physics", []Item{
 			{"ground", "Terrain and buildings", "What elevation and buildings are under the network.",
@@ -177,11 +177,11 @@ var modes = []Mode{
 				[]string{"project.new", "project.open", "project.save", "project.list", "session.describe", "session.journal", "session.list", "session.status"},
 				[]string{"open", "save", "new", "file", "fixture", "project"}, nil, false},
 			{"library", "Firmware library", "Every build, on disk and published.",
-				[]string{"firmware.library", "firmware.installed", "firmware.download", "firmware.import", "firmware.build", "firmware.delete", "firmware.details", "firmware.update", "firmware.window", "firmware.rescan"},
+				[]string{"firmware.library", "firmware.devices", "firmware.shelf", "firmware.fleet", "firmware.installed", "firmware.download", "firmware.import", "firmware.inspect", "firmware.import_many", "firmware.watch", "firmware.watching", "firmware.reload", "firmware.build", "firmware.delete", "firmware.details", "firmware.update", "firmware.window", "firmware.rescan"},
 				[]string{"download firmware", "my build", "compile", "import build", "release"}, nil, false},
 			{"resources", "Downloads and setup", "Runtime downloads, licences, setup check, terrain cache.",
 				[]string{"resource.list", "resource.fetch", "resource.remove", "resource.licence", "resource.licence.hide", "setup.check", "terrain.cache", "terrain.cache_dir"},
-				[]string{"disk", "cache", "licence", "setup", "missing"}, nil, false},
+				[]string{"disk", "cache", "licence", "setup", "missing", "this computer", "this machine", "emulator"}, nil, false},
 			{"updates", "Updates", "Channel, check, download, release notes.",
 				[]string{"update.allow", "update.channel", "update.check", "update.download", "update.notes", "update.reveal", "update.status"},
 				[]string{"update", "new version", "beta", "nightly"}, nil, false},

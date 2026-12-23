@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"image/png"
 	"io"
 	"math"
@@ -221,8 +222,8 @@ func (s *TileStore) load(ctx context.Context, x, y int) (*tile, error) {
 		return nil, fmt.Errorf("terrain: fetch %s: %w", url, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("terrain: %s returned %s", url, resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("the ground: %w", err)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {

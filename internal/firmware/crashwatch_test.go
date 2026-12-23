@@ -21,6 +21,21 @@ func TestAPanicIsCountedAcrossTheWritesItArrivesIn(t *testing.T) {
 	}
 }
 
+// Zephyr names the cause on one line and the fatal error on another, and a part
+// that names no cause has the error's own words.
+func TestAZephyrFatalErrorIsACrash(t *testing.T) {
+	var w firmware.CrashWatch
+	_, _ = w.Write([]byte(" ** FATAL EXCEPTION\r\n ** CPU 0 EXCCAUSE 32 (coprocessor disabled)\r\n" +
+		">>> ZEPHYR FATAL ERROR 0: CPU exception on CPU 0\r\n"))
+	if c := w.Crash(); c.Count != 1 || c.Reason != "coprocessor disabled" {
+		t.Errorf("got %+v, want one crash for a disabled coprocessor", c)
+	}
+	_, _ = w.Write([]byte(">>> ZEPHYR FATAL ERROR 4: Kernel panic on CPU 0\r\n"))
+	if c := w.Crash(); c.Count != 2 || c.Reason != "Kernel panic on CPU 0" {
+		t.Errorf("got %+v, want a second crash in the error's own words", c)
+	}
+}
+
 // An assertion is a crash too, and a board that has said neither has none.
 func TestAnAssertIsACrashAndQuietIsNot(t *testing.T) {
 	var w firmware.CrashWatch

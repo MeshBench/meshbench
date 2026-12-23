@@ -98,10 +98,10 @@ func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
 				view = c.view()
 			}
 			// What the board can be asked for over it: its companion, where
-			// the build carries one on Bluetooth, and an update, where it
-			// boots through the bootloader that takes one.
+			// its build's name or its advert says it has one on Bluetooth, and
+			// an update, where it boots through the bootloader that takes one.
 			_, transport := n.Spec().Firmware.Companion()
-			view["companion"] = transport == "ble"
+			view["companion"] = transport == "ble" || airOf(n).OffersSerial()
 			view["update"] = updateReadiness(n)
 			view["board"] = n.Spec().Firmware.Board
 			out = append(out, view)

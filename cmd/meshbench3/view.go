@@ -1,5 +1,7 @@
 package main
 
+import "github.com/MeshBench/meshbench/internal/app/state"
+
 // The view is the part of a session's snapshot the window draws, trimmed
 // and named for it, so the front end never reads the store's own types.
 
@@ -16,17 +18,19 @@ type Node struct {
 	Running string `json:"running,omitempty"`
 	// Unsaved are settings its firmware holds only in memory, and Lost those
 	// a restart has thrown away.
-	Unsaved  []string `json:"unsaved,omitempty"`
-	Lost     []string `json:"lost,omitempty"`
-	Height   float64  `json:"height"`
-	TxDBm    float64  `json:"tx"`
-	Regions  []string `json:"regions"`
-	Scope    string   `json:"scope"`
-	State    string   `json:"state"`
-	Backend  string   `json:"backend"`
-	Hardware string   `json:"hardware"`
-	Sent     int      `json:"sent"`
-	Heard    int      `json:"heard"`
+	Unsaved []string `json:"unsaved,omitempty"`
+	Lost    []string `json:"lost,omitempty"`
+	Height  float64  `json:"height"`
+	TxDBm   float64  `json:"tx"`
+	Regions []string `json:"regions"`
+	Scope   string   `json:"scope"`
+	State   string   `json:"state"`
+	// StoppedWhy is why it is not running, when nobody asked it to stop.
+	StoppedWhy string `json:"stopped_why,omitempty"`
+	Backend    string `json:"backend"`
+	Hardware   string `json:"hardware"`
+	Sent       int    `json:"sent"`
+	Heard      int    `json:"heard"`
 	// LastHeard is the simulated millisecond this node last heard anything;
 	// zero is never.
 	LastHeard uint32 `json:"lastHeard"`
@@ -35,13 +39,14 @@ type Node struct {
 	Crash *Crash `json:"crash,omitempty"`
 }
 
-// Crash is a board's panics as its console printed them, and the fix
-// node.apply_fix can make, empty where none is known.
+// Crash is a board's panics as its console printed them, or its restarts where
+// it printed no reason.
 type Crash struct {
 	Count  int    `json:"count"`
 	Last   string `json:"last"`
 	Reason string `json:"reason"`
-	Fix    string `json:"fix"`
+	Quiet  bool   `json:"quiet"`
+	Before string `json:"before"`
 }
 
 // View is the part of the snapshot the interface draws, sent whenever the
@@ -53,6 +58,13 @@ type View struct {
 	// Starting is Play pressed and the mesh still coming up.
 	Starting bool    `json:"starting"`
 	Speed    float64 `json:"speed"`
+	// Factor is the speed asked for, in simulated seconds a second; Speed is
+	// the one the run is managing.
+	Factor float64 `json:"factor"`
+	// Warnings are what went wrong and has not been put away, and Session
+	// tells one session's from another's, whose ids start again.
+	Warnings []state.Warning `json:"warnings"`
+	Session  int             `json:"session"`
 	// RFMode is which physics decides reception, so the chip can say which
 	// one is on rather than naming one whatever the run is using.
 	RFMode  string   `json:"rfMode"`
@@ -132,10 +144,21 @@ type Event struct {
 // Exp is the A/B matrix as far as it has got: one summary per arm, and
 // what it concluded or why it cannot yet.
 type Exp struct {
-	Arms    []map[string]any `json:"arms"`
-	Cells   int              `json:"cells"`
-	Verdict string           `json:"verdict"`
-	Warning string           `json:"warning"`
+	Arms []map[string]any `json:"arms"`
+	// Cells is how many runs have finished, not how many were asked for.
+	Cells   int    `json:"cells"`
+	Verdict string `json:"verdict"`
+	Warning string `json:"warning"`
+}
+
+func runsDone(rows []state.RunRow) int {
+	n := 0
+	for _, r := range rows {
+		if r.State == "done" || r.State == "failed" {
+			n++
+		}
+	}
+	return n
 }
 
 // Comp is a companion session: the chat the phone app would show.

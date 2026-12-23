@@ -39,6 +39,11 @@ esac
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
+echo "--- the window"
+# First, because its script also builds the Linux VM's guest agent, which the
+# command-line binary below embeds as well.
+packaging/build-window.sh "$APP/Contents/MacOS/meshbench3" "$VER"
+
 echo "--- binary"
 # The CARTO key comes from the workflow's own environment, the same secret the
 # Linux and Windows builds are stamped with. Without it a downloaded macOS
@@ -69,6 +74,8 @@ echo "--- what travels with it"
 cp -r fixtures "$APP/Contents/Resources/fixtures"
 go run ./tools/licgen -text "$APP/Contents/Resources/LICENCES" >/dev/null
 
+# macOS ends an application that touches Bluetooth without saying why, so the
+# usage line below is what stands between "serve over Bluetooth" and a crash.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -84,17 +91,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>MeshBench offers a simulated node over Bluetooth, so a phone or a MeshCore app can connect to it.</string>
 </dict>
 </plist>
 PLIST
 
-# Double-clicking the bundle opens the workbench, but the binary is the whole
-# CLI - so the bundle's executable is a two-line wrapper that supplies the
-# subcommand, rather than a second copy of a 35 MB binary.
+# Double-clicking the bundle opens the window, meshbench3. meshbench-bin beside
+# it is the command line: headless runs, the clients' own launches, and the
+# older window under "workbench".
 cat > "$APP/Contents/MacOS/meshbench" <<'SH'
 #!/bin/sh
 here=$(dirname "$0")
-exec "$here/meshbench-bin" workbench "$@"
+exec "$here/meshbench3" "$@"
 SH
 chmod +x "$APP/Contents/MacOS/meshbench"
 

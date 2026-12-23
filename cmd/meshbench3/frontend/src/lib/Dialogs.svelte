@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BS, listBoards, openSavedBoard } from './boards.svelte';
+  import { BS, listBoards, openSavedBoard } from './savedboards.svelte';
   $effect(() => { if (F.open) listBoards(); });
   // The File menu's dialogs: Open, a name, and the one question asked before
   // something unsaved would be lost.
@@ -9,6 +9,8 @@
   $effect(() => { if (F.ask?.kind === 'name') name = F.ask.value; });
   $effect(() => { if (F.open) listProjects(); });
   async function answer(v: any) { const a = F.ask; F.ask = null; if (a) await (a.then as (x: any) => Promise<void>)(v); }
+  // A question of yes or no is waited on, so closing it has to answer no.
+  function cancel() { if (F.ask?.kind === 'sure') answer(F.ask.no ? null : false); else F.ask = null; }
   const SIZE: Record<string, string> = { 'fixture-fife-strict': '58 nodes', 'fixture-fife-permissive': '58 nodes', 'fixture-scotland-strict': 'the national network', 'fixture-scotland-permissive': 'the national network', 'fixture-scotland-ireland-strict': 'Scotland and Ireland together', 'fixture-scotland-ireland-permissive': 'Scotland and Ireland together', 'fixture-fem-e22': 'an E22 module test' };
   function rule(p: string) { return p.endsWith('-strict') ? 'strict reception' : p.endsWith('-permissive') ? 'permissive reception' : ''; }
 </script>
@@ -36,15 +38,18 @@
 {/if}
 
 {#if F.ask}
-  <button type="button" class="scrim" aria-label="Cancel" onclick={() => (F.ask = null)}></button>
+  <button type="button" class="scrim" aria-label="Cancel" onclick={cancel}></button>
   <div class="dlg" role="dialog" aria-label={F.ask.title}>
     <h3>{F.ask.title}</h3>
     {#if F.ask.kind === 'name'}
-      <form onsubmit={e => { e.preventDefault(); if (name.trim()) answer(name.trim()); }}>
-        <label>Name<!-- svelte-ignore a11y_autofocus --><input bind:value={name} autofocus /></label>
+      <form onsubmit={e => { e.preventDefault(); if (name.trim() || (F.ask as any).blank) answer(name.trim()); }}>
+        <label>{F.ask.label ?? 'Name'}<!-- svelte-ignore a11y_autofocus --><input bind:value={name} autofocus /></label>
         <p class="note">{F.ask.note}</p>
-        <div class="row"><span class="sp"></span><button type="button" class="btn" onclick={() => (F.ask = null)}>Cancel</button><button type="submit" class="btn pri" disabled={!name.trim()}>Save</button></div>
+        <div class="row"><span class="sp"></span><button type="button" class="btn" onclick={() => (F.ask = null)}>Cancel</button><button type="submit" class="btn pri" disabled={!name.trim() && !F.ask.blank}>{F.ask.yes ?? 'Save'}</button></div>
       </form>
+    {:else if F.ask.kind === 'sure'}
+      <p>{F.ask.body}</p>
+      <div class="row">{#if F.ask.no}<button type="button" class="btn" onclick={() => answer(false)}>{F.ask.no}</button>{/if}<span class="sp"></span><button type="button" class="btn" onclick={cancel}>{F.ask.no ? 'Not now' : 'Cancel'}</button><button type="button" class="btn pri" onclick={() => answer(true)}>{F.ask.yes}</button></div>
     {:else}
       <p>{F.ask.body}</p>
       <div class="row"><button type="button" class="btn pri" onclick={() => answer(true)}>Save first</button><button type="button" class="btn" onclick={() => answer(false)}>Don't save</button><span class="sp"></span><button type="button" class="btn" onclick={() => (F.ask = null)}>Cancel</button></div>

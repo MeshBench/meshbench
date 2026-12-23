@@ -11,7 +11,7 @@
 </script>
 
 {#if D.nodes.length || D.project}
-  <div class="card"><b>{name}</b><span class="n">{D.nodes.length} nodes · {D.view?.dirty ? 'changes not saved' : 'saved'}{D.view?.name ? '' : ' · a shipped network, so Save asks for a name'}</span>
+  <div class="card"><b>{name}</b><span class="n">{D.nodes.length} {D.nodes.length === 1 ? 'node' : 'nodes'} · {D.view?.dirty ? 'changes not saved' : 'saved'}{D.view?.name ? '' : ' · a shipped network, so Save asks for a name'}</span>
     <div class="btns"><button type="button" class="btn" class:pri={D.view?.dirty} onclick={() => save()}>Save</button><button type="button" class="btn" onclick={() => save(true)}>Save as…</button></div></div>
 {/if}
 <h4>Open another</h4>

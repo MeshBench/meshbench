@@ -35,7 +35,7 @@ func TestSettingsSurviveARoundTrip(t *testing.T) {
 	if err := os.WriteFile(image, []byte{0xE9}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want := BuildSettings{CoprocAtReset: true, Notes: "traps in its own vector"}
+	want := BuildSettings{CardRequired: true, Notes: "keeps its settings on a card"}
 	if err := SaveBuildSettings(image, want); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestSettingsDoNotListAsBuilds(t *testing.T) {
 	if err := os.WriteFile(image, []byte{0xE9}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveBuildSettings(image, BuildSettings{CoprocAtReset: true}); err != nil {
+	if err := SaveBuildSettings(image, BuildSettings{CardRequired: true}); err != nil {
 		t.Fatal(err)
 	}
 	got := ListInstalled(cache)
@@ -87,7 +87,7 @@ func TestRenameCarriesTheSettingsAndTidiesUp(t *testing.T) {
 	if err := os.WriteFile(image, []byte{0xE9, 0x02}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveBuildSettings(image, BuildSettings{CoprocAtReset: true}); err != nil {
+	if err := SaveBuildSettings(image, BuildSettings{CardRequired: true}); err != nil {
 		t.Fatal(err)
 	}
 	in := Installed{Version: "old", Role: "companion_radio_usb",
@@ -101,7 +101,7 @@ func TestRenameCarriesTheSettingsAndTidiesUp(t *testing.T) {
 		moved.Board != "Heltec_v3" {
 		t.Fatalf("renamed to %+v", moved)
 	}
-	if !LoadBuildSettings(moved.Path).CoprocAtReset {
+	if !LoadBuildSettings(moved.Path).CardRequired {
 		t.Error("the settings did not follow the build")
 	}
 	if _, err := os.Stat(image); !os.IsNotExist(err) {

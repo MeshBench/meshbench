@@ -3,6 +3,8 @@ package emulated
 import (
 	"fmt"
 	"os"
+
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/renode"
 )
 
 // qemuGDBArgs starts QEMU's GDB stub, on loopback only: a stub is the whole
@@ -61,7 +63,7 @@ func (e *EmulatedNode) renodeStartFree() string {
 // markRAM fills the nRF52840's 256 kB of data RAM with a marker just before
 // the CPU starts, so the radio's stats can say how much of it the firmware
 // wrote (see BoardRam.cs). Last, because a machine reset zeroes RAM.
-const markRAM = "radiospi.lora MarkRam 0x20000000 0x40000\n"
+const markRAM = renode.RadioPath + " MarkRam 0x20000000 0x40000\n"
 
 // GDB is how a debugger reaches this node: the port, and the debugger that
 // speaks the board's architecture. Zero when no stub was asked for.

@@ -310,15 +310,32 @@ class Node:
         """
         self._wb.call("node.wipe", {"node": self.name})
 
-    def apply_fix(self) -> str:
-        """Make the fix this crashed board's row names under ``crash``, and
-        start it again. Returns the fix made.
-
-        One is known: a build that uses the floating point unit before its
-        scheduler starts has the unit turned on at reset, a setting kept with
-        the build. Refused for a node with no fix named.
+    def bootloader(self) -> dict:
+        """Which bootloader and SoftDevice this emulated nRF52 board holds,
+        and where they came from: ``from`` is ``maker``, ``update`` or
+        ``none``. A board keeps them when its application changes; ``fits``
+        is false when the pinned build needs another SoftDevice.
         """
-        return (self._wb.call("node.apply_fix", {"node": self.name}) or {}).get("fix", "")
+        return self._wb.call("node.bootloader", {"node": self.name}) or {}
+
+    def restore_bootloader(self) -> None:
+        """Restart this node with the maker's bootloader and SoftDevice back,
+        as reflashing the factory image does. What the firmware stored is
+        kept.
+        """
+        self._wb.call("node.bootloader_restore", {"node": self.name})
+
+    def linux(self, launch=None) -> dict:
+        """Read, or with ``launch`` set, this node's own command line and
+        wiring for a build that is a program for a Linux board. ``launch`` is
+        a dict of args, env, spidev, gpiochip, dio1, busy, nss and reset, or
+        False to go back to the build's. The answer carries ``build_linux``,
+        ``own`` and ``runs``, the one its next start uses.
+        """
+        p = {"node": self.name}
+        if launch is not None:
+            p["linux"] = launch
+        return self._wb.call("node.linux", p) or {}
 
     def card(
         self,

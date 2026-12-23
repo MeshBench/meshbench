@@ -25,10 +25,9 @@ import (
 
 // UnwatchedWiring is the refusal for a board nobody has watched boot here.
 func UnwatchedWiring(board string) error {
-	return fmt.Errorf("%s has no verified emulation wiring: nobody has "+
-		"watched its own image boot here yet. Run the board probe for it "+
-		"from the Bench view, or switch on unwatched wiring to run it "+
-		"anyway and be the one who finds out", board)
+	return fmt.Errorf("%s has not been checked in MeshBench: nobody has yet "+
+		"watched its own firmware start here. It can be run all the same: "+
+		"Play offers to, and so does sim.unverified_wiring", board)
 }
 
 // emulatedBackend builds the emulator side for a node that names a board.
@@ -89,9 +88,12 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			// The refusal names it, because the alternative is a node that
 			// boots into a fill pattern and looks like a broken emulator.
 			SoftDeviceDir:   emulated.SoftDeviceDir(),
-			BoardBootloader: emulated.BootloaderHex(board.Name),
+			BoardBootloader: emulated.BootloaderFor(board.Name, src),
+			MakerBootloader: emulated.BootloaderHex(board.Name),
 			Platform:        board.Renode.Platform,
 			SPIBase:         board.Renode.SPIBase,
+			RadioSCK:        board.Renode.RadioSCK,
+			PanelSCK:        board.Renode.PanelSCK,
 			NssPort:         board.Renode.NssPort,
 			NssPin:          board.Renode.NssPin,
 			IrqPort:         board.Renode.IrqPort,
@@ -124,7 +126,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 	// build still gets a fresh chip: that is what reflashing a board is.
 	// What has been decided about this build, read from beside the image
 	// rather than from the board: the same hardware runs one image that needs
-	// the coprocessors up at reset and another that would be flattered by it.
+	// a card in its slot and another that does not.
 	set := firmware.LoadBuildSettings(src)
 
 	padded := filepath.Join(dir, "flash.bin")
@@ -145,6 +147,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		PSRAMMB:    board.QEMU.PSRAMMB,
 		PSRAMOctal: board.QEMU.PSRAMOctal,
 		PMU:        board.QEMU.PMU,
+		PMUChip:    board.QEMU.PMUChip,
 		FEM:        board.QEMU.FEM,
 		Busy:       board.QEMU.Busy,
 		DIO1:       board.QEMU.DIO1,
@@ -161,8 +164,6 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		// a console handed to the wrong one is a board that boots and then
 		// appears to say nothing.
 		ConsoleOnUSB: board.QEMU.ConsoleOnUSB,
-		// And what has been decided about this particular build.
-		CoprocAtReset: set.CoprocAtReset,
 	}
 	return withParts(node, board, spec, set)
 }

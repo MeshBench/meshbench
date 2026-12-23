@@ -32,12 +32,26 @@ func EasyDMASPI(radioBase uint32) string {
 	if radioBase == stockSPIBase {
 		return ""
 	}
-	return fmt.Sprintf("%s: SPI.NRF52840_SPI @ sysbus 0x%X\n    easyDMA: true\n\n",
-		stockSPIName, stockSPIBase)
+	return spim(stockSPIName, stockSPIBase)
 }
 
-// Panel puts the board's display on that second controller, where the board
-// puts it.
+// RadioSPI declares the controller the board's own firmware drives the radio
+// from.
+func RadioSPI(base uint32) string { return spim("radiospi", base) }
+
+// spim declares an SPI controller with EasyDMA and its interrupt. Declaring one
+// again drops the interrupt the stock platform gave it, which a firmware that
+// polls for the end of a transfer never misses and one that sleeps until the
+// interrupt waits for on every transfer. The part numbers a peripheral's
+// interrupt by its address.
+func spim(name string, base uint32) string {
+	return fmt.Sprintf("%s: SPI.NRF52840_SPI @ sysbus 0x%X\n    easyDMA: true\n    -> nvic@%d\n\n",
+		name, base, (base>>12)&0x3F)
+}
+
+// Panel puts the board's display on the wires at its clock pin, so it answers
+// the second controller - where the board's own firmware drives it - or
+// whichever controller another firmware points at that pin.
 //
 // It is alone there, so nothing has to be told apart: the controller clocks
 // bytes at one device and the command/data line says whether a byte is a
@@ -47,11 +61,11 @@ func EasyDMASPI(radioBase uint32) string {
 // Nothing where the radio is on this address instead. No board here is wired
 // that way, and inventing a second arrangement for a board that does not exist
 // is how a description that cannot be loaded gets written.
-func Panel(radioBase uint32, port, width, height, cs, dc int, dcPort string) string {
-	if radioBase == stockSPIBase || port == 0 || width <= 0 || height <= 0 {
+func Panel(radioBase uint32, sck, port, width, height, cs, dc int, dcPort string) string {
+	if !HasPanel(radioBase, port, width, height) {
 		return ""
 	}
-	return fmt.Sprintf(`panel: Video.MeshBenchPanel @ %s
+	return fmt.Sprintf(`panel: Video.MeshBenchPanel @ %s %d
     port: %d
     width: %d
     height: %d
@@ -61,7 +75,12 @@ func Panel(radioBase uint32, port, width, height, cs, dc int, dcPort string) str
 %s:
     %d -> panel@%d
     %d -> panel@%d
-`, stockSPIName, port, width, height, cs, dc, dcPort, cs, cs, dc, dc)
+`, wiresName, PanelAt(sck), port, width, height, cs, dc, dcPort, cs, cs, dc, dc)
+}
+
+// HasPanel is whether Panel describes anything for these.
+func HasPanel(radioBase uint32, port, width, height int) bool {
+	return radioBase != stockSPIBase && port != 0 && width > 0 && height > 0
 }
 
 // Oled is an I2C display on the first TWIM, at its address. offset is where

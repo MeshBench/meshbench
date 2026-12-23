@@ -48,9 +48,9 @@ func TestTheInputChannelNamesWhatItDrives(t *testing.T) {
 // does not block on one nothing answers - and it had been declared empty for a
 // year with the reason written beside it.
 func TestTheDisplayGoesOnTheSecondController(t *testing.T) {
-	got := Panel(0x4002F000, 42505, 240, 135, 11, 12, "gpio0")
+	got := Panel(0x4002F000, 40, 42505, 240, 135, 11, 12, "gpio0")
 	for _, want := range []string{
-		"panel: Video.MeshBenchPanel @ spi2",
+		"panel: Video.MeshBenchPanel @ spiwires 40",
 		"width: 240",
 		"height: 135",
 		"csPin: 11",
@@ -75,10 +75,10 @@ func TestNoDisplayIsDescribedWhereNoneCanBe(t *testing.T) {
 		what string
 		got  string
 	}{
-		{"a board with no panel", Panel(0x4002F000, 0, 0, 0, 0, 0, "gpio0")},
-		{"a panel with no channel", Panel(0x4002F000, 0, 240, 135, 11, 12, "gpio0")},
+		{"a board with no panel", Panel(0x4002F000, 0, 0, 0, 0, 0, 0, "gpio0")},
+		{"a panel with no channel", Panel(0x4002F000, 0, 0, 240, 135, 11, 12, "gpio0")},
 		{"a radio on the panel's controller",
-			Panel(stockSPIBase, 42505, 240, 135, 11, 12, "gpio0")},
+			Panel(stockSPIBase, 0, 42505, 240, 135, 11, 12, "gpio0")},
 	} {
 		if c.got != "" {
 			t.Errorf("%s was given a display:\n%s", c.what, c.got)

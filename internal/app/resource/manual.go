@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -182,8 +183,8 @@ func get(ctx context.Context, client *http.Client, url string, max int64) ([]byt
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("resource: %s: %w", url, errNotFound)
 	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("resource: %s could not be fetched: %s", url, resp.Status)
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("fetching the manual: %w", err)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
 	if err == nil && int64(len(body)) > max {

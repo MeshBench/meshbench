@@ -21,7 +21,7 @@ func TestTheAdviceDoesNotSendSomebodyToAddSeeds(t *testing.T) {
 	if !strings.Contains(seedsCannotSeparate, "Add senders") {
 		t.Errorf("the advice does not name what does help: %q", seedsCannotSeparate)
 	}
-	if !strings.Contains(seedsCannotSeparate, "nothing is drawn per packet") {
+	if !strings.Contains(seedsCannotSeparate, "nothing is drawn by chance") {
 		t.Errorf("the advice does not say why seeds cannot help: %q", seedsCannotSeparate)
 	}
 }
@@ -42,7 +42,7 @@ func TestOneSeedIsReportedAsOneDraw(t *testing.T) {
 // draws its receiver noise per packet-receiver pair from the same seed, so a
 // sweep in that mode has a spread the seeds genuinely produce.
 func TestTheAdviceNamesTheModeAndTheWayOut(t *testing.T) {
-	if !strings.Contains(seedsCannotSeparate, "calculated mode") {
+	if !strings.Contains(seedsCannotSeparate, "fast physics") {
 		t.Errorf("the advice does not say which mode it is about: %q", seedsCannotSeparate)
 	}
 	if !strings.Contains(seedsCannotSeparate, "waveform") {
@@ -66,7 +66,7 @@ func TestIdenticalSeedsInWaveformAreNotToldToSwitchToWaveform(t *testing.T) {
 	if !strings.Contains(got, "same numbers") {
 		t.Fatalf("identical seeds not reported: %q", got)
 	}
-	if strings.Contains(got, "switch the RF mode") || !strings.Contains(got, "waveform mode, where each seed") {
+	if strings.Contains(got, "switch to the full chain") || !strings.Contains(got, "(waveform) gives each seed") {
 		t.Errorf("the advice ignores the mode that ran: %q", got)
 	}
 }

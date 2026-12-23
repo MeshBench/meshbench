@@ -87,7 +87,7 @@ func registerNodesBulk(st *state.Store, s *Sim) {
 			return nil, noSuchNode(name)
 		}
 		s.buildSeeded(nodes, s.freqMHz, s.seed)
-		w.Nodes = stateNodes(nodes)
+		w.Nodes = keepSelected(w.Nodes, stateNodes(nodes))
 		w.Links = nil
 		s.warm(st, len(nodes))
 		if resolved == "" {

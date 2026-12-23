@@ -85,82 +85,60 @@ func SunAt(latDeg, lonDeg float64, dayOfYear int, hourUTC float64) Sun {
 	return s
 }
 
-// HarvestW is the electrical power a panel delivers under a given sun and mean
-// cloud cover in [0,1], where 1 is total overcast.
-//
-// The cloud model is Kasten-Czeplak for global irradiance and an isotropic-sky
-// transposition (Liu-Jordan) onto the tilted plane. Both are published
-// relations rather than something plausible-looking, and that matters here: an
-// earlier version suppressed the direct beam as (1-N)^3, which at a *mean*
-// monthly cloud cover of 0.8 removes 99% of it. Mean cloud does not mean every
-// hour is overcast, and a strongly non-linear function of a mean is not the
-// mean of the function. The visible symptom was a flat panel beating a tilted
-// one at 57 degrees north in December, which no installer would recognise.
-func (p Panel) HarvestW(s Sun, cloudCover float64) float64 {
+// Sky is a month's average light where there is no measured year: how much of
+// a clear sky's light reached flat ground, and how much of what did was
+// diffuse. Two recorded figures rather than a cloud cover, because the direct
+// share cannot be worked out from the average of clear hours and dull ones: as
+// one evenly hazy sky a flat panel beat a tilted one at 57 degrees north in
+// December, and as a mix of the two a tilted one read half as much again as
+// it gets.
+type Sky struct{ Light, Diffuse float64 }
+
+// HarvestW is the electrical power a panel delivers under a given sun and a
+// month's average sky.
+func (p Panel) HarvestW(s Sun, sky Sky) float64 { return p.fromSky(s, sky, false) }
+
+// fromSky is HarvestW, or with skyOnly the diffuse light alone, for a panel
+// the sun is behind a hill from.
+func (p Panel) fromSky(s Sun, sky Sky, skyOnly bool) float64 {
 	if p.PeakW <= 0 || s.ElevationDeg <= 0 {
 		return 0
 	}
-	cloud := clamp(cloudCover, 0, 1)
-	rad := math.Pi / 180
-	sinElev := math.Sin(s.ElevationDeg * rad)
-
-	// Clear-sky global horizontal, then Kasten-Czeplak for cloud.
-	clearGHI := s.DirectNormalWM2*sinElev + s.DiffuseWM2
-	ghi := clearGHI * (1 - 0.75*math.Pow(cloud, 3.4))
-
-	// Diffuse fraction rises with cloud: roughly a quarter of the resource on a
-	// clear day, all of it under total overcast.
-	diffuseFraction := clamp(0.25+0.75*cloud, 0, 1)
-	diffuseHorizontal := ghi * diffuseFraction
-	return p.onPlaneW(s, ghi, diffuseHorizontal)
-}
-
-// HarvestFromGHIW is the power a panel delivers under measured sunlight:
-// ghiWM2 is the hour's mean global horizontal irradiance, as a weather
-// archive reports it (Open-Meteo's shortwave_radiation).
-//
-// Measured light replaces the clear-sky and cloud model entirely, which is the
-// point: mean monthly cloud cannot tell a bright December week from a dark
-// one, and a battery only notices the dark one. What the measurement does not
-// say is how much of it was direct, and a tilted panel cares, so the split is
-// the Erbs relation on the hour's clearness index - a published fit to
-// measured beam and diffuse, not a guess.
-func (p Panel) HarvestFromGHIW(s Sun, dayOfYear int, ghiWM2 float64) float64 {
-	return p.fromGHIW(s, dayOfYear, ghiWM2, false)
-}
-
-// fromGHIW is HarvestFromGHIW, or with skyOnly the diffuse light alone, for a
-// panel the sun is behind a hill from.
-func (p Panel) fromGHIW(s Sun, dayOfYear int, ghiWM2 float64, skyOnly bool) float64 {
-	if p.PeakW <= 0 || s.ElevationDeg <= 0 || ghiWM2 <= 0 {
-		return 0
-	}
-	sinElev := math.Sin(s.ElevationDeg * math.Pi / 180)
-	// Sunlight at the top of the atmosphere on a horizontal surface.
-	top := 1361 * (1 + 0.033*math.Cos(2*math.Pi*float64(dayOfYear)/365)) * sinElev
-	kt := 1.0
-	if top > 1 {
-		kt = clamp(ghiWM2/top, 0, 1)
-	}
-	diffuse := ghiWM2 * erbsDiffuseFraction(kt)
+	ghi := (s.DirectNormalWM2*math.Sin(s.ElevationDeg*math.Pi/180) + s.DiffuseWM2) * max(sky.Light, 0)
+	diffuse := ghi * clamp(sky.Diffuse, 0, 1)
 	if skyOnly {
 		return p.onPlaneW(s, diffuse, diffuse)
 	}
-	return p.onPlaneW(s, ghiWM2, diffuse)
+	return p.onPlaneW(s, ghi, diffuse)
 }
 
-// erbsDiffuseFraction is the share of global horizontal light that is diffuse,
-// from the clearness index (Erbs, Klein and Duffie, 1982).
-func erbsDiffuseFraction(kt float64) float64 {
-	switch {
-	case kt <= 0.22:
-		return 1 - 0.09*kt
-	case kt <= 0.8:
-		return 0.9511 - 0.1604*kt + 4.388*kt*kt - 16.638*kt*kt*kt + 12.336*kt*kt*kt*kt
-	default:
-		return 0.165
-	}
+// HarvestFromHour is the power a panel delivers under an hour of measured
+// light.
+//
+// Measured light replaces the averages entirely, which is the
+// point: a month's average cannot tell a bright December week from a dark
+// one, and a battery only notices the dark one. The archive says how much of
+// it was diffuse, and that is used as it stands: worked out from the total
+// instead, a panel tilted south read a third low in December.
+func (p Panel) HarvestFromHour(s Sun, h Hour) float64 {
+	return p.fromHour(s, h, false)
 }
+
+// fromHour is HarvestFromHour, or with skyOnly the diffuse light alone, for a
+// panel the sun is behind a hill from.
+func (p Panel) fromHour(s Sun, h Hour, skyOnly bool) float64 {
+	if p.PeakW <= 0 || s.ElevationDeg <= 0 || h.GHIWM2 <= 0 {
+		return 0
+	}
+	diffuse := clamp(h.DiffuseWM2, 0, h.GHIWM2)
+	if skyOnly {
+		return p.onPlaneW(s, diffuse, diffuse)
+	}
+	return p.onPlaneW(s, h.GHIWM2, diffuse)
+}
+
+// solarConstant is sunlight above the atmosphere, W/m² facing it.
+const solarConstant = 1361
 
 // onPlaneW turns horizontal light, split into its diffuse part, into the power
 // a panel at its tilt and compass facing delivers.
@@ -171,7 +149,9 @@ func (p Panel) onPlaneW(s Sun, ghi, diffuseHorizontal float64) float64 {
 	// Back out the direct normal component that survives.
 	dni := 0.0
 	if sinElev > 0.01 {
-		dni = directHorizontal / sinElev
+		// Never more than there is above the atmosphere: an hour the sun rose
+		// part way through has its mean light over a sun barely up.
+		dni = min(directHorizontal/sinElev, solarConstant)
 	}
 
 	tilt := p.TiltDeg * rad
@@ -182,8 +162,15 @@ func (p Panel) onPlaneW(s Sun, ghi, diffuseHorizontal float64) float64 {
 	if incidence > 0 {
 		plane += dni * incidence
 	}
-	// Isotropic sky: a tilted panel sees less of it.
-	plane += diffuseHorizontal * (1 + math.Cos(tilt)) / 2
+	// The sky is not evenly bright. Hay and Davies: the clearer it is, the
+	// more of its light comes from around the sun and reaches the panel as the
+	// beam does, and the rest is even, of which a tilted panel sees less.
+	// Taking all of it as even cost a south tilt a tenth of its light in winter.
+	// The floor is a sun 3 degrees up: below it the ratio runs away, on light
+	// that is an hour's mean rather than that moment's.
+	around := max(incidence, 0) / max(sinElev, 0.05)
+	clear := clamp(dni/solarConstant, 0, 1)
+	plane += diffuseHorizontal * (clear*around + (1-clear)*(1+math.Cos(tilt))/2)
 	// Ground reflection, which is the term that stops a steep winter tilt from
 	// being penalised as heavily as the sky-view loss alone would suggest.
 	// Albedo 0.2 for grass and heather; snow would be three times that, and

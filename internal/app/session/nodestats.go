@@ -172,6 +172,16 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
 		}
 		st.Unsaved, st.Lost = s.unsavedFor(st.Name, fw)
+		if why, down := eng.StoppedAnswering(st.Name); down && fw != nil {
+			// Still holding a process nobody can talk to. That is a stopped
+			// node with a reason, and the next start replaces it.
+			st.StoppedWhy = why
+			if st.State == "" || st.State == "running" {
+				st.State = "stopped"
+			}
+			st.Crash = s.crashOf(st.Name, fw.Backend)
+			fw = nil
+		}
 		if fw != nil {
 			st.Running = true
 			st.Backend = fw.Backend.Kind()
@@ -222,7 +232,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			if p, ok := fw.Backend.(interface{ PID() int }); ok {
 				st.PID = p.PID()
 			}
-			st.Crash = crashOf(fw.Backend)
+			st.Crash = s.crashOf(st.Name, fw.Backend)
 		}
 		if l, ok := sent[st.Name]; ok {
 			st.LastSentMs, st.LastSentTo = l.atMs, l.who
@@ -284,6 +294,7 @@ func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, 
 	if !ok {
 		return noSuchNode(name)
 	}
+	eng.DetachStopped(name)
 	if eng.FirmwareOf(n) != nil {
 		return fmt.Errorf("%s is already running", name)
 	}
@@ -338,43 +349,6 @@ func (s *Sim) nodeByName(name string) (scenario.Node, bool) {
 		}
 	}
 	return scenario.Node{}, false
-}
-
-func (s *Sim) refreshNodeBuild(w *state.World, name string) {
-	for i := range s.nodes {
-		if s.nodes[i].Name != name {
-			continue
-		}
-		for j := range w.Nodes {
-			if w.Nodes[j].Name == name {
-				w.Nodes[j].Firmware = s.nodes[i].Firmware.Version
-				w.Nodes[j].Board = s.nodes[i].Firmware.Board
-			}
-		}
-		return
-	}
-}
-
-func (s *Sim) setFirmware(name string, b Build) error {
-	for i := range s.nodes {
-		if s.nodes[i].Name == name {
-			s.nodes[i].Firmware.Version = b.Version
-			// Cleared rather than left alone when a host build is chosen: a
-			// node that keeps a board from its last image would try to run the
-			// new one under an emulator it was never built for.
-			s.nodes[i].Firmware.Board = b.Board
-			if b.Role != "" {
-				s.nodes[i].Firmware.Role = scenario.Role(b.Role)
-			}
-			// The engine keeps its own copy; see Engine.PinFirmware.
-			if s.eng != nil {
-				s.eng.PinFirmware(name, b.Version)
-				s.eng.PinBoard(name, b.Board, scenario.Role(b.Role))
-			}
-			return nil
-		}
-	}
-	return noSuchNode(name)
 }
 
 // history is a bounded ring of samples per node, for the graphs.
@@ -475,71 +449,4 @@ func (s *Sim) stateOf(name string) string {
 	s.statesMu.Lock()
 	defer s.statesMu.Unlock()
 	return s.states[name]
-}
-
-// How long a build change waits for a start of the whole mesh to finish
-// before starting its own node: three minutes, which a large emulated mesh
-// can take.
-const (
-	reflashWaitStep  = 250 * time.Millisecond
-	reflashWaitSteps = 720
-)
-
-// Reflash stops a node, gives it a different build, and starts it again.
-//
-// The whole cycle, because firmware is chosen when a node launches: setting the
-// version on a running node changes nothing until something else restarts it,
-// and a control that appears to do nothing is one somebody presses twice.
-//
-// The build is recorded before it returns, and only the restart runs behind
-// it. Recorded in the background, a node that had just been placed had no
-// version for as long as its old build took to stop, and a run started in
-// that moment was refused with "no version pinned": the Breadboard's T-Deck
-// template pins and plays in one breath, and lost that race now and then.
-func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build, seed uint64) error {
-	if err := s.setFirmware(name, b); err != nil {
-		return err
-	}
-	// The engine this change is for, taken here on the store's goroutine.
-	eng := s.eng
-	go func() {
-		announce := func(what string) {
-			s.setState(name, what)
-			_, _ = st.Do(ctx, "nodes.stats", nil)
-		}
-		announce("stopping")
-		if err := stopNodeOn(eng, name); err != nil {
-			// Not running is not a failure here: the point is to end up
-			// running the requested build.
-			_ = err
-		}
-		announce("starting")
-		// A start of the whole mesh already under way refuses a single node,
-		// and the change used to stop there: the node had been stopped, was
-		// marked as down on purpose, and stayed "off: stopped, or out of
-		// power" until somebody started it by hand. It waits its turn instead.
-		for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
-			time.Sleep(reflashWaitStep)
-		}
-		if err := s.startNodeOn(ctx, eng, name, seed); err != nil {
-			s.setState(name, "")
-			// Not down on purpose: it was meant to come back up, so the next
-			// Play or Start brings it, rather than treating it as switched off.
-			if eng != nil {
-				eng.KeepDown(name, false)
-			}
-			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
-				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})
-			return
-		}
-		s.setState(name, "")
-		// The name as a field, not recovered from the sentence. It used to be
-		// the first word of this message, which is the node's name only for a
-		// node whose name has no space in it - so "GM0KVE KINROSS Repeater"
-		// refreshed a node called "GM0KVE", which is nothing, and the node
-		// list kept the build it had before.
-		_, _ = st.Do(ctx, "node.reflashed", map[string]any{
-			"node": name, "message": name + " now runs " + b.Describe()})
-	}()
-	return nil
 }

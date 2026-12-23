@@ -59,8 +59,10 @@ type Link struct {
 	established bool
 	adv         Advert
 	ignored     int
-	done        chan struct{}
-	err         error
+	// advertsSince counts the board's adverts since its last connection event.
+	advertsSince int
+	done         chan struct{}
+	err          error
 }
 
 // ParseAdvert reads a connectable advertisement, ADV_IND or ADV_DIRECT_IND.
@@ -158,6 +160,7 @@ func (l *Link) run() {
 			diag.Printf("bluetooth", "link: the board answered the connection to % X", l.adv.Address)
 		}
 		l.established = true
+		l.advertsSince = 0
 		l.mu.Unlock()
 		if err := l.receive(f.PDU); err != nil {
 			if errors.Is(err, errTerminated) {
@@ -176,6 +179,10 @@ func (l *Link) run() {
 // the connection's own packets, which then never reach the board.
 const resendAfter = 12
 
+// lostAfter is how many adverts in a row, with no connection event between
+// them, say the board has let an established connection go.
+const lostAfter = 3
+
 // answerAdvert decides what an advert means to a link: before the board's
 // first reply it may have missed the CONNECT_IND, which then goes again;
 // after it the link is gone. It reports whether the link is still worth
@@ -189,11 +196,21 @@ func (l *Link) answerAdvert(f Frame) bool {
 	established := l.established
 	l.mu.Unlock()
 	// One board's air carries one connection, so once it is up the board
-	// advertising at all means it has let it go - under another address too,
-	// as an application that has jumped into its bootloader does.
+	// advertising means it has let it go - under another address too, as an
+	// application that has jumped into its bootloader does. Several in a row
+	// with no connection event between, because one advert already on air
+	// when the board took the connection can arrive after its first answer.
 	if established {
-		l.end(ErrLinkLost)
-		return false
+		l.mu.Lock()
+		l.advertsSince++
+		lost := l.advertsSince >= lostAfter
+		l.mu.Unlock()
+		if lost {
+			diag.Printf("bluetooth", "link: the board is advertising again (% X): the connection is gone", adv.Address)
+			l.end(ErrLinkLost)
+			return false
+		}
+		return true
 	}
 	if adv.Address != l.adv.Address {
 		return true

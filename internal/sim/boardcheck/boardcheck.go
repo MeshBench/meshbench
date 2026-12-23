@@ -24,18 +24,19 @@ import (
 type Capability string
 
 const (
-	Build Capability = "build" // a published image exists for this board and version
-	Boot  Capability = "boot"  // the image starts and attaches to the bridge
-	Radio Capability = "radio" // the radio initialises and the node transmits at all
-	TX    Capability = "tx"    // an explicit send is observed on the air
-	RX    Capability = "rx"    // a peer's transmission is heard and decoded
-	Flood Capability = "flood" // a message is relayed onward, not just received
-	FEM   Capability = "fem"   // a front-end module (PA/LNA) is asserted correctly
-	Power Capability = "power" // the node keeps responding after an idle period
+	Build   Capability = "build"   // a published image exists for this board and version
+	Boot    Capability = "boot"    // the image starts and attaches to the bridge
+	Radio   Capability = "radio"   // the radio initialises and the node transmits at all
+	TX      Capability = "tx"      // an explicit send is observed on the air
+	RX      Capability = "rx"      // a peer's transmission is heard and decoded
+	Flood   Capability = "flood"   // a message is relayed onward, not just received
+	FEM     Capability = "fem"     // a front-end module (PA/LNA) is asserted correctly
+	Console Capability = "console" // a command typed at the node is answered
+	Power   Capability = "power"   // the node keeps responding after an idle period
 )
 
 // Capabilities is every column, left to right.
-var Capabilities = []Capability{Build, Boot, Radio, TX, RX, Flood, FEM, Power}
+var Capabilities = []Capability{Build, Boot, Radio, TX, RX, Flood, FEM, Console, Power}
 
 // State is three-valued on purpose: a board never run must never look the
 // same as one that was run and passed.

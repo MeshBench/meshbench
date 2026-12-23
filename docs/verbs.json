@@ -121,6 +121,11 @@
           "name": "name",
           "type": "string",
           "what": "for \"ble\", the name to advertise; absent is MSIM- and the node's name"
+        },
+        {
+          "name": "port",
+          "type": "number",
+          "what": "for TCP, the port to listen on, refused when something else holds it; absent keeps the node's last port, or has the operating system pick one"
         }
       ],
       "returns": [
@@ -216,7 +221,7 @@
         "count",
         "connections"
       ],
-      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether its build carries a `companion` on Bluetooth to connect to, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero.",
+      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.",
       "example": {
         "params": {},
         "what": "see which boards can be connected over Bluetooth, and how each is",
@@ -224,20 +229,20 @@
       }
     },
     "bluetooth.update": {
-      "what": "update an nRF52 board's MeshCore over Bluetooth, as a phone's DFU app does: tell it to start its update service, restart it into its bootloader, and send the image",
+      "what": "update an nRF52 board over Bluetooth, as a phone's DFU app does: restart it into its bootloader's update mode and send the package, application, bootloader or SoftDevice",
       "params": [
         {
           "name": "node",
           "type": "string",
           "required": true,
           "primary": true,
-          "what": "the board to update; refused when absent, when the node is not running, when it is not an nRF52 board (an ESP32 board updates over Wi-Fi, from the web page start ota opens), when it booted without its bootloader (fetch it with resource.fetch, kind bootloader, then restart the node), when MeshBench has no bootloader for its board yet, or when it is already connected over Bluetooth or being updated"
+          "what": "the board to update; refused when absent, when the node is not running, when it is not an nRF52 board (an ESP32 board updates over Wi-Fi, from the web page start ota opens), when MeshBench has no bootloader for its board yet, when it booted without its bootloader (fetch it with resource.fetch, kind bootloader, then restart the node), when its bootloader speaks neither update protocol MeshBench does, or when it is already connected over Bluetooth or being updated"
         },
         {
           "name": "path",
           "type": "string",
           "required": true,
-          "what": "the update package: the .zip MeshCore publishes beside each nRF52 build, holding manifest.json, the image and its init packet; refused when it is not one, or updates no application"
+          "what": "the update package: a .zip holding manifest.json and, for each part, its image and init packet - an application, a bootloader, a SoftDevice, or a SoftDevice and bootloader together. Refused when it is not one, and when it is made for the other update protocol than the board's bootloader takes (node.bootloader says which: legacy for the Adafruit bootloader and its forks, secure for Nordic's Secure DFU)"
         }
       ],
       "returns": [
@@ -249,7 +254,7 @@
         "sent",
         "total"
       ],
-      "answers": "It answers as soon as the update is started, with `state` updating and `total` the image's size in bytes. The workbench types `start ota` on the board's console, connects to the update service the board then advertises, sends it into its bootloader, connects to that and sends the image; `bluetooth.state` follows `sent` as the bootloader confirms what it received. The bootloader checks the image against its init packet before it keeps it, and `state` ends updated as the bootloader starts the new build, or failed with the step the bootloader refused and why. The bootloader jumps to the new build rather than resetting the chip, so the board's USB console is quiet until `board.reset`; the board keeps the new build through resets and restarts until it is pinned to another or wiped. `bluetooth.disconnect` stops it; a board stopped part way keeps its old build, because the bootloader only marks the new one valid once all of it is checked.",
+      "answers": "It answers as soon as the update is started, with `state` updating and `total` the package's size in bytes. The workbench restarts the board into its bootloader's update mode the way an application asks to be, through the retained register the bootloader reads and a soft reset, so it works whatever the board is running; it then connects to the update service the bootloader advertises and sends each part, in the order the bootloader needs them, with `bluetooth.state` following `sent` as the bootloader confirms what it received. Either protocol is spoken: the legacy one adafruit-nrfutil's packages use, and Nordic's Secure DFU, whose bootloader checks the package's signature before it takes a byte of the image. A part that replaces the bootloader or SoftDevice is copied into place by the bootloader after a reset, which takes the emulated board a few minutes; the next part waits for it. `state` ends updated once the bootloader has the last part, or failed with the step the bootloader refused and why. The board keeps what was installed through resets and restarts: an application until it is pinned to another or wiped, a bootloader and SoftDevice until `node.bootloader_restore` puts the maker's back. `bluetooth.disconnect` stops it. A bootloader with one bank erases the application before it receives the new one, as on the board, so an update stopped part way leaves the board waiting in its bootloader for another.",
       "example": {
         "params": {
           "node": "Rep",
@@ -997,7 +1002,7 @@
           "name": "to",
           "type": "string",
           "required": true,
-          "what": "the contact to send to, by name or by public key in hex as the companion holds it; refused when the companion holds no such contact and the key is too short to address one"
+          "what": "the contact to send to, by name or by public key in hex as the companion holds it, and the one heard last where two share the name; refused when the companion holds no such contact and the key is too short to address one"
         },
         {
           "name": "text",
@@ -1576,33 +1581,12 @@
         "runnable": true
       }
     },
-    "energy.enable": {
-      "what": "switch the unfinished energy model on or off for this session, the same as setting MESHBENCH_ENERGY, for a window that has said what is unfinished about it and been told to go ahead",
-      "params": [
-        {
-          "name": "on",
-          "type": "bool",
-          "primary": true,
-          "what": "true to allow the energy verbs, false to refuse them again; absent asks without changing anything"
-        }
-      ],
-      "returns": [
-        "on"
-      ],
-      "answers": "on is whether the energy verbs now run, which is true whatever this call said while MESHBENCH_ENERGY is set in the environment.",
-      "example": {
-        "params": {
-          "on": true
-        },
-        "what": "read a site's year despite the caveat"
-      }
-    },
     "energy.for_selection": {
       "what": "run the same year of sun and battery at whichever node is selected, for the panel that has a selection and no name",
       "returns": [
         "node"
       ],
-      "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on, and refused again with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
+      "answers": "Refused with nothing selected. The year goes into the snapshot and onto the status line rather than into this answer, and the duty cycle it is run at is the one the run measured, which is zero where no run has happened yet.",
       "example": {
         "params": {},
         "what": "size the selected site's panel and pack"
@@ -1887,9 +1871,11 @@
       "returns": [
         "runs",
         "arms",
-        "warning"
+        "warning",
+        "verdict",
+        "by_seed"
       ],
-      "answers": "`runs` and `arms` are both lists, and an empty `runs` is the normal answer before anything has started. `warning` is present only where the numbers do not mean what they look like: nothing run, one seed, one arm, a cell that failed, or seeds that agree so exactly that a difference between arms has nothing to be called larger than. Each run and each arm summary carries `builds`: the firmware every role actually ran, as `{role, version, file, bytes}`, so two arms that came back identical can be told from two arms that never switched build. Each arm summary also carries `irq_suppressed` and `busy_ms`, its chips' counts per cell averaged over the seeds that counted them, and absent where none did.",
+      "answers": "`runs` and `arms` are both lists, and an empty `runs` is the normal answer before anything has started. `warning` is present only where the numbers do not mean what they look like: nothing run, one seed, one arm, a cell that failed, or seeds that agree so exactly that a difference between arms has nothing to be called larger than. `verdict` is what the whole sweep found, once every cell has finished; `by_seed` compares the first two arms seed by seed as they come in. Each run and each arm summary carries `builds`: the firmware every role actually ran, as `{role, version, file, bytes}`, so two arms that came back identical can be told from two arms that never switched build. Each arm summary also carries `irq_suppressed` and `busy_ms`, its chips' counts per cell averaged over the seeds that counted them, and absent where none did.",
       "example": {
         "params": {},
         "what": "read the table so far",
@@ -1995,9 +1981,10 @@
         "running",
         "done",
         "status",
-        "log"
+        "log",
+        "left_s"
       ],
-      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged.",
+      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.",
       "example": {
         "params": {},
         "what": "poll a sweep in progress",
@@ -2302,6 +2289,10 @@
         "runnable": true
       }
     },
+    "firmware.comeback": {
+      "what": "ask whether a network that changed while its firmware was up is owed a start",
+      "answers": "Asked by the firmware starter as it finishes, because a start under way when the network changed belonged to the one that has gone. It answers nothing; the start is said on the status line."
+    },
     "firmware.delete": {
       "what": "remove one build from the cache, to reclaim the disk or to prove a download works by taking away what it produced",
       "params": [
@@ -2359,17 +2350,54 @@
         "kind",
         "bootable",
         "flash_mb",
-        "coproc_at_reset",
         "card_required",
         "dialect",
-        "notes"
+        "notes",
+        "linux",
+        "linux_presets",
+        "linux_placeholders",
+        "linux_runs_in"
       ],
-      "answers": "Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at.",
+      "answers": "Answered from the library, so a published build nobody has fetched is described too: `on_disk` is then false and `path` and `bytes` are empty. `in_use` counts the nodes pinned to it, `kind`, `bootable` and `flash_mb` are read from a board image and say nothing about a native build, `settings_path` is where its settings would be written whether any exist or not, and `modified` is absent for a build not on this machine. A label naming more than one build is refused rather than guessed at. For a build for this machine, `linux` is how it is started as a program for a Linux board (null when it is a MeshBench native build), `linux_presets` the starting points offered for one, `linux_placeholders` what its command line may name, and `linux_runs_in` where such a program runs here: `this computer` on Linux, `a Linux VM` on Windows and macOS, which start it in a small virtual machine fetched under Setup.",
       "example": {
         "params": {
           "version": "repeater-v1.16.0"
         },
         "what": "find out where a build lives and what is running it"
+      }
+    },
+    "firmware.devices": {
+      "what": "list every device a build exists for, this computer first, with how many builds are published for it, how many are here and how many nodes run one",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "what": "one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them"
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "what": "builds with this in their variant: ble, usb, observer; ble finds ble_ps too"
+        },
+        {
+          "name": "on_disk",
+          "type": "bool",
+          "what": "only the builds already on this computer"
+        }
+      ],
+      "returns": [
+        "devices",
+        "count"
+      ],
+      "answers": "Each device has `device`, `runs_here`, `builds`, `on_disk` and `in_use`. This computer is `this computer`. `runs_here` is false for a board MeshBench does not emulate, whose builds only real hardware can run. Read from what the sources last answered, so it costs no network. With a filter, only the devices with a build that matches are listed, this computer always among them, and the counts are of the matching builds.",
+      "example": {
+        "params": {},
+        "what": "see which boards there is firmware for"
       }
     },
     "firmware.download": {
@@ -2422,6 +2450,18 @@
       ],
       "answers": "Answers with nothing: it is a report, and what it changes is the status line and whether a waiting play is still waiting."
     },
+    "firmware.fleet": {
+      "what": "say what the open network's nodes run, one group per application, board and build, with whether that build is here and the newer release from the same publisher if there is one",
+      "returns": [
+        "groups",
+        "count"
+      ],
+      "answers": "Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.",
+      "example": {
+        "params": {},
+        "what": "see whether any node is behind the newest release"
+      }
+    },
     "firmware.import": {
       "what": "put somebody's own build into the library, which is how a change is tested against a release before it is one",
       "params": [
@@ -2457,6 +2497,11 @@
           "name": "dialect",
           "type": "string",
           "what": "the console vocabulary the image speaks: meshcore, absent included, for MeshCore's own; none for a firmware with no console; or the name of another. A node running a build that is not MeshCore's is not sent provisioning, which it would refuse line by line"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "the file the build came from, where path is a copy made of it (an Intel HEX or ELF image stored as a UF2); absent, it is path. Recorded with the build, and what firmware.watch watches"
         }
       ],
       "returns": [
@@ -2475,6 +2520,81 @@
           "role": "simple_repeater"
         },
         "what": "test a local change against a published build"
+      }
+    },
+    "firmware.import_many": {
+      "what": "import several of somebody's own builds at once, each checked as firmware.inspect checks it, and optionally pin each to the nodes it fits",
+      "params": [
+        {
+          "name": "items",
+          "type": "array",
+          "required": true,
+          "primary": true,
+          "what": "the files, each an object with its path and, optionally, the board, role and label to import it as; what is left out is what firmware.inspect would answer"
+        },
+        {
+          "name": "pin",
+          "type": "bool",
+          "what": "pin each imported build to the nodes on the bench it fits: the nodes on its board running its application, or for a build for this machine the nodes not emulated"
+        },
+        {
+          "name": "apply",
+          "type": "bool",
+          "what": "with pin, restart running nodes on the new build now rather than at their next start"
+        },
+        {
+          "name": "watch",
+          "type": "bool",
+          "what": "watch each imported build's file and take it again when it changes, restarting the nodes running it, as firmware.watch does"
+        }
+      ],
+      "returns": [
+        "imported",
+        "refused",
+        "rows"
+      ],
+      "answers": "Each row has the `file`, the `version` it was stored under (absent where it was refused), the `board` and `role`, `why` it was refused, and the nodes it was `pinned` to. A file that will not run as chosen is refused with the same reason firmware.inspect gives, and the others are imported regardless. Intel HEX and ARM ELF images are stored as the UF2 an nRF52 board starts from.",
+      "example": {
+        "params": {
+          "items": [
+            {
+              "board": "Seeed_XIAO_nRF52840",
+              "path": "/home/you/builds/xiao_repeater.hex",
+              "role": "simple_repeater"
+            }
+          ],
+          "pin": true
+        },
+        "what": "import a build and put the XIAO repeaters on it"
+      }
+    },
+    "firmware.inspect": {
+      "what": "say what each of some firmware files is, what it would be imported as, whether it runs there, and which nodes on the bench it fits, without importing anything",
+      "params": [
+        {
+          "name": "paths",
+          "type": "array",
+          "primary": true,
+          "what": "files or folders; a folder is read for the build files in it, five levels down, at most 200"
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "what": "files with a choice made for them, each an object with its path and, optionally, the board, role and label to judge it as, and skip: true for one left out of the import, which claims no node"
+        }
+      ],
+      "returns": [
+        "rows",
+        "count"
+      ],
+      "answers": "Each row has the `path` and `file`; `facts`, read from the file's bytes (its `format`: uf2, bin, hex, elf, zip, exe or unknown, the `chip` it is built for, its `base` address and `image` size in flash, whether it is a `host` program and for which `os`, whether an ESP32 image carries its `partitions`, what an update `package` carries, and `what`, one line); the `board` it would go on, guessed from its name, the bench and the chip when not chosen, and every board in `boards` it starts on; the `role` and `label`; `runs`, and `why` not; and the `nodes` it fits. A node runs one build, so where two files fit the same node the first in the list has it, and the later one names it under `taken`, with the file that has it. Refused only where no path is given or no build file is found.",
+      "example": {
+        "params": {
+          "paths": [
+            "/home/you/MeshCore/.pio/build"
+          ]
+        },
+        "what": "see what a build folder holds before importing it"
       }
     },
     "firmware.installed": {
@@ -2554,6 +2674,42 @@
       ],
       "answers": "Handed the fetch's own list, not named parameters, and anything else is refused. `published` is how many builds the catalogue offered and `builds` how many rows the library holds once they are merged with what is on disk."
     },
+    "firmware.reload": {
+      "what": "take a build again from the file it was imported from, now, and restart every running node on it",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the build's version or label"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "its role, where two builds share the label"
+        },
+        {
+          "name": "board",
+          "type": "string",
+          "what": "its board, where two builds share the label"
+        }
+      ],
+      "returns": [
+        "version",
+        "board",
+        "source",
+        "restarted"
+      ],
+      "answers": "`restarted` names the running nodes restarted on the new build; a node that is stopped takes it when it next starts. The board keeps what its firmware stored, as a board reflashed keeps its storage. The new file is judged as firmware.inspect judges it, and refused, leaving the build as it was, where it no longer runs on the build's board or on this computer. Refused for a build not imported from a file.",
+      "example": {
+        "params": {
+          "board": "Xiao_nrf52",
+          "version": "my-fix"
+        },
+        "what": "put the bench on the build just made"
+      }
+    },
     "firmware.rescan": {
       "what": "ask the catalogue what is published again, which is how a build nobody has downloaded becomes offerable",
       "returns": [
@@ -2580,6 +2736,11 @@
           "name": "node",
           "type": "string",
           "what": "pin this one node by name; absent means every node the role filter leaves"
+        },
+        {
+          "name": "nodes",
+          "type": "array",
+          "what": "pin these nodes, a list of names, and no others; absent means every node the other filters leave"
         },
         {
           "name": "role",
@@ -2615,6 +2776,50 @@
         },
         "what": "pin one node to the build it will start",
         "runnable": true
+      }
+    },
+    "firmware.shelf": {
+      "what": "list the builds for one device as a line per publisher and program, newest first, each saying whether it is here and what would fetch it: what the sources offer and what the library holds, joined",
+      "params": [
+        {
+          "name": "device",
+          "type": "string",
+          "what": "a board, by MeshBench's name or a publisher's, or 'this computer'; absent is every device"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "one publisher's builds, by its id in firmware.sources, or `yours` for the ones no source offers; absent is everybody's"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "one application: simple_repeater, companion_radio, simple_room_server or sensor, or its short name; `other` is everything but the first three; absent is all of them"
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "what": "builds with this in their variant: ble, usb, observer; ble finds ble_ps too"
+        },
+        {
+          "name": "on_disk",
+          "type": "bool",
+          "what": "only the builds already on this computer"
+        }
+      ],
+      "returns": [
+        "device",
+        "lines",
+        "count"
+      ],
+      "answers": "Each line has `source`, `source_name`, `role`, `variant` (ble, usb, bridge_espnow...), `device` and `builds`. A build has `version` as published, `label` and `role` as the library files it - what a node pins - `board`, `released`, `pre`, `newest` for the line's newest release, `bytes`, `on_disk`, `in_use`, `runs`, `why` when it cannot run here, and `fetch`, the verb and params that download it, where it is not here and can be. Builds no source offers are the line whose source is `yours`. A board nothing is published for is refused; a filter that leaves nothing answers no lines.",
+      "example": {
+        "params": {
+          "device": "Heltec_v3",
+          "role": "repeater",
+          "source": "meshcore"
+        },
+        "what": "see MeshCore's own repeaters for a Heltec V3"
       }
     },
     "firmware.source.add": {
@@ -2661,6 +2866,11 @@
           "type": "string",
           "required": true,
           "what": "the build's file name, as firmware.builds lists it"
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "what": "which release's, where one file name is in several, as every build for this computer is; absent is the newest"
         }
       ],
       "returns": [
@@ -2815,19 +3025,24 @@
           "what": "this firmware will not get far without storage in the board's slot, so every node running it is given a card whatever it would otherwise have had"
         },
         {
-          "name": "coproc_at_reset",
-          "type": "bool",
-          "what": "start this build's coprocessors enabled, which the part does not do - for a firmware that traps inside its own exception vector and cannot be seen past"
-        },
-        {
           "name": "dialect",
           "type": "string",
           "what": "the console vocabulary the build speaks: meshcore for MeshCore's own, none for no console, or another name; absent leaves it alone. Anything but meshcore means nodes running this build are not provisioned, and an experiment arm that pins settings onto one is refused"
         },
         {
+          "name": "linux",
+          "type": "object",
+          "what": "run this build for this machine as an unmodified program for a Linux board with an SX1262, under virtual-sx1262's preload library: {args, env, spidev, gpiochip, dio1, busy, nss, reset}. args is its command line, with {data}, {freq_mhz}, {sf}, {bw_khz}, {cr}, {spidev}, {gpiochip}, {dio1}, {busy}, {nss} and {reset} filled in per node; env is extra KEY=value lines. null or false makes it a MeshBench native build again; refused on a board image, and where the four lines are not distinct or a path is missing. Linux computers only for now"
+        },
+        {
           "name": "notes",
           "type": "string",
           "what": "what the next person should know about this build"
+        },
+        {
+          "name": "symbols",
+          "type": "string",
+          "what": "the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF"
         }
       ],
       "returns": [
@@ -2839,13 +3054,67 @@
         "repinned",
         "settings"
       ],
-      "answers": "The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `coproc_at_reset`, `card_required` and `notes` as they now stand. Refused for a build not on this machine, and refused while a node is running it.",
+      "answers": "The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `card_required`, `dialect`, `notes` and `linux` as they now stand. Refused for a build not on this machine, and refused while a node is running it.",
       "example": {
         "params": {
           "notes": "the arm this study compares against",
           "version": "repeater-v1.16.0"
         },
         "what": "record what the next person should know about a build"
+      }
+    },
+    "firmware.watch": {
+      "what": "take a build again whenever the file it was imported from changes, and restart the nodes running it, so a firmware being built is on the bench as soon as its build finishes",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the build's version or label"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "its role, where two builds share the label"
+        },
+        {
+          "name": "board",
+          "type": "string",
+          "what": "its board, where two builds share the label; empty for a build for this machine"
+        },
+        {
+          "name": "on",
+          "type": "bool",
+          "what": "false stops watching; absent or true starts"
+        }
+      ],
+      "returns": [
+        "version",
+        "board",
+        "source",
+        "watching"
+      ],
+      "answers": "The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
+      "example": {
+        "params": {
+          "board": "Xiao_nrf52",
+          "role": "simple_repeater",
+          "version": "my-fix"
+        },
+        "what": "keep the bench on the build PlatformIO is writing"
+      }
+    },
+    "firmware.watching": {
+      "what": "list the builds being watched, and the files they are taken from",
+      "returns": [
+        "builds",
+        "count"
+      ],
+      "answers": "Each build has its `version`, `role`, `board`, the `source` file, and `source_sum`, the SHA-256 of that file as it was last taken.",
+      "example": {
+        "params": {},
+        "what": "see which builds reload themselves"
       }
     },
     "firmware.window": {
@@ -3656,30 +3925,6 @@
         "runnable": true
       }
     },
-    "node.apply_fix": {
-      "what": "make the fix a crashed emulated board's row names under crash.fix - today one: a build that uses the floating point unit before its scheduler starts has the unit turned on at reset - then start the board again",
-      "params": [
-        {
-          "name": "node",
-          "type": "string",
-          "required": true,
-          "primary": true,
-          "what": "the crashed node; refused when absent, unknown, or when its row names no fix"
-        }
-      ],
-      "returns": [
-        "node",
-        "fix",
-        "restarted"
-      ],
-      "answers": "`fix` is the fix made, as the row named it (coproc_at_reset). The setting is kept with the build, so every node running it starts that way from now on; firmware.update turns it off again. Refused, saying so, for a node that has not crashed in a way the workbench knows a fix for.",
-      "example": {
-        "params": {
-          "node": "Heltec"
-        },
-        "what": "start a fork's build that crashed with a Coprocessor exception with its floating point unit on"
-      }
-    },
     "node.boardview": {
       "what": "Open a node's board view: what its profile declares, what the firmware left in the chip, where the two differ, and the controls for everything the board has wired.",
       "params": [
@@ -3705,6 +3950,55 @@
       "example": {
         "params": "Deck",
         "what": "look at one board in full, and drive what it has"
+      }
+    },
+    "node.bootloader": {
+      "what": "say which bootloader and SoftDevice the board holds, and where they came from",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the emulated nRF52 node"
+        }
+      ],
+      "returns": [
+        "node",
+        "bootloader",
+        "softdevice",
+        "from",
+        "fits",
+        "protocol",
+        "note"
+      ],
+      "answers": "`bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.",
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        }
+      }
+    },
+    "node.bootloader_restore": {
+      "what": "put the maker's bootloader and SoftDevice back on the board",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the emulated nRF52 node"
+        }
+      ],
+      "returns": [
+        "node",
+        "restored"
+      ],
+      "answers": "Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.",
+      "example": {
+        "params": {
+          "node": "West Lomond"
+        }
       }
     },
     "node.card": {
@@ -3842,9 +4136,10 @@
         "worst_day",
         "dead_days",
         "autonomy_days",
-        "daily_min_soc"
+        "daily_min_soc",
+        "weather_year"
       ],
-      "answers": "Refused outright unless MESHBENCH_ENERGY is set or energy.enable has switched the model on: the solar model is not trusted yet, and a plausible worst-day figure from an untrusted model is worse than none. Answers the year: the duty cycle it was run at, the worst state of charge as a fraction and the day of the year it falls on, the dead days, the days of autonomy a full pack gives, and each day's lowest charge from 1 January. The same year goes into the snapshot and the status line. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
+      "answers": "Answers the year: the duty cycle it was run at, the worst state of charge as a fraction and the day of the year it falls on, the dead days, the days of autonomy a full pack gives, and each day's lowest charge from 1 January. The same year goes into the snapshot and the status line. With no run behind it the duty cycle is zero, which sizes the site against a node that never transmits.",
       "example": {
         "params": "West Lomond",
         "what": "ask whether one repeater's pack survives December"
@@ -3872,6 +4167,46 @@
           "node": "Relay"
         },
         "what": "see the signal of what a node heard last"
+      }
+    },
+    "node.linux": {
+      "what": "Give one node its own command line and wiring for its Linux build, or read which it starts with.",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node"
+        },
+        {
+          "name": "linux",
+          "type": "object",
+          "what": "this node's own {args, env, spidev, gpiochip, dio1, busy, nss, reset}, in the shape firmware.update takes; null or false goes back to the build's. Absent only reads"
+        }
+      ],
+      "returns": [
+        "node",
+        "build",
+        "build_linux",
+        "own",
+        "runs"
+      ],
+      "answers": "`build_linux` is the launch the node's build carries (null when the build is not a Linux program), `own` the node's own, and `runs` the one its next start uses: its own where it has one and its build is a Linux program. Kept with the node, so a saved fixture carries it. A change takes effect at the node's next start. Refused for a node whose build is not a Linux program, and where the four lines are not distinct or a path is missing.",
+      "example": {
+        "params": {
+          "linux": {
+            "args": "-d {data} lora_nss={nss}",
+            "busy": 20,
+            "dio1": 16,
+            "gpiochip": "/dev/gpiochip0",
+            "nss": 7,
+            "reset": 18,
+            "spidev": "/dev/spidev0.1"
+          },
+          "node": "Hat B"
+        },
+        "what": "a second program on the other chip select"
       }
     },
     "node.output": {
@@ -4061,6 +4396,31 @@
         "what": "put a small south-facing panel on a repeater and run it through the shortest day"
       }
     },
+    "node.previous_firmware": {
+      "what": "put a node back on the build it ran before the one it has now, and start it again",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node to put back; refused when absent, unknown, or when it has only had one build since the network was opened"
+        }
+      ],
+      "returns": [
+        "node",
+        "version",
+        "board",
+        "role"
+      ],
+      "answers": "The answer names the build it is going back to. Going back is a change of build like any other, so asking again returns to the one it left. As with `node.set_firmware`, a node that will not start arrives afterwards as `node.reflash_failed`.",
+      "example": {
+        "params": {
+          "node": "Hilltop"
+        },
+        "what": "go back after a new build crashes"
+      }
+    },
     "node.provisioning": {
       "what": "read the console lines a node is told before a run, so a region defined but never allowed to flood is visible rather than looking like broken radio",
       "params": [
@@ -4174,6 +4534,36 @@
         "what": "read one running node's live region map"
       }
     },
+    "node.rename": {
+      "what": "give a node another name, and carry it to everything that finds the node by name",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node to rename, by its name now"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "what": "its new name, up to 64 characters; one the network already holds is refused"
+        }
+      ],
+      "returns": [
+        "node",
+        "was"
+      ],
+      "answers": "Links measured to the node, its scheduled traffic, the checks that name it and its stored settings all follow. The network is put together again, so running firmware restarts and the run goes back to its beginning; a companion connected to the node is let go.",
+      "example": {
+        "params": {
+          "node": "R1",
+          "to": "Hill repeater"
+        },
+        "what": "name a repeater after where it stands"
+      }
+    },
     "node.set_board": {
       "what": "say what hardware a node is, which is a change to the physics and not a label: the transmit ceiling, the receive chain's noise figure and the battery the energy model runs on all come off the board",
       "params": [
@@ -4226,7 +4616,7 @@
         {
           "name": "role",
           "type": "string",
-          "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+          "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
         }
       ],
       "returns": [
@@ -4267,7 +4657,7 @@
         {
           "name": "role",
           "type": "string",
-          "what": "which MeshCore role the image is; absent leaves the node's role as it was"
+          "what": "which MeshCore role the image is; absent leaves the node's role as it was. The node's kind follows it: a companion given a repeater's image is a repeater from then on"
         }
       ],
       "returns": [
@@ -4791,6 +5181,30 @@
         "runnable": true
       }
     },
+    "nodes.scores": {
+      "what": "rank the nodes by how much of the time they spend sending, over the whole run or the last stretch of it, which is how a repeater that is drowning the rest is found",
+      "params": [
+        {
+          "name": "last_s",
+          "type": "number",
+          "primary": true,
+          "what": "how many seconds of simulated time back to look, up to 600; absent or 0 is the whole run, and anything longer or below 0 is refused"
+        }
+      ],
+      "returns": [
+        "scores",
+        "over_ms",
+        "duty_limit_pct"
+      ],
+      "answers": "A row for each node that sent or heard something, busiest first. `over_ms` is the stretch the figures really cover: totals are kept every five seconds, so it runs up to five seconds longer than was asked for, and is the whole run where the run is shorter. `duty` is `over` at `duty_limit_pct` or more, `near` from four fifths of it, and absent below that.",
+      "example": {
+        "params": {
+          "last_s": 60
+        },
+        "what": "see who has been busiest in the last minute",
+        "runnable": true
+      }
+    },
     "nodes.search": {
       "what": "find a node by roughly what it is called and rank the matches, so a name full of emoji, box-drawing characters or Gaelic accents can be reached by something a person can type",
       "params": [
@@ -4872,11 +5286,23 @@
         "nodes",
         "stats"
       ],
-      "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. A session with no engine built has no counters to report and answers with none, which is not a failure.",
+      "answers": "`nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. `firmware` is the build the node is pinned to: an update the board took over Bluetooth or over the air is not in it, and asking the board its version is what says so. A session with no engine built has no counters to report and answers with none, which is not a failure.",
       "example": {
         "params": {},
         "what": "read every node's state and counters",
         "runnable": true
+      }
+    },
+    "nodes.undelete": {
+      "what": "put back the nodes last removed from the network, as they were",
+      "returns": [
+        "restored",
+        "nodes"
+      ],
+      "answers": "One step back: the nodes the last delete, trim or cut to a study area took out, with their boards, builds, regions and antennas. Refused when nothing has been removed since the network was opened.",
+      "example": {
+        "params": {},
+        "what": "take back a delete that was the wrong node"
       }
     },
     "packet.close": {
@@ -4911,10 +5337,11 @@
         "transmissions",
         "relayed_by",
         "heard_not_relayed",
+        "not_relayed_why",
         "never_heard",
         "hops"
       ],
-      "answers": "`relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.",
+      "answers": "`relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows, and `not_relayed_why` says of each by name what is known to have ruled a relay out - the kind of node it is, a set route, a region it is not in - or that its firmware does not say; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.",
       "example": {
         "params": {
           "node": "R3"
@@ -5070,9 +5497,10 @@
       ],
       "returns": [
         "from",
-        "to"
+        "to",
+        "gap"
       ],
-      "answers": "Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said.",
+      "answers": "Named ends leave the selection alone, which is how a panel asks without the inspector following the selection away from it. Without them it takes its ends from the selection, and refuses where fewer than two nodes are selected; it refuses one end named without the other, a node that does not exist, and the same node at both ends. The routes arrive later through an internal callback; until then the routes part says which pair is being searched and that it is still busy, the best comes first with `Why` it is first - fewest new masts, then fewest hops, then the shortest longest hop - and each new mast in `Masts` carries where it would stand and the node nearest it; nodes already here are joined only where a measured link closes, and only repeaters carry a route on; and a search that fails says why there and in the status line, so a reader waits on the search it asked for rather than on whatever the status line last said. `gap` is there at once, before the search ends, when no chain of links that close joins the two today: `a` and `b` are the nodes nearest each other across the break and `km` is how far apart they stand.",
       "example": {
         "params": {
           "from": "Pole",
@@ -5089,7 +5517,7 @@
       "answers": "Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it."
     },
     "power.weather": {
-      "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the stated months",
+      "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the average months",
       "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
     },
     "power.year": {
@@ -5119,7 +5547,7 @@
         "draw_ma",
         "measured_by"
       ],
-      "answers": "Refused unless the energy model is switched on (MESHBENCH_ENERGY or energy.enable). Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+      "answers": "Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
       "example": {
         "params": {
           "duty_pct": 1.8,
@@ -5127,6 +5555,22 @@
         },
         "what": "one repeater's year at the filter build's measured duty"
       }
+    },
+    "project.copy": {
+      "what": "write the network as it stands to a file of the window's own, so that changes nobody has saved outlive a crash",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the full path to write; only the window's recovery copy calls this, and it chooses the path"
+        }
+      ],
+      "returns": [
+        "path"
+      ],
+      "answers": "It writes what `project.save` writes and says nothing on the status line. The network keeps its name and still counts as unsaved."
     },
     "project.list": {
       "what": "name everything that can be opened: what project.save has written, where it writes them, and the networks that shipped with this copy",
@@ -5185,7 +5629,7 @@
       }
     },
     "project.save": {
-      "what": "write the nodes as they stand, and the margin they are judged against, into a named file under the user's config directory, so the setup can be opened again",
+      "what": "write the whole study into a named file under the user's config directory, so it can be opened again as it stands: the nodes, pinned links, study area and its margin, scheduled messages, checks, seed and any calibration",
       "params": [
         {
           "name": "name",
@@ -5683,7 +6127,7 @@
         "rows",
         "resources"
       ],
-      "answers": "`rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.",
+      "answers": "`rows` is a count, kept for the callers that were already reading it; `resources` is the rows themselves, each carrying its kind, name, version, state, size and path, why it is in the state it is in, whether the copy here is `outdated` and which release was `installed`, the emulated `boards` that need it, and whether it can be fetched, carries terms, fills itself as the map is used, or is `removable`: true only for MeshBench's own copy in its cache, never for a tool used from beside the binary or a path a setting names. A provider whose directory cannot be read contributes one row saying so rather than emptying the list.",
       "example": {
         "params": {},
         "what": "see what this machine already holds",
@@ -5846,12 +6290,12 @@
       }
     },
     "run.needs": {
-      "what": "say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - with the verb that fetches each, so a window can offer the download instead of a start failing part way",
+      "what": "say what the open run would have to download before it could start - a node's build, an emulated board's image, the SoftDevice an nRF52 image is linked above, an emulator - and any board that runs only once somebody says it may, with the verb that sees to each, so a window can offer the download instead of a start failing part way",
       "returns": [
         "needs",
         "ready"
       ],
-      "answers": "One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when there is nothing to fetch. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. Nothing is downloaded by asking.",
+      "answers": "One row per missing piece, with the nodes waiting on it and the verb and params that fetch it; ready is true when nothing the run cannot start without is missing. A row with `update` true is an emulator that is here in an older copy than this build expects: the run starts without it, and the verb replaces it. A SoftDevice is only known once the image it serves is on disk, so after fetching an nRF52 image, ask again. A row of kind permission is a board nobody has watched start here: its verb allows it. `instead`, where there is one, is a build already here that node.set_firmware_only could put those nodes on, for one that is published nowhere. Nothing is downloaded or allowed by asking.",
       "example": {
         "params": {},
         "what": "check a run can start before pressing Play"
@@ -6032,7 +6476,7 @@
         "count",
         "entries"
       ],
-      "answers": "Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.",
+      "answers": "Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.",
       "example": {
         "params": {},
         "what": "ask how this session got here",
@@ -6410,16 +6854,43 @@
         "runnable": true
       }
     },
-    "sweep.run": {
-      "what": "push a rising offered load through one node until the network stops carrying what it is given, which is the point a delivery figure taken at one load cannot show",
+    "sweep.results": {
+      "what": "read back the last offered-load sweep, or the last experiment's deliveries, as each arm over its seeds",
       "returns": [
+        "metric",
+        "seeds",
         "arms",
-        "seeds"
+        "by_seed"
       ],
-      "answers": "The shape of the plan it has just started, not a result. The plan is fixed and takes no parameters: four message rates from one every two seconds down to one every 250 ms, over six seeds. Those two dozen short simulations run on a worker and the matrix arrives later through an internal callback, with progress under the job id `sweep`. The node swept is the first selected one, or the scenario's first companion where nothing is selected. It refuses where no engine has been built or no node is loaded.",
+      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
       "example": {
         "params": {},
-        "what": "find where the selected node's mesh saturates"
+        "what": "see where the mesh stopped carrying more",
+        "runnable": true
+      }
+    },
+    "sweep.run": {
+      "what": "offer one companion's mesh more and more messages, on the real firmware every node is pinned to, to find the rate at which it stops delivering them",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "primary": true,
+          "what": "the companion that sends the messages; absent takes the first one selected, or the network's first. A node that is not there, or is not a companion, is refused"
+        }
+      ],
+      "returns": [
+        "arms",
+        "seeds",
+        "runs",
+        "node"
+      ],
+      "answers": "The shape of the plan it has just started, not a result. The plan is fixed: a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, over three seeds. The runs go one after another on a worker, with progress under the job id `sweep`, which `job.cancel` stops; `sweep.results` has the figures once they are done. A network with no emulated board runs as fast as this computer can; one with a board takes 100 seconds of real time for each of the twelve. It refuses while an experiment has the network, and where there is no companion to send.",
+      "example": {
+        "params": {
+          "node": "Ana"
+        },
+        "what": "find where one companion's mesh saturates"
       }
     },
     "sweep.set": {
@@ -7179,6 +7650,52 @@
         },
         "what": "keep the layout a coverage study is read in"
       }
+    },
+    "warnings.dismiss": {
+      "what": "put away one warning, or all of them",
+      "params": [
+        {
+          "name": "id",
+          "type": "number",
+          "primary": true,
+          "what": "the warning to put away, by the id warnings.list gives it; absent puts every one away"
+        }
+      ],
+      "returns": [
+        "dismissed",
+        "left"
+      ],
+      "answers": "How many went and how many are still standing. An id nothing holds dismisses nothing and is not refused, because somebody else may have put it away first.",
+      "example": {
+        "params": {},
+        "what": "clear them before a run, so what is there afterwards belongs to it",
+        "runnable": true
+      }
+    },
+    "warnings.list": {
+      "what": "read what has gone wrong and not been put away: settings that could not be read or saved, a node whose program ended, a job that failed",
+      "returns": [
+        "warnings"
+      ],
+      "answers": "Each has an `id`, the simulated instant it was raised and the sentence. The status line holds one sentence and loses it to the next, so this is where a failure is still found later. The last twenty are kept; the log has every one.",
+      "example": {
+        "params": {},
+        "what": "see what a run that looks wrong has already said about itself",
+        "runnable": true
+      }
+    },
+    "warnings.raise": {
+      "what": "internal: the window keeping something it could not do where the session's own warnings are",
+      "params": [
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the sentence; refused when empty"
+        }
+      ],
+      "answers": "Nothing. The same words standing already are not kept twice."
     },
     "waterfall.capture": {
       "what": "take one 200 ms window of what a node's receiver hears and turn it into a spectrogram, of the instant it was asked for rather than of whenever a worker got round to it",

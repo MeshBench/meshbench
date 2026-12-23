@@ -188,6 +188,10 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			_, _ = setRFMode(w, s, cp.RFMode)
 		}
 		s.resetSendClock()
+		// The replay is the firmware living those minutes again, so it is up
+		// before the clock moves. Nothing started it: the clock ran to the
+		// kept moment over a mesh with no process in it, and stopped there.
+		s.comeBack = cp.RealFirmware && cp.NowMs > 0
 		w.Links = nil
 		s.warm(st, len(s.nodes))
 

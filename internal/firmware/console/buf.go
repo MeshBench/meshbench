@@ -33,6 +33,13 @@ type Buf struct {
 	mu      sync.Mutex
 	lines   []string
 	partial string
+	// log reads a console of binary records as text, once the bridge has
+	// seen that this node's is one.
+	log *binaryLog
+	// Defmt is the firmware's format strings, read from the ELF its build
+	// names as its symbols, so a binary log reads as the lines its author
+	// wrote. Nil shows what text a record carries.
+	Defmt *DefmtTable
 }
 
 // MaxLines is how much scrollback a node keeps.
@@ -50,10 +57,22 @@ const MaxLines = 2000
 const MaxPartial = 4096
 
 func (c *Buf) Write(p []byte) (int, error) {
+	framed := c.Bridge != nil && c.Bridge.Framed()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.partial += strings.ReplaceAll(string(p), "\r\n", "\n")
+	in := string(p)
+	if framed {
+		if c.log == nil {
+			// What came before was a record read as text: a fragment.
+			c.log, c.partial = &binaryLog{table: c.Defmt}, ""
+			c.lines = append(c.lines, fmt.Sprintf("%8.3f  (%s)", float64(c.nowMs)/1000,
+				"this firmware logs binary records and takes commands as frames: "+
+					"its log is shown as text and what is typed here is sent framed"))
+		}
+		in = c.log.feed(p)
+	}
+	c.partial += strings.ReplaceAll(in, "\r\n", "\n")
 	for {
 		i := strings.IndexByte(c.partial, '\n')
 		if i < 0 {

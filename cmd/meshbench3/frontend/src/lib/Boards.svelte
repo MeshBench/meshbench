@@ -4,20 +4,30 @@
   // time: several emulators at once take the machine down.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import { boardWords, type Line } from './fwwords';
   import { poll } from './parts.svelte';
 
   type Cell = { Capability: string; State: string; Detail: string };
   type Row = { Board: string; Version: string; Cells: Cell[] | null; Stale: boolean; MeasuredAt: string };
-  let version = $state('v1.17.1');
+  let version = $state('');
   let rows = $state<Row[]>([]);
   let probing = $state('');
+  // MeshCore's own releases, newest first, so a new one is offered the day it
+  // is out; the last few are what anybody compares.
+  let releases = $state<string[]>([]);
+  $effect(() => { B.Ask('firmware.shelf', { source: 'meshcore', role: 'simple_repeater' }).then(r => {
+    const all = (((r.value as any)?.lines ?? []) as Line[]).flatMap(l => l.builds).filter(b => !b.pre && b.runs === 'emulated').sort((a, b) => b.released.localeCompare(a.released)).map(b => b.version);
+    const got = [...new Set(all)].slice(0, 8);
+    releases = got; version ||= got[0] ?? '';
+  }); });
 
-  $effect(() => { const v = version; B.Ask('board.matrix', { version: v }); });
+  $effect(() => { const v = version; if (v) B.Ask('board.matrix', { version: v }); });
   $effect(() => poll('boards', 2000, x => { rows = (x?.rows ?? []) as Row[]; }));
   // A check is a job; while one runs, every Check button waits.
   const busy = $derived((D.view?.jobs ?? []).some(j => /board|probe/i.test(j)));
   $effect(() => { if (!busy && probing) { probing = ''; B.Ask('board.matrix', { version }); } });
   const caps = $derived([...new Set(rows.flatMap(r => (r.Cells ?? []).map(c => c.Capability)))]);
+  const HEAD: Record<string, string> = { build: 'Published', boot: 'Starts', radio: 'Radio', tx: 'Sends', rx: 'Hears', flood: 'Passes on', fem: 'Amplifier', console: 'Console', power: 'After idle' };
   const MARK: Record<string, [string, string]> = { passed: ['✓', 'seen working'], failed: ['✗', 'should and did not'], 'n/a': ['–', 'has none'], untested: ['·', 'not checked yet'] };
   async function check(board: string) {
     probing = board;
@@ -28,17 +38,17 @@
 </script>
 
 <div class="bar">
-  <label>Build <select bind:value={version}>{#each ['v1.17.0', 'v1.17.1', 'v1.18.0'] as v}<option>{v}</option>{/each}</select></label>
+  <label>Build <select bind:value={version}>{#each releases as v}<option>{v}</option>{/each}</select></label>
   <span class="note">What each board was last seen to do under this build, booted for real in the emulator. Checks run one at a time.</span>
 </div>
 {#if rows.length}
   <div class="wrap">
     <table>
-      <thead><tr><th>Board</th>{#each caps as c}<th>{c}</th>{/each}<th></th></tr></thead>
+      <thead><tr><th>Board</th>{#each caps as c}<th>{HEAD[c] ?? c}</th>{/each}<th></th></tr></thead>
       <tbody>{#each rows as r (r.Board)}
-        <tr><td>{r.Board}{#if r.Stale}<small> · older build</small>{/if}</td>
+        <tr><td title={r.Board}>{boardWords(r.Board)}{#if r.Stale}{" "}<small title="Checked under another emulator than the one here">· check again</small>{/if}</td>
           {#each caps as c}{@const cell = (r.Cells ?? []).find(x => x.Capability === c)}{@const m = MARK[cell?.State ?? 'untested'] ?? ['?', cell?.State ?? '']}
-            <td class="c {cell?.State ?? 'untested'}" title="{c}: {m[1]}{cell?.Detail ? ` · ${cell.Detail}` : ''}"><span aria-hidden="true">{m[0]}</span><span class="sr">{m[1]}</span></td>{/each}
+            <td class="c {cell?.State ?? 'untested'}" title="{HEAD[c] ?? c}: {m[1]}{cell?.Detail ? ` · ${cell.Detail}` : ''}"><span aria-hidden="true">{m[0]}</span><span class="sr">{m[1]}</span></td>{/each}
           <td><button type="button" class="btn ghost" disabled={busy || !!probing} onclick={() => check(r.Board)}>{probing === r.Board ? 'Checking…' : busy || probing ? 'Waiting' : 'Check'}</button></td></tr>
       {/each}</tbody>
     </table>

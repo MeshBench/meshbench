@@ -54,18 +54,27 @@ func (s *Sim) scopeOf(frame []byte, d packet.Dissection) state.PacketScope {
 //
 // The candidates are the whole limit on what scope matching can identify, so
 // they come from the scenario itself - the regions its nodes were configured
-// or inferred into - rather than from a hardcoded list that would quietly
+// or inferred into, and the scope each companion says it sends to, which may be
+// one that no node is in - rather than from a hardcoded list that would quietly
 // stop recognising a mesh the moment it grew a new one.
 func (s *Sim) regionCandidates() []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, n := range s.nodes {
-		for _, r := range n.Regions {
-			if r != "" && !seen[r] {
-				seen[r] = true
-				out = append(out, r)
-			}
+	add := func(r string) {
+		// With or without its #, it is one region.
+		if k := strings.TrimPrefix(r, "#"); k != "" && !seen[k] {
+			seen[k] = true
+			out = append(out, r)
 		}
+	}
+	for _, n := range s.nodes {
+		add(n.DefaultScope)
+		for _, r := range n.Regions {
+			add(r)
+		}
+	}
+	for _, c := range s.companions() {
+		add(c.Scope)
 	}
 	sort.Strings(out)
 	return out

@@ -58,3 +58,17 @@ func TestABareNumberCountsAsParameters(t *testing.T) {
 		}
 	}
 }
+
+// The history was copied out as a script with its parameters in their short
+// form, "lat=53.1 lon=-4", which no verb takes.
+func TestACommandKeepsWhatWouldRunItAgain(t *testing.T) {
+	if got := string(journalCall(map[string]any{"name": "Extra", "lat": 53.1})); got != `{"lat":53.1,"name":"Extra"}` {
+		t.Errorf("kept %s", got)
+	}
+	if got := string(journalCall(12.5)); got != "12.5" {
+		t.Errorf("a bare number kept as %s", got)
+	}
+	if journalCall(nil) != nil || journalCall(make([]int, journalCallMax)) != nil {
+		t.Error("kept nothing at all, or something too big")
+	}
+}

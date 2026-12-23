@@ -6,6 +6,8 @@
   import { toast, openForm } from './store.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
+  import NodeLinux from './NodeLinux.svelte';
+  import { debugAsk, debugWords } from './debugask';
 
   let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
   // How the board is put together, as its profile records it: the session's
@@ -45,6 +47,27 @@
   let card = $state<any>(null);
   let boot = $state<string[]>([]);
   let dbg = $state<any>(null);
+  // What the board holds beneath its application, asked of the node while it
+  // runs: a refusal (not running, not an nRF52) leaves the section away.
+  let held = $state<any>(null), sure = $state(false);
+  $effect(() => {
+    named; const r = running;
+    untrack(() => {
+      sure = false;
+      if (!emulated || !r) { held = null; return; }
+      api.Do('node.bootloader', { node }).then((x: any) => (held = x.ok ? x.value : null));
+    });
+  });
+  async function restore() {
+    sure = false;
+    const v = await ask('node.bootloader_restore');
+    if (v) toast(`${node} restarted behind its maker's bootloader`);
+  }
+  const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', none: 'None' };
+  const PROTOCOL: Record<string, string> = {
+    legacy: 'Over Bluetooth, as Adafruit packages',
+    secure: 'Over Bluetooth, signed (Nordic Secure DFU)',
+  };
 
   async function ask(verb: string, extra: Record<string, string> = {}) {
     const r = await api.Do(verb, { node, ...extra });
@@ -64,7 +87,14 @@
     });
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
-  async function debug(on: boolean) { dbg = await ask('node.debug', on ? { wait: 'true' } : { off: 'true' }); }
+  const dbgWords = $derived(debugWords(emulated, running));
+  // A refusal puts the switch back: the tick is what the session says, not
+  // what was pressed.
+  async function debug(box: HTMLInputElement) {
+    const v = await ask('node.debug', debugAsk(box.checked, emulated));
+    if (v) dbg = v;
+    box.checked = !!dbg?.debugging;
+  }
   const kb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(0)} MB` : `${Math.round(n / 1024)} kB`);
 </script>
 
@@ -85,6 +115,26 @@
     <p class="row">{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></p>
   </section>
 {/if}
+{#if held}
+  <section>
+    <h4>Beneath the application</h4>
+    <dl>
+      <dt>Bootloader</dt><dd>{held.bootloader || 'None'}</dd>
+      <dt>SoftDevice</dt><dd>{held.softdevice || 'None'}</dd>
+      <dt>Came from</dt><dd>{FROM[held.from] ?? held.from}</dd>
+      {#if held.protocol}<dt>Takes updates</dt><dd>{PROTOCOL[held.protocol] ?? held.protocol}</dd>{/if}
+    </dl>
+    {#if held.note}<p class="warn">{held.note}</p>{/if}
+    {#if held.from === 'update'}
+      {#if sure}
+        <p class="row">Restart it with its maker's bootloader back? What it stored is kept.<button type="button" class="btn" onclick={restore}>Put it back</button><button type="button" class="btn ghost" onclick={() => (sure = false)}>Cancel</button></p>
+      {:else}
+        <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
+      {/if}
+    {/if}
+    <p class="note">The board keeps these when its build changes; only an update replaces them.</p>
+  </section>
+{/if}
 {#if wiring && Object.keys(wiring).length}
   <section>
     <h4>How it is wired</h4>
@@ -92,6 +142,7 @@
     <p class="note">From the board's profile, read off the vendor's documentation.</p>
   </section>
 {/if}
+{#if !emulated}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}
@@ -100,14 +151,15 @@
 {#if full}
   <section>
     <h4>Debugger</h4>
-    <label class="sw"><input type="checkbox" checked={!!dbg?.debugging} onchange={e => debug((e.currentTarget as HTMLInputElement).checked)} /> Hold at start for a debugger</label>
+    <label class="sw"><input type="checkbox" checked={!!dbg?.debugging} disabled={!running && !dbg?.debugging} onchange={e => debug(e.currentTarget as HTMLInputElement)} /> {dbgWords.name}</label>
     {#if dbg?.attach}<p class="row"><code>{dbg.attach}</code><button type="button" class="btn ghost" onclick={() => navigator.clipboard?.writeText(dbg.attach)}>Copy</button></p>{/if}
     {#if dbg?.note}<p class="note">{dbg.note}</p>{/if}
-    {#if !dbg}<p class="note">Advanced. When on, the node waits at start until a debugger attaches.</p>{/if}
+    {#if !dbg?.debugging}<p class="note">{dbgWords.note}</p>{/if}
   </section>
 {/if}
 
 <style>
+  .lnx:not(:has(dl)){display:none}
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
   pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}

@@ -12,6 +12,9 @@ import (
 type Radio interface {
 	// Dial waits for a connectable advertisement and connects to it.
 	Dial(wait time.Duration) (*Central, error)
+	// OffersSerial is whether the board has advertised the serial service a
+	// companion is carried over, whatever its build is called.
+	OffersSerial() bool
 }
 
 // Carrier is the link under L2CAP: the link layer the workbench runs as a
@@ -72,6 +75,17 @@ func (c *Central) Secure(pin uint32) error {
 		return err
 	}
 	return c.smp.keys()
+}
+
+// SecureConnections pairs with the PIN by LE Secure Connections, for a board
+// that answered Secure with ErrSecureOnly. The key it makes is the bond, so
+// there is none for the board to hand over after.
+func (c *Central) SecureConnections(pin uint32) error {
+	ltk, err := c.smp.PairSecure(pin)
+	if err != nil {
+		return err
+	}
+	return c.Link.Encrypt(ltk)
 }
 
 func waitForAdvert(air *Air, wait time.Duration) (Advert, error) {

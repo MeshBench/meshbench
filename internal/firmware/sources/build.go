@@ -30,6 +30,9 @@ type Build struct {
 	Role    string `json:"role"`
 	Variant string `json:"variant,omitempty"`
 	Version string `json:"version"`
+	// Tag is the release a build for this computer came from. Those are tagged
+	// one role at a time, repeater-v1.19.0, and the library files them so.
+	Tag string `json:"tag,omitempty"`
 	// Released is the release's date, YYYY-MM-DD, and Pre marks a
 	// pre-release.
 	Released string `json:"released,omitempty"`
@@ -52,6 +55,9 @@ type Build struct {
 // or MeshCore built for this computer, so a fork's v1.19.0 is never mistaken
 // for the release.
 func (b Build) Label() string {
+	if b.Runs == RunsHere && b.Tag != "" && b.Source == Native {
+		return b.Tag
+	}
 	if b.Source == Official || b.Source == Native || b.Source == "" {
 		return b.Version
 	}

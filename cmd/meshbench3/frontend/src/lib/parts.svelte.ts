@@ -22,7 +22,7 @@ export async function pickSave(title: string, filename: string, pattern: string)
     if (typeof p === 'string') return p;
   } catch { /* no system dialog here: ask in the page */ }
   return new Promise(res => {
-    F.ask = { kind: 'name', title, note: 'The full path to write to.', value: `/tmp/${filename}`, then: async (v: string) => res(v) };
+    F.ask = { kind: 'name', title, label: 'File', note: 'This computer has no file dialog MeshBench can use, so give the whole path to write to.', value: filename, then: async (v: string) => res(v) };
   });
 }
 
@@ -33,8 +33,24 @@ export async function pickOpen(title: string, pattern: string): Promise<string> 
     if (typeof p === 'string') return p;
   } catch { /* as above */ }
   return new Promise(res => {
-    F.ask = { kind: 'name', title, note: 'The full path of the file.', value: '', then: async (v: string) => res(v) };
+    F.ask = { kind: 'name', title, label: 'File', yes: 'Open', note: 'This computer has no file dialog MeshBench can use, so give the whole path of the file.', value: '', then: async (v: string) => res(v) };
   });
+}
+
+// pickBuilds asks for firmware files, several at once, or for a folder of
+// them; the fallback, where the system has no dialog, takes one path.
+export async function pickBuilds(folder: boolean): Promise<string[]> {
+  try {
+    const p: unknown = await Dialogs.OpenFile({
+      Title: folder ? 'Import a folder of builds' : 'Import your own builds',
+      CanChooseFiles: !folder, CanChooseDirectories: folder, AllowsMultipleSelection: !folder,
+      Filters: folder ? [] : [{ DisplayName: 'Firmware (.uf2, .bin, .hex, .elf, .zip, programs)', Pattern: '*' }],
+    } as any);
+    if (Array.isArray(p)) return p as string[];
+    if (typeof p === 'string') return p ? [p] : [];
+  } catch { /* as above */ }
+  const one = await pickOpen(folder ? 'Import a folder of builds' : 'Import your own builds', '*');
+  return one ? [one] : [];
 }
 
 // clockOf is a simulated time as the tables show it; zero is never.

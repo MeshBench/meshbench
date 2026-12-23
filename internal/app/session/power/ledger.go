@@ -165,7 +165,7 @@ func run(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) f
 }
 
 // panelW is the panel's output at one moment: measured light when the year
-// has been fetched, the stated month's cloud when it has not.
+// has been fetched, the month's average sky when it has not.
 func panelW(sp session.Supply, n scenario.Node, at time.Time) float64 {
 	if sp.NoPanel || sp.Panel.PeakW <= 0 {
 		return 0
@@ -178,10 +178,9 @@ func panelW(sp session.Supply, n scenario.Node, at time.Time) float64 {
 	lat, lon := sp.Where(n)
 	sun := energy.SunAt(lat, lon, day, hour)
 	if len(sp.Hours) >= 8760 {
-		return sp.Panel.HarvestFromGHIW(sun, day, sp.Hours[weather.HourIndex(at)].GHIWM2)
+		return sp.Panel.HarvestFromHour(sun, sp.Hours[weather.HourIndex(at)])
 	}
-	cloud, _ := session.StatedWeather()
-	return sp.Panel.HarvestW(sun, cloud[int(at.Month())-1])
+	return sp.Panel.HarvestW(sun, energy.AverageSky[int(at.Month())-1])
 }
 
 // answer is node.power's reply: the supply as set, and the ledger.

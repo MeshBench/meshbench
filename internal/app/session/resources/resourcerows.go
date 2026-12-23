@@ -9,10 +9,12 @@ package resources
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/resource"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 )
 
 func resourceRows(rows []state.ResourceRow) []map[string]any {
@@ -22,10 +24,13 @@ func resourceRows(rows []state.ResourceRow) []map[string]any {
 			"kind": r.Kind, "name": r.Name, "version": r.Version,
 			"state": r.State, "bytes": r.Bytes, "estimated": r.Estimated,
 			"path": r.Path,
+			// Another release than version is what is here: a fetch replaces it.
+			"outdated": r.Outdated, "installed": r.Installed,
 			// Why carries the reason for anything that is not a plain on-disk
 			// row, which for a tool this platform has no build for is the
 			// whole content of the answer.
-			"why": r.Why,
+			"why":    r.Why,
+			"boards": boardsUsing(r),
 			// Where to get it when it cannot be got from here. A script
 			// reading fetchable:false learns only that this is not the door.
 			"howto": r.HowTo, "howto_panel": r.HowToPanel,
@@ -34,6 +39,30 @@ func resourceRows(rows []state.ResourceRow) []map[string]any {
 			"fetchable": r.Fetchable, "licensed": r.Licensed, "auto": r.Auto,
 			"removable": removable(r.State, r.Path, resourceCacheDir()),
 		})
+	}
+	return out
+}
+
+// boardsUsing is the emulated boards that run on or start from a row: an
+// emulator serves every board of its chips, a SoftDevice every nRF52, and a
+// bootloader the one board it is for. Empty for a row no board needs, such as
+// the map.
+func boardsUsing(r state.ResourceRow) []string {
+	out := []string{}
+	boards, _ := hw.EmulatableBoards()
+	for _, b := range boards {
+		var uses bool
+		switch resource.Kind(r.Kind) {
+		case resource.ToolchainKind:
+			uses = slices.Contains(resource.ToolsFor(b.MCU), r.Name)
+		case resource.SoftDeviceKind:
+			uses = strings.HasPrefix(b.MCU, "nRF52")
+		case resource.BootloaderKind:
+			uses = b.Name == r.Name
+		}
+		if uses {
+			out = append(out, b.Name)
+		}
 	}
 	return out
 }

@@ -9,6 +9,7 @@ package session
 
 import (
 	"strings"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -25,6 +26,9 @@ type Loaded struct {
 	sends      []state.Send
 	assertions []state.Assertion
 	links      []scenario.PinnedLink
+	seed       uint64
+	freqMHz    float64
+	excessDB   *float64
 }
 
 func LoadFixture(path string) (Loaded, error) {
@@ -37,6 +41,7 @@ func LoadFixture(path string) (Loaded, error) {
 		margin: f.MarginKm,
 		nodes:  stateNodes(f.Nodes),
 		links:  f.Links,
+		seed:   f.Seed, freqMHz: f.FreqMHz, excessDB: f.ExcessLossDB,
 	}
 	for _, snd := range f.Sends {
 		out.sends = append(out.sends, state.Send{
@@ -54,6 +59,30 @@ func LoadFixture(path string) (Loaded, error) {
 		out.areas = appendArea(out.areas, areaOf(a.Name, a.Boundaries))
 	}
 	return out, nil
+}
+
+// FixtureOf is LoadFixture the other way round: the whole study under a name,
+// as a file that opens as the same one. What is added to one belongs in both.
+func (s *Sim) FixtureOf(w *state.World, name string) fixture.Fixture {
+	f := fixture.Fixture{
+		Name: name, Saved: time.Now().UTC(), Nodes: s.nodes, Seed: w.Seed, FreqMHz: s.freqMHz,
+		MarginKm: w.MarginKm, Links: w.PinnedLinks,
+	}
+	if s.excessSet {
+		db := s.excessLossDB
+		f.ExcessLossDB = &db
+	}
+	f.Format = fixture.FormatFor(f.Links, f.ExcessLossDB)
+	for _, b := range boundariesOf(w.Areas) {
+		f.Areas = append(f.Areas, fixture.Area{Name: b.Name, Boundaries: []scenario.Boundary{b}})
+	}
+	for _, snd := range w.Sends {
+		f.Sends = append(f.Sends, fixture.Send(snd))
+	}
+	for _, a := range w.Assertions {
+		f.Assertions = append(f.Assertions, fixture.Assertion(a))
+	}
+	return f
 }
 
 // appendArea adds a study area unless the same place is already in the list.

@@ -36,7 +36,14 @@ mkdir -p "$out"
 echo "$variant" > "$tree/VARIANT"
 
 # --- the archive -------------------------------------------------------------
+# The archive brings no libraries and nothing checks for them, so it carries a
+# way to start that says which are missing, rather than the loader's one line
+# in a terminal nobody opened. Only in the archive: a package has its
+# dependencies and an AppImage its own copies.
+cp "$here/packaging/start-meshbench.sh" "$tree/start-meshbench.sh"
+chmod 755 "$tree/start-meshbench.sh"
 tar czf "$out/meshbench-linux-x86_64-${variant}.tar.gz" -C "$(dirname "$tree")" "$(basename "$tree")"
+rm -f "$tree/start-meshbench.sh"
 
 # --- the AppImage ------------------------------------------------------------
 # An AppDir is the tree an installed application would have. linuxdeploy turns
@@ -49,6 +56,9 @@ mkdir -p "$app/usr/bin" "$app/usr/share/applications" \
 # Everything beside the binary travels: the chip model, the emulators where this
 # is the bundled pass, and Renode's support files, which it reads at runtime.
 cp "$tree/meshbench" "$app/usr/bin/"
+# The window. It sits beside the command-line binary because both find the
+# radio model, the emulators and the fixtures beside themselves.
+cp "$tree/meshbench3" "$app/usr/bin/"
 cp "$tree/VARIANT" "$app/usr/bin/"
 for extra in libvirtualsx1262.so renode-support qemu qemu-meshbench \
              qemu-system-xtensa renode; do
@@ -73,15 +83,57 @@ if [ ! -x /tmp/linuxdeploy ]; then
     https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
   chmod +x /tmp/linuxdeploy
 fi
+if [ ! -x /tmp/linuxdeploy-plugin-gtk.sh ]; then
+  curl -fsSL -o /tmp/linuxdeploy-plugin-gtk.sh \
+    https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
+  chmod +x /tmp/linuxdeploy-plugin-gtk.sh
+fi
 # No FUSE on the runner, so the tools have to unpack themselves.
 export APPIMAGE_EXTRACT_AND_RUN=1
-if /tmp/linuxdeploy --appdir "$app" --output appimage \
+
+# The window is drawn by WebKitGTK, and an AppImage has to carry all of it or
+# none: the library alone is not enough, because it starts two programs of its
+# own (the network and web processes) from a directory compiled into it, and a
+# computer without WebKitGTK, or with another version, has nothing there that
+# fits. So the helpers travel too, and the library is told to look for them
+# relative to where it is started from, which the hook below makes the
+# AppImage's own usr/. The path is rewritten in place, same length, because
+# WebKitGTK reads no environment variable for it outside a developer build.
+wk="$(pkg-config --variable=libdir webkit2gtk-4.1)/webkit2gtk-4.1"
+mkdir -p "$app$wk" "$app/apprun-hooks"
+cp -r "$wk/." "$app$wk/"
+# WebKit fetches over HTTPS through GLib's TLS module, which is loaded by name
+# at run time and so is in nobody's dependency list. Without it the window
+# opens and the map under it stays blank. Ours only, because the GLib in here
+# is ours too and a module built for the computer's own may not fit it.
+gio="$(pkg-config --variable=giomoduledir gio-2.0)"
+mkdir -p "$app/usr/lib/gio/modules"
+cp "$gio/libgiognutls.so" "$app/usr/lib/gio/modules/"
+cat > "$app/apprun-hooks/webkit-helpers.sh" <<'HOOK'
+# WebKit's helper programs are found relative to the working directory: see
+# packaging/linux-artifacts.sh. OWD is where the person started it from, which
+# the AppImage's runtime sets only when it mounts rather than unpacks.
+export OWD="${OWD:-$PWD}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GIO_MODULE_DIR="$APPDIR/usr/lib/gio/modules"
+cd "$APPDIR/usr"
+HOOK
+
+appimage=no
+if PATH="/tmp:$PATH" DEPLOY_GTK_VERSION=3 /tmp/linuxdeploy --appdir "$app" --plugin gtk \
+     --deploy-deps-only "$app$wk" \
+     --deploy-deps-only "$app/usr/lib/gio/modules" \
      -d "$here/packaging/meshbench.desktop" \
      -i "$here/packaging/icons/meshbench-256.png"; then
-  mv MeshBench*.AppImage "$out/meshbench-x86_64-${variant}.AppImage"
-else
-  echo "::warning::the $variant AppImage did not build; its tarball still stands"
+  find "$app/usr/lib" -name 'libwebkit2gtk-4.1.so*' -type f -exec sed -i 's|/usr|././|g' {} +
+  if /tmp/linuxdeploy --appdir "$app" --output appimage \
+       -d "$here/packaging/meshbench.desktop" \
+       -i "$here/packaging/icons/meshbench-256.png"; then
+    mv MeshBench*.AppImage "$out/meshbench-x86_64-${variant}.AppImage"
+    appimage=yes
+  fi
 fi
+[ "$appimage" = yes ] || echo "::warning::the $variant AppImage did not build; its tarball still stands"
 
 # --- the deb -----------------------------------------------------------------
 # The package name carries the variant, which is why its filename does not have
@@ -121,7 +173,7 @@ Section: science
 Priority: optional
 Architecture: amd64
 Maintainer: MeshBench <noreply@github.com>
-Depends: libc6 (>= 2.34), libgl1, libx11-6, libxkbcommon0, libwayland-client0, libvulkan1
+Depends: libc6 (>= 2.34), libgl1, libegl1, libx11-6, libx11-xcb1, libxcursor1, libxfixes3, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libvulkan1, libgtk-3-0, libwebkit2gtk-4.1-0
 ${extra_control}
 Description: Plan and test MeshCore LoRa networks against real firmware
  MeshBench runs real MeshCore firmware against a sample-accurate LoRa

@@ -96,11 +96,6 @@ func (s *Sim) Rebuild(w *state.World) error { return s.rebuild(w) }
 // SavePrefs persists the preferences, saying into the world when it cannot.
 func (s *Sim) SavePrefs(w *state.World) error { return s.savePrefs(w) }
 
-// RoutesBetween is the path a message would take from one node to another.
-func (s *Sim) RoutesBetween(from, to string) ([]state.Route, error) {
-	return s.routesBetween(from, to)
-}
-
 // Areas is the accepted study area as boundary geometry; FoundAreas is the last
 // place-search's matches awaiting a choice. The boundary verbs read and replace
 // both, and the fields stay unexported so only the accessor writes them.
@@ -349,7 +344,12 @@ func (s *Sim) WipeCardsOutside(root string) int { return s.wipeCardsOutside(root
 // core's, and the library package calls them rather than keeping a second
 // version of either.
 func LibraryRows(rows []state.FirmwareRow) []map[string]any { return libraryRows(rows) }
-func RefuseHalfAnImage(path, board string) error            { return refuseHalfAnImage(path, board) }
+func RefuseHalfAnImage(path, board string) error {
+	if err := refuseHalfAnImage(path, board); err != nil {
+		return err
+	}
+	return refuseAnotherChip(path, board)
+}
 
 // UI is whatever is drawing this session, or nil when nothing is; NeedUI is
 // the refusal a window verb returns when there is nothing to draw into.

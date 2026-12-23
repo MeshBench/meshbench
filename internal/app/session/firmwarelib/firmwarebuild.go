@@ -91,12 +91,12 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	script, _ := firmware.FindBuildScript()
 	built := map[string]any{}
 	for i, role := range roles {
-		fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
+		_, _ = fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
 		out, err := firmware.Build(ctx, firmware.BuildOptions{
 			Source: src, Role: role, Label: label, Log: sink,
 		})
 		if err != nil {
-			reason := fmt.Sprintf("%s: %v", role, err)
+			reason := buildWhy(err, tail.lines())
 			_, _ = st.Do(ctx, "job.progress", state.Job{ID: id,
 				What: "build failed - " + reason, Done: i, Total: len(roles),
 				Finished: true, Failed: true})

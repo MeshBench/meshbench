@@ -9,6 +9,7 @@ import (
 	"context"
 	"embed"
 	"flag"
+	"fmt"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"log"
 	"os"
@@ -38,7 +39,17 @@ func main() {
 	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
 	socket := flag.String("control-socket", "", "also answer scripts here: a unix socket path, or \"tcp\"; \"off\" for none")
+	showVersion := flag.Bool("version", false, "print which build this is, and exit")
 	flag.Parse()
+	if *showVersion {
+		// Before anything touches a display: a release is smoke-tested by
+		// asking this on a machine that has none.
+		fmt.Println(version.Detail())
+		return
+	}
+	// First in whatever log is kept, so one sent to somebody says what it is of.
+	fmt.Fprintln(os.Stderr, "MeshBench "+version.Detail())
+	*fixture, *socket = fixtureFrom(*fixture), socketFrom(*socket)
 	lockstepByDefault()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -84,13 +95,15 @@ func main() {
 		}
 	})
 
+	b.settled = make(chan struct{})
 	go func() {
+		defer close(b.settled)
 		// Behind the window rather than before it: a national fixture takes a
 		// moment, and an application that has not appeared looks crashed.
 		if *fixture != "" {
 			if r := b.Open(*fixture); !r.OK {
-				app.Event.Emit("said", "Could not open "+*fixture+": "+r.Said)
 				b.New()
+				b.warn("Could not open " + *fixture + ": " + r.Said + " This is an empty network instead: File, then Open, has the others.")
 			}
 		} else {
 			b.New()
@@ -101,7 +114,11 @@ func main() {
 	}()
 	go b.pump()
 	go bb.pumpAs("benchview")
+	if b.recovery = newRecovery(); b.recovery != nil {
+		go b.recovery.keep(ctx, b, bb)
+	}
 	err := app.Run()
+	b.recovery.close()
 	// Every node is a process of ours; none may outlive the window.
 	bb.Close()
 	b.closeAll()

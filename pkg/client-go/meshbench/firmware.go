@@ -127,13 +127,16 @@ type BuildChange struct {
 	NewRole  Role
 	NewBoard Board
 
-	CoprocAtReset *bool
-	CardRequired  *bool
+	CardRequired *bool
 	// Dialect is the console vocabulary the build speaks: "meshcore", "none",
 	// or another name. A node running anything but MeshCore's is not sent
 	// provisioning.
 	Dialect *string
 	Notes   *string
+	// Linux starts a build for this machine as a program for a Linux board:
+	// a map of args, env, spidev, gpiochip, dio1, busy, nss and reset, or
+	// false to make it a MeshBench native build again. Nil leaves it alone.
+	Linux any
 }
 
 // Update renames a build, moves it to another board or role, or changes how it
@@ -149,9 +152,6 @@ func (f Firmware) Update(ctx context.Context, id BuildID, c BuildChange) (BuildD
 	if c.NewBoard != "" {
 		p["new_board"] = string(c.NewBoard)
 	}
-	if c.CoprocAtReset != nil {
-		p["coproc_at_reset"] = *c.CoprocAtReset
-	}
 	if c.CardRequired != nil {
 		p["card_required"] = *c.CardRequired
 	}
@@ -160,6 +160,9 @@ func (f Firmware) Update(ctx context.Context, id BuildID, c BuildChange) (BuildD
 	}
 	if c.Notes != nil {
 		p["notes"] = *c.Notes
+	}
+	if c.Linux != nil {
+		p["linux"] = c.Linux
 	}
 	var moved struct {
 		Role    Role   `json:"role"`
@@ -198,26 +201,6 @@ func (f Firmware) Download(ctx context.Context, role, version string, board Boar
 		p["board"] = board
 	}
 	return f.w.Do(ctx, "firmware.download", p)
-}
-
-// Import takes a build from a path - the one way a locally built image gets
-// into the library.
-//
-// label is what the library will know it by and what a node pins. Left empty
-// it is a timestamp, so importing twice gives two builds rather than one that
-// quietly replaced the other - which matters the moment you want to put the
-// new one on a node and delete the old.
-func (f Firmware) Import(ctx context.Context, path string, role Role, board Board,
-	label string) (Build, error) {
-	p := map[string]any{"path": path, "role": role}
-	if board != "" {
-		p["board"] = board
-	}
-	if label != "" {
-		p["label"] = label
-	}
-	var out Build
-	return out, f.w.CallInto(ctx, "firmware.import", p, &out)
 }
 
 // Delete removes a build from the cache, and says what it removed.

@@ -1,0 +1,43 @@
+package firmwarelib
+
+import (
+	"fmt"
+	"path"
+	"regexp"
+	"strings"
+)
+
+var (
+	// failedSource is one row of the build script's list: a source, then the
+	// compiler's first complaint about it.
+	failedSource = regexp.MustCompile(`^\s+(\S+\.cpp): (\S+?):(\d+):\d+: (?:fatal )?error: (.+)$`)
+	unresolved   = regexp.MustCompile("undefined reference to `([^']+)'")
+)
+
+// buildWhy is a failed build in one sentence: the compiler's error in the
+// source that stopped it.
+//
+// The script leaves out every source that does not compile, because on any
+// checkout several are board drivers that never could here, and finds out at
+// the link which one mattered. So the list it prints names them all alike.
+// The one that mattered is the one whose own class the link could not find.
+func buildWhy(err error, lines []string) string {
+	missing := strings.Builder{}
+	for _, l := range lines {
+		for _, m := range unresolved.FindAllStringSubmatch(l, -1) {
+			missing.WriteString(" " + m[1])
+		}
+	}
+	for _, l := range lines {
+		m := failedSource.FindStringSubmatch(l)
+		if m == nil {
+			continue
+		}
+		class := strings.TrimSuffix(path.Base(m[1]), ".cpp")
+		if regexp.MustCompile(`\b` + regexp.QuoteMeta(class) + `::`).MatchString(missing.String()) {
+			return fmt.Sprintf("%s, line %s, does not compile: %s. Put that right on the branch and build it again.",
+				m[2], m[3], m[4])
+		}
+	}
+	return fmt.Sprintf("the build stopped (%v). The compiler's last lines say where.", err)
+}

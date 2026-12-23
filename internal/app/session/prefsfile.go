@@ -30,8 +30,7 @@ func readPrefs(path string) (*Prefs, error) {
 	}
 	var p Prefs
 	if err := json.Unmarshal(b, &p); err != nil {
-		return nil, fmt.Errorf("the settings at %s are not readable (%d bytes): %w",
-			path, len(b), err)
+		return nil, fmt.Errorf("the settings file is damaged and could not be read: %s", path)
 	}
 	return &p, nil
 }

@@ -3,6 +3,7 @@ package sources
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
@@ -34,6 +36,10 @@ type Asset struct {
 // separately, and the one before it.
 const releasesRead = 8
 
+// ErrNoRepository is GitHub knowing nothing by that name, which no amount of
+// trying again will change.
+var ErrNoRepository = errors.New("GitHub has no repository called")
+
 // Fetch asks GitHub for a source's newest releases.
 func Fetch(ctx context.Context, h firmware.Doer, repo string) ([]Release, error) {
 	if h == nil {
@@ -50,13 +56,11 @@ func Fetch(ctx context.Context, h firmware.Doer, repo string) ([]Release, error)
 		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	switch {
-	case resp.StatusCode == http.StatusNotFound:
-		return nil, fmt.Errorf("GitHub has no repository called %s, or it is private", repo)
-	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests:
-		return nil, fmt.Errorf("GitHub is limiting how often this computer may ask; try again within the hour")
-	case resp.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("%s: GitHub answered %s", repo, resp.Status)
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%w %s, or it is private", ErrNoRepository, repo)
+	}
+	if err := plain.Refused(resp); err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
 	var rs []Release
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(&rs); err != nil {
@@ -91,6 +95,9 @@ func Builds(src Source, rs []Release) []Build {
 			if !ok {
 				continue
 			}
+			// A tag that ends in the publisher's own name says it twice once
+			// the label puts the source in front.
+			b.Version = strings.TrimSuffix(b.Version, "-"+src.ID)
 			b.Source, b.Pre, b.URL, b.Bytes = src.ID, r.Pre, a.URL, a.Size
 			b.SHA256 = strings.TrimPrefix(a.Digest, "sha256:")
 			if len(r.Published) >= 10 {
@@ -102,7 +109,7 @@ func Builds(src Source, rs []Release) []Build {
 	return out
 }
 
-// read is one asset as a build, by whichever of the three shapes it has.
+// read is one asset as a build, by whichever of the four shapes it has.
 func read(name, tag string, devices map[string]bool) (Build, bool) {
 	if m := nativeName.FindStringSubmatch(name); m != nil {
 		if m[2] != runtime.GOOS || m[3] != runtime.GOARCH {
@@ -112,9 +119,13 @@ func read(name, tag string, devices map[string]bool) (Build, bool) {
 		if i := strings.LastIndex(tag, "-v"); i >= 0 {
 			v = tag[i+1:]
 		}
-		return Build{Board: "this computer", Role: m[1], Version: v, File: name, Format: "native", Runs: RunsHere}, true
+		return Build{Board: "this computer", Role: m[1], Version: v, Tag: tag, File: name, Format: "native", Runs: RunsHere}, true
 	}
 	if b, ok := ParseName(name); ok {
+		judge(&b)
+		return b, true
+	}
+	if b, ok := parseZephyr(name, tag); ok {
 		judge(&b)
 		return b, true
 	}

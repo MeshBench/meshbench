@@ -3,6 +3,8 @@ package session
 import (
 	"os"
 	"testing"
+
+	"github.com/MeshBench/meshbench/internal/firmware/fakenative"
 )
 
 // The per-user directories, pointed somewhere harmless for this whole package.
@@ -23,6 +25,11 @@ import (
 // setting only the XDG pair isolates Linux and leaves Windows writing into the
 // real profile.
 func TestMain(m *testing.M) {
+	// And this binary is its own stand-in for a MeshCore node, for the tests
+	// that bring a mesh up: see internal/firmware/fakenative.
+	if fakenative.Mode() != "" {
+		os.Exit(fakenative.Serve())
+	}
 	dir, err := os.MkdirTemp("", "meshbench-session")
 	if err != nil {
 		os.Exit(1)

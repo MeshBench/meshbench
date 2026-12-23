@@ -94,3 +94,8 @@ func TestStaggerBootIsTheDefault(t *testing.T) {
 		t.Fatal("engine.New no longer staggers boots by default")
 	}
 }
+
+// build puts these nodes on a fresh engine at the default seed.
+func (s *Sim) build(nodes []scenario.Node, freqMHz float64) {
+	s.buildSeeded(nodes, freqMHz, defaultSeed)
+}

@@ -1,9 +1,9 @@
 // What has been decided about one build, kept beside the build itself.
 //
-// A setting like "bring the coprocessors up enabled" is a property of the
-// firmware being looked at, not of the board or of the machine: the same
-// LilyGo T-Deck runs a stock MeshCore image that wants none of it and a Rust
-// one that cannot be seen past without it. So it is stored per build.
+// A setting like "needs a card in the slot" is a property of the firmware
+// being looked at, not of the board or of the machine: the same LilyGo T-Deck
+// runs a stock MeshCore image that wants no card and another that keeps
+// everything on one. So it is stored per build.
 //
 // Beside the image rather than in a central file, because that is what makes
 // it survive: a build deleted takes its settings with it, one renamed carries
@@ -29,11 +29,6 @@ import (
 // an absent file and an empty one mean the same thing, and a build imported
 // before any of this existed reads correctly.
 type BuildSettings struct {
-	// CoprocAtReset brings the emulated coprocessors up enabled, which the
-	// part does not do. See EnvCoprocAtReset for why a firmware might need it
-	// and what it costs in honesty.
-	CoprocAtReset bool `json:"coproc_at_reset,omitempty"`
-
 	// CardRequired says this firmware will not get far without storage in the
 	// board's slot, so every node running it is given a card whatever it would
 	// otherwise have had.
@@ -51,9 +46,27 @@ type BuildSettings struct {
 	// refused, and a setting an experiment pinned would silently not apply.
 	Dialect string `json:"dialect,omitempty"`
 
+	// Linux, where set, says this build is a program for a Linux board and
+	// how it is started. See LinuxLaunch.
+	Linux *LinuxLaunch `json:"linux,omitempty"`
+
 	// Notes is whatever the person who imported it wanted the next person to
 	// know: where it came from, what it is for, what is wrong with it.
 	Notes string `json:"notes,omitempty"`
+
+	// Symbols is the ELF the image was made from, whose defmt format strings
+	// turn a binary log back into the lines the firmware's author wrote. The
+	// image on a board carries none of them: defmt keeps them on the host.
+	Symbols string `json:"symbols,omitempty"`
+	// Source is the file the build was imported from, and Watch says the
+	// workbench takes it again whenever that file changes, restarting the
+	// nodes running it, so a firmware being built is on the bench as soon as
+	// the build finishes.
+	Source string `json:"source,omitempty"`
+	Watch  bool   `json:"watch,omitempty"`
+	// SourceSum is the SHA-256 of Source as it was last taken, so a change
+	// made while the workbench was closed is taken when it next opens.
+	SourceSum string `json:"source_sum,omitempty"`
 }
 
 // SpeaksMeshCore reports whether provisioning can be sent to this build.

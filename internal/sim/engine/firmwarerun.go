@@ -77,7 +77,7 @@ func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 	sent := make([]ticked, 0, len(targets))
 	for _, t := range targets {
 		if err := e.announceStarts(t, now, starts[t.i]); err != nil {
-			e.markFirmwareDown(t.name, t.fw, "its radio would not take a frame start: "+err.Error())
+			e.markFirmwareDown(t.name, t.fw, whyDown("its radio would not take a frame start", err))
 			continue
 		}
 		if e.stillHeld(t) {
@@ -88,19 +88,22 @@ func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 		// answer has to arrive before the tick it applies to - a node told after
 		// the fact would be deciding on a channel that has already changed.
 		if err := t.fw.Bridge.SetChannelBusy(busy[t.i]); err != nil {
-			e.markFirmwareDown(t.name, t.fw, "its radio would not take the channel state: "+err.Error())
+			e.markFirmwareDown(t.name, t.fw, whyDown("its radio would not take the channel state", err))
 			continue
 		}
 		if err := t.fw.Bridge.BeginAdvance(t.atMs); err != nil {
-			e.markFirmwareDown(t.name, t.fw, "the tick could not be sent to it: "+err.Error())
+			e.markFirmwareDown(t.name, t.fw, whyDown("the tick could not be sent to it", err))
 			continue
+		}
+		if b, ok := t.fw.Backend.(interface{ Advanced(ms uint32) }); ok {
+			b.Advanced(t.atMs)
 		}
 		sent = append(sent, t)
 	}
 	for _, t := range sent {
 		if err := e.waitTicked(ctx, t); err != nil {
 			if !errors.Is(err, errHeld) {
-				e.markFirmwareDown(t.name, t.fw, err.Error())
+				e.markFirmwareDown(t.name, t.fw, whyDown("", err))
 			}
 			continue
 		}
@@ -153,7 +156,7 @@ func (e *Engine) firmwareTargets(now uint32) []ticked {
 			continue
 		}
 		name := n.specRef().Name
-		if e.firmwareDown[name] {
+		if _, down := e.firmwareDown[name]; down {
 			continue
 		}
 		// Each node's own clock: the run's time plus how long it had already
@@ -174,6 +177,19 @@ type FirmwareFailure struct {
 	Why  string
 }
 
+// whyDown says why a node stopped, for somebody reading it on screen. A closed
+// bridge is the program having gone, whichever message met it first, and that
+// is what there is to say; anything else keeps what was being asked of it.
+func whyDown(asking string, err error) string {
+	if errors.Is(err, firmware.ErrClosed) {
+		return "its firmware program ended"
+	}
+	if asking == "" {
+		return err.Error()
+	}
+	return asking + ": " + err.Error()
+}
+
 // markFirmwareDown records that a node's firmware has stopped answering, the
 // first time it is seen - later ticks skip it rather than paying for another
 // failed round trip to learn the same thing again.
@@ -181,13 +197,40 @@ func (e *Engine) markFirmwareDown(name string, fw *firmware.Node, why string) {
 	why += emulatorReason(fw)
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.firmwareDown == nil {
-		e.firmwareDown = map[string]bool{}
+	e.markDownLocked(name, why)
+}
+
+// noteGone marks every node whose program has ended since the last tick. A
+// tick finds that out for itself; on a paused run nothing ticks, so the node
+// went on counting as running and a start left it as it was.
+func (e *Engine) noteGone() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, n := range e.nodes {
+		if n.Firmware == nil || n.Firmware.Bridge == nil || !n.Firmware.Bridge.Gone() {
+			continue
+		}
+		if _, down := e.firmwareDown[n.specRef().Name]; down {
+			continue
+		}
+		e.markDownLocked(n.specRef().Name, whyDown("", firmware.ErrClosed)+emulatorReason(n.Firmware))
 	}
-	if e.firmwareDown[name] {
+}
+
+func (e *Engine) markDownLocked(name, why string) {
+	if e.firmwareDown == nil {
+		e.firmwareDown = map[string]string{}
+	}
+	if _, down := e.firmwareDown[name]; down {
 		return
 	}
-	e.firmwareDown[name] = true
+	// An engine that is closing stops its own nodes. Stopping an experiment
+	// closes one a tick is still part way through, and that tick reported the
+	// whole mesh as failed.
+	if e.closed {
+		return
+	}
+	e.firmwareDown[name] = why
 	e.firmwareNewlyDown = append(e.firmwareNewlyDown, FirmwareFailure{Name: name, Why: why})
 }
 

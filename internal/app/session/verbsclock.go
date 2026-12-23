@@ -27,6 +27,9 @@ func (s *Sim) playLine() string {
 	// Only with nodes to measure between. An empty session has no matrix
 	// because there is nothing to put in one, and telling somebody who has
 	// opened nothing that nothing can reach anything is noise.
+	if len(s.nodes) == 0 {
+		return "playing an empty bench: place a repeater to have something to run"
+	}
 	if len(s.nodes) > 0 && !s.linksMeasured() && !s.warming() {
 		return "playing, but no link has been measured, so every transmission " +
 			"will reach nobody. Warm the links again"

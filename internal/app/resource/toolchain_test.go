@@ -8,6 +8,22 @@ import (
 	"testing"
 )
 
+// checkParts holds each part of an assembled tool to what a single download
+// is held to: fetched over https, with a digest and a size.
+func checkParts(t *testing.T, name string, a toolAsset) {
+	t.Helper()
+	var sum int64
+	for _, p := range append(linuxVMParts, linuxVMPreload) {
+		if !strings.HasPrefix(p.URL, "https://") || len(p.SHA256) != 64 || p.Bytes <= 0 || len(p.Files) == 0 {
+			t.Errorf("%s: part %s lacks an https URL, a digest, a size or a file to take", name, p.Name)
+		}
+		sum += p.Bytes
+	}
+	if a.Bytes != sum || a.Root == "" || a.Binary == "" {
+		t.Errorf("%s says it costs %d bytes of the parts' %d, or has no root or binary", name, a.Bytes, sum)
+	}
+}
+
 // Every published asset says enough about itself to be checked.
 //
 // The catalogue is the whole safety of this: a URL with no digest is a
@@ -20,6 +36,10 @@ func TestEveryToolAssetCanBeVerified(t *testing.T) {
 			t.Errorf("%q is missing a name, version, purpose or terms", r.Name)
 		}
 		for plat, a := range r.Assets {
+			if a.Kind == assembled {
+				checkParts(t, r.Name+"/"+plat, a)
+				continue
+			}
 			if !strings.HasPrefix(a.URL, "https://") {
 				t.Errorf("%s/%s: %q is not an https URL", r.Name, plat, a.URL)
 			}

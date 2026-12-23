@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bestCase } from './bestcase';
   import { dismiss } from './dismiss';
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
@@ -28,6 +29,13 @@
   }
   let style = $state(STYLES[localStorage.getItem('mb3.basemap') ?? ''] ? localStorage.getItem('mb3.basemap')! : 'dark');
   let styleOpen = $state(false);
+  // away is the background map not arriving. Bare ground goes under
+  // everything else then: coverage and shading ride on a style, so without
+  // one of any kind they could not be drawn either.
+  let away = $state(false);
+  const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#0B0A12' } }] };
+  const OURS = ['shade', 'cov'];
+  function askAgain() { away = false; ready = false; map.setStyle(STYLES[style][1], { diff: false }); }
   const LAYER_TIPS: Record<string, string> = {
     Buildings: 'Building outlines from the base map, once zoomed in to streets. Drawing only: what the radio model knows of buildings is under Build › Terrain and buildings.',
   };
@@ -39,7 +47,7 @@
     if (style !== 'dark') toast(`The ${STYLES[style][0].toLowerCase()} map has its buildings in the picture, so they cannot be hidden or shown. Dark, under Map ▾, can.`);
     else if (map && map.getZoom() < 13) toast('Buildings are drawn once zoomed in to streets.');
   }
-  function pickStyle(k: string) { styleOpen = false; if (k === style) return; style = k; localStorage.setItem('mb3.basemap', k); ready = false; map.setStyle(STYLES[k][1]); }
+  function pickStyle(k: string) { styleOpen = false; if (k === style) return; style = k; localStorage.setItem('mb3.basemap', k); askAgain(); }
   let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
 
   // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
@@ -79,6 +87,13 @@
       if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
       ready = true;
     });
+    map.on('error', e => {
+      const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
+      if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : away) return;
+      away = true;
+      if (!ready) setTimeout(() => map.setStyle(BARE, { diff: false }));
+    });
+    map.on('sourcedata', e => { if (away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') away = false; });
     map.on('mousedown', boxStart);
     const bump = () => { rev++; zoom = map.getZoom(); };
     map.on('move', bump); map.on('resize', bump); map.on('load', bump);
@@ -163,7 +178,7 @@
       if (src) src.updateImage({ url: r.url, coordinates: coords });
       else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
       layers.Coverage = true;
-      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '');
+      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
     });
   });
   $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
@@ -252,8 +267,9 @@
     </span>
   </div>
   {#if mounted}<MapTools {P} {w} {h} />{/if}
+  {#if away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={askAgain}>Try again</button></div>{/if}
   {#if layers.Coverage && covNote}
-    <div class="hint key">{covNote}. Best case: bare earth, no multipath.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+    <div class="hint key">{covNote}. Best case: {bestCase(D.view)}.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}
@@ -272,6 +288,7 @@
   .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
   .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none;z-index:2}
   .ov :global(.hit.move){cursor:grab}
+  .away{bottom:82px}
   .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px}
   .sty small{color:var(--faint);padding:2px 6px 4px}
   .sty button{text-align:left;border:0 !important;border-radius:6px !important;background:none !important}

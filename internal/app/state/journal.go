@@ -1,6 +1,7 @@
 package state
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -48,6 +49,25 @@ type JournalEntry struct {
 	// say: a bare number or a list has no short form and is recorded as "",
 	// which read as no parameters, so a change made that way did not count.
 	Params bool `json:"params,omitempty"`
+	// Call is the parameters whole, as a script would send them, so a history
+	// can be run again: Arg is for reading and cannot be. Empty where there
+	// were none, or where they were too big to keep.
+	Call json.RawMessage `json:"call,omitempty"`
+}
+
+// journalCallMax is the most of one command's parameters kept whole. The ring
+// holds a few hundred, so this bounds it to a couple of megabytes.
+const journalCallMax = 4096
+
+func journalCall(params any) json.RawMessage {
+	if !hasParams(params) {
+		return nil
+	}
+	raw, err := json.Marshal(params)
+	if err != nil || len(raw) > journalCallMax {
+		return nil
+	}
+	return raw
 }
 
 // ExcludeFromJournal names the verbs the journal must not record. It is called
@@ -102,6 +122,7 @@ func (s *Store) journalRecord(verb string, params any, err error) {
 	e := JournalEntry{
 		Seq: s.seq, AtMs: time.Now().UnixMilli(), Verb: verb,
 		Nodes: len(s.world.Nodes), Arg: arg, Params: hasParams(params),
+		Call: journalCall(params),
 	}
 	if err != nil {
 		e.Err = err.Error()

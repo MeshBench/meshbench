@@ -200,10 +200,10 @@ func (s *Sim) collectWaiting() {
 			continue
 		}
 		if want {
-			_ = en.Firmware.Bridge.Type(compFrame(proto.SyncNextMessage()))
+			_ = s.eng.CompanionStream(en).Type(compFrame(proto.SyncNextMessage()))
 		}
 		if stale {
-			_ = en.Firmware.Bridge.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
+			_ = s.eng.CompanionStream(en).Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 		}
 	}
 }

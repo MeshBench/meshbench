@@ -16,6 +16,10 @@ var rak3112Board = Board{
 	// definition: taken from variants/rak3112/platformio.ini.
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 7, Busy: 48, DIO1: 47, LED: 46,
+		// 8 MB in the chip itself, an ESP32-S3R8, whose RAM is octal: RAK's
+		// datasheet for the module. MeshCore starts without it; Meshtastic
+		// panics while bringing its heap up.
+		PSRAMMB: 8, PSRAMOctal: true,
 		// Serial is the USB port on this board: its MeshCore variant is
 		// built with ARDUINO_USB_CDC_ON_BOOT.
 		ConsoleOnUSB: true,

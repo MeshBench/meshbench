@@ -9,7 +9,6 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
-	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -77,7 +76,7 @@ func TestOneBuildReportsWhereItIsAndWhatItIs(t *testing.T) {
 		t.Errorf("read the image as %v / %v MB, want bootable and 16",
 			m["bootable"], m["flash_mb"])
 	}
-	if m["coproc_at_reset"] != false {
+	if m["card_required"] != false {
 		t.Error("a build nobody has touched came back with a setting on")
 	}
 	if _, err := st.Do(ctx, "firmware.details", "nothing-called-this"); err == nil {
@@ -112,26 +111,20 @@ func TestAnAmbiguousLabelIsRefusedRatherThanGuessed(t *testing.T) {
 }
 
 // The setting is kept beside the image, so it follows the build rather than
-// the board - and it is what the emulator is actually given.
-func TestASettingFollowsTheBuildIntoTheEmulator(t *testing.T) {
+// the board.
+func TestASettingFollowsTheBuild(t *testing.T) {
 	dir := aCacheWith(t, "LilyGo_TDeck", "companion_radio_usb@mesh-rs.bin")
 	st, _ := aSimWithLibrary(t)
 	ctx := t.Context()
 	image := filepath.Join(dir, "companion_radio_usb@mesh-rs.bin")
 
 	if _, err := st.Do(ctx, "firmware.update", map[string]any{
-		"version": "mesh-rs", "coproc_at_reset": true, "notes": "traps in its own vector",
+		"version": "mesh-rs", "card_required": true, "notes": "keeps its settings on a card",
 	}); err != nil {
 		t.Fatalf("firmware.update: %v", err)
 	}
-	if !firmware.LoadBuildSettings(image).CoprocAtReset {
+	if !firmware.LoadBuildSettings(image).CardRequired {
 		t.Fatal("the setting did not reach the file beside the image")
-	}
-	// And a node running this build is given it, which is the whole point.
-	node := &emulated.EmulatedNode{Machine: "esp32s3", SPI: 3, NSS: 9, Busy: 13,
-		CoprocAtReset: firmware.LoadBuildSettings(image).CoprocAtReset}
-	if !node.CoprocAtReset {
-		t.Error("a node built from this image was not told")
 	}
 
 	// Turning it off again has to be a different answer from not mentioning
@@ -142,15 +135,15 @@ func TestASettingFollowsTheBuildIntoTheEmulator(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !firmware.LoadBuildSettings(image).CoprocAtReset {
+	if !firmware.LoadBuildSettings(image).CardRequired {
 		t.Error("a call that said nothing about the setting turned it off")
 	}
 	if _, err := st.Do(ctx, "firmware.update", map[string]any{
-		"version": "mesh-rs", "coproc_at_reset": false,
+		"version": "mesh-rs", "card_required": false,
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if firmware.LoadBuildSettings(image).CoprocAtReset {
+	if firmware.LoadBuildSettings(image).CardRequired {
 		t.Error("saying no did not turn it off")
 	}
 }

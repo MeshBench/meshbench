@@ -25,11 +25,12 @@ import (
 // mesh that was not. Four minutes of a fifty-six node figure, with one of the
 // fifty-six aborted at hand-over, is how it was found.
 func (e *Engine) FirmwareCount() int {
+	e.noteGone()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	n := 0
 	for _, node := range e.nodes {
-		if node.Firmware != nil && !e.firmwareDown[node.specRef().Name] {
+		if _, down := e.firmwareDown[node.specRef().Name]; node.Firmware != nil && !down {
 			n++
 		}
 	}

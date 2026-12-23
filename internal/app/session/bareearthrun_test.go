@@ -82,7 +82,7 @@ func TestAnOfflineMachineStillMeasuresItsLinksAndSaysWhatOver(t *testing.T) {
 	if !g.Bare() || !g.Chosen {
 		t.Errorf("a machine with downloads off reports ground %+v", g)
 	}
-	if !strings.Contains(g.Note, "free space") {
+	if !strings.Contains(g.Note, "more reach than the real place") {
 		t.Errorf("a chosen bare-earth run does not say what it means: %q", g.Note)
 	}
 }
@@ -126,7 +126,7 @@ func TestBareEarthWithDownloadsOnIsNotTreatedAsAChoice(t *testing.T) {
 	if err := StudyGround(w, "coverage.compute", g); err == nil {
 		t.Fatal("a study over ground nobody fetched was answered rather than refused")
 	}
-	for _, want := range []string{"downloads are on", "did not finish"} {
+	for _, want := range []string{"has not been downloaded yet", "try again"} {
 		if !strings.Contains(g.Note, want) {
 			t.Errorf("the note does not say the fetch is what is missing: %q", g.Note)
 		}

@@ -26,6 +26,7 @@ func Register(st *state.Store, s *Sim) {
 	registerUI(st, s)
 	registerRunNeeds(st, s)
 	registerChannels(st, s)
+	registerScores(st, s)
 	registerExcessLoss(st, s)
 	registerPinnedLinks(st, s)
 	registerConsole(st, s)
@@ -165,9 +166,20 @@ func Register(st *state.Store, s *Sim) {
 		// blank network started after Fife had been accepted said "no study
 		// area" and still fetched only Fife.
 		s.areas = boundariesOf(f.areas)
+		w.DismissOfNetwork()
 		w.Sends, w.Assertions = f.sends, f.assertions
 		s.pinned, w.PinnedLinks = f.links, f.links
-		w.Seed = 9001
+		seed, freq := f.seed, f.freqMHz
+		if seed == 0 {
+			seed = defaultSeed
+		}
+		if freq <= 0 {
+			freq = defaultFreqMHz
+		}
+		w.Seed = seed
+		if f.excessDB != nil {
+			s.excessLossDB, s.excessSet = *f.excessDB, true
+		}
 		// Every blank network and every open passes through here, so this is
 		// the one place the name can be recorded without a second route
 		// leaving it stale.
@@ -181,12 +193,25 @@ func Register(st *state.Store, s *Sim) {
 		// open - which is exactly how the first attempt produced an
 		// application that never appeared. So: a job, and a map that draws
 		// proximity links until the real ones arrive.
-		s.build(f.scene, 869.618)
+		s.buildSeeded(f.scene, freq, seed)
+		// Another network, not a change to this one: its firmware starts when
+		// somebody presses play.
+		s.comeBack, s.removed = false, nil
+		// Nor are its companions this one's. A node of the same name had the
+		// last network's connection and everything said over it.
+		for name := range s.comps {
+			s.dropCompanion(name)
+		}
+		s.publishCompanions(w)
+		runReplaced(s, w)
 		// The term the build settled on, now rather than at the first tick:
 		// a network opened and not yet run showed 0 dB in Validate and Live
 		// feed while Simulation said 25.1.
 		w.ExcessLossDB, w.Calibrated = s.excessLossDB, s.excessSet
 		w.Links = nil
+		// Nothing in it is running yet. Left as they were, nodes of the same
+		// name went on reading "running" until the clock next moved.
+		w.Stats = s.nodeStats(nil)
 		// Always through warm, never a shortcut off a carried matrix: a
 		// carry-in - in-process or from disk under this geometry's
 		// fingerprint - primes the cache but is not proof every pair is
@@ -225,10 +250,8 @@ func Register(st *state.Store, s *Sim) {
 					delta := lp - s.lastLiveProfiles
 					s.lastLiveProfiles = lp
 					if !s.warming() {
-						w.Say(fmt.Sprintf(
-							"recomputed %d link(s) live, mid-run - a node's radio "+
-								"configuration changed since the last warm; "+
-								"\"rewarm links\" clears it", delta))
+						w.Say("measured " + counted(int(delta), "link") + " again during the run, because " +
+							"a node's radio settings changed; Recompute measures them all")
 					}
 				}
 				// A node that stops answering used to freeze the run
@@ -310,6 +333,9 @@ func Register(st *state.Store, s *Sim) {
 	}
 	s.installFn = installBody
 	registerClockVerbs(st, s)
+	registerComeBack(st, s)
+	registerRemovedNodes(st, s)
+	registerWarnings(st)
 	st.Handle("links.recompute", func(w *state.World, _ any) (any, error) {
 		// Also the verb a node move calls when the drag ends, so dragging a
 		// node across a country does not recompute every frame of the drag.
@@ -322,7 +348,9 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
-		w.Say(fmt.Sprintf("%d links measured", len(links)))
+		if len(w.Nodes) > 0 {
+			w.Say(counted(len(links), "link") + " measured")
+		}
 		// The budget is about a link, so it cannot exist before the links do.
 		// Asking for it on a timer at startup gave an empty panel, because
 		// measuring 48,000 path losses takes longer than any timer worth
@@ -335,8 +363,7 @@ func Register(st *state.Store, s *Sim) {
 			}
 		}
 		w.Budgets = s.budgetsFor(at, links)
-		w.Say(fmt.Sprintf("%d links, weighted by the weaker direction's margin",
-			len(links)))
+		s.bringFirmwareBack(st, w)
 		return map[string]any{"links": len(links)}, nil
 	})
 	registerJobControl(st)
@@ -350,7 +377,7 @@ func Register(st *state.Store, s *Sim) {
 	registerRunAndPlanVerbs(st, s)
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)
-	registerApplyFix(st, s)
+	registerPreviousFirmware(st, s)
 	registerNodeOutput(st, s)
 	registerNodeCard(st, s)
 	registerNodeOutputWindow(st, s)
@@ -362,4 +389,12 @@ func Register(st *state.Store, s *Sim) {
 	})
 	// Last, because it reads what everything above has registered.
 	excludeInternalFromJournal(st)
+}
+
+// counted is a number of things, said as somebody would: "1 link", "2 links".
+func counted(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
 }

@@ -130,7 +130,7 @@ reason macOS does: neither download is signed. Click **More info → Run
 anyway**. With the installer that happens once, at install; with the zip it can
 happen on each launch of an `.exe` from a Downloads folder.
 
-**Emulated boards work on Windows**, and Help > Setup can fetch what a compact
+**Emulated boards work on Windows**, and Settings > Resources can fetch what a compact
 build is missing, the same as anywhere else. That was not true until recently:
 the fetcher read ELF and Mach-O headers and would have refused a PE outright,
 it opened tars and Renode publishes its Windows build as a zip, and it finished
@@ -148,10 +148,10 @@ channel and the studies are unaffected.
 
 ### First run: what is missing, and what it costs
 
-**Help > Setup** is one page listing every dependency, what state it is in,
+**Settings > This computer** lists every dependency, what state it is in,
 what it would cost to fetch, and what to do about the ones the application
-cannot fetch itself. It opens on its own the first time something is missing,
-and stays out of the way afterwards. Over the control socket the same answer is
+cannot fetch itself. Pressing Play on a network that needs something
+not yet downloaded offers the download there and then. Over the control socket the same answer is
 `setup.check`, which reads the disk and never the network.
 
 The four things it reports:

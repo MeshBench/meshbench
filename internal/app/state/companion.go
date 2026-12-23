@@ -27,7 +27,7 @@ type Companion struct {
 	Name    string
 	Key     string
 	FreqKHz uint32
-	BWKHz   uint32
+	BWKHz   float64
 	SF, CR  uint8
 	TxDBm   uint8
 	// MaxTxDBm is the ceiling the radio reports, so the settings pane can

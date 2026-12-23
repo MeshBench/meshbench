@@ -52,6 +52,25 @@ func ParseName(name string) (b Build, ok bool) {
 	return b, b.Version != ""
 }
 
+// zephyrPattern is a name built from a Zephyr board target: the board, the
+// chip and core it qualifies one with where there are several, the role, and
+// the commit. rak4631-repeater-e6da09f.uf2,
+// heltec_wifi_lora32_v3-esp32s3-procpu-companion-e6da09f-merged.bin,
+// heltec_t114-companion-noscreen-e6da09f.uf2.
+var zephyrPattern = regexp.MustCompile(`^(.+?)(?:-[a-z0-9]+-(?:procpu|hpcore|cpuapp))?-(companion|repeater|room_server|observer|forwarder|kiss_modem)(?:-([a-z0-9_]+))?-([0-9a-f]{7,12})(-merged|-update)?\.(bin|uf2)$`)
+
+// parseZephyr reads such a name. It carries no version, so the release's tag
+// is that, given as version.
+func parseZephyr(name, version string) (Build, bool) {
+	m := zephyrPattern.FindStringSubmatch(name)
+	if m == nil {
+		return Build{}, false
+	}
+	b := Build{Board: m[1], Variant: m[3], Version: version, File: name, Format: m[6], Merged: m[5] == "-merged"}
+	b.Role = firmware.CanonicalRole(m[2])
+	return b, true
+}
+
 // role splits a published role word into the application and its variant.
 func role(word, extra string) (string, string) {
 	return firmware.CanonicalRole(word), extra

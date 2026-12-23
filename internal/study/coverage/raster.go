@@ -142,6 +142,13 @@ type Options struct {
 	// ProfileStepM is the terrain sampling interval along each path. Too coarse
 	// and a ridge is stepped over entirely; 30 m matches the usual DEM.
 	ProfileStepM float64
+
+	// ExcessLossDB is charged to every path over what the terrain costs it,
+	// the same figure the engine charges every link.
+	ExcessLossDB float64
+	// BuildingLossDB is what the buildings cost the path to a place, or nil
+	// for none. BestServer is handed its own, by station.
+	BuildingLossDB func(lat, lon, txAslM, rxAslM, distM float64) float64
 }
 
 // Compute evaluates a raster.
@@ -196,6 +203,9 @@ func evaluate(fixed Endpoint, fixedGround, lat, lon float64, t propagation.Terra
 	// path clearance it does not have.
 	loss := terrain.FSPLdB(distKm, freqMHz) +
 		terrain.MultiEdgeLossDB(profile, fixed.HeightAGLm, o.RemoteHeightAGLm, freqMHz)
+	if o.BuildingLossDB != nil {
+		loss += o.BuildingLossDB(lat, lon, fixedGround+fixed.HeightAGLm, remoteGround+o.RemoteHeightAGLm, distKm*1000)
+	}
 
 	return cellFromLoss(fixed, fixedGround, remoteGround, lat, lon, distKm, loss, o)
 }
@@ -204,6 +214,7 @@ func evaluate(fixed Endpoint, fixedGround, lat, lon float64, t propagation.Terra
 // both directions. Shared by the tile-walking path and the grid/GPU path, so
 // the two cannot disagree about anything except where the loss came from.
 func cellFromLoss(fixed Endpoint, fixedGround, remoteGround, lat, lon, distKm, loss float64, o Options) Cell {
+	loss += o.ExcessLossDB
 	txAlt := fixedGround + fixed.HeightAGLm
 	rxAlt := remoteGround + o.RemoteHeightAGLm
 	bearing := geo.BearingDeg(fixed.Lat, fixed.Lon, lat, lon)

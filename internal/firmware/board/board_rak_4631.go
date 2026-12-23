@@ -46,6 +46,9 @@ var rak4631Board = Board{
 		NssPin:   10,
 		IrqPort:  "gpio1",
 		IrqPin:   15,
+		// variant.h: P_LORA_SCLK 43, P1.11. Zephyr drives the radio from SPIM1
+		// on the same pins.
+		RadioSCK: 43,
 		// The Adafruit nRF52 core builds Serial as a TinyUSB CDC device, so the
 		// firmware's console is on USB and not on this part's UART.
 		ConsoleOnUSB: true,

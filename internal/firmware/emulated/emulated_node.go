@@ -3,7 +3,6 @@ package emulated
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -129,6 +128,10 @@ type EmulatedNode struct {
 	// on the same channel - Renode only, for now (#600).
 	LampPins []int
 	Buttons  *peripheral.ButtonSender
+	// PanelBusy is an e-paper panel's busy line, zero without one, and
+	// panelAt when it last moved, on the run's clock.
+	PanelBusy int
+	panelAt   uint32
 
 	// Air is where an nRF52 board's 2.4 GHz radio dials the workbench on
 	// loopback, AirPort its port; the workbench plays the other Bluetooth
@@ -137,8 +140,13 @@ type EmulatedNode struct {
 	AirPort int
 	// HCI is an ESP32 board's Bluetooth controller, played at HCI: the
 	// emulator sends the board's calls into Espressif's controller there.
-	// Nil leaves a Bluetooth build with no controller at all.
+	// Nil leaves a Bluetooth build with no controller at all, and is what it
+	// becomes for a build with no Bluetooth in it.
 	HCI *bluetooth.Controller
+
+	// NeedsBluetooth marks a build published as a Bluetooth one, which does
+	// not start where its controller cannot be found.
+	NeedsBluetooth bool
 
 	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
 	WiFi *WiFi
@@ -185,14 +193,10 @@ type EmulatedNode struct {
 
 	// PSRAMOctal selects an octal (OPI) part rather than a quad one.
 	PSRAMOctal bool
-	// PMU is the I2C address of the board's AXP192, or zero.
-	PMU uint8
-
-	// CoprocAtReset brings the coprocessors up enabled, which the part does
-	// not do. A property of the build rather than of the board, so it arrives
-	// from the build's own settings; EnvCoprocAtReset forces it on for every
-	// node regardless, which is how it is reached from a script.
-	CoprocAtReset bool
+	// PMU is the I2C address of the board's power chip, or zero; PMUChip is
+	// which one, 192 or 2101.
+	PMU     uint8
+	PMUChip int
 
 	// Emulator selects QEMU or Renode.
 	Emulator Emulator
@@ -217,10 +221,14 @@ type EmulatedNode struct {
 	// so without the pin the chip takes bytes for ever and executes no command.
 	Platform string
 	SPIBase  uint32
-	NssPort  string
-	NssPin   int
-	IrqPort  string
-	IrqPin   int
+	// RadioSCK and PanelSCK are where the radio's and the panel's clocks are
+	// wired, so a firmware that drives them from another controller still
+	// reaches them; zero where the board does not record them.
+	RadioSCK, PanelSCK int
+	NssPort            string
+	NssPin             int
+	IrqPort            string
+	IrqPin             int
 
 	// SoftDeviceDir is the cache the Nordic SoftDevice was fetched into.
 	//
@@ -233,6 +241,9 @@ type EmulatedNode struct {
 	// straight into the application as a .uf2 flashed over USB leaves it. It
 	// is what takes an update over Bluetooth.
 	BoardBootloader string
+	// MakerBootloader is the board's own bootloader file whether or not this
+	// image boots behind it, for naming it and for putting it back.
+	MakerBootloader string
 
 	// Dir is where the socket and logs live for this node.
 	Dir string
@@ -266,31 +277,6 @@ type EmulatedNode struct {
 }
 
 func (e *EmulatedNode) Kind() string { return "emulated" }
-
-// HasConsole is true once the emulator publishes a serial port we hold open:
-// QEMU on a socket file, Renode on a server terminal.
-//
-// It is a question about the port and not about the emulator, which is why it
-// asks the field rather than the backend. A board whose firmware prints over
-// USB gets no port from Renode, because nothing there models a USB device, and
-// answering yes for it would leave the console pane, provisioning and the fleet
-// commands all typing into a machine that cannot hear them.
-func (e *EmulatedNode) HasConsole() bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.serial != nil
-}
-
-// ConsoleIn is the node's serial port. An emulated node carries its own, rather
-// than the console frames the native shim answers on the bridge.
-func (e *EmulatedNode) ConsoleIn() io.Writer {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.serial == nil {
-		return nil
-	}
-	return e.serial
-}
 
 // Start brings the emulator up, with the chip inside it.
 //
@@ -354,13 +340,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
 
 	if e.Emulator == Renode {
-		e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP="+e.keptStorage())
-		if e.BoardBootloader != "" {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
-		}
-		if e.QSPI != nil {
-			e.radioEnv = append(e.radioEnv, "MESHBENCH_QSPI_KEEP="+e.keptQSPI())
-		}
+		e.radioEnv = append(e.radioEnv, e.renodeKeepEnv()...)
 		if err := e.startRenode(ctx, bridge); err != nil {
 			return err
 		}
@@ -415,36 +395,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		"-drive", "file=" + flash + ",if=mtd,format=raw",
 		"-chardev", "socket,id=con,path=" + conPath + ",server=on,wait=off",
 	}
-	// The order of these is the order of the ports: UART0, UART1, then the USB
-	// Serial/JTAG. Which one the console goes to depends on where this board's
-	// firmware put Serial, and the other two are filled in so the count still
-	// lands the console where it is meant to.
-	//
-	// UART0 keeps a log of its own either way. The ROM bootloader prints there
-	// before any of this is configured, and that output - the reset reason,
-	// the load addresses, the entry point - is what says whether a board
-	// started at all, which is exactly the question being asked of a board
-	// that says nothing afterwards.
-	if e.ConsoleOnUSB {
-		args = append(args, "-serial", "file:"+filepath.Join(e.Dir, romLogName))
-	} else {
-		args = append(args, "-serial", "chardev:con")
-	}
-	// The receiver's port, where the board has one: the second, which is the
-	// port its variant opens.
-	switch {
-	case e.GPSPath != "":
-		args = append(args,
-			"-chardev", "socket,id=gps,path="+e.GPSPath+",server=on,wait=off",
-			"-serial", "chardev:gps")
-	case e.ConsoleOnUSB:
-		// A placeholder, so the console lands on the third port rather than
-		// the second.
-		args = append(args, "-serial", "null")
-	}
-	if e.ConsoleOnUSB {
-		args = append(args, "-serial", "chardev:con")
-	}
+	args = append(args, e.serialPorts()...)
 	if e.CardPath != "" {
 		args = append(args, "-drive", "if=sd,format=raw,file="+e.CardPath)
 	}
@@ -460,6 +411,11 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		return err
 	}
 	args = append(args, bt...)
+	fuses, err := e.fuseArgs()
+	if err != nil {
+		return err
+	}
+	args = append(args, fuses...)
 	args = append(args, qemuLockstep(ctx, &e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
@@ -467,7 +423,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	e.qemu.Env = e.radioEnv
 	e.qemu.Stdout, e.qemu.Stderr = emuLog, emuLog
 	// The emulator dies with the simulator. Without this a workbench killed
-	// outright leaves a qemu-system-xtensa and a radioserver per node running,
+	// outright leaves a qemu-system-xtensa per node running,
 	// and the next run's radio socket is answered by the last run's model.
 	e.qemu.SysProcAttr = firmware.ChildProcAttr()
 	if err := e.qemu.Start(); err != nil {
@@ -476,22 +432,3 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	e.serial = peripheral.DialSerial(ctx, conPath, e.console)
 	return nil
 }
-
-// TeeConsole sends a copy of everything the node says on its serial port to w,
-// on top of the log file it always writes. Nil stops the copy.
-//
-// This is how an emulated node's output reaches the things that read a native
-// node's: the console pane, a companion client, meshcore-cli over TCP. Without
-// it the port was readable only by opening the log file afterwards, so every
-// emulated board was write-only to everything in the application that tried to
-// listen to it - which read as a board that had no serial port at all.
-func (e *EmulatedNode) TeeConsole(w io.Writer) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.console != nil {
-		e.console.SetTee(w)
-	}
-}
-
-// Stop and stopLocked live in emulated_reap.go, beside the bounded wait they
-// depend on to reap what they kill.

@@ -34,14 +34,20 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 	// the network that was asked for; if that one has gone, so has the reason
 	// to attach to anything.
 	eng, nodes := s.eng, s.nodes
+	s.startedFor = eng
 	go func() {
-		defer s.starting.Store(false)
 		ctx := context.Background()
+		// Last of all, once the flag is down: a network changed while this was
+		// starting is owed a start of its own, and could not have one until now.
+		defer askComeBack(ctx, st)
+		defer s.starting.Store(false)
 		// Cleared however this ends. Nothing took the job away, so the strip
 		// kept "telling every node what it is - 100%" for the rest of the
 		// session: a finished job that stays on screen is one somebody waits
 		// on, and it hid every job that came after it.
 		defer func() { _, _ = st.Do(ctx, "job.done", "firmware") }()
+		// A node whose program died is a node to start, not one that is up.
+		eng.DetachStopped()
 		_, _ = st.Do(ctx, "job.progress", state.Job{
 			ID: "firmware", What: "starting firmware on every node"})
 		err := eng.AttachNativeProgress(ctx, seed, func(done, total int) {
@@ -83,13 +89,13 @@ func sayFirmwareFailures(w *state.World, down []engine.FirmwareFailure) {
 	const named = 5
 	for i, f := range down {
 		if i == named {
-			w.Say(fmt.Sprintf("and %d more node(s) stopped answering in the same tick",
+			w.WarnOfNetwork(fmt.Sprintf("%d more stopped answering at the same moment",
 				len(down)-named))
 			return
 		}
-		w.Say(fmt.Sprintf(
-			"%s stopped answering and has been dropped from this run: %s; "+
-				"the rest of the mesh keeps going", f.Name, f.Why))
+		w.WarnOfNetwork(fmt.Sprintf(
+			"%s stopped answering: %s. The rest of the mesh keeps going; "+
+				"start it again from its panel", f.Name, f.Why))
 	}
 }
 
@@ -228,7 +234,7 @@ func provisionAll(eng *engine.Engine, nodes []scenario.Node,
 			if line.Comment {
 				continue
 			}
-			if err := en.Firmware.Bridge.Type([]byte(line.Command + "\r\n")); err != nil {
+			if err := en.Firmware.Bridge.TypeLine(line.Command); err != nil {
 				break
 			}
 			sent = true

@@ -6,6 +6,7 @@ require (
 	gioui.org v0.10.2
 	github.com/cogentcore/webgpu v0.23.0
 	github.com/godbus/dbus/v5 v5.2.2
+	github.com/klauspost/compress v1.21.0
 	github.com/ncruces/zenity v0.10.15
 	github.com/tinygo-org/cbgo v0.1.0
 	github.com/ulikunitz/xz v0.5.17

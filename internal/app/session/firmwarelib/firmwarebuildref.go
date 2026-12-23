@@ -3,6 +3,7 @@ package firmwarelib
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -109,6 +110,7 @@ func fetchRef(st *state.Store, id string, r gitRef) (string, error) {
 	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: "fetching " + r.what})
 	var out bytes.Buffer
 	run := func(args ...string) error {
+		//nolint:gosec // G204: git itself, and a ref starting with "-" is refused before here
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.Dir, cmd.Stdout, cmd.Stderr = r.dir, &out, &out
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
@@ -125,13 +127,36 @@ func fetchRef(st *state.Store, id string, r gitRef) (string, error) {
 		err = run(args...)
 	}
 	if err != nil {
-		reason := fmt.Sprintf("could not fetch %s from %s: %v", r.what, r.url, err)
+		reason := whyNoFetch(r, out.String(), err)
 		tail := strings.Split(strings.TrimSpace(out.String()), "\n")
-		_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: "fetch failed - " + reason, Finished: true, Failed: true})
+		_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: reason, Finished: true, Failed: true})
 		_, _ = st.Do(ctx, "firmware.build_failed", map[string]any{"role": "", "source": r.dir, "repo": r.url, "reason": reason, "tail": tail, "log": ""})
 		return "", err
 	}
 	return r.dir, nil
+}
+
+// whyNoFetch is why git could not bring a ref, in words. Git's own say
+// "couldn't find remote ref" for a branch nobody made and "could not read
+// Username" for a repository that is not there.
+func whyNoFetch(r gitRef, said string, err error) string {
+	from := strings.TrimSuffix(strings.TrimPrefix(r.url, "https://github.com/"), ".git")
+	low := strings.ToLower(said)
+	switch {
+	case errors.Is(err, exec.ErrNotFound):
+		return "building from a branch needs git, which this computer has not got"
+	case strings.Contains(low, "couldn't find remote ref"):
+		if strings.HasPrefix(r.refspec, "pull/") {
+			return from + " has no " + r.what
+		}
+		return from + " has no branch or tag called " + r.what
+	case strings.Contains(low, "could not resolve host") || strings.Contains(low, "failed to connect"):
+		return "this computer could not reach the site " + from + " is on; is it offline?"
+	case strings.Contains(low, "repository not found") || strings.Contains(low, "could not read username") ||
+		strings.Contains(low, "does not appear to be a git repository") || strings.Contains(low, "authentication failed"):
+		return "there is no repository at " + from + ", or it is private"
+	}
+	return fmt.Sprintf("could not fetch %s from %s: %v", r.what, from, err)
 }
 
 func dirExists(p string) bool {

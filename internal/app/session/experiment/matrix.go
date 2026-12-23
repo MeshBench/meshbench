@@ -22,6 +22,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -30,12 +31,14 @@ import (
 
 // Result is one arm at one seed.
 type Result struct {
-	Arm       string  `json:"arm"`
-	Seed      uint64  `json:"seed"`
-	TX        int     `json:"tx"`
-	RX        int     `json:"rx"`
-	Delivered int     `json:"delivered"`
-	Redundant int     `json:"redundant"`
+	Arm       string `json:"arm"`
+	Seed      uint64 `json:"seed"`
+	TX        int    `json:"tx"`
+	RX        int    `json:"rx"`
+	Delivered int    `json:"delivered"`
+	Redundant int    `json:"redundant"`
+	// FromBurst is Delivered less what had arrived before the first message.
+	FromBurst int     `json:"from_burst"`
 	Collided  int     `json:"collisions"`
 	AirtimeMs float64 `json:"airtime_ms"`
 	// Firmware is how many processes this cell actually started, so a cell
@@ -123,6 +126,9 @@ type experiment struct {
 	results []Result
 	log     []string
 	status  string
+	// began is when the first cell started, which with the cells done is all
+	// there is to say how long the rest will take.
+	began time.Time
 
 	// waveform is whether the cells ran in waveform mode, set as they start,
 	// because what helps identical seeds depends on it.
@@ -147,6 +153,8 @@ type experiment struct {
 	// worker still appending to them, so the new run's table carried the tail of
 	// the old one's cells and looked like a real measurement.
 	done chan struct{}
+	// left is the run's network having been replaced under it.
+	left bool
 }
 
 func (e *experiment) runsTotal() int { return len(e.Arms) * len(e.Seeds) }
@@ -179,6 +187,14 @@ func newExperiment() *experiment {
 func (e *experiment) publish(w *state.World) {
 	w.ExperimentArms = e.armLabels()
 	w.ExperimentSenders = append([]string(nil), e.Senders...)
+	w.ExperimentRuns = e.runRows()
+}
+
+// clearShown takes the last run's results off the panels. A new run that kept
+// them said "6 of 6 finished" before its first cell had started.
+func (e *experiment) clearShown(w *state.World) {
+	w.Experiment, w.Matrix = nil, e.deliveredMatrix()
+	w.ExperimentVerdict, w.ExperimentWarning = "", ""
 	w.ExperimentRuns = e.runRows()
 }
 

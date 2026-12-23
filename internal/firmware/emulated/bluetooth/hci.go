@@ -2,6 +2,7 @@ package bluetooth
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/aes"
 	"crypto/rand"
@@ -35,6 +36,7 @@ type Controller struct {
 	ownRandom   bool
 	random      [6]byte
 	advData     []byte
+	scanData    []byte
 	link        *hciLink
 }
 
@@ -63,6 +65,13 @@ func (c *Controller) Close() error {
 	return err
 }
 
+// OffersSerial reads the board's advert and what it answers a scan with.
+func (c *Controller) OffersSerial() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return bytes.Contains(c.advData, uartService[:]) || bytes.Contains(c.scanData, uartService[:])
+}
+
 // accept takes each connection the emulator makes. A board that restarts
 // connects again, and the newest connection is the board.
 func (c *Controller) accept() {
@@ -83,7 +92,7 @@ func (c *Controller) accept() {
 func (c *Controller) drop(why error) {
 	c.mu.Lock()
 	link := c.link
-	c.link, c.advertising, c.advData = nil, false, nil
+	c.link, c.advertising, c.advData, c.scanData = nil, false, nil, nil
 	if c.conn != nil {
 		_ = c.conn.Close()
 		c.conn = nil

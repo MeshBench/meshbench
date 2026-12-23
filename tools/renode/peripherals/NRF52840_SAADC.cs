@@ -64,6 +64,11 @@ namespace Antmicro.Renode.Peripherals.Analog
                     .WithValueField(0, 5, writeCallback: (_, v) => channelSelect[ch] = (uint)v,
                                     valueProviderCallback: _ => channelSelect[ch], name: "CH.PSELP")
                     .WithReservedBits(5, 27);
+                RegistersCollection.DefineRegister(ChannelBase + ch * ChannelStride + 4)
+                    .WithValueField(0, 32, name: "CH.PSELN");
+                RegistersCollection.DefineRegister(ChannelBase + ch * ChannelStride + 8)
+                    .WithValueField(0, 32, writeCallback: (_, v) => channelConfig[ch] = (uint)v,
+                                    valueProviderCallback: _ => channelConfig[ch], name: "CH.CONFIG");
             }
             RegistersCollection.DefineRegister(ResolutionRegister)
                 .WithValueField(0, 3, writeCallback: (_, v) => resolution = (uint)v,
@@ -112,6 +117,13 @@ namespace Antmicro.Renode.Peripherals.Analog
             Registers.Stopped.Define(this).WithFlag(0, out stopped, name: "EVENTS_STOPPED")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
 
+            // INTEN is the whole mask in one write, where the other two set and
+            // clear bits of it. Zephyr's driver uses it, and sleeps on the
+            // interrupt it asked for.
+            Registers.InterruptEnable.Define(this)
+                .WithValueField(0, 32, writeCallback: (_, v) => interruptEnabled = (uint)v,
+                                valueProviderCallback: _ => interruptEnabled, name: "INTEN")
+                .WithWriteCallback((_, __) => UpdateInterrupt());
             Registers.InterruptEnableSet.Define(this)
                 .WithValueField(0, 32, FieldMode.Read | FieldMode.Set,
                                 writeCallback: (_, value) => interruptEnabled |= (uint)value,
@@ -148,23 +160,45 @@ namespace Antmicro.Renode.Peripherals.Analog
                 return;
             }
             // The channels a scan converts, in order: those with an input
-            // selected, PSELP 1 to 8 being AIN0 to AIN7.
+            // selected, PSELP 1 to 8 being AIN0 to AIN7, 9 the chip's own
+            // supply and 13 a fifth of its high-voltage one.
             var scan = new System.Collections.Generic.List<int>();
-            foreach(var sel in channelSelect)
+            for(var ch = 0; ch < channelSelect.Length; ch++)
             {
-                if(sel >= 1 && sel <= 8)
+                var sel = channelSelect[ch];
+                if((sel >= 1 && sel <= 8) || sel == SupplySelect || sel == HighSupplySelect)
                 {
-                    scan.Add((int)sel - 1);
+                    scan.Add(ch);
                 }
             }
             for(var i = 0; i < resultMaxCount; i++)
             {
-                var raw = scan.Count == 0 ? 0u : inputs[scan[i % scan.Count]];
+                var raw = scan.Count == 0 ? 0u : Reading(scan[i % scan.Count]);
                 machine.SystemBus.WriteWord(resultPointer + (ulong)i * 2, (ushort)AtResolution(raw));
             }
             resultAmount = resultMaxCount;
             resultDone.Value = true;
             done.Value = true;
+        }
+
+        // Reading is one channel in 12-bit counts. An input is held in counts
+        // already. The supply is a voltage, so how it reads depends on the gain
+        // and reference the firmware chose: Meshtastic measures it before
+        // anything else and waits, blinking a lamp, until it is a safe one.
+        // Reading nothing there kept it waiting for good, silent on every
+        // nRF52 board.
+        private uint Reading(int ch)
+        {
+            var sel = channelSelect[ch];
+            if(sel <= 8)
+            {
+                return inputs[sel - 1];
+            }
+            var volts = sel == SupplySelect ? SupplyVolts : SupplyVolts / 5;
+            var config = channelConfig[ch];
+            var gain = Gains[(config >> 8) & 7];
+            var reference = ((config >> 12) & 1) == 0 ? 0.6 : SupplyVolts / 4;
+            return (uint)System.Math.Min(4095, volts * gain / reference * 4096);
         }
 
         // A reset the firmware asks for resets every peripheral, and the
@@ -177,6 +211,7 @@ namespace Antmicro.Renode.Peripherals.Analog
             base.Reset();
             interruptEnabled = resultPointer = resultMaxCount = resultAmount = 0;
             System.Array.Clear(channelSelect, 0, channelSelect.Length);
+            System.Array.Clear(channelConfig, 0, channelConfig.Length);
             resolution = 1;
             enabled = false;
             IRQ.Unset();
@@ -211,12 +246,16 @@ namespace Antmicro.Renode.Peripherals.Analog
         private bool enabled;
         private uint resolution = 1;
         private readonly uint[] channelSelect = new uint[8];
+        private readonly uint[] channelConfig = new uint[8];
         private readonly uint[] inputs = { PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp, PulledUp };
         private readonly IMachine machine;
 
         // A pin at 3.3 V through gain 1/6 against the 0.6 V reference: 3.3 / 3.6
         // of full scale, which is what an idle input with a pull-up reads.
         private const uint PulledUp = 3754;
+        private const uint SupplySelect = 9, HighSupplySelect = 13;
+        private const double SupplyVolts = 3.3;
+        private static readonly double[] Gains = { 1.0 / 6, 1.0 / 5, 1.0 / 4, 1.0 / 3, 1.0 / 2, 1, 2, 4 };
         private const long ChannelBase = 0x510, ChannelStride = 0x10, ResolutionRegister = 0x5F0;
 
         private enum Registers : long
@@ -231,6 +270,7 @@ namespace Antmicro.Renode.Peripherals.Analog
             ResultDone = 0x10C,
             CalibrateDone = 0x110,
             Stopped = 0x114,
+            InterruptEnable = 0x300,
             InterruptEnableSet = 0x304,
             InterruptEnableClear = 0x308,
             Status = 0x400,

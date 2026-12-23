@@ -2,7 +2,9 @@ package scenario
 
 import (
 	"fmt"
+	"strings"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/rf/antenna"
 	"github.com/MeshBench/meshbench/internal/world/sdr"
@@ -92,6 +94,25 @@ func (k Kind) Application() Role {
 	}
 }
 
+// Running is what a node of this kind is once it runs an application: the
+// kind that application belongs to. Its own kind stands where they agree, so an
+// advanced repeater stays one, and for an application no kind claims.
+//
+// A companion given a repeater's build and still called a companion was sent
+// the phone protocol, which the repeater read as the start of whatever was next
+// typed at its console and answered nothing.
+func (k Kind) Running(app Role) Kind {
+	if !k.RunsFirmware() || strings.HasPrefix(string(app), string(k.Application())) {
+		return k
+	}
+	for _, other := range []Kind{SimpleRepeater, Companion, RoomServer} {
+		if strings.HasPrefix(string(app), string(other.Application())) {
+			return other
+		}
+	}
+	return k
+}
+
 // Transmits reports whether the node is a mesh transmitter — a possible end
 // of a link, a coverage source, a provisioning target. An Emitter radiates
 // but does none of those; its power enters the model as noise, not as frames.
@@ -160,6 +181,12 @@ type FirmwareRef struct {
 	// whatever a flasher writes onto it. Role and Version say nothing then;
 	// the chip keeps what was written between starts, as a board does.
 	Blank bool `json:"blank,omitempty"`
+
+	// Linux is this node's own command line and wiring, where its build is a
+	// program for a Linux board and this node is not wired the way the build
+	// says: two of the same program on different radio hats, say. Nil runs
+	// it as the build is set up.
+	Linux *firmware.LinuxLaunch `json:"linux,omitempty"`
 }
 
 // Companion resolves a firmware reference to its plain role and transport,

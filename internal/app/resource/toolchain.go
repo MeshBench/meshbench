@@ -37,6 +37,9 @@ const (
 	// zipArchive is how Renode publishes its Windows build, and the reason a
 	// Windows fetch needed more than a PE header check.
 	zipArchive archiveKind = "zip"
+	// assembled is a tool put together here from several published parts,
+	// rather than one download: the Linux VM's image.
+	assembled archiveKind = "assembled"
 )
 
 // toolAsset is one published build, for one platform.
@@ -57,6 +60,10 @@ type toolAsset struct {
 	// Root is the top-level directory the archive unpacks to, so a removal has
 	// something to delete and an unpack has something to replace.
 	Root string
+	// Into is a directory of its own to unpack into, for an archive whose top
+	// level another tool's archive already uses: both QEMU builds unpack to
+	// qemu/, and installing one must not replace the other.
+	Into string
 	// Magic is what the executable must begin with once unpacked, so a build
 	// for the wrong platform is refused here rather than by the kernel three
 	// screens later.
@@ -86,7 +93,7 @@ type toolRelease struct {
 //
 // Exported because the caller that knows how many nodes are waiting is the one
 // that holds the scenario, and it should not have to know that every emulated
-// node needs radioserver while only an nRF52 needs Renode. Matched on the MCU
+// node needs the radio chip's model while only an nRF52 needs Renode. Matched on the MCU
 // prefix, which is the board catalogue's own field: "nRF52840" and "ESP32-S3"
 // are what a profile actually says.
 func ToolsFor(mcu string) []string {
@@ -178,6 +185,7 @@ func (t *Toolchain) row(r toolRelease) Row {
 	// not what the disk gave up: Renode unpacks to several times its download.
 	if n, err := treeBytes(t.installedAt(r), a, t.Dir); err == nil && n > 0 {
 		row.State, row.Path, row.Bytes, row.Estimated = OnDisk, t.installedAt(r), n, false
+		row.Outdated, row.Installed = t.outdated(r), t.installedRelease(r)
 		return row
 	}
 	// Not in the cache, which is not the same as not here.
@@ -200,8 +208,11 @@ func (t *Toolchain) row(r toolRelease) Row {
 	}
 	if t.Needed[r.Name] > 0 {
 		row.State = Needed
-		row.Why = fmt.Sprintf("%d node(s) here cannot boot without it: %s",
-			t.Needed[r.Name], r.Why)
+		nodes := "a node here cannot boot"
+		if n := t.Needed[r.Name]; n > 1 {
+			nodes = fmt.Sprintf("%d nodes here cannot boot", n)
+		}
+		row.Why = nodes + " without it: " + r.Why
 	}
 	return row
 }
@@ -246,6 +257,12 @@ func (t *Toolchain) Remove(_ context.Context, row Row) error {
 	for _, r := range toolReleases {
 		if r.Name != row.Name {
 			continue
+		}
+		if err := os.Remove(t.releaseNote(r)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if a, ok := r.asset(); ok && a.Kind == assembled {
+			return os.RemoveAll(t.installedAt(r))
 		}
 		if err := os.Remove(t.installedAt(r)); err != nil && !os.IsNotExist(err) {
 			return err

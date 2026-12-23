@@ -60,7 +60,7 @@ func TestAMissingToolSaysHowToGetThatTool(t *testing.T) {
 	for name, tool := range emulatorTools {
 		msg := tool.missing(name).Error()
 		for _, want := range []string{
-			name, "Help > Setup", "resource.fetch", ToolsDir(), tool.env,
+			name, "Resources", "resource.fetch", ToolsDir(), tool.env,
 		} {
 			if !strings.Contains(msg, want) {
 				t.Errorf("the message for %s does not mention %q:\n%s", name, want, msg)

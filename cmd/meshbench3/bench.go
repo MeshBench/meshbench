@@ -130,14 +130,32 @@ func (b *Bridge) Close() Result {
 	return Result{OK: true, Said: "Closed; every node on it has stopped"}
 }
 
+// frontID tells the session in front from any other, so the page can tell one
+// session's warnings from another's.
+func (b *Bridge) frontID() int {
+	if l := b.cur(); l != nil {
+		return l.id
+	}
+	return 0
+}
+
+// warn puts a warning on the session in front, where it waits to be read. An
+// event sent before the page is listening is an event nobody gets.
+func (b *Bridge) warn(text string) {
+	if l := b.cur(); l != nil {
+		_, _ = l.st.Do(b.ctx, "warnings.raise", map[string]any{"text": text})
+	}
+}
+
 // dirtying are the verbs that change what a save would write. A read of the
 // same verb, with no params, changes nothing and is not counted.
 var dirtying = map[string]bool{
 	"nodes.place": true, "nodes.delete": true, "nodes.delete_many": true, "nodes.move": true,
-	"nodes.keep": true, "nodes.regions": true, "nodes.antenna": true, "nodes.allow_flood": true,
+	"nodes.keep": true, "nodes.undelete": true, "node.rename": true, "nodes.regions": true, "nodes.antenna": true, "nodes.allow_flood": true,
 	"link.pin": true, "link.unpin": true, "node.set_firmware": true, "node.set_firmware_only": true,
 	"node.set_board": true, "node.aim": true, "radio.preset": true, "import.commit": true,
-	"boundary.prune": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
+	"boundary.prune": true, "boundary.accept": true, "boundary.load": true, "boundary.remove": true,
+	"schedule.add": true, "schedule.clear": true, "assert.add": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
 }
 
 // moving are the verbs after which the measured links no longer describe the
@@ -162,7 +180,8 @@ func (b *Bridge) noteChange(verb string, had bool) {
 		b.staleLinks = false
 		return
 	}
-	if !had {
+	// Two take no parameters, and are changes all the same.
+	if !had && verb != "nodes.undelete" && verb != "schedule.clear" {
 		return
 	}
 	if dirtying[verb] {

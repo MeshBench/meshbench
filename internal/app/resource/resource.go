@@ -67,6 +67,10 @@ type Row struct {
 	Bytes     int64
 	Estimated bool
 	State     State
+	// Outdated is whether the copy on disk is another release than Version,
+	// and Installed which one it is, empty when it predates being noted.
+	Outdated  bool
+	Installed string
 	// Why carries the reason for anything that is not a plain on-disk row:
 	// what it is needed for, or why it cannot be had.
 	Why string

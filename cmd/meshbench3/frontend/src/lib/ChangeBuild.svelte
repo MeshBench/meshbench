@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { boardLabel } from './emu.svelte';
   // Change build, from a node: the builds its role can run on this computer,
   // newest release first, with what each costs to fetch. Picking one downloads
   // it if it has to and restarts the node on it - or every node of the role.
@@ -25,7 +26,7 @@
     });
   });
   const chosen = $derived([...rows, ...boards].find(x => id(x) === pick));
-  const label = (b: string) => b.replace(/_/g, ' ');
+  const label = boardLabel;
   const word = $derived(role.replace(/^simple_/, '').replace(/_radio$/, '').replace(/_/g, ' '));
   const kB = (b: number) => (b >= 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} kB`);
 

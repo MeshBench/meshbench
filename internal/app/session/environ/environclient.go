@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -23,6 +24,22 @@ const environUserAgent = "MeshBench/1.0 (RF mesh simulator; building-footprint f
 
 // environGet is Get with the identity, and a polite retry on the
 // throttling answers.
+// pulledKey is where a pull keeps the count of what it has downloaded, so the
+// job can say so: a file here is often tens of megabytes, and a count of files
+// sat still for minutes at a time.
+type pulledKey struct{}
+
+type countedBody struct {
+	io.ReadCloser
+	n *atomic.Int64
+}
+
+func (c *countedBody) Read(p []byte) (int, error) {
+	n, err := c.ReadCloser.Read(p)
+	c.n.Add(int64(n))
+	return n, err
+}
+
 func environGet(ctx context.Context, url string) (*http.Response, error) {
 	return environDo(ctx, "GET", url, "", "")
 }
@@ -52,6 +69,9 @@ func environDo(ctx context.Context, method, url, contentType, body string) (*htt
 			_ = resp.Body.Close()
 			time.Sleep(time.Duration(20*(attempt+1)) * time.Second)
 			continue
+		}
+		if n, ok := ctx.Value(pulledKey{}).(*atomic.Int64); ok {
+			resp.Body = &countedBody{resp.Body, n}
 		}
 		return resp, nil
 	}

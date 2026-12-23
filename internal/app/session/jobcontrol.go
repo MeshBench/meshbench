@@ -18,6 +18,9 @@ func registerJobControl(st *state.Store) {
 		if !ok {
 			return nil, wrongCallback("job.progress")
 		}
+		if j.Failed {
+			w.Warn(j.What)
+		}
 		for i := range w.Jobs {
 			if w.Jobs[i].ID == j.ID {
 				// A progress update carries counts, not closures. The callback

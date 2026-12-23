@@ -40,8 +40,10 @@ var seeedSenseCapSolarBoard = Board{
 		BootloaderVID: 0x2886,
 		BootloaderPID: 0x0044,
 		NssPin:        4,
-		IrqPort:       "gpio0",
-		IrqPin:        3,
+		// variant.h: PIN_SPI_SCK 8, which variant.cpp maps to P1.13.
+		RadioSCK: 45,
+		IrqPort:  "gpio0",
+		IrqPin:   3,
 		// PIN_USER_BTN is D13, P1.01, pulled up by the board. Held high here so
 		// an undriven input does not read as the button pressed.
 		IdleHighPins: []GPIOPin{{Port: "gpio1", Pin: 1}},

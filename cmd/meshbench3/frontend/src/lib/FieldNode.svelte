@@ -18,6 +18,12 @@
 </script>
 
 {#if n}
-  {#if head}<header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.state || 'Not started'}</span><span class="chip">{n.version || 'no build'}</span>{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>{/if}
-  <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state, running: n.running, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated', crash: n.crash }} {onsend} />
+  {#if head}<header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.kind === 'sdr-observer' ? 'Listening' : n.kind === 'emitter' ? 'Sends noise' : n.state || 'Not started'}</span>{#if n.kind !== 'sdr-observer' && n.kind !== 'emitter'}<span class="chip">{n.version || 'no build'}</span>{/if}{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>{/if}
+  <NodeTabs n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.hardware || n.board, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state, running: n.running, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated', why: n.stopped_why, crash: n.crash }} {onsend} />
 {/if}
+
+<style>
+  header{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-shrink:0}
+  header small{color:var(--faint);font-size:12.5px}
+  header h3{font-size:19px;margin:2px 0 6px;overflow-wrap:anywhere}
+</style>

@@ -219,6 +219,8 @@ func TestVerifyBundleRefusesABundleWithoutItsEmulators(t *testing.T) {
 	full := t.TempDir()
 	for _, name := range []string{
 		"libvirtualsx1262.so",
+		// The window: what every launcher opens.
+		"meshbench3",
 		"qemu-meshbench/bin/qemu-system-xtensa",
 		"renode_1.16.1-portable/renode",
 		// Renode reads these at runtime, so a bundle without them can start an
@@ -249,6 +251,17 @@ func TestVerifyBundleRefusesABundleWithoutItsEmulators(t *testing.T) {
 	if code, out := run(t, "", script, full, "linux-amd64"); code != 0 {
 		t.Fatalf("a complete bundle was refused, exit %d:\n%s", code, out)
 	}
+
+	// And the same bundle with the window taken out: the launcher would open
+	// nothing, which is how every release before this one would have shipped
+	// the redesigned interface had it pointed at it.
+	if err := os.Remove(filepath.Join(full, "meshbench3")); err != nil {
+		t.Fatal(err)
+	}
+	code, out = run(t, "", script, full, "linux-amd64")
+	if code == 0 || !strings.Contains(out, "meshbench3") {
+		t.Errorf("a bundle without the window passed, or did not say so (exit %d):\n%s", code, out)
+	}
 }
 
 // A compact bundle is meant to carry no emulators, so holding it to the bundled
@@ -264,6 +277,8 @@ func TestVerifyBundleJudgesEachVariantByItsOwnRules(t *testing.T) {
 	compact := t.TempDir()
 	for _, name := range []string{
 		"libvirtualsx1262.so",
+		// The window: what every launcher opens.
+		"meshbench3",
 		"renode-support/peripherals/VirtualSX1262.cs",
 		// Compact means no emulators, not no font.
 		"fonts/NotoColorEmoji.ttf",
@@ -319,6 +334,8 @@ func TestVerifyBundleRefusesABundleWithoutTheEmojiFont(t *testing.T) {
 		dir := t.TempDir()
 		names := []string{
 			"libvirtualsx1262.so",
+			// The window: what every launcher opens.
+			"meshbench3",
 			"renode-support/peripherals/VirtualSX1262.cs",
 			// Present, so this test refuses for the font and nothing else.
 			"tools/dissector/meshbench.lua",
@@ -371,6 +388,8 @@ func TestVerifyBundleRefusesABundleWithoutTheDissectors(t *testing.T) {
 		dir := t.TempDir()
 		names := []string{
 			"libvirtualsx1262.so",
+			// The window: what every launcher opens.
+			"meshbench3",
 			"renode-support/peripherals/VirtualSX1262.cs",
 			"fonts/NotoColorEmoji.ttf",
 		}

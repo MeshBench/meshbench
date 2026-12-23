@@ -76,16 +76,16 @@ export class Firmware {
    *  answers. */
   async update(build, {
     board = "", role = "", label, newRole, newBoard,
-    coprocAtReset, cardRequired, dialect, notes,
+    cardRequired, dialect, notes, linux,
   } = {}) {
     const p = buildID(build, { board, role });
     if (label !== undefined) p.label = label;
     if (newRole !== undefined) p.new_role = newRole;
     if (newBoard !== undefined) p.new_board = newBoard;
-    if (coprocAtReset !== undefined) p.coproc_at_reset = coprocAtReset;
     if (cardRequired !== undefined) p.card_required = cardRequired;
     if (dialect !== undefined) p.dialect = dialect;
     if (notes !== undefined) p.notes = notes;
+    if (linux !== undefined) p.linux = linux;
     const moved = (await this._wb.call("firmware.update", p)) || {};
     // Read back under whatever it is called now, which is not what it was
     // called if this was a rename.
@@ -125,7 +125,19 @@ export class Firmware {
     return (await this._wb.call("firmware.builds", { device, role, flash_only: flashOnly }))?.builds ?? [];
   }
   /** Put one source's build in the library. Resolves once it has started. */
-  async fetch(source, file) { await this._wb.call("firmware.source.fetch", { source, file }); }
+  async fetch(source, file, version = "") { await this._wb.call("firmware.source.fetch", { source, file, version }); }
+  /** Every device a build exists for, this computer first. */
+  async devices({ source = "", role = "", variant = "", onDisk = false } = {}) {
+    return (await this._wb.call("firmware.devices", { source, role, variant, on_disk: onDisk }))?.devices ?? [];
+  }
+  /** The builds for a device, a line per publisher and program, newest first,
+   *  published and downloaded together. */
+  async shelf({ device = "", source = "", role = "", variant = "", onDisk = false } = {}) {
+    return (await this._wb.call("firmware.shelf", { device, source, role, variant, on_disk: onDisk }))?.lines ?? [];
+  }
+  /** What the network's nodes run, a group per build, with the newer release
+   *  where there is one. */
+  async fleet() { return (await this._wb.call("firmware.fleet"))?.groups ?? []; }
 
   /** Fetch a published build. It returns once the download has been asked for,
    *  not once it has landed: wait on the job.
@@ -152,6 +164,42 @@ export class Firmware {
     if (board) p.board = board;
     if (label) p.label = label;
     return (await this._wb.call("firmware.import", p)) || {};
+  }
+
+  /** Say what each file or folder of builds is, what it would be imported as,
+   *  whether it runs there and which nodes it fits, importing nothing. The
+   *  dry run behind `importMany`. */
+  async inspect(...paths) {
+    return ((await this._wb.call("firmware.inspect", { paths })) || {}).rows || [];
+  }
+
+  /** Import several builds at once, each `{path, board, role, label}` with
+   *  anything left out answered as `inspect` answers it; `pin` puts each on
+   *  the nodes it fits, `apply` restarts the running ones on it now. */
+  async importMany(items, { pin = false, apply = false } = {}) {
+    return (await this._wb.call("firmware.import_many", { items, pin, apply })) || {};
+  }
+
+  /** Take a build again whenever the file it was imported from changes, and
+   *  restart the nodes running it; `on: false` stops. */
+  async watch(version, { board, role, on = true } = {}) {
+    const p = { version, on };
+    if (board !== undefined) p.board = board;
+    if (role) p.role = role;
+    return (await this._wb.call("firmware.watch", p)) || {};
+  }
+
+  /** The builds being watched, and the files they are taken from. */
+  async watching() {
+    return ((await this._wb.call("firmware.watching", {})) || {}).builds || [];
+  }
+
+  /** Take a build again from its file now, restarting the running nodes on it. */
+  async reload(version, { board, role } = {}) {
+    const p = { version };
+    if (board !== undefined) p.board = board;
+    if (role) p.role = role;
+    return (await this._wb.call("firmware.reload", p)) || {};
   }
 
   /** Remove a build from the cache, and say what was removed.

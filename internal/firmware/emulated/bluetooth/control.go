@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag"
 )
 
 // Link-layer control opcodes this central sends or answers (Core Vol 6,
@@ -46,6 +47,7 @@ func (l *Link) control(p []byte) error {
 	if len(p) == 0 {
 		return nil
 	}
+	diag.Printf("bluetooth", "link: control % X", p)
 	switch p[0] {
 	case llVersionInd:
 		// Core 5.2, company 0xFFFF: the identifier the SIG reserves for

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerImportFeedVerbs(st *state.Store, s *Sim) {
@@ -20,6 +21,10 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 		// to. The refusal is the answer to the call that was made.
 		if url == "" {
 			return nil, badParams("import.describe needs a url to fetch")
+		}
+		url, err := WebAddress(url)
+		if err != nil {
+			return nil, err
 		}
 		// The study area as it stands, read here on the store's goroutine
 		// rather than in the worker, which must not reach into the session.
@@ -34,7 +39,7 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 			defer cancel()
 			im, err := ImportFrom(ctx, url, region)
 			if err != nil {
-				_, _ = st.Do(context.Background(), "import.failed", err.Error())
+				_, _ = st.Do(context.Background(), "import.failed", plain.Why(err))
 				return
 			}
 			_, _ = st.Do(context.Background(), "import.set", im)
@@ -68,7 +73,7 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 				w.Jobs[i].What = "reading traffic failed: " + msg
 			}
 		}
-		w.Say("import failed: " + msg)
+		w.Warn("import failed: " + msg)
 		return nil, nil
 	})
 
@@ -93,6 +98,10 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 		if url == "" {
 			return nil, fmt.Errorf("no deployment to pull from")
 		}
+		url, err := WebAddress(url)
+		if err != nil {
+			return nil, err
+		}
 		// Set only once the request is accepted, so a refused pull does not
 		// leave the feed reading as running.
 		s.feeding.Store(true)
@@ -113,7 +122,7 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 				// publish nodes and not receptions, and telling somebody the
 				// import failed when the import worked sends them to the
 				// wrong place.
-				_, _ = st.Do(context.Background(), "feed.failed", err.Error())
+				_, _ = st.Do(context.Background(), "feed.failed", plain.Why(err))
 				return
 			}
 			// Stopped while this pull was in the air. Landing it anyway is
@@ -143,7 +152,7 @@ func registerImportFeedVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("feed.failed", func(w *state.World, p any) (any, error) {
 		msg := soleString(p)
-		w.Say("no live feed: " + msg)
+		w.Warn("no live feed: " + msg)
 		return nil, nil
 	})
 

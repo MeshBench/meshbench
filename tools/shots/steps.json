@@ -80,10 +80,7 @@
         "3s"
       ],
       "expect": "the panel draws its own content, with no empty region and no placeholder text",
-      "play": true,
-      "env": {
-        "MESHBENCH_ENERGY": "1"
-      }
+      "play": true
     },
     {
       "name": "panel-events",
@@ -467,10 +464,7 @@
         "3s"
       ],
       "expect": "a window of its own with a title bar, draggable, and the same content as the docked panel",
-      "play": true,
-      "env": {
-        "MESHBENCH_ENERGY": "1"
-      }
+      "play": true
     },
     {
       "name": "popout-events",

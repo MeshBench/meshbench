@@ -149,6 +149,10 @@ type Bridge struct {
 	// counts claims so a release can tell whether its own is still current.
 	claimed  bool
 	claimGen uint64
+	framed   bool // the console carries binary log records: see TypeLine
+	terminal bool // a program reading a terminal, not a serial port: see lineEnd
+	// gate holds typed lines for a board that is not listening yet.
+	gate *echoGate
 
 	ln   net.Listener
 	node string
@@ -476,18 +480,14 @@ func (b *Bridge) send(kind byte, payload []byte) error {
 	return err
 }
 
-// Attached reports whether an emulator is connected.
-func (b *Bridge) Attached() bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.conn != nil
-}
-
 func (b *Bridge) Close() error {
 	b.mu.Lock()
 	wasOpen := !b.closed
 	b.closed = true
 	c := b.conn
+	if b.gate != nil && b.gate.timer != nil {
+		b.gate.timer.Stop()
+	}
 	b.mu.Unlock()
 	if wasOpen {
 		close(b.done)

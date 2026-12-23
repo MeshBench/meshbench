@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -24,13 +26,13 @@ type Doer interface {
 // The body is read before decoding so an error can quote what actually came
 // back. A provider that fails with "invalid character '<'" when the answer was
 // an HTML login page is a bad afternoon; quoting the first line of it is not.
-func fetchJSON(ctx context.Context, d Doer, url string, headers map[string]string, out any) error {
+func fetchJSON(ctx context.Context, d Doer, at string, headers map[string]string, out any) error {
 	if d == nil {
 		d = http.DefaultClient
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, at, nil)
 	if err != nil {
-		return fmt.Errorf("provider: build request for %s: %w", url, err)
+		return fmt.Errorf("provider: build request for %s: %w", at, err)
 	}
 	req.Header.Set("Accept", "application/json")
 	for k, v := range headers {
@@ -39,22 +41,38 @@ func fetchJSON(ctx context.Context, d Doer, url string, headers map[string]strin
 
 	resp, err := d.Do(req)
 	if err != nil {
-		return fmt.Errorf("provider: fetch %s: %w", url, err)
+		return fmt.Errorf("provider: fetch %s: %w", at, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if err != nil {
-		return fmt.Errorf("provider: read %s: %w", url, err)
+		return fmt.Errorf("provider: read %s: %w", at, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("provider: %s returned %s: %s", url, resp.Status, firstLine(body))
+		if resp.StatusCode == http.StatusNotFound {
+			return fmt.Errorf("%s has no mesh data at that address (404): is it a CoreScope or Beacon site?", hostOf(at))
+		}
+		if strings.HasPrefix(strings.TrimSpace(string(body)), "<") {
+			return plain.Refused(resp)
+		}
+		return fmt.Errorf("%s answered %s: %s", hostOf(at), resp.Status, firstLine(body))
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return fmt.Errorf("provider: %s returned unparseable JSON (%w); body began: %s",
-			url, err, firstLine(body))
+		if strings.HasPrefix(strings.TrimSpace(string(body)), "<") {
+			return fmt.Errorf("%s answered with a web page rather than data: check it is the address of a CoreScope or Beacon site, and that this network has no sign-in page", hostOf(at))
+		}
+		return fmt.Errorf("%s answered with something that is not mesh data: %s", hostOf(at), firstLine(body))
 	}
 	return nil
+}
+
+// hostOf is the site in an address, for a sentence somebody reads.
+func hostOf(at string) string {
+	if u, err := url.Parse(at); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return at
 }
 
 func firstLine(b []byte) string {

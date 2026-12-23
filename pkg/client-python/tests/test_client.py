@@ -34,7 +34,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 
 @pytest.fixture(scope="session")
-def binary() -> str:
+def binary():
     """Build the workbench once for the whole run.
 
     A few seconds, and it buys tests that fail when the verbs move - which is
@@ -42,7 +42,8 @@ def binary() -> str:
     """
     named = os.environ.get("MESHBENCH_BINARY")
     if named:
-        return named
+        yield named
+        return
     # Built from this tree before anything on PATH: an installed release is
     # last season's verbs and boards, and testing this client against it
     # failed for boards the tree had added since, which is the opposite of
@@ -50,9 +51,11 @@ def binary() -> str:
     if not shutil.which("go"):
         found = shutil.which("meshbench")
         if found:
-            return found
+            yield found
+            return
         pytest.skip("no meshbench binary and no Go to build one")
-    out = os.path.join(tempfile.mkdtemp(prefix="meshbench-bin"), "meshbench")
+    folder = tempfile.mkdtemp(prefix="meshbench-bin")
+    out = os.path.join(folder, "meshbench")
     build = subprocess.run(
         ["go", "build", "-o", out, "./cmd/meshbench"],
         cwd=REPO,
@@ -61,8 +64,10 @@ def binary() -> str:
         check=False,
     )
     if build.returncode != 0:
+        shutil.rmtree(folder, ignore_errors=True)
         pytest.skip(f"could not build the workbench: {build.stderr}")
-    return out
+    yield out
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 @pytest.fixture
@@ -159,7 +164,7 @@ RELEASED = "9.9.9"
 
 
 @pytest.fixture(scope="session")
-def released_binary() -> str:
+def released_binary():
     """A workbench that believes it is a release, built once for the whole run.
 
     The rule this exercises only applies between two release builds, and there
@@ -168,7 +173,8 @@ def released_binary() -> str:
     """
     if not shutil.which("go"):
         pytest.skip("no Go to build a stamped workbench with")
-    out = os.path.join(tempfile.mkdtemp(prefix="meshbench-release"), "meshbench")
+    folder = tempfile.mkdtemp(prefix="meshbench-release")
+    out = os.path.join(folder, "meshbench")
     stamped = "github.com/MeshBench/meshbench/internal/app/version.Version"
     stamp = f"-X {stamped}=v{RELEASED}"
     build = subprocess.run(
@@ -179,8 +185,10 @@ def released_binary() -> str:
         check=False,
     )
     if build.returncode != 0:
+        shutil.rmtree(folder, ignore_errors=True)
         pytest.skip(f"could not build a stamped workbench: {build.stderr}")
-    return out
+    yield out
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def test_a_client_from_another_release_is_refused(released_binary, tmp_path):

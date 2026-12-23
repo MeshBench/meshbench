@@ -59,10 +59,10 @@ func Boot(o Options) (*state.Store, *Sim) {
 	sm := &Sim{}
 	if !o.NoPrefs {
 		if err := sm.LoadPrefs(); err != nil {
-			// Before the store runs and before a window exists, so stderr is
-			// the only place this can be said - and it has to be said
-			// somewhere: unreadable settings and settings nobody ever chose
+			// In the window when there is one, and on stderr for a run that
+			// has none: unreadable settings and settings nobody ever chose
 			// look identical from the inside.
+			st.WarnAtStart(err.Error())
 			fmt.Fprintln(os.Stderr, err)
 		}
 	}

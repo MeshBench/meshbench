@@ -16,7 +16,6 @@ export type View = {
   addPart: (k: string, x: number, y: number) => void;
   openLink: (k: string) => void;
   openWidget: (w: Widget) => void;
-  send: (i: number) => void;
   templates: () => void;
 };
 
@@ -38,7 +37,6 @@ function nodeItems(v: View, i: number): Item[] {
   const tab = (t: string) => () => { MB.sel = i; MB.link = ''; S.ntab = t; };
   const items: Item[] = [
     { label: 'Link to another node…', act: () => v.link(i) },
-    { label: 'Send a flood advert from here', act: () => v.send(i) },
     { label: 'Power and batteries', act: tab('Power') },
     { label: n.board ? 'Run it on this computer instead' : 'Run it on a real board, emulated…', act: n.board ? () => runHere(n) : tab('Overview') },
     { label: 'Console', act: tab('Console') },

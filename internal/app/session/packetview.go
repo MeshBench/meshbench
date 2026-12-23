@@ -262,14 +262,9 @@ func (s *Sim) buildPacket(id uint64) *state.Packet {
 			}
 		}
 	}
-	reached := map[string]bool{}
-	for _, h := range pk.Journey {
-		for _, n := range h.Heard {
-			reached[n] = true
-		}
-	}
-	pk.Transmissions, pk.Reached = len(pk.Journey), len(reached)
 	pk.RelayedBy, pk.HeardNotRelayed, pk.NeverHeard = whoRelayed(pk.Journey)
+	pk.Transmissions, pk.Reached = len(pk.Journey), reachedBy(pk)
+	pk.NotRelayedWhy = notRelayedWhy(pk, d, s.nodes, s.eng.NowMs())
 
 	// The radio-level truth, per receiver, for every transmission of the
 	// message - a journey spans every hop, and the clicked packet is only
@@ -315,3 +310,7 @@ func hexDump(frame []byte) []string {
 	}
 	return out
 }
+
+// reachedBy is how many nodes a message got to: those that relayed it and those
+// that only heard it. Its sender hears the relays come back, and is not one.
+func reachedBy(pk *state.Packet) int { return len(pk.RelayedBy) + len(pk.HeardNotRelayed) }

@@ -9,9 +9,11 @@
 package fixture
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -36,22 +38,26 @@ import (
 // 2 adds links: measured path losses pinned on named pairs. A build that
 // ignored them would run the modelled figures instead and say nothing, which
 // is a misreading, so the number moved.
-const Format = 2
+//
+// 3 adds the path loss a network was calibrated to. Ignored, the network runs
+// at the general figure instead and says nothing.
+const Format = 3
 
-// FormatFor is the number a file with these pinned links is written under: 2
-// only when it has some. A file without them is exactly what format 1 was, so
-// it keeps 1 and an older build still opens it.
-func FormatFor(links []scenario.PinnedLink) int {
-	if len(links) == 0 {
-		return 1
+// FormatFor is the lowest number a file holding these can be written under, so
+// that a file with nothing newer in it still opens in an older build.
+func FormatFor(links []scenario.PinnedLink, excessLossDB *float64) int {
+	switch {
+	case excessLossDB != nil:
+		return 3
+	case len(links) > 0:
+		return 2
 	}
-	return Format
+	return 1
 }
 
 // Fixture is a saved study: the nodes, the boundary they were chosen from, the
 // traffic to send, and what must be true afterwards.
 //
-// A saved network is the nodes alone, which loses the study around them.
 // Reopening a piece of work should reopen the work, not the nodes it happened
 // to contain.
 type Fixture struct {
@@ -75,6 +81,10 @@ type Fixture struct {
 	// Links are measured path losses that replace the model's on the pairs
 	// they name. See scenario.PinnedLink.
 	Links []scenario.PinnedLink `json:"links,omitempty"`
+
+	// ExcessLossDB is what the network was calibrated to lose beyond the
+	// terrain. Absent where nobody calibrated it.
+	ExcessLossDB *float64 `json:"excess_loss_db,omitempty"`
 
 	Sends      []Send      `json:"sends"`
 	Assertions []Assertion `json:"assertions"`
@@ -112,6 +122,24 @@ type Assertion struct {
 	MaxPct   float64 `json:"max_pct,omitempty"`
 }
 
+// damaged says what is wrong with a file that did not read, in the terms of
+// somebody who picked it from a dialog: an empty file, one that stops half way,
+// or one that was never a network. The parser's own words follow for whoever
+// is editing it by hand.
+func damaged(path string, b []byte, err error) error {
+	name := filepath.Base(path)
+	switch trimmed := bytes.TrimSpace(b); {
+	case len(trimmed) == 0:
+		return fmt.Errorf("%s is empty, so there is no network in it", name)
+	case trimmed[0] != '{':
+		return fmt.Errorf("%s is not a MeshBench network", name)
+	case strings.Contains(err.Error(), "unexpected end"):
+		return fmt.Errorf("%s stops part way through: it was cut short when it was saved or copied", name)
+	default:
+		return fmt.Errorf("%s is damaged and cannot be read (%w)", name, err)
+	}
+}
+
 // Load reads a fixture by path or by name.
 //
 // A path is read as given. A name goes through Find, which looks where an
@@ -124,7 +152,7 @@ func Load(path string) (*Fixture, error) {
 	}
 	var f Fixture
 	if err := json.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("%s is not a fixture: %w", path, err)
+		return nil, damaged(path, b, err)
 	}
 	if err := readable(path, f.Format); err != nil {
 		return nil, err

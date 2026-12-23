@@ -35,7 +35,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		}
 		en, ok := s.eng.NodeByName(node)
 		if !ok || en.Firmware == nil {
-			return nil, fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
+			return nil, s.noCompanion(node)
 		}
 		if s.comps == nil {
 			s.comps = map[string]*compSession{}
@@ -200,7 +200,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		// it here rather than in the client keeps the order on the wire,
 		// which a UI that fires two verbs cannot promise.
 		if n, ok := namedNum(p, "path_hash"); ok {
-			if err := setPathHash(en, uint8(n)); err != nil {
+			if err := s.setPathHash(en, uint8(n)); err != nil {
 				return nil, err
 			}
 			// Re-read what the node now holds, as companion.configure does.
@@ -208,13 +208,13 @@ func registerCompanion(st *state.Store, s *Sim) {
 			// the composer's only-when-it-differs guard keeps firing, and
 			// every subsequent message rewrites flash with the value already
 			// there - the exact cost the guard exists to avoid.
-			_ = en.Firmware.Bridge.Type(compFrame(proto.DeviceQuery()))
+			_ = s.eng.CompanionStream(en).Type(compFrame(proto.DeviceQuery()))
 		}
 		if err := silentCompanion(c, node); err != nil {
 			return nil, err
 		}
-		at := time.Now()
-		if err := en.Firmware.Bridge.Type(compFrame(proto.SendChannelText(idx, at, text))); err != nil {
+		at := s.runTime()
+		if err := s.eng.CompanionStream(en).Type(compFrame(proto.SendChannelText(idx, at, text))); err != nil {
 			return nil, err
 		}
 		// Kept, because nothing comes back to echo it. The node transmits and
@@ -245,7 +245,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		if err := silentCompanion(c, node); err != nil {
 			return nil, err
 		}
-		if err := en.Firmware.Bridge.Type(compFrame(proto.SendSelfAdvert(flood))); err != nil {
+		if err := s.eng.CompanionStream(en).Type(compFrame(proto.SendSelfAdvert(flood))); err != nil {
 			return nil, err
 		}
 		c.note("advert sent")
@@ -267,7 +267,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		if v, ok := namedNum(p, "index"); ok {
 			idx = uint8(v)
 		}
-		if err := en.Firmware.Bridge.Type(compFrame(proto.GetChannel(idx))); err != nil {
+		if err := s.eng.CompanionStream(en).Type(compFrame(proto.GetChannel(idx))); err != nil {
 			return nil, err
 		}
 		return map[string]any{"asked_for_channel": idx}, nil
@@ -320,13 +320,13 @@ func registerCompanion(st *state.Store, s *Sim) {
 			// sha256 of the "#"-prefixed name.
 			frame = proto.SetDefaultScope(name, provider.RegionKey(name))
 		}
-		if err := en.Firmware.Bridge.Type(compFrame(frame)); err != nil {
+		if err := s.eng.CompanionStream(en).Type(compFrame(frame)); err != nil {
 			return nil, err
 		}
 		// Ask, rather than record what we meant. Both name and key are stored
 		// by the firmware and it matches on the key, so a name that was
 		// accepted is the only proof the scope is real.
-		_ = en.Firmware.Bridge.Type(compFrame(proto.GetDefaultScope()))
+		_ = s.eng.CompanionStream(en).Type(compFrame(proto.GetDefaultScope()))
 		c.note("scope set to " + orUnscoped(name))
 		s.publishCompanions(w)
 		w.Say(node + " sends under " + orUnscoped(name))
@@ -342,11 +342,11 @@ func registerCompanion(st *state.Store, s *Sim) {
 		c.mu.Lock()
 		c.contacts = nil
 		c.mu.Unlock()
-		_ = en.Firmware.Bridge.Type(compFrame(proto.DeviceQuery()))
-		_ = en.Firmware.Bridge.Type(compFrame(proto.GetDefaultScope()))
-		_ = en.Firmware.Bridge.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
+		_ = s.eng.CompanionStream(en).Type(compFrame(proto.DeviceQuery()))
+		_ = s.eng.CompanionStream(en).Type(compFrame(proto.GetDefaultScope()))
+		_ = s.eng.CompanionStream(en).Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 		for i := uint8(0); i < companionChannelSlots; i++ {
-			_ = en.Firmware.Bridge.Type(compFrame(proto.GetChannel(i)))
+			_ = s.eng.CompanionStream(en).Type(compFrame(proto.GetChannel(i)))
 		}
 		s.publishCompanions(w)
 		return map[string]any{"node": node}, nil

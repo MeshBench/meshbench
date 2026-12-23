@@ -20,7 +20,10 @@ var xiaoS3WIOBoard = Board{
 	QEMU: &QEMUWiring{
 		Machine: "esp32s3", SPI: 3, NSS: 41, Busy: 40, DIO1: 39,
 		PSRAMMB: 8, PSRAMOctal: true,
-		Verified: true,
+		// Serial is the USB port: ARDUINO_USB_CDC_ON_BOOT, in
+		// PlatformIO's seeed_xiao_esp32s3.json.
+		ConsoleOnUSB: true,
+		Verified:     true,
 	},
 	// A status lamp rather than a transmit one, and no screen in this build.
 	Hardware: &Panel{

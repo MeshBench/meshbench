@@ -4,7 +4,7 @@
   // the ones chosen, where each node's current goes, and the exports. Words
   // are kept to labels; what a label leaves out is in its tip.
   import { MB, W, SPANS, fed, type Widget } from './bench.svelte';
-  import { available, chosen, preset, PRESETS, saveCsv, saveImage } from './recorder.svelte';
+  import { available, chosen, preset, PRESETS, saveCsv, saveImage } from './recording.svelte';
   import { SERIES, type Reading } from './channels.svelte';
   import { P } from './power.svelte';
 
@@ -52,7 +52,7 @@
   // Parts of the current stack, so total and share read off one panel; lines
   // that tie are drawn a little apart so neither hides the other.
   function paths(u: string, k: number) {
-    const { cs, stack, top } = panel(u), y0 = 8 + k * (PH + GAP), Y = (v: number) => y0 + PH - (v / top) * PH;
+    const { cs, stack, top } = panel(u), y0 = TOP + k * (PH + GAP), Y = (v: number) => y0 + PH - (v / top) * PH;
     // A stack starts where its parts were first read, not at a zero before.
     const ps = stack ? pts.filter(s => cs.some(c => s.v[c.id] != null)) : pts;
     const base = ps.map(() => 0);
@@ -68,8 +68,10 @@
       return { c, d: ps.length ? 'M' + line.join(' L') + ' L' + lower.join(' L') + ' Z' : '', fill: true };
     });
   }
-  const PH = $derived(Math.max(90, (ch - 18) / Math.max(1, units.length) - GAP));
-  const H = $derived(Math.max(1, units.length) * (PH + GAP) + 18);
+  // Room above the first plot for its unit, which is written over it.
+  const TOP = 16;
+  const PH = $derived(Math.max(90, (ch - TOP - 10) / Math.max(1, units.length) - GAP));
+  const H = $derived(Math.max(1, units.length) * (PH + GAP) + TOP + 10);
   const clock = (ms: number) => { const s = Math.round(ms / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   // Where each node's current went over the recording: its parts' averages,
@@ -105,13 +107,13 @@
         {/each}
       </div>
       <div class="chart">
-        <div class="plot" bind:clientWidth={cw} bind:clientHeight={ch} style:min-height="{Math.max(1, units.length) * (90 + GAP) + 18}px">
+        <div class="plot" bind:clientWidth={cw} bind:clientHeight={ch} style:min-height="{Math.max(1, units.length) * (90 + GAP) + TOP + 10}px">
         {#if !drawn.length}<p class="why">{on.length ? 'Recorded and saved; nothing to draw.' : 'Tick a channel.'}</p>
         {:else}
           <svg bind:this={svg} viewBox="0 0 {W0} {H}" width={W0} height={H} role="img" aria-label="Recorded channels against run time" font-family="Inter, sans-serif">
             <rect width={W0} height={H} fill="#0B0A12" />
             {#each units as u, k}
-              {@const y0 = 8 + k * (PH + GAP)}{@const p = panel(u)}
+              {@const y0 = TOP + k * (PH + GAP)}{@const p = panel(u)}
               <rect x={L} y={y0} width={W0 - L - R} height={PH} fill="#07060c" rx="3" />
               {#each [0, 0.5, 1] as f}<line x1={L} x2={W0 - R} y1={y0 + PH - f * PH} y2={y0 + PH - f * PH} stroke="#1f1c2e" />
                 <text x={L - 5} y={y0 + PH - f * PH + 3.5} text-anchor="end" font-size="11.5" fill="#9A93B8">{fmt(p.top * f)}</text>{/each}

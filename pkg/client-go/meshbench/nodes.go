@@ -320,18 +320,18 @@ func (n Node) Wipe(ctx context.Context) error {
 	return n.w.Do(ctx, "node.wipe", map[string]any{"node": n.name})
 }
 
-// ApplyFix makes the fix this crashed board's row names under crash, and
-// starts it again. It returns the fix made.
-//
-// One is known: a build that uses the floating point unit before its
-// scheduler starts has the unit turned on at reset, a setting kept with the
-// build. Refused for a node with no fix named.
-func (n Node) ApplyFix(ctx context.Context) (string, error) {
-	var out struct {
-		Fix string `json:"fix"`
+// Linux reads, or with launch sets, this node's own command line and wiring
+// for a build that is a program for a Linux board. A nil launch reads; pass
+// false to go back to the build's. The answer carries build_linux, own and
+// runs, the one its next start uses.
+func (n Node) Linux(ctx context.Context, launch any) (map[string]any, error) {
+	p := map[string]any{"node": n.name}
+	if launch != nil {
+		p["linux"] = launch
 	}
-	err := n.w.CallInto(ctx, "node.apply_fix", map[string]any{"node": n.name}, &out)
-	return out.Fix, err
+	var out map[string]any
+	err := n.w.CallInto(ctx, "node.linux", p, &out)
+	return out, err
 }
 
 // Delete removes it from the scenario, and re-measures what is left.

@@ -63,6 +63,9 @@ type BridgeOptions struct {
 	Alternatives int
 }
 
+// siteCost is what a new site costs in hops: more than any route has.
+const siteCost = 1_000_000
+
 // Route is one way to connect two points.
 type Route struct {
 	// Sites in order from one end to the other, including both endpoints.
@@ -114,8 +117,9 @@ func Bridge(from, to Site, t Terrain, check LinkChecker, o BridgeOptions) ([]Rou
 	nodes = append(nodes, to)
 	toIdx := len(nodes) - 1
 
-	// Dijkstra with cost = number of new sites. Existing ones cost nothing, so
-	// a path through them is preferred however long it is.
+	// Dijkstra with a new site costing more than any number of hops, so a path
+	// through what is already built is preferred however long it is, and of two
+	// needing the same building the one with fewer hops wins.
 	const inf = math.MaxInt32
 	cost := make([]int, len(nodes))
 	prev := make([]int, len(nodes))
@@ -140,9 +144,9 @@ func Bridge(from, to Site, t Terrain, check LinkChecker, o BridgeOptions) ([]Rou
 			if done[j] || !check.Works(nodes[best], nodes[j]) {
 				continue
 			}
-			step := 0
+			step := 1
 			if !nodes[j].Existing && j != toIdx {
-				step = 1
+				step += siteCost
 			}
 			if cost[best]+step < cost[j] {
 				cost[j] = cost[best] + step
@@ -155,9 +159,9 @@ func Bridge(from, to Site, t Terrain, check LinkChecker, o BridgeOptions) ([]Rou
 		return nil, fmt.Errorf("planning: no route found using up to %d new sites; "+
 			"the gap may need a taller mast or a site outside the searched area", o.MaxNew)
 	}
-	if cost[toIdx] > o.MaxNew {
+	if cost[toIdx]/siteCost > o.MaxNew {
 		return nil, fmt.Errorf("planning: the best route needs %d new sites, more than the %d allowed",
-			cost[toIdx], o.MaxNew)
+			cost[toIdx]/siteCost, o.MaxNew)
 	}
 
 	route := buildRoute(nodes, prev, toIdx)

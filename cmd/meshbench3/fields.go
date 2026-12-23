@@ -18,7 +18,7 @@ const maxFields = 4
 // tab is clicked.
 type parked struct {
 	l                 *live
-	name              string
+	name, nameOf      string
 	dirty, staleLinks bool
 	jseq              int64
 }
@@ -74,7 +74,7 @@ func (b *Bridge) park() {
 		l.srv = nil
 	}
 	b.mu.Lock()
-	b.parked = append(b.parked, parked{l: l, name: b.name, dirty: b.dirty, staleLinks: b.staleLinks, jseq: b.jseq})
+	b.parked = append(b.parked, parked{l: l, name: b.name, nameOf: b.nameOf, dirty: b.dirty, staleLinks: b.staleLinks, jseq: b.jseq})
 	b.mu.Unlock()
 }
 
@@ -91,7 +91,8 @@ func (b *Bridge) front(p parked) {
 	b.sess = p.l
 	b.smu.Unlock()
 	b.mu.Lock()
-	b.name, b.dirty, b.staleLinks, b.jseq, b.lastSeq = p.name, p.dirty, p.staleLinks, p.jseq, 0
+	b.name, b.nameOf = p.name, p.nameOf
+	b.dirty, b.staleLinks, b.jseq, b.lastSeq = p.dirty, p.staleLinks, p.jseq, 0
 	b.mu.Unlock()
 }
 

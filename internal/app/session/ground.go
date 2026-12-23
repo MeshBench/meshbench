@@ -11,6 +11,7 @@
 package session
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -52,7 +53,7 @@ func (s *Sim) GroundUnder(nodes []scenario.Node) state.Ground {
 		return state.Ground{}
 	}
 	if ts, ok := s.terrain().(*terrain.TileStore); ok && ts != nil {
-		if tiles := profileTiles(nodes, ts.Zoom); len(tiles) > 0 {
+		if tiles := profileTiles(context.Background(), nodes, ts.Zoom); len(tiles) > 0 {
 			return groundFrom(ts.EstimateTiles(tiles), !s.TerrainDownloadsOn())
 		}
 		// No pair worth measuring - a single node, or a fleet physics has
@@ -133,26 +134,22 @@ func groundFrom(est terrain.Estimate, asked bool) state.Ground {
 
 // groundNote is what a study says about the ground it did not have.
 //
-// It names free space rather than saying "no terrain", because "no terrain"
-// reads as a missing decoration and free space is a claim: every ridge in the
-// study area is flat, so links close here that do not close in the world.
+// It says what flat ground does to the answer rather than "no terrain", because
+// that reads as a missing decoration: every ridge in the study area is gone, so
+// links close here that do not close in the world.
 func groundNote(g state.Ground) string {
-	const consequence = "so this is bare earth, which the propagation model " +
-		"treats as free space: the most optimistic answer it has, and more " +
-		"optimistic than the best case the rest of the model is documented as"
-	if g.State == state.GroundPartial {
-		return fmt.Sprintf(
-			"partial terrain: %d of %d tiles under this study's links are cached "+
-				"and the rest is bare earth, so some of this answer is free space "+
-				"and nothing in it says which part", g.Cached, g.Sampled)
+	const flat = "bare earth, flat with no hill in the way, " +
+		"shows more reach than the real place has"
+	switch {
+	case g.State == state.GroundPartial:
+		return fmt.Sprintf("%d of %d squares of ground here have been downloaded; the rest is "+
+			"taken as flat, so parts of this show more reach than the real place has, "+
+			"and nothing marks which", g.Cached, g.Sampled)
+	case !g.Chosen:
+		return "the ground here has not been downloaded yet, and " + flat +
+			". Download the ground under Build, Terrain and buildings, then try again"
 	}
-	if !g.Chosen {
-		return "no terrain: nothing under this study is cached and terrain " +
-			"downloads are on, so the fetch has not run or did not finish, " +
-			consequence + ". Warm the links again, or check the tile store"
-	}
-	return "no terrain: nothing under this study is cached and terrain downloads " +
-		"are off, " + consequence
+	return "ground downloads are off, and " + flat
 }
 
 // NoteGround records what a study stood on and says it aloud.

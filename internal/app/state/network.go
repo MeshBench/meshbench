@@ -8,7 +8,6 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
-	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
 )
 
 // Node is one node, as the interface needs it.
@@ -134,6 +133,9 @@ type NodeStat struct {
 	// started, and the fix the workbench knows for it. Nil for a node that
 	// has not, or that has no console to say it on.
 	Crash *NodeCrash
+	// StoppedWhy is why a node that was running is not, when nobody asked it
+	// to stop: its program ended, or its emulator did. Empty otherwise.
+	StoppedWhy string `json:",omitempty"`
 	// State is what the node is doing: running, stopped, or one of the
 	// transitions - stopping, provisioning, starting. A boolean cannot say
 	// "changing firmware", and a row that goes blank while it happens looks
@@ -196,59 +198,6 @@ type NodeStat struct {
 	// Lamps is each watched lamp's level, by flat pin, or nil where nothing
 	// watches this board's lamps - which is not the same as every lamp off.
 	Lamps map[int]Lamp
-}
-
-// Lamp is one watched light: whether it is lit, and how many times it has
-// changed, so a flash between two frames is still seen to have happened.
-type Lamp struct {
-	Lit     bool
-	Changes int
-}
-
-// Screen is one picture from a board's display.
-//
-// Bits rather than pixels, as the controller holds them: byte n carries eight
-// vertical pixels of column n%Width in page n/Width. Kept in that form because
-// converting here would lose the only property that makes it worth showing -
-// that it is exactly what the firmware drew.
-type Screen struct {
-	Width, Height int
-	// On is the display's own power state. MeshCore switches the panel off
-	// after an idle, so a blank picture with On false is a sleeping board and
-	// a blank one with On true is a board that cleared its screen. Drawing
-	// them the same way reports the first as broken.
-	On bool
-	// BPP is one for a monochrome panel and sixteen for a colour one. Carried
-	// rather than inferred from the size: a wrong guess draws something the
-	// firmware did not send.
-	BPP  int
-	Bits []byte
-	// Seq changes when the board draws and not otherwise, so an interface can
-	// tell a new picture from the same one arriving again. The panel socket
-	// has always kept it; it was thrown away one line short of here, and the
-	// two windows that draw a panel each repainted every pixel every frame as
-	// a result.
-	Seq uint64
-}
-
-// Lit reports whether a pixel is on, which only a monochrome panel can answer.
-func (s *Screen) Lit(x, y int) bool {
-	if s == nil || s.BPP != 1 || x < 0 || y < 0 || x >= s.Width || y >= s.Height {
-		return false
-	}
-	i := (y/8)*s.Width + x
-	if i >= len(s.Bits) {
-		return false
-	}
-	return s.Bits[i]&(1<<(y%8)) != 0
-}
-
-// At is the colour of a pixel on a colour panel, as RGB565.
-func (s *Screen) At(x, y int) (r, g, b uint8, ok bool) {
-	if s == nil || s.BPP != 16 || y < 0 || y >= s.Height {
-		return 0, 0, 0, false
-	}
-	return peripheral.RGB565At(s.Bits, s.Width, x, y)
 }
 
 // NodeSeries is one node's recent history, for its graphs.
@@ -492,11 +441,15 @@ type OutputPane struct {
 	Tracing string
 }
 
-// NodeCrash is a board's panics and asserts, as its console printed them.
+// NodeCrash is a board's panics and asserts as its console printed them, or
+// how often it has restarted where it printed none.
 type NodeCrash struct {
 	Count  int
 	Last   string
 	Reason string
-	// Fix names a fix node.apply_fix can make, or is empty where none is known.
-	Fix string
+	// Quiet is a board that printed no reason: it only keeps restarting.
+	Quiet bool
+	// Before is the build it ran before this one, which
+	// node.previous_firmware goes back to; empty when there was none.
+	Before string
 }

@@ -13,6 +13,10 @@ func registerBenchVerbs(st *state.Store, s *Sim) {
 		m, _ := p.(map[string]any)
 		name, _ := m["node"].(string)
 		kind, _ := m["kind"].(string)
+		port, err := namedNumInRange("bench.serve", "port", p, 0, 1, 65535)
+		if err != nil {
+			return nil, err
+		}
 		if name == "" {
 			// The first companion, because "give me an endpoint" is what
 			// somebody means before they have chosen one.
@@ -26,13 +30,12 @@ func registerBenchVerbs(st *state.Store, s *Sim) {
 		var (
 			ep    state.Endpoint
 			moved string
-			err   error
 		)
 		if kind == "ble" {
 			local, _ := m["name"].(string)
 			ep, moved, err = s.serveBLE(name, local)
 		} else {
-			ep, moved, err = s.serve(name, kind)
+			ep, moved, err = s.serve(name, kind, int(port))
 		}
 		if err != nil {
 			w.Say("could not serve " + name + ": " + err.Error())

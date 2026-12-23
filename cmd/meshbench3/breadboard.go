@@ -125,6 +125,12 @@ func stripNames(v *View) {
 		v.Events[i].From, v.Events[i].To = outwardName(v.Events[i].From), outwardName(v.Events[i].To)
 	}
 	v.ConsoleOf = outwardName(v.ConsoleOf)
+	for i := range v.Nodes {
+		v.Nodes[i].StoppedWhy = strings.ReplaceAll(v.Nodes[i].StoppedWhy, boardPrefix, "")
+	}
+	for i := range v.Warnings {
+		v.Warnings[i].Text = strings.ReplaceAll(v.Warnings[i].Text, boardPrefix, "")
+	}
 	v.Status = strings.ReplaceAll(v.Status, boardPrefix, "")
 	for i := range v.Log {
 		v.Log[i] = strings.ReplaceAll(v.Log[i], boardPrefix, "")

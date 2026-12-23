@@ -1,6 +1,7 @@
 """Where firmware comes from: MeshCore's releases, forks, a folder of builds.
 
 GitHub is asked only by check_sources."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -21,22 +22,81 @@ class FirmwareSources:
 
     def add_source(self, where: str, name: str = "") -> str:
         """Add a GitHub owner/name or a folder; returns its id."""
-        return (self._wb.call("firmware.source.add", {"where": where, "name": name}) or {}).get("id", "")
+        return (
+            self._wb.call("firmware.source.add", {"where": where, "name": name}) or {}
+        ).get("id", "")
 
     def remove_source(self, source: str) -> None:
         """Take away a source that was added. A listed one stays."""
         self._wb.call("firmware.source.remove", {"source": source})
 
-    def source_builds(self, device: str = "", role: str = "", flash_only: bool = False) -> list[dict]:
+    def source_builds(
+        self, device: str = "", role: str = "", flash_only: bool = False
+    ) -> list[dict]:
         """The builds the sources offer for a device and role. Builds only
         real hardware can run are left out unless flash_only."""
-        got = self._wb.call("firmware.builds", {"device": device, "role": role, "flash_only": flash_only}) or {}
+        got = (
+            self._wb.call(
+                "firmware.builds",
+                {"device": device, "role": role, "flash_only": flash_only},
+            )
+            or {}
+        )
         return list(got.get("builds") or [])
 
-    def fetch(self, source: str, file: str) -> None:
+    def fetch(self, source: str, file: str, version: str = "") -> None:
         """Put one source's build in the library. Returns once it has
-        started: wait on the job."""
-        self._wb.call("firmware.source.fetch", {"source": source, "file": file})
+        started: wait on the job. version says which release, where several
+        have a file of that name; left out, it is the newest."""
+        self._wb.call(
+            "firmware.source.fetch",
+            {"source": source, "file": file, "version": version},
+        )
+
+    def devices(
+        self, source: str = "", role: str = "", variant: str = "", on_disk: bool = False
+    ) -> list[dict]:
+        """Every device a build exists for, this computer first. The filters
+        are shelf's."""
+        got = (
+            self._wb.call(
+                "firmware.devices",
+                {
+                    "source": source,
+                    "role": role,
+                    "variant": variant,
+                    "on_disk": on_disk,
+                },
+            )
+            or {}
+        )
+        return list(got.get("devices") or [])
+
+    def shelf(
+        self,
+        device: str = "",
+        source: str = "",
+        role: str = "",
+        variant: str = "",
+        on_disk: bool = False,
+    ) -> list[dict]:
+        """The builds for a device, a line per publisher and program, newest
+        first, published and downloaded together. Filter by source, role,
+        variant ("ble", "usb") or what is on disk; device "this computer" is
+        the builds that run on it."""
+        p = {
+            "device": device,
+            "source": source,
+            "role": role,
+            "variant": variant,
+            "on_disk": on_disk,
+        }
+        return list((self._wb.call("firmware.shelf", p) or {}).get("lines") or [])
+
+    def fleet(self) -> list[dict]:
+        """What the network's nodes run, a group per build, with the newer
+        release where there is one."""
+        return list((self._wb.call("firmware.fleet") or {}).get("groups") or [])
 
     def blank_boards(self) -> list[str]:
         """The boards that can be powered up blank for a flasher."""
@@ -53,4 +113,6 @@ class FirmwareSources:
 
     def keep_blank(self, role: str = "", version: str = "") -> dict:
         """Power the blank board off and put what was flashed in the library."""
-        return self._wb.call("usb.blank.finish", {"role": role, "version": version}) or {}
+        return (
+            self._wb.call("usb.blank.finish", {"role": role, "version": version}) or {}
+        )

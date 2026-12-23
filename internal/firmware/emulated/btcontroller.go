@@ -1,9 +1,7 @@
 package emulated
 
 import (
-	"bytes"
 	_ "embed"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -26,12 +24,16 @@ type btSignature struct {
 type btSet struct {
 	chip, framework string
 	functions       map[string]btSignature
+	// task is the controller task's stack, priority and wait where the
+	// framework's are not ESP-IDF's, as the device's own settings.
+	task string
 }
 
 func btSets() ([]btSet, error) {
 	var raw []struct {
 		Chip      string `json:"chip"`
 		Framework string `json:"framework"`
+		Task      *struct{ Stack, Prio, Wait int }
 		Functions map[string]struct {
 			Addr uint32 `json:"addr"`
 			Code string `json:"code"`
@@ -44,6 +46,9 @@ func btSets() ([]btSet, error) {
 	sets := make([]btSet, 0, len(raw))
 	for _, r := range raw {
 		s := btSet{chip: r.Chip, framework: r.Framework, functions: map[string]btSignature{}}
+		if t := r.Task; t != nil {
+			s.task = fmt.Sprintf(";task_stack=%d;task_prio=%d;task_wait=%d", t.Stack, t.Prio, t.Wait)
+		}
 		for name, f := range r.Functions {
 			code, err1 := hex.DecodeString(f.Code)
 			mask, err2 := hex.DecodeString(f.Mask)
@@ -65,11 +70,15 @@ var (
 	btAnchors = []string{"send_packet", "register_callback"}
 	btNear    = []string{"check_send_available", "init", "enable", "get_status"}
 	btTasks   = []string{"task_create", "task_delay"}
+	// Calls a host need not make, so a linker often drops them. One that is
+	// there reaches the controller directly, and stops the board if missed.
+	btOptional = []string{"deinit", "disable", "tx_power_set", "tx_power_get"}
 )
 
 const (
 	btNearWindow = 0x2000
-	// The two FreeRTOS calls are both in tasks.c.
+	// FreeRTOS's two calls are both in tasks.c, so they stay this close.
+	// Zephyr's are a wrapper beside the controller and a kernel call.
 	btTaskSpread = 0x4000
 	// A prefix shorter than this is too easily found by chance.
 	btMinPrefix = 8
@@ -83,7 +92,7 @@ var ErrNoBluetoothController = errors.New("this build's Bluetooth controller is 
 // btControllerHooks finds, in a merged flash image, the controller entry
 // points the emulator redirects, as the esp32-vhci device's hooks property.
 func btControllerHooks(flash []byte, chip string) (string, error) {
-	segs, err := appSegments(flash)
+	segs, err := imageSegments(flash)
 	if err != nil {
 		return "", err
 	}
@@ -105,7 +114,7 @@ func btControllerHooks(flash []byte, chip string) (string, error) {
 			for _, name := range names {
 				pairs = append(pairs, fmt.Sprintf("%s=%#x", name, found[name]))
 			}
-			return strings.Join(pairs, ";"), nil
+			return strings.Join(pairs, ";") + set.task, nil
 		}
 	}
 	return "", ErrNoBluetoothController
@@ -128,6 +137,9 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 		if _, ok := found[name]; ok {
 			continue
 		}
+		if _, linked := s.functions[name]; !linked {
+			continue // a host that never calls it, so the linker dropped it
+		}
 		at, ok := longestUnique(segs, s.functions[name], lo-btNearWindow, hi+btNearWindow)
 		if !ok {
 			return nil, false
@@ -135,6 +147,7 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 		found[name] = at
 	}
 	s.placeByDistance(segs, found)
+	s.placeOptional(segs, found, lo-btNearWindow, hi+btNearWindow)
 	for _, name := range btTasks {
 		if _, ok := found[name]; ok {
 			continue
@@ -146,11 +159,25 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 		found[name] = at
 		s.placeByDistance(segs, found)
 	}
-	a, b := found[btTasks[0]], found[btTasks[1]]
-	if max(a, b)-min(a, b) > btTaskSpread {
+	apart := func(a, b uint32) uint32 { return max(a, b) - min(a, b) }
+	was := apart(s.functions[btTasks[0]].addr, s.functions[btTasks[1]].addr)
+	if was <= btTaskSpread && apart(found[btTasks[0]], found[btTasks[1]]) > btTaskSpread {
 		return nil, false
 	}
 	return found, true
+}
+
+// placeOptional finds those of the calls a build may lack that it has.
+func (s btSet) placeOptional(segs []segment, found map[string]uint32, lo, hi uint32) {
+	for _, name := range btOptional {
+		sig, known := s.functions[name]
+		if _, ok := found[name]; ok || !known {
+			continue
+		}
+		if hits := matches(segs, sig, len(sig.code), lo, hi, 2); len(hits) == 1 {
+			found[name] = hits[0]
+		}
+	}
 }
 
 // placeByDistance finds what it can at the distance the reference build puts
@@ -236,46 +263,4 @@ func maskedEqual(a, b, mask []byte) bool {
 		}
 	}
 	return true
-}
-
-type segment struct {
-	addr uint32
-	data []byte
-}
-
-// appSegments reads the application a merged image boots: the partition
-// table at 0x8000 names it, and its header lists where each segment loads.
-func appSegments(flash []byte) ([]segment, error) {
-	const table = 0x8000
-	app := -1
-	for off := table; off+32 <= len(flash) && off < table+0xc00; off += 32 {
-		e := flash[off : off+32]
-		if !bytes.Equal(e[:2], []byte{0xaa, 0x50}) {
-			break
-		}
-		// type app; factory (0x00) or the first OTA slot (0x10)
-		if e[2] == 0 && (e[3] == 0x00 || e[3] == 0x10) {
-			if o := int(binary.LittleEndian.Uint32(e[4:])); app < 0 || e[3] == 0x00 {
-				app = o
-			}
-		}
-	}
-	if app < 0 || app+24 > len(flash) || flash[app] != 0xe9 {
-		return nil, errors.New("no application in this image to look for a Bluetooth controller in")
-	}
-	n, off := int(flash[app+1]), app+24
-	segs := make([]segment, 0, n)
-	for range n {
-		if off+8 > len(flash) {
-			return nil, errors.New("the application in this image is cut short")
-		}
-		addr := binary.LittleEndian.Uint32(flash[off:])
-		size := int(binary.LittleEndian.Uint32(flash[off+4:]))
-		if off+8+size > len(flash) {
-			return nil, errors.New("the application in this image is cut short")
-		}
-		segs = append(segs, segment{addr: addr, data: flash[off+8 : off+8+size]})
-		off += 8 + size
-	}
-	return segs, nil
 }

@@ -382,6 +382,17 @@ signal takes the lock, which is capture effect at the moment it happens, and a
 holder that falls silent early in a long MeshCore preamble frees the receiver
 to acquire what is left.
 
+### 2.4 The year on solar is a little kind to a battery
+
+The light on a south-facing panel agrees with the European Commission's PVGIS
+within 8% in every month. The battery does not agree as closely: a 10 W panel
+on a 60 Wh battery drawing 6 Wh a day is flat on 2.5% of January days here and
+4.9% in PVGIS, and with a 5 W panel on 49% against 64%. Shade from hills and
+trees, and snow lying on the panel, are not counted at all.
+
+**Direction of error: optimistic.** Leave room in a design that only just
+stays up through the winter.
+
 ---
 
 ## 3. Firmware fidelity
@@ -671,7 +682,7 @@ pass in plain text behind the handshake, with the encryption the hardware
 would do taken as done, so a fault in a firmware's own encryption path would
 not show here.
 
-The Hardware tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
+The Device tab says it on every board whose MCU is an ESP32: *Wi-Fi - the
 workbench's network, and this computer's when let out (wifi.state, wifi.set);
 Bluetooth - the workbench as the phone only (bluetooth.state)*. It is derived from the MCU rather than declared per
 board, so it cannot go stale as boards are added.
@@ -682,10 +693,20 @@ documented, so it is not run. The firmware's calls into it are sent instead to
 a small controller in the emulator, which carries the host's HCI packets to the
 workbench, and the workbench answers as the controller would. Its entry points
 are found in a published image by signature, taken from symbol builds of the
-same framework (arduino-esp32 2.0.17, which MeshCore's ESP32 builds use); a
-build on a framework with no signatures is refused before it boots, with the
-reason. MeshCore's BLE companions on the Heltec V3 and the T-Beam pair with the
-PIN on their screen and answer the companion protocol over it.
+same framework: arduino-esp32 2.0.17, which MeshCore's ESP32 builds use, the
+arduino-esp32 3.3 on ESP-IDF 5.5.5 that Meshtastic 2.8's use, and the Zephyr
+that ZephCore's use. A build published as a Bluetooth
+one on a framework with no signatures is refused before it boots, with the
+reason. Any other build with an unknown controller starts, has no Bluetooth
+here, and can stop when it turns its own on. MeshCore's BLE companions on the
+Heltec V3 and the T-Beam, and ZephCore's on the Heltec V3, V4 and Tracker V2,
+the LilyGo T3S3 and the T-Beam, pair with their PIN and answer the companion
+protocol over it.
+
+Meshtastic's builds advertise and answer a pairing. They draw a new PIN for
+each pairing as it starts, where the workbench is given one beforehand, so the
+workbench cannot complete it, and it has no use for the link: the protocol over
+it is not MeshCore's.
 
 What it is not: there is no air, so no signal strength, interference or range;
 the one central is the workbench, so the board never sees a scan request from
@@ -723,23 +744,26 @@ recorded, not attempted.
 ### 3.5a Which wire an application's console is on, and what happens when it is the wrong one
 
 An ESP32-S3 board built with `ARDUINO_USB_CDC_ON_BOOT` puts Arduino's `Serial`
-on the USB Serial/JTAG peripheral rather than on UART0. Six of the boards here
-are built that way — the T-Deck, the RAK3112, the Heltec Wireless Tracker, the
-E213, the E290 and the Wireless Paper — and until that peripheral carried bytes
-they printed their ROM banner to one wire and everything afterwards into a
-register stub. They read as boards that started and then stopped talking, and
-the companion protocol, which rides the same port, had no far end.
+on the chip's own USB port rather than on UART0, and two controllers share that
+port: the fixed USB Serial/JTAG one, and the USB OTG one that the firmware
+drives itself (`ARDUINO_USB_MODE=0`). Both are modelled. A board that uses the
+wrong wire reads as one that starts, transmits, and answers nothing typed at it.
 
-It carries bytes now, and which port a board uses is recorded with the board
+The OTG controller is modelled as a device with a computer on the other end of
+its cable, which enumerates it and opens its first CDC ACM port. A firmware that
+presents something else, a keyboard or a drive, is enumerated and then left
+alone. Isochronous transfers, suspend and host mode are not modelled.
+
+Which port a board uses is recorded with the board
 (`QEMUWiring.ConsoleOnUSB`). UART0 is still logged separately on those boards —
-the *boot* source in a node's Output tab — because the ROM prints there before
+the *boot* source in a node's Console tab — because the ROM prints there before
 any of this is configured, and that output is what says whether a board started
 at all.
 
 **Where this can still be wrong:** the flag is a property of the *build*, not
 of the silicon. A board's profile records what MeshCore's own variant does. An
 imported firmware compiled the other way round will have its console on the
-wire the profile does not name, and will read as silent. The Output tab's boot
+wire the profile does not name, and will read as silent. The Console tab's boot
 source is the check: if the ROM banner is there and nothing follows it, the
 console is on the other wire.
 
@@ -795,41 +819,14 @@ Everything else this firmware appears to do is downstream of that loop: the
 stack walking out of RAM, the twelve million rejected writes, the single frame
 drawn and then silence.
 
-**The emulator is right about it**, checked rather than assumed: Espressif's own
-configuration for this part gives coprocessor 0 as the FPU and `CPENABLE`
-resets to zero, as the ISA specifies. The same instruction with the same
-`CPENABLE` traps identically on silicon.
-
-That ordering question was tested rather than left open. QEMU recognises a
-pending interrupt on the instruction after `wsr.ps`, while the ISA says a `WSR`
-to `PS` is not guaranteed in effect until an `RSYNC` — and this firmware has no
-`rsync` in between. Moving the check off `wsr.ps` and onto `rsync`, where the
-ISA puts it, changes nothing: the storm is identical. Reverted, because an
-unproven change to shared Xtensa translation would reach every other guest.
-Also checked and correct: exception entry never clears `CPENABLE`, here or on
-silicon.
-
-What remains is a statement about firmware state rather than about this
-emulator. The firmware does manage `CPENABLE` — its image carries four
-`wsr.cpenable` and sixty-four `rsr.cpenable` — so on a real board the
-interrupted task has the FPU enabled and this handler survives. Which task is
-running when a self-raised software interrupt fires is not something that can
-be established from outside a closed binary.
-
-**There is a way to look past it**, and it is deliberately not the default. It
-brings the emulated coprocessors up enabled, which the part does not do. With
-it on, this firmware stops looping — no refused stores at all, against eighteen
-million — and reaches its own panic handler, which prints *panic details
-unavailable after restart*. That is a fault worth being able to see, and it was
-completely hidden before.
-
-It is a property of the firmware being looked at rather than of the hardware —
-the same T-Deck runs a stock MeshCore image that wants nothing to do with it —
-so it is stored per build, beside the image, and follows the build when it is
-renamed or moved. Set it in the build's own window in the Firmware Library, or
-with `firmware.update {version, coproc_at_reset: true}`.
-`MESHBENCH_QEMU_COPROC_AT_RESET=1` still forces it on for every board at
-once, which is the form a script reaching for it once wants.
+**The emulator was wrong about it.** Its core model starts with `CPENABLE` at
+zero, as the ISA's own default is, and Espressif documents no reset value for
+either part. Firmware built three ways uses the unit before turning it on and
+runs on real boards: this one in its interrupt entry, an Arduino build in a
+constructor, and ZephCore's Zephyr builds in their main thread. So an emulated
+ESP32 or ESP32-S3 starts with the unit on. What that hides is a firmware that
+forgets to turn the unit on where a real chip would have it off: nothing here
+can catch that, because nothing published says when the real chip has it off.
 
 **Where that firmware stops now.** Past the trap it brings up PSRAM, resets the
 display controller, and initialises a card completely — CMD0, CMD8, CMD58,
@@ -843,7 +840,7 @@ thirteen jumps to address zero per run, ending in a panic. With the registers
 answering, both are zero.
 
 It still does not draw. It sends the display's SWRESET and never follows with
-SLPOUT, so the panel stays dark and the Hardware tab shows a black screen. What
+SLPOUT, so the panel stays dark and the Device tab shows a black screen. What
 is known about that: its executor is alive and being woken — the timer group
 fires and is dispatched, and the alarms it sets halve repeatedly, which is the
 shape of something retrying with a backoff. Its SD card work finishes and then
@@ -930,8 +927,13 @@ It still does not draw. After that first DMA completes it sleeps in a backoff
 of its own, not polling or waiting on any register this emulator can be shown
 to mishandle — the completion interrupt it asked for is delivered. The stall is
 inside the closed firmware. The stock MeshCore and Meshtastic images drive the
-same panel on the same machine and draw, so it is recorded as a firmware-side
-blocker rather than an emulator one.
+same panel on the same machine and draw.
+
+Whose fault it is remains open. The emulator has since gained the I2C
+acknowledge, the sound hardware and the flash's write-enable behaviour, each of
+which stopped some other firmware, and the open-source `mesh_rs` repeater for
+the Heltec V3 draws its screen. That project has no T-Deck build to try again,
+and this one has not been.
 
 ### 3.5e wadamesh, and the state of the third-party bring-ups
 
@@ -1133,8 +1135,8 @@ wrong kind of tidy.
   (Xiao S3 WIO, Heltec V3).~~ Both boot and flood. The assert was a flash
   quad-enable bit; the radio that stayed silent afterwards was a different SPI
   controller with a different register layout, and a strapping pin reading low.
-- **Two have not been attempted** (Station G2, Heltec V2). Still true, and they
-  are the only blanks left.
+- **One cannot be run** (Heltec V2). Its radio is an SX1276, and the chip
+  modelled here is an SX1262.
 - ~~**No emulated board has a console**, because the firmware talks to `Serial`
   — USB CDC — and neither emulator platform models USB.~~ Both platforms model
   it now: the ESP32 boards over USB Serial/JTAG, and the nRF52 ones over

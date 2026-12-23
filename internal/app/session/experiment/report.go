@@ -53,19 +53,16 @@ func (e *experiment) describe() map[string]any {
 // its receiver noise per packet-receiver pair from this very seed, so a sweep
 // in that mode has a spread the seeds genuinely produce - which is why a cell
 // now runs the mode the session is set to rather than the zero value.
-const seedsCannotSeparate = "In calculated mode adding seeds will not change " +
-	"that: reception is decided by geometry alone and nothing is drawn per " +
-	"packet, so every repeat of an arm is the same run. Add senders, switch " +
-	"the RF mode to waveform - which draws its receiver noise from the seed - " +
-	"or quote the deltas as unbounded."
+const seedsCannotSeparate = "In fast physics the ground decides who hears whom " +
+	"and nothing is drawn by chance, so more seeds will not change that. Add senders, " +
+	"or switch to the full chain (waveform), where each seed brings its own noise."
 
 // seedsAgreeInWaveform is the same finding where the seed already reaches the
 // receiver noise: there it says the outcome never came near the noise, so
 // more contention is what can move it.
-const seedsAgreeInWaveform = "The run was in waveform mode, where each seed " +
-	"draws its own receiver noise, so these receptions were never close enough " +
-	"to the noise for it to matter. Add senders or traffic to give the seeds " +
-	"something to separate, or quote the deltas as unbounded."
+const seedsAgreeInWaveform = "The full chain (waveform) gives each seed its own " +
+	"noise, and none of these links came close enough to it to matter. Add senders " +
+	"or traffic to give the seeds something to change."
 
 // seedAdvice is what to do about seeds that agree, for the mode that ran.
 func (e *experiment) seedAdvice() string {
@@ -87,7 +84,7 @@ func (e *experiment) notAResultYet() string {
 	case e.notReproducible != "":
 		return "the arms are not comparable: " + e.notReproducible
 	case len(e.Seeds) < 2:
-		return "one seed: this is one draw, not a spread"
+		return "one seed is one draw: add two more to see whether the result repeats"
 	case len(e.Arms) < 2:
 		return "one arm: there is nothing to compare it against"
 	}
@@ -117,10 +114,9 @@ func (e *experiment) notAResultYet() string {
 			// than one that reports, but only while the explanation holds, and
 			// a confident wrong reason sends the reader looking in the wrong
 			// place. What is certain is the consequence.
-			return fmt.Sprintf(
-				"every seed of %v returned the same numbers, so the seed gives no "+
-					"noise floor here and a difference between arms has nothing to "+
-					"be called larger than. %s", sum["arm"], e.seedAdvice())
+			return fmt.Sprintf("every seed of %v gave the same numbers, so repeating it "+
+				"proved nothing and there is no telling a small difference from luck. %s",
+				sum["arm"], e.seedAdvice())
 		}
 	}
 
@@ -130,8 +126,8 @@ func (e *experiment) notAResultYet() string {
 	// its sign.
 	if spread, between, ok := e.spreadAgainstBetween(); ok && spread >= between {
 		return fmt.Sprintf(
-			"the seeds disagree by more than the arms do on receptions "+
-				"(±%.1f%% within an arm, %.1f%% between them) - add repeats",
+			"the seeds differ from each other (±%.1f%% in receptions) by at least as much "+
+				"as the arms do (%.1f%%), so the difference could be luck. Add seeds",
 			spread*100, between*100)
 	}
 	return ""
@@ -201,7 +197,12 @@ func (e *experiment) verdict() string {
 		return ""
 	}
 	base := sums[0]
-	spread, _, _ := e.spreadAgainstBetween()
+	spread, _, ok := e.spreadAgainstBetween()
+	if !ok {
+		// Fewer than two arms measured anything, which is not the same as two
+		// that measured alike.
+		return ""
+	}
 
 	// Every metric here is one where less is better, except delivery.
 	metrics := []struct {

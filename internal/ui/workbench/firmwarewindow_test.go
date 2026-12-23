@@ -14,14 +14,14 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
-func aBuildSnapshot(notes string, coproc bool) *state.Snapshot {
+func aBuildSnapshot(notes string, card bool) *state.Snapshot {
 	s := uitest.Snapshot()
 	s.Library = []state.FirmwareRow{{
 		Role: "companion_radio_usb", Version: "mesh-rs", Board: "LilyGo_TDeck",
 		OnDisk: true, Bytes: 3 << 20, InUse: 2,
 		Path:     "/cache/board/LilyGo_TDeck/companion_radio_usb@mesh-rs.bin",
 		Facts:    emulated.ImageFacts{Kind: "whole flash image", Bootable: true, FlashMB: 16},
-		Settings: firmware.BuildSettings{CoprocAtReset: coproc, Notes: notes},
+		Settings: firmware.BuildSettings{CardRequired: card, Notes: notes},
 	}}
 	return s
 }
@@ -65,7 +65,7 @@ func TestTheWindowShowsTheBuildItWasOpenedOn(t *testing.T) {
 	if got := comp.FieldText(&p.notes); got != "traps in its own vector" {
 		t.Errorf("the notes box says %q", got)
 	}
-	if !p.coproc.Bool.Value {
+	if !p.card.Bool.Value {
 		t.Error("the setting is off in a window whose build has it on")
 	}
 	// And it is not offering to save what it has just read.
@@ -82,7 +82,7 @@ func TestApplyingSendsTheWholeChange(t *testing.T) {
 	p, h, got := aFirmwareWindow(t, snap)
 	p.name.Editor.SetText("wadamesh 1.2")
 	p.notes.Editor.SetText("boots to its own panic handler")
-	p.coproc.Bool.Value = true
+	p.card.Bool.Value = true
 	p.roleWant = "simple_repeater"
 	// A frame with the change in it, so the apply button exists to be pressed:
 	// it is only drawn when there is something to apply.
@@ -110,7 +110,7 @@ func TestApplyingSendsTheWholeChange(t *testing.T) {
 	if m["label"] != "wadamesh 1.2" || m["new_role"] != "simple_repeater" {
 		t.Errorf("the rename did not travel: %+v", m)
 	}
-	if m["coproc_at_reset"] != true || m["notes"] != "boots to its own panic handler" {
+	if m["card_required"] != true || m["notes"] != "boots to its own panic handler" {
 		t.Errorf("the settings did not travel: %+v", m)
 	}
 }

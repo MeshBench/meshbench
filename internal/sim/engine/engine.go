@@ -208,7 +208,7 @@ type Engine struct {
 	// crashed process, noticed once and then skipped rather than retried
 	// every tick. firmwareNewlyDown is the subset a caller has not yet been
 	// told about; FirmwareFailures drains it.
-	firmwareDown map[string]bool
+	firmwareDown map[string]string
 	// keptDown is which nodes' firmware is down on purpose; see keepdown.go.
 	keptDown map[string]bool
 	// firmwareAt is the instant the firmware was last advanced to, so each

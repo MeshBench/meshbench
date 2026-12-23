@@ -10,9 +10,12 @@ package session
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 )
 
 func registerBoardInput(st *state.Store, s *Sim) {
@@ -35,6 +38,9 @@ func registerBoardInput(st *state.Store, s *Sim) {
 		presser, ok := n.Firmware.Backend.(interface{ PressButton(int, bool) error })
 		if !ok {
 			return nil, fmt.Errorf("%s is not a board with buttons", name)
+		}
+		if err := s.isAButton(name, pin); err != nil {
+			return nil, err
 		}
 		if err := presser.PressButton(pin, down); err != nil {
 			return nil, err
@@ -191,4 +197,40 @@ func registerBoardReset(st *state.Store, s *Sim) {
 		w.Say("reset " + name)
 		return map[string]any{"reset": name}, nil
 	})
+}
+
+// isAButton refuses a pin with nothing on it to press. The emulator takes any
+// number, so a mistyped one was answered as a press and did nothing. A board
+// whose parts nobody has recorded is let through: there is nothing to check
+// it against.
+func (s *Sim) isAButton(node string, pin int) error {
+	i, ok := s.NodeIndex(node)
+	if !ok {
+		return noSuchNode(node)
+	}
+	b, err := hw.BoardByName(s.nodes[i].Board)
+	if err != nil {
+		return nil //nolint:nilerr // a board with no profile has no parts to check against
+	}
+	if b.Hardware == nil || len(b.Hardware.Parts) == 0 {
+		return nil
+	}
+	var have []string
+	for _, part := range b.Hardware.Parts {
+		switch part.Kind {
+		case hw.Button:
+			if part.Pin == pin {
+				return nil
+			}
+			have = append(have, fmt.Sprintf("%s on %d", part.Name, part.Pin))
+		case hw.Ball:
+			if slices.Contains(part.Pins, pin) || part.Pin == pin {
+				return nil
+			}
+		}
+	}
+	if len(have) == 0 {
+		return badParams("the %s has no buttons", b.Name)
+	}
+	return badParams("the %s has no button on pin %d; it has %s", b.Name, pin, strings.Join(have, ", "))
 }

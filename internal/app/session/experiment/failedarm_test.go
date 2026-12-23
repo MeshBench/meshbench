@@ -83,8 +83,8 @@ func TestTheVerdictDoesNotReportAnArmThatDidNotRun(t *testing.T) {
 			{Arm: "1.7.1", Seed: 2, Err: "the firmware would not build"},
 		},
 	}
-	if v := e.verdict(); v != "No difference. Every arm produced the same numbers." {
-		t.Errorf("the verdict reads %q, and the only arm it could compare did not run", v)
+	if v := e.verdict(); v != "" {
+		t.Errorf("the verdict reads %q, and there was only one arm to judge", v)
 	}
 	// The failure is still said, in the place that says what is wrong with the
 	// numbers rather than in the numbers themselves.

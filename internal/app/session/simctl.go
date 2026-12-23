@@ -10,6 +10,7 @@ package session
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -24,11 +25,13 @@ func registerSimControl(st *state.Store, s *Sim) {
 	// answered for the length of the run, which is indistinguishable from a
 	// hang.
 	st.Handle("sim.run", func(w *state.World, p any) (any, error) {
-		forMs := uint32(10_000)
-		if v, ok := numField(p, "for_ms"); ok && v > 0 {
-			forMs = uint32(v)
+		// To the end of a 32-bit millisecond clock, which is 49 days: past it
+		// the end of the run wrapped round to before its beginning.
+		v, err := numInRange("sim.run", "for_ms", p, 10_000, 1, float64(math.MaxUint32-w.NowMs))
+		if err != nil {
+			return nil, err
 		}
-		w.RunUntilMs = w.NowMs + forMs
+		w.RunUntilMs = w.NowMs + uint32(v)
 		w.Playing = true
 		w.Say(fmt.Sprintf("running to %.1f s", float64(w.RunUntilMs)/1000))
 		return map[string]any{
@@ -116,6 +119,8 @@ func registerSimControl(st *state.Store, s *Sim) {
 		// has to go with it - or a repeating send would sit waiting out an
 		// interval measured against a run that no longer exists.
 		s.resetSendClock()
+		// A reset is a stopped run, waiting for play.
+		s.comeBack = false
 		w.Links = nil
 		s.warm(st, len(s.nodes))
 		w.Say("reset")
@@ -137,10 +142,25 @@ func registerSimControl(st *state.Store, s *Sim) {
 	// same control said honestly. A factor is accepted and converted so an
 	// existing script keeps working.
 	st.Handle("sim.speed", func(w *state.World, p any) (any, error) {
-		if v, ok := namedNum(p, "step_ms"); ok && v > 0 {
-			st.SetStepMs(uint32(v))
-		} else if v, ok := namedNum(p, "factor"); ok && v > 0 {
-			st.SetStepMs(uint32(float64(baseStepMs) * v))
+		step, stepSaid, err := namedNumAsked("sim.speed", "step_ms", p)
+		if err != nil {
+			return nil, err
+		}
+		factor, factorSaid, err := namedNumAsked("sim.speed", "factor", p)
+		if err != nil {
+			return nil, err
+		}
+		if stepSaid || factorSaid {
+			if !stepSaid {
+				step = float64(baseStepMs) * factor
+			}
+			// Said in the caller's own unit: a factor refused as a step is a
+			// number they never typed.
+			if math.IsNaN(step) || step < 1 || step > state.MaxStepMs {
+				return nil, badParams("sim.speed takes a factor from %g to %g, or step_ms from 1 to %d",
+					1.0/baseStepMs, float64(state.MaxStepMs)/baseStepMs, state.MaxStepMs)
+			}
+			st.SetStepMs(uint32(step))
 		}
 		w.Say(fmt.Sprintf("%d ms per tick", st.StepMs()))
 		return map[string]any{"step_ms": st.StepMs()}, nil
@@ -149,3 +169,7 @@ func registerSimControl(st *state.Store, s *Sim) {
 
 // baseStepMs is what a factor of one means.
 const baseStepMs = 10
+
+// SpeedFactor is a tick size as the speed asked for: how many simulated
+// seconds pass in one, if the machine can keep up.
+func SpeedFactor(stepMs uint32) float64 { return float64(stepMs) / baseStepMs }

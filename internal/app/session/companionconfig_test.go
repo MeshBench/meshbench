@@ -100,3 +100,15 @@ func TestThePathHashSizesAreTheOnesTheFirmwareAccepts(t *testing.T) {
 		}
 	}
 }
+
+// Changing the spreading factor of a node on 62.5 kHz also moved it to 62.
+func TestAHalfKilohertzOfBandwidthIsKept(t *testing.T) {
+	c := &compSession{node: "n", self: &proto.SelfInfo{FreqKHz: 869618, BWKHz: 62.5, SF: 8, CR: 8}}
+	frame, _, err := radioFrame(c, map[string]any{"sf": float64(9)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(frame) != string(proto.SetRadioParams(869618, 62500, 9, 8)) {
+		t.Errorf("sent % x", frame)
+	}
+}
