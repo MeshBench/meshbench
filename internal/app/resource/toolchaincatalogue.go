@@ -23,7 +23,7 @@ package resource
 const (
 	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-30/"
 	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
-	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.0/"
+	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.1/"
 	// The Linux VM's emulator, a release of its own: it carries the x86_64
 	// builds alone, so the ESP32 emulator above stays where it is.
 	qemuX86Base = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-24/"
@@ -55,7 +55,7 @@ const qemuArm64LinuxIsUntried = "the fork publishes an aarch64 Linux build and "
 // before it clocks the next.
 var toolReleases = []toolRelease{{
 	Name:    "virtual-sx1262",
-	Version: "v1.8.0",
+	Version: "v1.8.1",
 	MCU:     "",
 	Why: "the SX1262 itself, which both emulators load and a native node links; " +
 		"every emulated node needs it, ESP32 or nRF52",
@@ -63,22 +63,22 @@ var toolReleases = []toolRelease{{
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    chipBase + "virtual-sx1262-linux-amd64.tar.gz",
-			SHA256: "cf389469149ec719efa2be0dbd95c7754fafd61552d9e573da24d6c4c0cf182f",
-			Bytes:  85582, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "548b42f7fdb4de9389b775837c0b4d361d0e1e4cf7ff02494a09b4651a43e56a",
+			Bytes:  84047, Kind: tarGzip, Magic: elfAMD64,
 			Root:   "virtual-sx1262-linux-amd64",
 			Binary: "virtual-sx1262-linux-amd64/lib/libvirtualsx1262.so",
 		},
 		"darwin/arm64": {
 			URL:    chipBase + "virtual-sx1262-macos-arm64.tar.gz",
-			SHA256: "259779ecc8c03d48f96ffe44eb26a762f1b0ad860362129b08a1df3a1062e28d",
-			Bytes:  39330, Kind: tarGzip, Magic: machARM64,
+			SHA256: "5da2cfa9c442855b687a86505c63048ed89afd4b31a5d092918305c366c21e23",
+			Bytes:  39335, Kind: tarGzip, Magic: machARM64,
 			Root:   "virtual-sx1262-macos-arm64",
 			Binary: "virtual-sx1262-macos-arm64/lib/libvirtualsx1262.dylib",
 		},
 		"windows/amd64": {
 			URL:    chipBase + "virtual-sx1262-windows-amd64.tar.gz",
-			SHA256: "8295d3c6dae910cadf845e28fd765244026ebe2daadf316f9d91f36d24e7462a",
-			Bytes:  196232, Kind: tarGzip, Magic: peAMD64,
+			SHA256: "6a09fde44d928a294b76da4c7041824dd9eacabcaa0c95bb48c6b7fd446c717f",
+			Bytes:  195936, Kind: tarGzip, Magic: peAMD64,
 			Root:   "virtual-sx1262-windows-amd64",
 			Binary: "virtual-sx1262-windows-amd64/lib/libvirtualsx1262.dll",
 		},

@@ -24,7 +24,7 @@ had changed in them - which is the gap this file exists to close.
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
-the chip and the processor did; the chip model at virtual-sx1262 v1.8.0 and
+the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -28.
 
 ### Added
@@ -142,9 +142,10 @@ Espressif's QEMU fork at -28.
   what it has to, the companion's app link reconnects by itself, settings a
   restart would lose are shown, a reload keeps the drawing, and a failed build
   keeps the compiler's own words.
-- **Chip model virtual-sx1262 v1.8.0** (ABI 1.10): the part's time in each
+- **Chip model virtual-sx1262 v1.8.1** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
-  air now rather than the last frame heard.
+  air now rather than the last frame heard. Its Linux library loads on glibc
+  2.36 and later, which covers Ubuntu 24.04 and Debian 12.
 - **QEMU v9.2.2-meshbench-sx1262-30**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
   USB OTG port, and the second analogue converter of both chips.
