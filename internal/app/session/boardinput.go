@@ -16,6 +16,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerBoardInput(st *state.Store, s *Sim) {
@@ -94,6 +95,13 @@ func registerBoardInput(st *state.Store, s *Sim) {
 		toucher, ok := n.Firmware.Backend.(interface{ TouchScreen(int, int, bool) error })
 		if !ok {
 			return nil, fmt.Errorf("%s is not a board with a touch panel", name)
+		}
+		if on, _ := m["picture"].(bool); on {
+			px, py, err := s.panelPoint(name, int(xf), int(yf))
+			if err != nil {
+				return nil, err
+			}
+			xf, yf = float64(px), float64(py)
 		}
 		if err := toucher.TouchScreen(int(xf), int(yf), down); err != nil {
 			return nil, err
@@ -199,6 +207,39 @@ func registerBoardReset(st *state.Store, s *Sim) {
 	})
 }
 
+// boardUnder is the board a node's firmware runs on: the one its image was
+// built for where that is named, or else the hardware the network records.
+func boardUnder(n scenario.Node) string {
+	if n.Firmware.Board != "" {
+		return n.Firmware.Board
+	}
+	return n.Board
+}
+
+// panelPoint is a point on the picture of a board's screen, as board.screenshot
+// draws it, turned into the point the touch panel itself would report: the panel
+// may be mounted turned, and only the board's profile knows which way.
+func (s *Sim) panelPoint(node string, x, y int) (int, int, error) {
+	i, ok := s.NodeIndex(node)
+	if !ok {
+		return 0, 0, noSuchNode(node)
+	}
+	b, err := hw.BoardByName(boardUnder(s.nodes[i]))
+	if err != nil {
+		return 0, 0, err
+	}
+	touch := b.Hardware.PartsOfKind(hw.Touch)
+	if len(touch) == 0 || b.Hardware.Screen == nil {
+		return 0, 0, fmt.Errorf("%s has no touch screen", node)
+	}
+	sc := b.Hardware.Screen
+	if x < 0 || y < 0 || x >= sc.WidthPx || y >= sc.HeightPx {
+		return 0, 0, fmt.Errorf("%d,%d is off %s's screen, which is %d by %d", x, y, node, sc.WidthPx, sc.HeightPx)
+	}
+	px, py := touch[0].RawPoint(x, y, sc.WidthPx, sc.HeightPx)
+	return px, py, nil
+}
+
 // isAButton refuses a pin with nothing on it to press. The emulator takes any
 // number, so a mistyped one was answered as a press and did nothing. A board
 // whose parts nobody has recorded is let through: there is nothing to check
@@ -208,7 +249,7 @@ func (s *Sim) isAButton(node string, pin int) error {
 	if !ok {
 		return noSuchNode(node)
 	}
-	b, err := hw.BoardByName(s.nodes[i].Board)
+	b, err := hw.BoardByName(boardUnder(s.nodes[i]))
 	if err != nil {
 		return nil //nolint:nilerr // a board with no profile has no parts to check against
 	}

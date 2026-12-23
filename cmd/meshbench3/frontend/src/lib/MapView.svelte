@@ -8,6 +8,7 @@
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
+  import { dragged } from './hand';
 
   let el: HTMLDivElement;
   let map: maplibregl.Map;
@@ -132,6 +133,18 @@
     }
   });
 
+  // The nodes and links lie over the map, so the wheel and a drag that start
+  // on one are passed down to it: a busy network was mostly places where the
+  // map could not be zoomed or moved.
+  let pressed: MouseEvent | null = null;
+  function pass(e: MouseEvent) {
+    e.preventDefault();
+    if (e.type === 'mousedown') { pressed = e; if (MT.tool === 'move' || e.button !== 0) return; }
+    const E = e instanceof WheelEvent ? WheelEvent : MouseEvent;
+    map.getCanvas().dispatchEvent(new E(e.type, e));
+  }
+  const held = (e: MouseEvent) => !!pressed && dragged(pressed, e);
+
   function pickNode(i: number, add: boolean) {
     if (MT.tool === 'measure') { addPoint([D.nodes[i].lat, D.nodes[i].lon]); return; }
     if (MT.routeFrom >= 0 && MT.routeFrom !== i) { S.sel = { kind: 'node', i: MT.routeFrom }; S.multi = [i]; MT.routeFrom = -1; return; }
@@ -206,14 +219,14 @@
 <div class="wrap" bind:clientWidth={w} bind:clientHeight={h}>
   <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
   {#if mounted}
-  <svg width={w} height={h} class="ov" aria-hidden="true">
+  <svg width={w} height={h} class="ov" aria-hidden="true" onmousedown={pass} onwheel={pass}>
     {#if layers.Links}
       {#each D.links as l, k}{#if D.nodes[l[0]] && D.nodes[l[1]]}
         {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
         {@const sel = S.sel.kind === 'link' && S.sel.i === k}
         <line opacity={dim[l[0]] || dim[l[1]] ? 0.2 : 1} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
         <line class="hit" class:off={!!MT.tool} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
-          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
+          onclick={e => { e.stopPropagation(); if (held(e)) return; S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
       {/if}{/each}
     {/if}
     {#if layers.Traffic}
@@ -225,7 +238,7 @@
     {/if}
     {#each D.nodes as n, i}
       {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
-      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
         {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
         {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
         {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />
@@ -277,7 +290,9 @@
 
 <style>
   .popw{display:contents}
-  .wrap{position:absolute;inset:0}
+  /* What lies over the map answers to the map's own size, not the window's:
+     a wide window with panels open can leave the map small. */
+  .wrap{position:absolute;inset:0;container:map / size}
   .map{position:absolute;inset:0;background:#0B0A12}
   .map.aim :global(canvas){cursor:crosshair}
   .ov{position:absolute;inset:0;pointer-events:none}
@@ -301,4 +316,9 @@
   .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
   .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}
   .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
+  @container map (max-width:640px) or (max-height:380px){
+    .hint:not(.key){display:none}
+    .layers{max-width:calc(100% - 64px)}
+    .wrap :global(.maplibregl-ctrl-group){display:none}
+  }
 </style>

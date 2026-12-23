@@ -5,6 +5,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
@@ -60,9 +61,17 @@ func bootloaderOf(s *session.Sim, p any, verb string) (string, heldBootloader, e
 		return "", nil, fmt.Errorf("%s is not running: start it to read what its board holds", name)
 	}
 	held, ok := n.Firmware.Backend.(heldBootloader)
-	if !ok {
+	if !ok || !hasSoftDeviceFlash(n.Spec().Firmware.Board) {
 		return "", nil, fmt.Errorf("%s is not an emulated nRF52 board, and only those have a bootloader "+
 			"and SoftDevice beneath the application", name)
 	}
 	return name, held, nil
+}
+
+// hasSoftDeviceFlash is whether a board is laid out the way these verbs read
+// it. An ESP32 board runs under the same emulated node, and was told it had no
+// bootloader and should fetch one, when its image carries its own.
+func hasSoftDeviceFlash(board string) bool {
+	b, err := hw.BoardByName(board)
+	return err == nil && b.Renode != nil
 }

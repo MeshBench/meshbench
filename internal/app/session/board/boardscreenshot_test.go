@@ -1,7 +1,11 @@
 package board
 
 import (
+	"image"
 	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -47,5 +51,44 @@ func TestFrameToImageRejectsBadBPP(t *testing.T) {
 	}
 	if _, err := frameToImage(0, 0, 16, nil); err == nil {
 		t.Error("a zero-size frame should be refused")
+	}
+}
+
+// A picture is read by a window while it is being rewritten.
+func TestAPictureIsNeverReadHalfWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "screen.png")
+	img := image.NewRGBA(image.Rect(0, 0, 320, 240))
+	if err := writePNG(path, img); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		var err error
+		for i := 0; i < 200 && err == nil; i++ {
+			err = writePNG(path, img)
+		}
+		done <- err
+	}()
+	for {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+			if left, _ := filepath.Glob(filepath.Join(filepath.Dir(path), ".screen-*")); len(left) != 0 {
+				t.Errorf("left behind: %v", left)
+			}
+			return
+		default:
+		}
+		f, err := os.Open(path) //nolint:gosec // the test's own file
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = png.Decode(f)
+		_ = f.Close()
+		if err != nil {
+			t.Fatalf("read half written: %v", err)
+		}
 	}
 }

@@ -3,7 +3,7 @@
 // works the same on both kinds of bench: Ctrl+S, named once.
 import { BB } from './api';
 import { S, toast } from './store.svelte';
-import { MB, W, byDistance, newGen, type BLink, type BNode } from './bench.svelte';
+import { MB, W, TEMPLATES, byDistance, newGen, emptyBoard, loadTemplate, type BLink, type BNode } from './bench.svelte';
 import { F, sure } from './files.svelte';
 import { sync } from './board.svelte';
 import { settle } from './emu.svelte';
@@ -69,6 +69,15 @@ export async function restoreDrawing() {
   } finally {
     MB.ready = true;
   }
+}
+
+// startFrom clears the bench for a template, or for nothing, and offers what
+// was on it back: one click on the wrong template is not a lost bench.
+export function startFrom(tpl: string) {
+  const before = MB.nodes.length || W.list.length ? drawing() : '';
+  if (tpl) { loadTemplate(tpl); settle(); } else emptyBoard();
+  const back = () => { const b = JSON.parse(before); applyBoard(b); BS.saved = b.saved ?? ''; };
+  if (before) toast(tpl ? `${TEMPLATES[tpl].label} is on the bench` : 'The bench is clear', 'Undo', back);
 }
 
 export function applyBoard(b: any, name = '') {

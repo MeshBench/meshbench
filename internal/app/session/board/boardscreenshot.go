@@ -110,17 +110,32 @@ func frameToImage(width, height, bpp int, bits []byte) (image.Image, error) {
 
 // writePNG puts one picture on the disk, saying which file failed when one
 // does: "permission denied" without a path is a message nobody can act on.
+//
+// Written beside its place and moved there whole. The node's own picture is
+// rewritten while a window reads it several times a second, and one caught
+// half written showed as a broken image.
 func writePNG(path string, img image.Image) error {
-	f, err := os.Create(path) //nolint:gosec // the caller chose this path
-	if err != nil {
-		return fmt.Errorf("board.screenshot: %s: %w", path, err)
-	}
-	if err := png.Encode(f, img); err != nil {
-		_ = f.Close()
-		return fmt.Errorf("board.screenshot: %s: %w", path, err)
-	}
-	if err := f.Close(); err != nil {
+	if err := putPNG(path, img); err != nil {
 		return fmt.Errorf("board.screenshot: %s: %w", path, err)
 	}
 	return nil
+}
+
+func putPNG(path string, img image.Image) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".screen-*.png")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(f.Name()) }() // gone already once it has moved
+	err = png.Encode(f, img)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.Chmod(f.Name(), 0o644); err != nil { //nolint:gosec // a picture somebody saves is theirs to share
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }

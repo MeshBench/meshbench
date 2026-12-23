@@ -2,6 +2,7 @@
 // events and are carried out the way the same click would be, through the
 // same functions; the window reports back what it shows, which is what
 // shell.state answers.
+import { freeSpot } from './place';
 import { Events } from '@wailsio/runtime';
 import { B } from './api';
 import { S, D, toast, UI, setScale, resetLayout } from './store.svelte';
@@ -88,14 +89,7 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     const name = String(p.name ?? ''), k = String(p.kind ?? 'r');
     if (!name || !PARTS.some(x => x.k === k)) return `Cannot place ${name || 'a part'} as ${k}.`;
     if (benchNode(name) >= 0) return `${name} is already on the breadboard.`;
-    const clear = (x: number, y: number) => MB.nodes.every(n => Math.hypot(n.x - x, n.y - y) > 130);
-    let at = { x: 500 + MB.nodes.length * 30, y: 280 };
-    find: for (let r = 0; r < 900; r += 40)
-      for (let a = 0; a < 360; a += r ? Math.max(15, 2400 / r) : 360) {
-        const x = 500 + r * Math.cos((a * Math.PI) / 180), y = 280 + r * 0.6 * Math.sin((a * Math.PI) / 180);
-        if (clear(x, y)) { at = { x, y }; break find; }
-      }
-    MB.nodes.push({ k, ...at, name, build: buildFor(k), ox: 0, oy: -150 });
+    MB.nodes.push({ k, ...freeSpot(MB.nodes), name, build: buildFor(k), ox: 0, oy: -150 });
   },
   // bench.clear and bench.close, from a script: the same as Start from >
   // Clear the bench and the tab's close button.

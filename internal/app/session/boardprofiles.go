@@ -49,6 +49,8 @@ func boardProfile(b hw.Board) map[string]any {
 		}
 	}
 	p["lamps"], p["buttons"], p["button_pins"] = lamps, buttons, pins
+	p["touch"] = len(b.Hardware.PartsOfKind(hw.Touch)) > 0
+	p["keyboard"] = len(b.Hardware.PartsOfKind(hw.Keys)) > 0
 	p["what"] = boardWhat(b, lamps)
 	p["wiring"] = boardWiring(b)
 	if s := b.Supply; s != nil {

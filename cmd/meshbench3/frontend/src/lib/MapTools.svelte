@@ -114,5 +114,8 @@
   ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
   li{cursor:default;display:flex;flex-direction:column}li:hover span{color:var(--sig)}li em{font-style:normal;color:var(--dim);font-size:12px}
   .note{margin:0}
-  @media (max-width:700px){.pills{max-width:calc(100% - 20px);bottom:84px}}
+  @container map (max-width:640px) or (max-height:380px){
+    .pills{bottom:42px;max-width:calc(100% - 20px);flex-wrap:nowrap;overflow-x:auto}
+    .pills button,.only{flex:none}
+  }
 </style>

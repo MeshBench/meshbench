@@ -1,3 +1,5 @@
+import { within } from './hand';
+
 // floating keeps a popover inside the board it floats over and lets it be
 // dragged by its title. Kept inside because a popover opened near the bottom
 // of a short window ran off it with no way to reach the rest; draggable
@@ -30,4 +32,12 @@ export function floating(el: HTMLElement) {
   if (el.offsetParent) ro.observe(el.offsetParent);
   requestAnimationFrame(fit);
   return { destroy: () => ro.disconnect() };
+}
+
+// inWindow puts a menu opened at the pointer wholly inside the window, by its
+// own measured size, and lets it scroll where the window is shorter than it.
+export function inWindow(el: HTMLElement) {
+  el.style.maxHeight = `${innerHeight - 16}px`; el.style.overflowY = 'auto';
+  el.style.left = `${within(el.offsetLeft, 8, innerWidth - el.offsetWidth - 8)}px`;
+  el.style.top = `${within(el.offsetTop, 8, innerHeight - el.offsetHeight - 8)}px`;
 }

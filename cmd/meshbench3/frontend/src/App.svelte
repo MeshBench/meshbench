@@ -3,8 +3,8 @@
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
   import { D, S, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady } from './lib/store.svelte';
-  import { MB, TEMPLATES, loadTemplate, emptyBoard } from './lib/bench.svelte';
-  import { BS, listBoards, openSavedBoard } from './lib/savedboards.svelte';
+  import { MB, TEMPLATES } from './lib/bench.svelte';
+  import { BS, listBoards, openSavedBoard, restoreDrawing, startFrom } from './lib/savedboards.svelte';
   import MapView from './lib/MapView.svelte';
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
@@ -25,11 +25,12 @@
   import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit, switchField, closeParked, forgetSelection, again } from './lib/files.svelte';
   import { B as BF } from './lib/api';
   import { Events } from '@wailsio/runtime';
+  import { inWindow } from './lib/floating';
 
   let chooser = $state(false);
   $effect(() => { if (chooser) listBoards(); });
   $effect(() => { if (F.open) chooser = false; });
-  function openBoard(tpl: string) { BS.saved = ''; MB.name = 'Breadboard 1'; if (tpl) loadTemplate(tpl); else emptyBoard(); S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
+  function openBoard(tpl: string) { startFrom(tpl); BS.saved = ''; MB.name = 'Breadboard 1'; S.lens = 'bench'; S.flow = ''; S.home = false; chooser = false; }
   async function openField(how: string) {
     chooser = false; S.lens = 'map';
     // A network already open stays open behind the new one, in its own tab.
@@ -52,6 +53,8 @@
   $effect(() => { const x = front?.factor; if (x) S.speed = SPEEDS.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a), SPEEDS[0]); });
   async function startup() {
     const st = await BF.Start();
+    // A page that reloaded still has the bench it was showing.
+    await restoreDrawing(); if (MB.nodes.length) F.board = true;
     let v = (st.view || startAs()).toLowerCase();
     v = VIEWS[v] ?? v;
     if (v === 'breadboard') openBoard('');
@@ -222,7 +225,7 @@
 
 {#if S.ctx}
   <button type="button" class="ctxscrim" aria-label="Close menu" onclick={() => (S.ctx = null)} oncontextmenu={e => { e.preventDefault(); S.ctx = null; }}></button>
-  <div class="ctx" style:left="{Math.min(S.ctx.x, innerWidth - 270)}px" style:top="{Math.min(S.ctx.y, innerHeight - 320)}px" role="menu">
+  <div class="ctx" use:inWindow style:left="{S.ctx.x}px" style:top="{S.ctx.y}px" role="menu">
     {#each S.ctx.items as it}<button type="button" role="menuitem" onclick={() => { const c = it; S.ctx = null; if (c.act) c.act(); else if (c.verb) act(c.verb); }}>{it.label}{#if it.verb}<code>{it.verb}</code>{/if}</button>{/each}
   </div>
 {/if}
