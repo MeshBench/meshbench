@@ -46,7 +46,7 @@
     <table>
       <thead><tr><th>Board</th>{#each caps as c}<th>{HEAD[c] ?? c}</th>{/each}<th></th></tr></thead>
       <tbody>{#each rows as r (r.Board)}
-        <tr><td title={r.Board}>{boardWords(r.Board)}{#if r.Stale}<small title="Checked under another emulator than the one here"> · check again</small>{/if}</td>
+        <tr><td title={r.Board}>{boardWords(r.Board)}{#if r.Stale}{" "}<small title="Checked under another emulator than the one here">· check again</small>{/if}</td>
           {#each caps as c}{@const cell = (r.Cells ?? []).find(x => x.Capability === c)}{@const m = MARK[cell?.State ?? 'untested'] ?? ['?', cell?.State ?? '']}
             <td class="c {cell?.State ?? 'untested'}" title="{HEAD[c] ?? c}: {m[1]}{cell?.Detail ? ` · ${cell.Detail}` : ''}"><span aria-hidden="true">{m[0]}</span><span class="sr">{m[1]}</span></td>{/each}
           <td><button type="button" class="btn ghost" disabled={busy || !!probing} onclick={() => check(r.Board)}>{probing === r.Board ? 'Checking…' : busy || probing ? 'Waiting' : 'Check'}</button></td></tr>
