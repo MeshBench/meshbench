@@ -2,7 +2,10 @@
 // energy, routes, imports and the measurements taken against reality.
 package state
 
-import "time"
+import (
+	"math"
+	"time"
+)
 
 // ArmSummary is one arm of an experiment, averaged over its seeds.
 type ArmSummary struct {
@@ -61,6 +64,44 @@ type Matrix struct {
 	Arms   []string
 	Seeds  []uint64
 	Values []float64
+	// BySeed says whether the second arm beat the first on every seed or only
+	// on some, where the arms are alternatives. A load sweep's are not, and
+	// has none.
+	BySeed string
+}
+
+// MatrixRow is one arm over all its seeds: the mean, and how far the runs
+// spread, so one lucky seed is not mistaken for the arm.
+type MatrixRow struct {
+	Arm             string
+	Mean, Low, High float64
+	Runs            int
+}
+
+// Rows is each arm's summary. An arm that never ran has no runs, and its
+// numbers mean nothing.
+func (m *Matrix) Rows() []MatrixRow {
+	out := make([]MatrixRow, len(m.Arms))
+	n := len(m.Seeds)
+	for i, arm := range m.Arms {
+		r := MatrixRow{Arm: arm}
+		for _, v := range m.Values[i*n : i*n+n] {
+			if math.IsNaN(v) {
+				continue
+			}
+			if r.Runs == 0 {
+				r.Low, r.High = v, v
+			}
+			r.Low, r.High = min(r.Low, v), max(r.High, v)
+			r.Mean += v
+			r.Runs++
+		}
+		if r.Runs > 0 {
+			r.Mean /= float64(r.Runs)
+		}
+		out[i] = r
+	}
+	return out
 }
 
 // Energy is a year at one site.

@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"encoding/base64"
 	"image/png"
-	"math"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/session/boundary"
+	"github.com/MeshBench/meshbench/internal/app/session/sweep"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -32,8 +32,6 @@ func (b *Bridge) Part(name string) any {
 		return nil
 	}
 	switch name {
-	case "scores":
-		return scores(s.Scores)
 	case "boards":
 		return map[string]any{"rows": s.BoardMatrix, "version": s.BoardMatrixVersion}
 	case "endpoints":
@@ -107,35 +105,11 @@ func rings(rs [][]state.Point) []scenario.Ring {
 	return out
 }
 
-// scores zeroes a duty cycle worked out over no time at all, which comes
-// out as NaN at the very start of a run and would fail the whole table.
-func scores(in []state.Score) []state.Score {
-	out := make([]state.Score, len(in))
-	for i, x := range in {
-		if math.IsNaN(x.DutyCyclePct) || math.IsInf(x.DutyCyclePct, 0) {
-			x.DutyCyclePct = 0
-		}
-		if math.IsNaN(x.AirtimeMs) {
-			x.AirtimeMs = 0
-		}
-		out[i] = x
-	}
-	return out
-}
-
-// matrix sends a not-run cell as null: JSON has no NaN, and a cell that did
-// not run must not arrive looking like one that measured zero.
 func matrix(m *state.Matrix) map[string]any {
 	if m == nil {
 		return nil
 	}
-	vs := make([]any, len(m.Values))
-	for i, v := range m.Values {
-		if !math.IsNaN(v) && !math.IsInf(v, 0) {
-			vs[i] = v
-		}
-	}
-	return map[string]any{"metric": m.Metric, "arms": m.Arms, "seeds": m.Seeds, "values": vs}
+	return sweep.Answer(m)
 }
 
 func areaNames(as []state.Area) []string {

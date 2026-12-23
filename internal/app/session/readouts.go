@@ -66,6 +66,7 @@ func (s *Sim) refreshReadouts(w *state.World) {
 	w.Events, w.EventTotal = s.eventTail(readoutTail)
 	w.Counts = s.eventCounts()
 	w.Scores = s.scores()
+	s.marks.record(w.NowMs, w.Scores)
 	w.Stats = s.nodeStats(w.Events)
 	s.syncRegions(w)
 	if s.history == nil {

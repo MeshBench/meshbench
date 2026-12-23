@@ -16,21 +16,10 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
-	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
-
-// contentionClasses is what an arm counts as a collision: the miss classes
-// where traffic lost to traffic rather than to distance. A quiet miss is not
-// one of them, and neither is a node deafened by its own transmitter, which
-// is timing rather than contention.
-var contentionClasses = map[engine.Class]bool{
-	engine.ClassInterference: true,
-	engine.ClassCollision:    true,
-	engine.ClassReceiverBusy: true,
-}
 
 // runArm is one cell: one configuration at one seed, on real firmware.
 func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpArm,
@@ -92,6 +81,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	// ran says it beside its numbers.
 	out.Builds = cellBuilds(nodes, sweep)
 
+	wallClock := scenario.NotReproducible(nodes) != ""
 	senders := map[string]bool{}
 	for _, n := range nodes {
 		n = session.WithFirmware(n, sweep)
@@ -240,7 +230,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	// put frames in front of a firmware that had not finished starting, and it
 	// left the bridge - "no node attached" on the very next step.
 	e.stage(arm, seed, "senders claimed, handshaking")
-	if err := stepFor(ctx, eng, 500*time.Millisecond); err != nil {
+	if err := settle(ctx, eng, wallClock, 500*time.Millisecond); err != nil {
 		out.Err = "companion handshake: " + err.Error()
 		return out
 	}
@@ -263,14 +253,14 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	}
 	e.stage(arm, seed, "senders configured, settling")
 	// The commands are answered by firmware, which only runs when time moves.
-	if err := stepFor(ctx, eng, 2*time.Second); err != nil {
+	if err := settle(ctx, eng, wallClock, 2*time.Second); err != nil {
 		out.Err = "configuring senders: " + err.Error()
 		return out
 	}
 	e.stage(arm, seed, "provisioned, settling")
 	// Let the commands be read before anything is measured: they are answered
 	// by the firmware, which only runs when the engine steps.
-	if err := stepFor(ctx, eng, 2*time.Second); err != nil {
+	if err := settle(ctx, eng, wallClock, 2*time.Second); err != nil {
 		out.Err = "settling: " + err.Error()
 		return out
 	}
@@ -304,7 +294,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 		}
 	}
 	e.stage(arm, seed, "adverts sent, settling")
-	if err := stepFor(ctx, eng, 6*time.Second); err != nil {
+	if err := settle(ctx, eng, wallClock, 6*time.Second); err != nil {
 		out.Err = "adverts: " + err.Error()
 		return out
 	}
@@ -318,177 +308,39 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	// would report the mesh coming up rather than the flood it measured.
 	eng.ResetSensitivity()
 	chipBefore := chipBaseline(eng)
-	burstMs := uint32(0)
-
-	// Sends waiting for their moment, when the senders are staggered.
-	type pendingSend struct {
-		node string
-		atMs uint32
-		text string
+	names := make([]string, 0, len(sessions))
+	for name := range sessions {
+		names = append(names, name)
 	}
-	var pending []pendingSend
-
-	fired := false
+	sort.Strings(names) // one seed, one order
+	sends := &burst{e: e, arm: arm, seed: seed, senders: names}
 	for eng.NowMs() < e.RunForMs {
 		if ctx.Err() != nil {
 			out.Err = "cancelled"
 			return out
 		}
-		// Fired at the same simulated instant in every arm, not at the same
-		// wall-clock moment: arms take different amounts of real time to boot
-		// and firing on a timer compares different points of the run.
-		if !fired && eng.NowMs() >= e.SendAtMs {
-			text := e.cellText(arm, seed)
-			// Staggered across the burst when asked for. An arm may override
-			// the experiment's own, because "does spreading them help" is a
-			// question about the arms rather than about the run.
-			spread := e.SpreadMs
-			if arm.SpreadMs != nil {
-				spread = uint32(*arm.SpreadMs)
-			}
-			names := make([]string, 0, len(sessions))
-			for name := range sessions {
-				names = append(names, name)
-			}
-			sort.Strings(names) // one seed, one order
-			for i, name := range names {
-				at := eng.NowMs()
-				if spread > 0 && len(names) > 1 {
-					at += uint32(i) * spread / uint32(len(names)-1)
-				}
-				pending = append(pending, pendingSend{node: name, atMs: at, text: text})
-				_ = at
-			}
-			fired, burstMs = true, eng.NowMs()
-			e.stage(arm, seed, fmt.Sprintf("fired at %d ms", burstMs))
-		}
-		// Anything whose moment has come.
-		for i := 0; i < len(pending); i++ {
-			if eng.NowMs() < pending[i].atMs {
-				continue
-			}
-			en, _ := eng.NodeByName(pending[i].node)
-			if err := en.Firmware.Bridge.Type(companion.Frame(
-				proto.SendChannelText(0, time.Unix(0, 0), pending[i].text))); err != nil {
-				out.Err = "send at " + pending[i].node + ": " + err.Error()
-				return out
-			}
-			pending = append(pending[:i], pending[i+1:]...)
-			i--
+		if err := sends.due(eng); err != nil {
+			out.Err = err.Error()
+			return out
 		}
 		if err := eng.Step(ctx); err != nil {
 			out.Err = err.Error()
 			break
 		}
-		// Paced to real time.
-		//
-		// Real firmware is a real process: it boots, waits and retries on the
-		// wall clock, not on simulated time. Stepping as fast as the engine
-		// will go ran ninety seconds of simulated time in three seconds of
-		// real time, so every node was still booting when the run ended - and
-		// the cell reported zero transmissions and no error, which reads as a
-		// result rather than as a race.
-		if d := time.Duration(eng.NowMs())*time.Millisecond - time.Since(began); d > 0 {
+		// Held to real time where a board is emulated: it boots, waits and
+		// retries on this computer's clock, and stepping as fast as the engine
+		// goes ended the run before it had started. A build for this computer
+		// moves only when the engine does, so it needs no such wait.
+		if d := time.Duration(eng.NowMs())*time.Millisecond - time.Since(began); wallClock && d > 0 {
 			time.Sleep(min(d, 50*time.Millisecond))
 		}
 	}
-	if !fired {
-		out.Err = fmt.Sprintf("the run ended at %d ms without reaching send_at_ms of %d",
-			eng.NowMs(), e.SendAtMs)
+	if !sends.fired {
+		out.Err = fmt.Sprintf("starting and setting up the firmware took %d s, longer than the %d s run, "+
+			"so the message was never sent; run it for 90 s or more",
+			(eng.NowMs()+999)/1000, e.RunForMs/1000)
 	}
 
-	out.DutyPct = map[string]float64{}
-	for _, v := range eng.Scoreboard() {
-		out.DutyPct[v.Name] = v.DutyCyclePct
-		out.TX += v.Sent
-		out.RX += v.Heard
-		out.Delivered += v.UniqueDelivery
-		out.Redundant += v.RedundantRelay
-		out.AirtimeMs += float64(v.AirtimeMs)
-	}
-
-	// Collisions, and the shape of the flood, both off the ledger.
-	//
-	// Collisions had nothing counting them at all: the scoreboard has no field
-	// for them, so Collided stayed zero however hard the arms collided, and a
-	// zero that is never written looks exactly like a channel nobody contended
-	// for. It is a miss that would have decoded on its own and did not, which
-	// is the engine's own account of capture rather than a rule on top of it.
-	//
-	// All three contention causes, off the class rather than off the detail
-	// sentence: a packet beaten by a louder one, one whose symbols a collision
-	// destroyed, and one that arrived at a demodulator already following
-	// somebody else are all traffic losing to traffic, and matching a phrase
-	// counted only the first of them.
-	//
-	// PerSecond is receptions per second after the burst. A total says which
-	// arm delivered more; the shape says whether it did so in one clean wave or
-	// in a long tail of retries, and those are different networks.
-	if e.RunForMs > burstMs {
-		secs := int((e.RunForMs-burstMs)/1000) + 1
-		out.PerSecond = make([]int, secs)
-	}
-	for _, ev := range eng.Events()[min(baseline, len(eng.Events())):] {
-		switch {
-		case ev.Kind == "miss" && contentionClasses[engine.EventClass(ev)]:
-			out.Collided++
-		case ev.Kind == "rx" && fired && ev.AtMs >= burstMs:
-			if b := int((ev.AtMs - burstMs) / 1000); b >= 0 && b < len(out.PerSecond) {
-				out.PerSecond[b]++
-			}
-		}
-	}
-
-	// What this cell's deliveries were worth in decibels. Read from the engine
-	// rather than derived from the rows above, because a total cannot say how
-	// close any of it came.
-	sens := eng.Sensitivity()
-	out.AtRisk = make([]float64, len(engine.MarginEdgesDB))
-	for i := range engine.MarginEdgesDB {
-		out.AtRisk[i] = sens.AtRisk(i)
-	}
-	out.Chip = chipStats(eng, chipBefore)
+	e.measure(eng, &out, baseline, sends, chipBefore)
 	return out
-}
-
-// cellBuilds is the distinct firmware each role runs in this cell, once the arm
-// has been written over the scenario. Version only; the file it resolves to and
-// its size are filled in by resolveBuild once the attach has cached them.
-func cellBuilds(nodes []scenario.Node, sweep session.SweepArm) []BuildRef {
-	seen := map[string]bool{}
-	var out []BuildRef
-	for _, n := range nodes {
-		if !n.Kind.RunsFirmware() {
-			continue
-		}
-		n = session.WithFirmware(n, sweep)
-		role := session.NodeRole(n)
-		key := role + "@" + n.Firmware.Version
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		out = append(out, BuildRef{Role: role, Version: n.Firmware.Version})
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Role != out[j].Role {
-			return out[i].Role < out[j].Role
-		}
-		return out[i].Version < out[j].Version
-	})
-	return out
-}
-
-// resolveBuild fills in the file a build ref resolved to and its size. Best
-// effort: a build that will not resolve is one the attach has already failed
-// on, and that failure is in Err.
-func resolveBuild(ctx context.Context, b *BuildRef) {
-	path, err := firmware.Resolve(ctx, "", b.Role, b.Version, firmware.DefaultCacheDir())
-	if err != nil {
-		return
-	}
-	b.File = filepath.Base(path)
-	if st, statErr := os.Stat(path); statErr == nil {
-		b.Bytes = st.Size()
-	}
 }

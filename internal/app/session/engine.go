@@ -247,6 +247,7 @@ type Sim struct {
 	windows   map[string]*Window
 	cpu       *cpuSampler
 	history   *nodeHistory
+	marks     scoreMarks
 	states    map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs

@@ -1,18 +1,45 @@
 {
   "sweep.run": {
-    "what": "push a rising offered load through one node until the network stops carrying what it is given, which is the point a delivery figure taken at one load cannot show",
+    "what": "offer one companion's mesh more and more messages, on the real firmware every node is pinned to, to find the rate at which it stops delivering them",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "primary": true,
+        "what": "the companion that sends the messages; absent takes the first one selected, or the network's first. A node that is not there, or is not a companion, is refused"
+      }
+    ],
     "returns": [
       "arms",
-      "seeds"
+      "seeds",
+      "runs",
+      "node"
     ],
-    "answers": "The shape of the plan it has just started, not a result. The plan is fixed and takes no parameters: four message rates from one every two seconds down to one every 250 ms, over six seeds. Those two dozen short simulations run on a worker and the matrix arrives later through an internal callback, with progress under the job id `sweep`. The node swept is the first selected one, or the scenario's first companion where nothing is selected. It refuses where no engine has been built or no node is loaded.",
+    "answers": "The shape of the plan it has just started, not a result. The plan is fixed: a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, over three seeds. The runs go one after another on a worker, with progress under the job id `sweep`, which `job.cancel` stops; `sweep.results` has the figures once they are done. A network with no emulated board runs as fast as this computer can; one with a board takes 100 seconds of real time for each of the twelve. It refuses while an experiment has the network, and where there is no companion to send.",
     "example": {
-      "params": {},
-      "what": "find where the selected node's mesh saturates"
+      "params": {
+        "node": "Ana"
+      },
+      "what": "find where one companion's mesh saturates"
     }
   },
   "sweep.set": {
     "what": "take the finished offered-load matrix onto the world, on the one goroutine allowed to apply it",
     "answers": "Nothing. It carries a *state.Matrix, which is a Go value nothing outside the process can spell, so anything else is refused rather than applied as an empty matrix."
+  },
+  "sweep.results": {
+    "what": "read back the last offered-load sweep, or the last experiment's deliveries, as each arm over its seeds",
+    "returns": [
+      "metric",
+      "seeds",
+      "arms",
+      "by_seed"
+    ],
+    "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
+    "example": {
+      "params": {},
+      "what": "see where the mesh stopped carrying more",
+      "runnable": true
+    }
   }
 }

@@ -226,5 +226,29 @@
       "what": "read every node's state and counters",
       "runnable": true
     }
+  },
+  "nodes.scores": {
+    "what": "rank the nodes by how much of the time they spend sending, over the whole run or the last stretch of it, which is how a repeater that is drowning the rest is found",
+    "params": [
+      {
+        "name": "last_s",
+        "type": "number",
+        "primary": true,
+        "what": "how many seconds of simulated time back to look, up to 600; absent or 0 is the whole run, and anything longer or below 0 is refused"
+      }
+    ],
+    "returns": [
+      "scores",
+      "over_ms",
+      "duty_limit_pct"
+    ],
+    "answers": "A row for each node that sent or heard something, busiest first. `over_ms` is the stretch the figures really cover: totals are kept every five seconds, so it runs up to five seconds longer than was asked for, and is the whole run where the run is shorter. `duty` is `over` at `duty_limit_pct` or more, `near` from four fifths of it, and absent below that.",
+    "example": {
+      "params": {
+        "last_s": 60
+      },
+      "what": "see who has been busiest in the last minute",
+      "runnable": true
+    }
   }
 }

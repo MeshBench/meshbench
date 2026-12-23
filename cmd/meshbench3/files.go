@@ -230,7 +230,7 @@ var asks = map[string]bool{
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
 	"firmware.details": true, "firmware.update": true, "node.linux": true, "board.matrix": true, "board.probe": true,
-	"experiment.state": true, "firmware.sources": true, "firmware.sources.check": true,
+	"experiment.state": true, "nodes.scores": true, "firmware.sources": true, "firmware.sources.check": true,
 	"firmware.source.add": true, "firmware.source.remove": true, "firmware.builds": true,
 	"firmware.source.fetch": true, "firmware.inspect": true, "firmware.import_many": true,
 	"firmware.devices": true, "firmware.shelf": true, "firmware.fleet": true, "board.profiles": true, "node.set_firmware": true,
@@ -241,6 +241,7 @@ var asks = map[string]bool{
 	"usb.blank":        true,
 	"usb.blank.state":  true,
 	"usb.blank.finish": true,
+	"board.reset":      true,
 }
 
 func (b *Bridge) say(s string) {

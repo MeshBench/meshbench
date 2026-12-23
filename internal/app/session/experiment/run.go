@@ -58,6 +58,9 @@ func runExperiment(ctx context.Context, s *session.Sim, st *state.Store, e *expe
 			return
 		}
 		_, _ = st.Do(done, "sim.pause", nil)
+		// Published once more now nothing is running: the verdict is only drawn
+		// over a finished table, and the last cell was published before it was one.
+		_, _ = st.Do(done, "experiment.results", nil)
 		_, _ = st.Do(done, "experiment.finished", nil)
 	}()
 
@@ -171,15 +174,26 @@ func registerExperimentDone(st *state.Store, s *session.Sim, e *experiment) {
 	})
 }
 
-// stepFor advances the engine for a stretch of real time, which is what a
-// process needs to boot: simulated time is free and wall time is not.
-func stepFor(ctx context.Context, eng *engine.Engine, d time.Duration) error {
+// settleFactor is how much simulated time stands in for a second of settling
+// where the firmware keeps the run's clock: what a second of real stepping came
+// to on the machine the settling times were chosen on.
+const settleFactor = 4
+
+// settle advances the engine until the firmware has read and answered what it
+// was just told. On this computer's clock where a board is emulated, since that
+// is the clock it boots on, and on the run's own otherwise.
+func settle(ctx context.Context, eng *engine.Engine, wallClock bool, d time.Duration) error {
 	deadline := time.Now().Add(d)
-	for time.Now().Before(deadline) {
+	until := eng.NowMs() + uint32(d.Milliseconds())*settleFactor
+	for {
+		if wallClock && !time.Now().Before(deadline) || !wallClock && eng.NowMs() >= until {
+			return nil
+		}
 		if err := eng.Step(ctx); err != nil {
 			return err
 		}
-		time.Sleep(2 * time.Millisecond)
+		if wallClock {
+			time.Sleep(2 * time.Millisecond)
+		}
 	}
-	return nil
 }

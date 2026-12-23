@@ -31,12 +31,14 @@ import (
 
 // Result is one arm at one seed.
 type Result struct {
-	Arm       string  `json:"arm"`
-	Seed      uint64  `json:"seed"`
-	TX        int     `json:"tx"`
-	RX        int     `json:"rx"`
-	Delivered int     `json:"delivered"`
-	Redundant int     `json:"redundant"`
+	Arm       string `json:"arm"`
+	Seed      uint64 `json:"seed"`
+	TX        int    `json:"tx"`
+	RX        int    `json:"rx"`
+	Delivered int    `json:"delivered"`
+	Redundant int    `json:"redundant"`
+	// FromBurst is Delivered less what had arrived before the first message.
+	FromBurst int     `json:"from_burst"`
 	Collided  int     `json:"collisions"`
 	AirtimeMs float64 `json:"airtime_ms"`
 	// Firmware is how many processes this cell actually started, so a cell

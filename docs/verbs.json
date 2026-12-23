@@ -1871,9 +1871,11 @@
       "returns": [
         "runs",
         "arms",
-        "warning"
+        "warning",
+        "verdict",
+        "by_seed"
       ],
-      "answers": "`runs` and `arms` are both lists, and an empty `runs` is the normal answer before anything has started. `warning` is present only where the numbers do not mean what they look like: nothing run, one seed, one arm, a cell that failed, or seeds that agree so exactly that a difference between arms has nothing to be called larger than. Each run and each arm summary carries `builds`: the firmware every role actually ran, as `{role, version, file, bytes}`, so two arms that came back identical can be told from two arms that never switched build. Each arm summary also carries `irq_suppressed` and `busy_ms`, its chips' counts per cell averaged over the seeds that counted them, and absent where none did.",
+      "answers": "`runs` and `arms` are both lists, and an empty `runs` is the normal answer before anything has started. `warning` is present only where the numbers do not mean what they look like: nothing run, one seed, one arm, a cell that failed, or seeds that agree so exactly that a difference between arms has nothing to be called larger than. `verdict` is what the whole sweep found, once every cell has finished; `by_seed` compares the first two arms seed by seed as they come in. Each run and each arm summary carries `builds`: the firmware every role actually ran, as `{role, version, file, bytes}`, so two arms that came back identical can be told from two arms that never switched build. Each arm summary also carries `irq_suppressed` and `busy_ms`, its chips' counts per cell averaged over the seeds that counted them, and absent where none did.",
       "example": {
         "params": {},
         "what": "read the table so far",
@@ -5179,6 +5181,30 @@
         "runnable": true
       }
     },
+    "nodes.scores": {
+      "what": "rank the nodes by how much of the time they spend sending, over the whole run or the last stretch of it, which is how a repeater that is drowning the rest is found",
+      "params": [
+        {
+          "name": "last_s",
+          "type": "number",
+          "primary": true,
+          "what": "how many seconds of simulated time back to look, up to 600; absent or 0 is the whole run, and anything longer or below 0 is refused"
+        }
+      ],
+      "returns": [
+        "scores",
+        "over_ms",
+        "duty_limit_pct"
+      ],
+      "answers": "A row for each node that sent or heard something, busiest first. `over_ms` is the stretch the figures really cover: totals are kept every five seconds, so it runs up to five seconds longer than was asked for, and is the whole run where the run is shorter. `duty` is `over` at `duty_limit_pct` or more, `near` from four fifths of it, and absent below that.",
+      "example": {
+        "params": {
+          "last_s": 60
+        },
+        "what": "see who has been busiest in the last minute",
+        "runnable": true
+      }
+    },
     "nodes.search": {
       "what": "find a node by roughly what it is called and rank the matches, so a name full of emoji, box-drawing characters or Gaelic accents can be reached by something a person can type",
       "params": [
@@ -6828,16 +6854,43 @@
         "runnable": true
       }
     },
-    "sweep.run": {
-      "what": "push a rising offered load through one node until the network stops carrying what it is given, which is the point a delivery figure taken at one load cannot show",
+    "sweep.results": {
+      "what": "read back the last offered-load sweep, or the last experiment's deliveries, as each arm over its seeds",
       "returns": [
+        "metric",
+        "seeds",
         "arms",
-        "seeds"
+        "by_seed"
       ],
-      "answers": "The shape of the plan it has just started, not a result. The plan is fixed and takes no parameters: four message rates from one every two seconds down to one every 250 ms, over six seeds. Those two dozen short simulations run on a worker and the matrix arrives later through an internal callback, with progress under the job id `sweep`. The node swept is the first selected one, or the scenario's first companion where nothing is selected. It refuses where no engine has been built or no node is loaded.",
+      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
       "example": {
         "params": {},
-        "what": "find where the selected node's mesh saturates"
+        "what": "see where the mesh stopped carrying more",
+        "runnable": true
+      }
+    },
+    "sweep.run": {
+      "what": "offer one companion's mesh more and more messages, on the real firmware every node is pinned to, to find the rate at which it stops delivering them",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "primary": true,
+          "what": "the companion that sends the messages; absent takes the first one selected, or the network's first. A node that is not there, or is not a companion, is refused"
+        }
+      ],
+      "returns": [
+        "arms",
+        "seeds",
+        "runs",
+        "node"
+      ],
+      "answers": "The shape of the plan it has just started, not a result. The plan is fixed: a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, over three seeds. The runs go one after another on a worker, with progress under the job id `sweep`, which `job.cancel` stops; `sweep.results` has the figures once they are done. A network with no emulated board runs as fast as this computer can; one with a board takes 100 seconds of real time for each of the twelve. It refuses while an experiment has the network, and where there is no companion to send.",
+      "example": {
+        "params": {
+          "node": "Ana"
+        },
+        "what": "find where one companion's mesh saturates"
       }
     },
     "sweep.set": {

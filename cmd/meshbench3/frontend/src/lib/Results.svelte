@@ -7,7 +7,7 @@
   import { poll } from './parts.svelte';
   import ExperimentSetup from './ExperimentSetup.svelte';
 
-  type Mx = { metric: string; arms: string[]; seeds: number[]; values: (number | null)[] };
+  type Mx = { metric: string; seeds: number[]; arms: { arm: string; values: (number | null)[] }[]; by_seed?: string };
   type Run = { name: string; at: string; seed: number; build: string; metrics: Record<string, number> };
   // Set up first when nothing has run, so the panel opens on what to do next.
   let tab = $state<'setup' | 'results' | 'runs'>((D.view?.exp?.arms ?? []).length ? 'results' : 'setup');
@@ -18,24 +18,13 @@
   $effect(() => { if (tab === 'runs') return poll('runs', 4000, v => (runs = ((v ?? []) as Run[]).slice().sort((a, b) => b.at.localeCompare(a.at)))); });
 
   const arms = $derived((D.view?.exp?.arms ?? []) as Record<string, any>[]);
-  const cell = (a: number, s: number) => (mx ? mx.values[a * mx.seeds.length + s] : null);
-  const all = $derived(mx ? (mx.values.filter(v => v != null) as number[]) : []);
+  const cell = (a: number, s: number) => (mx ? mx.arms[a].values[s] : null);
+  const all = $derived(mx ? (mx.arms.flatMap(a => a.values).filter(v => v != null) as number[]) : []);
   const lo = $derived(all.length ? Math.min(...all) : 0), hi = $derived(all.length ? Math.max(...all) : 1);
   // One hue, dim to bright: brighter is more.
   const RAMP = ['#2a2350', '#4a3d8c', '#6d58c9', '#9a84f0', '#C3B0FF'];
   const shade = (v: number | null) => (v == null ? 'transparent' : RAMP[Math.min(4, Math.floor(((v - lo) / Math.max(1e-9, hi - lo)) * 5))]);
   const fmt = (v: number | null) => (v == null ? 'not run' : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2));
-  // The verdict compares the first two arms seed by seed.
-  const verdict = $derived.by(() => {
-    if (!mx || mx.arms.length < 2 || mx.seeds.length < 2) return '';
-    let better = 0, n = 0, diff = 0;
-    mx.seeds.forEach((_, s) => { const a = cell(0, s), b = cell(1, s); if (a == null || b == null) return; n++; diff += b - a; if (b > a) better++; });
-    if (!n) return '';
-    const [A, B] = mx.arms, more = better >= n / 2 ? B : A, k = better >= n / 2 ? better : n - better, mean = Math.abs(diff / n);
-    const real = k >= n - 1 && n >= 3;
-    return `${more} has more ${mx.metric} on ${k} of ${n} seeds, by ${fmt(mean)} on average: ${real ? 'likely real' : 'could be the seed'}.`;
-  });
-
   const keys = $derived([...new Set(runs.filter(r => picked.includes(r.name + r.at)).flatMap(r => Object.keys(r.metrics ?? {})))]);
   const side = $derived(runs.filter(r => picked.includes(r.name + r.at)));
   function tick(id: string) { picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked.slice(-1), id]; }
@@ -50,15 +39,16 @@
     <table><thead><tr><th>Arm</th><th class="n">Runs</th><th class="n">Delivered</th><th class="n">Sent</th><th class="n">Airtime</th></tr></thead>
       <tbody>{#each arms as a}<tr><td>{a.Arm}</td><td class="n">{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td class="n">{a.Delivered?.toFixed?.(1) ?? '-'}</td><td class="n">{a.TX?.toFixed?.(0) ?? '-'}</td><td class="n">{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
     {#if D.view?.exp?.verdict}<p class="say">{D.view.exp.verdict}</p>{/if}
+    {#if D.view?.exp?.warning}<p class="care">Before you trust this: {D.view.exp.warning}</p>{/if}
   {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet. Set one up, or compare two builds from the start screen.'}</p>{/if}
-  {#if mx && mx.seeds.length > 1}
+  {#if mx && mx.seeds.length > 1 && all.length}
     <h4>{mx.metric}, for each arm against each seed</h4>
-    {#if verdict}<p class="say">{verdict}</p>{/if}
+    {#if mx.by_seed}<p class="say">{mx.by_seed}</p>{/if}
     <div class="mx" style:grid-template-columns="auto repeat({mx.arms.length}, minmax(56px, 1fr))">
-      <span></span>{#each mx.arms as a}<b>{a}</b>{/each}
+      <span></span>{#each mx.arms as a}<b>{a.arm}</b>{/each}
       {#each mx.seeds as sd, s}
         <span class="sd">seed {sd}</span>
-        {#each mx.arms as a, k}{@const v = cell(k, s)}<i class:none={v == null} style:background={shade(v)} title="{a}, seed {sd}: {fmt(v)}"></i>{/each}
+        {#each mx.arms as a, k}{@const v = cell(k, s)}<i class:none={v == null} style:background={shade(v)} title="{a.arm}, seed {sd}: {fmt(v)}"></i>{/each}
       {/each}
     </div>
     <div class="key"><span>{fmt(lo)}</span>{#each RAMP as c}<i style:background={c}></i>{/each}<span>{fmt(hi)}</span><span class="note">Brighter is more. Hover a cell for its number. A column brighter all the way down is a real difference; a mottled one is the seed.</span></div>
@@ -81,6 +71,7 @@
   .n{text-align:right}td.n{font-family:var(--mono);font-size:12px}
   h4{margin:4px 0 0;font-size:13px;font-weight:600}
   .say{margin:0;font-size:13.5px;border-left:3px solid var(--crest);padding-left:8px}
+  .care{margin:0;font-size:13px;color:var(--warn)}
   .mx{display:grid;gap:3px;align-items:center;font-size:12px}
   .mx b{font-weight:400;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mx .sd{color:var(--faint);font-family:var(--mono);font-size:11.5px;padding-right:6px}

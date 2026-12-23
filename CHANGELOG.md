@@ -339,6 +339,18 @@ Espressif's QEMU fork at -28.
 - A node given another application's firmware becomes that kind of node. A
   companion put on a repeater build was still sent the phone's messages, and
   its console answered nothing.
+- `nodes.scores` says who has been busiest over the last stretch of a run,
+  `sweep.results` gives a sweep's averages and spread, and `experiment.results`
+  gives its verdict. Only the window had them, and it worked them out itself.
+- An experiment's results say what it found once it finishes, and what is wrong
+  with the numbers when something is: a run that failed, or arms that cannot be
+  compared. Two seeds of three is no longer called likely real.
+- Reset works on a blank board.
+- The load sweep runs every node's real firmware. It ran none, so nothing was
+  relayed and it reported the messages offered as what the mesh had carried.
+- An experiment on a network with no emulated board runs as fast as the
+  computer can, about twelve times faster on 58 nodes, and one seed gives the
+  same numbers every time.
 - A command typed at a Linux build is answered once. It was followed by an
   empty line, answered with "Unknown command".
 - **A board that keeps restarting without printing why is said to**, on its

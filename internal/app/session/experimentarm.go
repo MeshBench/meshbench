@@ -68,6 +68,11 @@ type ExpArm struct {
 	// experiment's own.
 	SpreadMs *int `json:"spread_ms,omitempty"`
 
+	// EveryMs has each sender go on sending, this far apart, until ForMs after
+	// its first. Zero sends the one message.
+	EveryMs uint32 `json:"-"`
+	ForMs   uint32 `json:"-"`
+
 	// Set is any other firmware setting this arm pins, as the CLI spells it:
 	// "agc.reset.interval" to "4", "radio.rxgain" to "off".
 	//

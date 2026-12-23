@@ -79,6 +79,10 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 			e.mu.Unlock()
 			return nil, fmt.Errorf("an experiment is already running")
 		}
+		if slices.ContainsFunc(w.Jobs, func(j state.Job) bool { return j.ID == "sweep" && !j.Finished }) {
+			e.mu.Unlock()
+			return nil, fmt.Errorf("a load sweep is running, and it has the network until it finishes")
+		}
 		if len(s.Nodes()) == 0 {
 			e.mu.Unlock()
 			return nil, fmt.Errorf("no network loaded")

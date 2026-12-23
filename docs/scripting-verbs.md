@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**287**<!--verbdoc:public--> public verbs a script can call and
-**50**<!--verbdoc:internal--> internal callbacks it cannot, **337**<!--verbdoc:total-->
+**289**<!--verbdoc:public--> public verbs a script can call and
+**50**<!--verbdoc:internal--> internal callbacks it cannot, **339**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **287**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
-  the workbench keeps to itself, **337**<!--verbdoc:total--> registered in
+- **289**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
+  the workbench keeps to itself, **339**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -169,6 +169,7 @@ Two verbs are **not** in this table:
 | `nodes.near` | *a bare string*, `node` string, `count` number | `node`, `near` | `wb.nodes.near()` |
 | `nodes.place` | *a bare string*, `name` string, `lat` number, `lon` number, `kind` string, `board` string, `height_m` number, `tx_dbm` number | `placed`, `kind`, `regions`, `board`, `nodes` | `wb.nodes.place(name, kind, lat, lon, ...)` |
 | `nodes.regions` | *a bare string*, `node` string, `regions` array | `nodes`, `regions`, `live` | `node.regions = [...]` |
+| `nodes.scores` | *a bare string*, `last_s` number | `scores`, `over_ms`, `duty_limit_pct` | `wb.call("nodes.scores", {"last_s": 60})` |
 | `nodes.search` | *a bare string*, `query` string, `limit` number | `query`, `matches`, `total` | `wb.nodes.search() / wb.nodes.find()` |
 | `nodes.select` | *a bare string*, `node` string | `selected` | `wb.nodes.select(name)` |
 | `nodes.select_many` | *a bare string*, `names` array | `selected` | `wb.nodes.select(*names)` |
@@ -409,14 +410,15 @@ Two verbs are **not** in this table:
 | `experiment.define` | `arms` array, `seeds` array, `senders` array, `run_for_ms` number, `send_at_ms` number, `spread_ms` number, `bytes` number, `scope` string | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list` | `wb.experiment.define(...)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.export` | *a bare string*, `path` string | `path`, `bytes` | `wb.experiment.export(path)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.finished` | — | `runs`, `warning` | *none* — the sweep runner reporting it finished |
-| `experiment.results` | — | `runs`, `arms`, `warning` | `wb.experiment.results(arm=)` - *planned*, no client defines `wb.experiment` yet; call the verb |
+| `experiment.results` | — | `runs`, `arms`, `warning`, `verdict`, `by_seed` | `wb.experiment.results(arm=)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.seeds` | `seeds` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.seeds = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.senders` | `senders` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.senders = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.start` | — | `running`, `runs`, `reproducible`, `not_reproducible_why` | `wb.experiment.start()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `sweep.run` | — | `arms`, `seeds` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
+| `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed` | `wb.call("sweep.results")` |
+| `sweep.run` | *a bare string*, `node` string | `arms`, `seeds`, `runs`, `node` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
 | `sweep.set` | — | — | *none* — the sweep runner publishing its matrix |
 
 ### Validation
