@@ -401,7 +401,7 @@ or a step that needs a terminal.
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
 | S1 | Heltec V3, repeater and companion | Boots, shows its screen, hears and relays a native node | emulation | Linux pass, Mac pass. Heltec V3 passes every check. |  |
-| S2 | Heltec V3: Wi-Fi companion, its web page, Bluetooth companion | A client attaches each way | emulation | Linux partly, Mac pass. Wi-Fi and Bluetooth builds boot. See Z1 and K17. |  |
+| S2 | Heltec V3: Wi-Fi companion, its web page, Bluetooth companion | A client attaches each way | emulation | Linux pass, Mac pass. A client attaches over Wi-Fi and over Bluetooth, and messages go both ways. Shown on Z1 and K17. |  |
 | S3 | RAK4631 | Boots; legacy DFU update over Bluetooth completes and the new build runs | emulation | Linux pass, Mac not run. RAK4631 passes every check and takes a Bluetooth update. |  |
 | S4 | Heltec T114 | Boots, screen live; update completes | emulation | Linux pass, Mac not run. T114 passes every check. |  |
 | S5 | XIAO nRF52 | Boots; update completes | emulation | Linux pass, Mac not run. XIAO nRF52 passes every check. |  |
@@ -417,7 +417,7 @@ or a step that needs a terminal.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
-| T1 | Every refusal met above | Says why, in the manual's own words | none | Linux partly, Mac not run. See section X. |  |
+| T1 | Every refusal met above | Says why, in the manual's own words | none | Linux pass, Mac not run. Each refusal in section X says why. The two left there need a phone or this computer's Bluetooth switched off. |  |
 | T2 | Escape on every pop-up, menu and dialog | Closes it and nothing else | none | Linux pass, Mac pass. |  |
 | T3 | Window at 1280×720, 1920×1080 and the smallest it allows | Nothing cut off, no control unreachable | none | Linux pass, Mac pass. Nothing off screen from 1024x640 to 1920x1080. |  |
 | T4 | Text size at each step | Nothing overlaps | settings | Linux pass, Mac not run. Nothing cut off at 90, 115 and 130%. |  |
@@ -489,7 +489,7 @@ with the verbs alone, and the two answers have to agree.
 | V14 | **Test somebody's pull request.** Firmware library, test a branch or PR: build it, put it on every repeater of a small network, run the same traffic as the release | The dialog names the build and how many nodes are starting on it, and closes only when they are; a build that fails shows the compiler's own error | M3 Testing a branch or pull request | Linux pass, Mac not run. As P16. |  |
 | V15 | **A behaviour change across versions.** Run one scoped flood and one unscoped flood on the same Breadboard under an older release and a newer one | The difference in what was forwarded is visible in Events and in the experiment's delivered column, per build | experiments | Linux pass, Mac not run. |  |
 | V16 | **A fork's firmware, from its web flasher.** Add a firmware source by address, pick a build for a board, put it on a Breadboard device | The build knows its board and role; one that cannot run here says why before anything is downloaded | M3 Where firmware comes from | Linux pass, Mac pass. 21 projects. |  |
-| V17 | **Firmware that is not MeshCore.** Load a build of another firmware for an emulated Heltec V3 or an nRF52 board and boot it beside two native nodes | It boots unmodified, its radio is heard by the natives, and nothing in the window assumes MeshCore's console; a defmt console reads as text when the build names its ELF | M3 | Linux pass, Mac pass. Meshtastic, and MeshCore in Rust, boot beside MeshCore nodes. |  |
+| V17 | **Firmware that is not MeshCore.** Load a build of another firmware for an emulated Heltec V3 or an nRF52 board and boot it beside two native nodes | It boots unmodified, its radio is heard by the natives, and nothing in the window assumes MeshCore's console; a defmt console reads as text when the build names its ELF | M3 | Linux pass, Mac pass. Meshtastic, and MeshCore in Rust, boot beside MeshCore nodes. The Rust one's screen was dark. Fixed: The screen is lit. |  |
 | V18 | **A build for a Linux board.** On Windows or macOS: pick a Linux build for a node. On Linux: the same | The small Linux VM is offered as a download with its size, starts once per bench, and the node runs; on Linux it runs directly. No command to type on any of the three | M3 A build for a Linux board | Linux pass, Mac pass. The same program, the same traffic: directly on Linux, in the virtual machine on the Mac. |  |
 | V19 | **A board that keeps crashing.** Put a build on the wrong board | The window says the board is restarting and why it thinks so, offers the fix, and does not leave a node "running" that is not | M3 When a board keeps crashing | Linux pass, Mac pass. As K3. |  |
 
@@ -592,7 +592,7 @@ the person". The Fix column is the one-press way out that should be there.
 
 | # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
 |---|----------|-----------------|-------------|------|--------|---------|
-| X20 | Bluetooth off, absent, or permission refused (macOS asks once) | Which of the three | Open the system's Bluetooth settings; Use Wi-Fi instead | app-development | Linux partly, Mac pass. The Mac refusal is well worded, once it does not crash. Fixed: Does not close. |  |
+| X20 | Bluetooth off, absent, or permission refused (macOS asks once) | Which of the three | Open the system's Bluetooth settings; Use Wi-Fi instead | app-development | Linux partly, Mac pass. The Mac refusal is well worded, once it does not crash. On Linux, switching this computer's own Bluetooth off was not tried. Fixed: Does not close. |  |
 | X21 | Two nodes offered over one computer's Bluetooth | Which node has it now | Stop that one and serve this one | app-development | Linux pass, Mac not run. |  |
 | X22 | Wrong pairing number typed on the phone; phone walks away mid-message | What the phone will show, and what to do on it | Show the number again; Connect again | app-development | Linux partly, Mac not run. A wrong PIN is well explained from the bench. The phone's side was not seen. |  |
 | X23 | Plug in over USB on a machine without USB/IP | What cannot be done here and what can. Suspect 3, and against the installer rule: it names a package to install by hand | Fetch it; Use Wi-Fi or a serial port instead | app-development | Linux pass, Mac pass. As K18. Fixed: As K18, and Use a serial port instead. |  |
@@ -679,11 +679,11 @@ the person". The Fix column is the one-press way out that should be there.
 
 | # | Try | Expect | Docs | Result | Docs ok |
 |---|-----|--------|------|--------|---------|
-| Z10 | Meshtastic's current release on every board it publishes for | Boots, draws its screen, no restart loop; or the reason it cannot, per board | M3 Where firmware comes from | Linux pass, Mac partly. Meshtastic runs on 11 ESP32 boards. Four were refused until probed, and one restarts over and over. On all six nRF52 boards it runs but says and shows nothing. Fixed: Runs on all six nRF52 boards and on the RAK3112. The converter model lacked the supply channel; the RAK3112 lacked its 8 MB of RAM. |  |
+| Z10 | Meshtastic's current release on every board it publishes for | Boots, draws its screen, no restart loop; or the reason it cannot, per board | M3 Where firmware comes from | Linux pass, Mac pass. The T-Deck looked fine and had frozen at its first second, and the T-Beam stopped at four, so "it drew a screen" was too weak a check. Four boards were refused until probed. On all six nRF52 boards it ran but showed nothing. Fixed: Runs on all 22 boards tried, its own clock still going after a minute. The emulator gained sound, newer Bluetooth, the supply channel and the RAK3112's memory. |  |
 | Z11 | Every custom MeshCore project with a release, on Heltec V3 | Boots, radio up, heard by a native node | same | Linux pass, Mac pass. 14 of 15 projects publish a full image. 12 run as they are; two hit the known restart loop. The fix was proven on one of them. |  |
 | Z12 | The same on RAK4631 | same | same | Linux pass, Mac not run. 12 projects on RAK4631: 11 boot, one silent. |  |
 | Z13 | The same on Heltec T114 | same | same | Linux pass, Mac not run. 13 projects on T114: 11 boot, two silent. |  |
-| Z14 | The same on LilyGO T-Deck, touch firmware included | same | same | Linux pass, Mac pass. Every full image boots on the T-Deck; one needs the one-press fix. |  |
+| Z14 | The same on LilyGO T-Deck, touch firmware included | same | same | Linux pass, Mac pass. Every full image boots on the T-Deck. One failed its own check on the first start and ran on the second. Fixed: Starts first time. |  |
 | Z15 | Three custom projects on each other supported board | same | same | Linux pass, Mac partly. Most run. Those on five boards were refused until probed (see P13). Fixed: As P13. |  |
 | Z16 | A build with no profile here, or for another board | Refused before it starts, saying what it is for | same | Linux pass, Mac not run. Unrecognised files are refused. As X12 for the wrong board. Fixed: As X12. |  |
 | Z17 | ZephCore (MeshCore on Zephyr) from Sources: a companion over Bluetooth on five ESP32 boards and a RAK4631 | Pairs with the PIN on its screen; its messages arrive over that link | M3 Where firmware comes from | Linux pass, Mac pass. |  |
