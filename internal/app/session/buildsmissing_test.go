@@ -216,3 +216,13 @@ func TestStartingANodeWithoutItsBuildIsRefusedRatherThanFetched(t *testing.T) {
 		t.Errorf("another node's build was held against this one: %v", err)
 	}
 }
+
+// A board powered up blank is waiting for a flasher. Counting it as short of a
+// build refused to play the network it had joined.
+func TestABlankBoardIsNotMissingABuild(t *testing.T) {
+	node := repeaterNode("Blank Heltec_v3")
+	node.Firmware = scenario.FirmwareRef{Board: "Heltec_v3", Blank: true}
+	if got := (&Sim{nodes: []scenario.Node{node}}).buildsMissing(); len(got) != 0 {
+		t.Errorf("a blank board was reported as missing a build: %v", got)
+	}
+}

@@ -20,6 +20,11 @@ func (b *Bridge) Search(q string) []Hit {
 		hay = strings.ToLower(hay)
 		best, why := 0, ""
 		for _, e := range extra {
+			if e == q {
+				return 60, "you said \"" + e + "\""
+			}
+		}
+		for _, e := range extra {
 			if strings.Contains(e, q) || strings.Contains(q, e) {
 				return 30, "you said \"" + e + "\""
 			}

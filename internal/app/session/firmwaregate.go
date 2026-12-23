@@ -79,7 +79,7 @@ func (s *Sim) missingBuilds() []missingBuild {
 	}
 	var out []missingBuild
 	for _, n := range s.nodes {
-		if !n.Kind.RunsFirmware() {
+		if !n.Kind.RunsFirmware() || n.Firmware.Blank {
 			continue
 		}
 		m := missingBuild{Node: n.Name, Role: NodeRole(n), Version: n.Firmware.Version, Emulated: n.Firmware.Emulated()}

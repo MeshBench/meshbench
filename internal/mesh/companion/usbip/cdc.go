@@ -35,8 +35,10 @@ type Device struct {
 	// dtr and rts are the lines as a CP210x host last set them: it changes
 	// them one at a time under a mask, where CDC sends both every time.
 	dtr, rts bool
-	wake     chan struct{}
-	closed   bool
+	// set is what a CP210x was last told, by request, to be read back.
+	set    map[byte][]byte
+	wake   chan struct{}
+	closed bool
 }
 
 // Write is the node's serial output, held until the host reads it.

@@ -220,7 +220,7 @@ func (b *Bridge) Ask(verb string, params map[string]any) Result {
 // change with them.
 var asks = map[string]bool{
 	"run.needs": true, "session.status": true, "nodes.search": true, "view.list": true, "log.path": true,
-	"setup.check": true, "resource.list": true, "resource.fetch": true, "resource.remove": true,
+	"setup.check": true, "resource.list": true, "resource.fetch": true, "resource.install": true, "resource.remove": true,
 	"resource.licence": true, "update.status": true, "update.check": true, "update.download": true,
 	"update.allow": true, "update.channel": true, "update.reveal": true, "update.notes": true,
 	"gpu.state": true, "gpu.set": true, "emu.lockstep": true, "emu.esp32_half_speed": true, "sim.seed": true, "rf.excess_loss": true, "rf.realism": true,

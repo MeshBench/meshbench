@@ -190,7 +190,7 @@ func title(v string) string {
 	p := strings.SplitN(v, ".", 2)
 	s := v
 	if len(p) == 2 {
-		s = strings.ReplaceAll(p[1], "_", " ") + " (" + p[0] + ")"
+		s = strings.NewReplacer("_", " ", ".", " ").Replace(p[1]) + " (" + p[0] + ")"
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
 }

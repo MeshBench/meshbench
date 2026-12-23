@@ -325,7 +325,7 @@ Two verbs are **not** in this table:
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
 | `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
-| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks` | `node.usb()` |
+| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`, `port`, `label`, `waiting`, `driver_page`, `unplugged` | `node.usb()` |
 
 ### Events, packets and capture
 

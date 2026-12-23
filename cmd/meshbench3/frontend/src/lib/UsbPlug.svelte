@@ -7,11 +7,11 @@
   import { DL, fetchFor } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
 
-  let { node, api }: { node: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
-  type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string; needs_driver?: boolean; asks?: boolean };
+  let { node, api, seen = $bindable('') }: { node: string; seen?: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
+  type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string; needs_driver?: boolean; asks?: boolean; port?: string; label?: string; waiting?: string; driver_page?: string; unplugged?: boolean };
   let st = $state<St>({ served: false });
 
-  async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) st = r.value as St; }
+  async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) { st = r.value as St; seen = st.attached ? st.label || '' : ''; } }
   $effect(() => { node; read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function plug() { const r = await api.Do('usb.plug', { node }); toast(r.said); await read(); }
   // The driver Windows needs: downloaded here, then its own installer opens.
@@ -29,7 +29,9 @@
 {#if st.served}
   <div class="usb">
     <p><i class:on={st.attached}></i><b>{st.attached ? 'Plugged in' : st.plugging ? 'Plugging in…' : 'Ready to plug in'}</b>
-      <span>{st.attached ? `This computer sees ${node} as a USB serial device. Open it from a browser's Web Serial, a flasher or a MeshCore app.` : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
+      <span>{st.attached ? (st.port ? `This computer sees ${node} as ${st.label || st.port}. Open that port from a web flasher, a terminal or a MeshCore app.` : st.waiting ? '' : `This computer sees ${node} as a USB serial device.`) : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
+    {#if st.attached && !st.port && st.waiting}<p class="wait">{st.waiting}.</p>
+      {#if st.driver_page}<div class="row"><a class="btn pri" href={st.driver_page} target="_blank" rel="noreferrer">Get CP2102 driver</a></div>{/if}{/if}
     {#if st.failed}<p class="err">Not plugged in: {st.failed}</p>{/if}
     {#if st.cannot && !st.attached}<p class="err">{st.cannot}.</p>
       {#if st.needs_driver}
@@ -43,6 +45,9 @@
     {/if}
     <button type="button" class="btn" onclick={unplug}>{st.attached ? 'Unplug' : 'Stop serving'}</button>
   </div>
+{:else if st.unplugged}
+  <div class="usb"><p><i></i><b>Unplugged</b><span>The board is still powered up.</span></p>
+    <div class="row"><button type="button" class="btn pri" onclick={plug}>Plug it in</button></div></div>
 {/if}
 
 <style>
@@ -54,6 +59,8 @@
   .usb span,.dim{color:var(--dim)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .err{color:#FF5C6C}
+  .wait{color:var(--warn)}
+  a.btn{text-decoration:none}
   code{display:block;font:11.5px var(--mono);overflow-wrap:anywhere;background:var(--sunk);padding:6px 8px;border-radius:6px;margin-top:4px}
   summary{cursor:pointer;color:var(--dim)}
   .btn{align-self:flex-start}

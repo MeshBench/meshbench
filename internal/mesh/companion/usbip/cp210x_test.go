@@ -65,3 +65,28 @@ func TestACP210xIsTheBridgeAHostExpects(t *testing.T) {
 		t.Fatalf("from the node: %q", b)
 	}
 }
+
+// Windows' own driver refuses to start a bridge that cannot go as fast as it
+// is about to ask, and says nothing but "failed to start".
+func TestACP210xSaysHowFastItGoes(t *testing.T) {
+	d := &Device{Chip: CP210x}
+	got, ok := d.cp210xControl(0xC1, cpGetProps, 0, 164, nil)
+	if !ok || len(got) != int(binary.LittleEndian.Uint16(got)) {
+		t.Fatalf("properties %x say they are %d long", got, binary.LittleEndian.Uint16(got))
+	}
+	if most := binary.LittleEndian.Uint32(got[20:]); most < 921600 {
+		t.Errorf("fastest speed %d", most)
+	}
+}
+
+func TestACP210xReadsBackWhatItWasTold(t *testing.T) {
+	d := &Device{Chip: CP210x}
+	d.cp210xControl(0x41, cpSetBaudrate, 0, 4, []byte{0, 0xC2, 1, 0})
+	d.cp210xControl(0x41, cpSetLineCtl, 0x0800, 0, nil)
+	if got, _ := d.cp210xControl(0xC1, cpGetBaudrate, 0, 4, nil); !bytes.Equal(got, []byte{0, 0xC2, 1, 0}) {
+		t.Errorf("speed %x", got)
+	}
+	if got, _ := d.cp210xControl(0xC1, cpGetLineCtl, 0, 2, nil); !bytes.Equal(got, []byte{0, 8}) {
+		t.Errorf("line control %x", got)
+	}
+}

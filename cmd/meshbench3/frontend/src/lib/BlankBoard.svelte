@@ -12,7 +12,7 @@
   let board = $state('');
   let st = $state<St>({ powered: false });
   let role = $state('');
-  const api = { Do: (v: string, p: Record<string, string>) => B.Ask(v, p) };
+  let seen = $state('');
   const roles = [['', 'Read it from what was flashed'], ['simple_repeater', 'Repeater'], ['companion_radio_usb', 'Companion, USB'], ['companion_radio_ble', 'Companion, Bluetooth'], ['simple_room_server', 'Room server']];
 
   async function read() {
@@ -39,11 +39,11 @@
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
-      <li>Plug it in.<UsbPlug node={st.name ?? ''} {api} /></li>
+      <li>Plug it in.<UsbPlug node={st.name ?? ''} api={B} bind:seen /></li>
       {#if st.nrf52}
-      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, and pick <b>{st.name}</b> when the browser asks for a port. It asks twice: the first time it restarts the board into its bootloader, the second time it writes.</li>
+      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, and pick <b>{seen || st.name}</b> when the browser asks for a port. It asks twice: the first time it restarts the board into its bootloader, the second time it writes.</li>
       {:else}
-      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{st.name}</b> when the browser asks for a port.</li>
+      <li>Open <a href="https://flasher.meshcore.io/" target="_blank" rel="noreferrer">the MeshCore web flasher</a>, choose {boardLabel(st.board)} and the firmware, tick <b>Erase device</b> (a blank board needs the whole image, bootloader and all), and pick <b>{seen || st.name}</b> when the browser asks for a port.</li>
       {/if}
       <li>{#if st.nrf52}When the flasher says it is done, the board's bootloader starts what was written.
         {#if st.booted}<span class="ok"><i></i>MeshCore is on its flash</span>{/if}

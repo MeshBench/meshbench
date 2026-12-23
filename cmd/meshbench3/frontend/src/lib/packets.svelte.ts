@@ -2,13 +2,14 @@
 // panel. Watching live needs Wireshark, which is somebody else's program: a
 // computer without it is told so and offered the file instead, which opens in
 // Wireshark anywhere.
+import { leaf } from './paths';
 import { B } from './api';
 import { sure } from './files.svelte';
 import { D, toast } from './store.svelte';
 import { pickSave } from './parts.svelte';
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-export const runName = (ext: string) => `${(D.project || 'network').split('/').pop()!.replace(/\.json$/, '').replace(/^fixture-/, '')}-${stamp()}.${ext}`;
+export const runName = (ext: string) => `${leaf(D.project || 'network').replace(/\.json$/, '').replace(/^fixture-/, '')}-${stamp()}.${ext}`;
 
 export async function packetsToFile() {
   const p = await pickSave('Record packets to a file', runName('pcapng'), '*.pcapng');

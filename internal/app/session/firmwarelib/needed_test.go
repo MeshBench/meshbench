@@ -31,6 +31,7 @@ func TestANodePinnedToAnotherRolesBuildIsStillNeeded(t *testing.T) {
 
 	nodes := []scenario.Node{
 		{Name: "hill", Kind: scenario.SimpleRepeater, Firmware: scenario.FirmwareRef{Version: "repeater-v1.17.1"}},
+		{Name: "bench", Kind: scenario.SimpleRepeater, Firmware: scenario.FirmwareRef{Board: "Heltec_v3", Blank: true}},
 		{Name: "phone", Kind: scenario.Companion, Firmware: scenario.FirmwareRef{Version: "repeater-v1.17.1"}},
 	}
 	store := state.New(10)

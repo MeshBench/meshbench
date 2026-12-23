@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
 // usbHub is the session's one USB/IP server, started the first time a node
@@ -133,27 +135,49 @@ func attachLinux(server, busid string, as ...string) ([]byte, error) {
 }
 
 // usbTarget is a node the session offers as a USB device, by name.
-func (s *Sim) usbTarget(name string) (addr string, attached func() bool, ok bool) {
-	if l, ok := s.servedLink(name); ok && l.Kind == "usb" {
-		return l.Addr, l.Attached, true
+func (s *Sim) usbTarget(name string) (*engine.CompanionLink, bool) {
+	l, ok := s.servedLink(name)
+	return l, ok && l.Kind == "usb"
+}
+
+// cpDriver is where Silicon Labs keeps the CP2102's Windows driver. The other
+// chips a board here presents use the serial driver Windows comes with.
+const cpDriver = "https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers"
+
+// hostSees says what the operating system made of an attached device: the
+// port to pick, or what stands in the way of there being one.
+func hostSees(d *usbip.Device) map[string]any {
+	at := d.OnHost()
+	switch {
+	case at.Port != "":
+		return map[string]any{"port": at.Port, "label": at.Label}
+	case at.NoDriver && d.Chip == usbip.CP210x:
+		return map[string]any{"waiting": "Windows has no driver for this board's USB chip, a CP2102, yet. Online, it may find one by itself within a few minutes. Otherwise install the one its maker offers, as for a real board", "driver_page": cpDriver}
+	case at.NoDriver:
+		return map[string]any{"waiting": "Windows is still setting this board up"}
+	case at.Stopped:
+		return map[string]any{"waiting": "Windows has a driver for this board and it has not started. If this stays, unplug the board and plug it in again"}
 	}
-	return "", nil, false
+	return map[string]any{}
 }
 
 func registerUSBVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.state", func(_ *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		addr, attached, ok := s.usbTarget(name)
+		l, ok := s.usbTarget(name)
 		if !ok {
-			return map[string]any{"node": name, "served": false}, nil
+			return map[string]any{"node": name, "served": false, "unplugged": s.isBlankBoard(name)}, nil
 		}
-		server, busid := usbAddr(addr)
+		server, busid := usbAddr(l.Addr)
 		h := s.usb()
 		h.mu.Lock()
 		plugging, failed := h.plugging[name], h.failed[name]
 		h.mu.Unlock()
 		out := map[string]any{"node": name, "served": true, "server": server, "busid": busid,
-			"attached": attached(), "plugging": plugging, "failed": failed}
+			"attached": l.Attached(), "plugging": plugging, "failed": failed}
+		if l.Attached() {
+			maps.Copy(out, hostSees(l.USB()))
+		}
 		if a, err := attachHere(server, busid); err != nil {
 			out["cannot"], out["needs_driver"] = err.Error(), errors.Is(err, errNoUSBDriver)
 		} else {
@@ -166,14 +190,23 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 	})
 	st.Handle("usb.plug", func(w *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		addr, attached, ok := s.usbTarget(name)
+		l, ok := s.usbTarget(name)
+		if !ok && s.isBlankBoard(name) {
+			// Unplugged before: the board is still powered, so the cable
+			// goes back in.
+			if err := s.serveBlank(st, name); err != nil {
+				return nil, err
+			}
+			w.Endpoints = s.endpoints()
+			l, ok = s.usbTarget(name)
+		}
 		if !ok {
 			return nil, fmt.Errorf("%s is not served over USB: serve it with bench.serve kind=usb first", name)
 		}
-		if attached() {
+		if l.Attached() {
 			return nil, fmt.Errorf("%s is already plugged in", name)
 		}
-		how, err := attachHere(usbAddr(addr))
+		how, err := attachHere(usbAddr(l.Addr))
 		if err != nil {
 			return nil, err
 		}

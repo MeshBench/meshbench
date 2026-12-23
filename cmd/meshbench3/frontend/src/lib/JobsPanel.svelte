@@ -2,6 +2,7 @@
   // Every long piece of work the Field is doing, how far it has got, and a
   // stop where one exists. The event log has its own tab in the Dock, so this
   // only points there and saves it.
+  import { leaf } from './paths';
   import { B } from './api';
   import { S, toast } from './store.svelte';
   import { poll, pickSave } from './parts.svelte';
@@ -30,7 +31,7 @@
     const p = await pickSave('Save the event log', 'meshbench-events.ndjson', '*.ndjson');
     if (!p) return;
     const r = await B.Do('events.dump', { path: p });
-    toast(r.ok ? `Saved ${(r.value as any)?.written ?? ''} events to ${p.split('/').pop()}` : r.said);
+    toast(r.ok ? `Saved ${(r.value as any)?.written ?? ''} events to ${leaf(p)}` : r.said);
   }
 </script>
 

@@ -128,6 +128,47 @@ func (r *resetLines) set(dtr, rts bool) {
 	})
 }
 
+// isBlankBoard says whether a node is the board powered up empty.
+func (s *Sim) isBlankBoard(name string) bool {
+	h := s.usb()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.blank != nil && h.blank.name == name && s.hasNode(name)
+}
+
+// serveBlank puts the blank board on its USB cable: its chip's own ids, and
+// control lines that reset it as a flasher expects.
+func (s *Sim) serveBlank(st *state.Store, name string) error {
+	h := s.usb()
+	h.mu.Lock()
+	board := h.blank.board
+	h.mu.Unlock()
+	b, err := hw.BoardByName(board)
+	if err != nil {
+		return err
+	}
+	srv, err := s.usb().server()
+	if err != nil {
+		return err
+	}
+	dev := blankUSB(b, name)
+	restart := func(download bool) {
+		_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
+	}
+	if b.QEMU != nil {
+		dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
+	} else {
+		t := &touch{send: func() { s.touchUSB(name, restart) }}
+		dev.Lines, dev.Baud = t.lines, t.baud
+	}
+	link, err := s.eng.ServeUSB(name, srv, dev)
+	if err != nil {
+		return err
+	}
+	s.setServedLink(name, link, nil)
+	return nil
+}
+
 func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.blank.boards", func(_ *state.World, _ any) (any, error) {
 		var out []string
@@ -179,29 +220,13 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			s.unplace(w, name)
 			return nil, err
 		}
-		srv, err := s.usb().server()
-		if err != nil {
-			return nil, err
-		}
-		dev := blankUSB(b, name)
-		restart := func(download bool) {
-			_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
-		}
-		if b.QEMU != nil {
-			dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
-		} else {
-			t := &touch{send: func() { s.touchUSB(name, restart) }}
-			dev.Lines, dev.Baud = t.lines, t.baud
-		}
-		link, err := s.eng.ServeUSB(name, srv, dev)
-		if err != nil {
-			return nil, err
-		}
-		s.setServedLink(name, link, nil)
 		h := s.usb()
 		h.mu.Lock()
 		h.blank = &blankBoard{name: name, board: b.Name}
 		h.mu.Unlock()
+		if err := s.serveBlank(st, name); err != nil {
+			return nil, err
+		}
 		w.Endpoints = s.endpoints()
 		// A board on a cable is powered, and its chip runs on the mesh's
 		// clock: paused, the bootloader would never answer the flasher.

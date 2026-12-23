@@ -3949,7 +3949,7 @@ Say whether a node is served as a USB device, whether this computer has it attac
 |---|---|---|---|
 | `node` | string | required, primary | the node served with bench.serve kind=usb |
 
-**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client.
+**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`, `port`, `label`, `waiting`, `driver_page`, `unplugged`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client. Attached, port and label are the serial port the operating system gave it and how its lists name it; waiting says why there is no port yet, with driver_page where a maker's driver is needed. unplugged is the blank board with its cable out, which usb.plug puts back.
 
 **Example** - see whether the companion is plugged in
 
