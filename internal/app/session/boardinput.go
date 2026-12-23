@@ -209,7 +209,10 @@ func (s *Sim) isAButton(node string, pin int) error {
 		return noSuchNode(node)
 	}
 	b, err := hw.BoardByName(s.nodes[i].Board)
-	if err != nil || b.Hardware == nil || len(b.Hardware.Parts) == 0 {
+	if err != nil {
+		return nil //nolint:nilerr // a board with no profile has no parts to check against
+	}
+	if b.Hardware == nil || len(b.Hardware.Parts) == 0 {
 		return nil
 	}
 	var have []string

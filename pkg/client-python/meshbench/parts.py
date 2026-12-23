@@ -8,8 +8,8 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from . import errors
-from .sets import Board, Kind, Role
 from .firmware_sources import FirmwareSources
+from .sets import Board, Kind, Role
 from .types import Build, BuildDetails, Event, JobInfo, SimState
 from .wait import (
     EVENT_WAIT,
@@ -297,7 +297,12 @@ class Firmware(FirmwareSources):
         """Say what each file or folder of builds is, what it would be imported
         as, whether it runs there and which nodes it fits, importing nothing.
         The dry run behind ``import_many``."""
-        return list((self._wb.call("firmware.inspect", {"paths": list(paths)}) or {}).get("rows") or [])
+        return list(
+            (self._wb.call("firmware.inspect", {"paths": list(paths)}) or {}).get(
+                "rows"
+            )
+            or []
+        )
 
     def import_many(
         self, items: list[dict[str, str]], pin: bool = False, apply: bool = False
@@ -306,9 +311,16 @@ class Firmware(FirmwareSources):
         the board, role and label; what is left out is answered as ``inspect``
         answers it. ``pin`` puts each on the nodes it fits, ``apply`` restarts
         the running ones on it now."""
-        return self._wb.call("firmware.import_many", {"items": items, "pin": pin, "apply": apply}) or {}
+        return (
+            self._wb.call(
+                "firmware.import_many", {"items": items, "pin": pin, "apply": apply}
+            )
+            or {}
+        )
 
-    def watch(self, version: str, board: str | None = None, on: bool = True, role: str = "") -> dict[str, Any]:
+    def watch(
+        self, version: str, board: str | None = None, on: bool = True, role: str = ""
+    ) -> dict[str, Any]:
         """Take a build again whenever the file it was imported from changes,
         and restart the nodes running it; ``on=False`` stops."""
         p: dict[str, Any] = {"version": version, "on": on}
@@ -322,7 +334,9 @@ class Firmware(FirmwareSources):
         """The builds being watched, and the files they are taken from."""
         return list((self._wb.call("firmware.watching", {}) or {}).get("builds") or [])
 
-    def reload(self, version: str, board: str | None = None, role: str = "") -> dict[str, Any]:
+    def reload(
+        self, version: str, board: str | None = None, role: str = ""
+    ) -> dict[str, Any]:
         """Take a build again from its file now, restarting the running nodes on it."""
         p: dict[str, Any] = {"version": version}
         if board is not None:

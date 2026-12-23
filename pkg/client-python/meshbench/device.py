@@ -76,7 +76,10 @@ class Device:
         published beside each nRF52 build), as a phone's DFU app does.
         Answers once the update is started; bluetooth_state follows "sent"
         of "total" to "updated", or "failed" with "why"."""
-        return self._wb.call("bluetooth.update", {"node": self.name, "path": str(path)}) or {}
+        return (
+            self._wb.call("bluetooth.update", {"node": self.name, "path": str(path)})
+            or {}
+        )
 
     def wifi_state(self) -> dict:
         """What the board's own Wi-Fi is doing: its "state" is off,

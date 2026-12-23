@@ -1,5 +1,5 @@
 contextcheck 5
-dupl 8
+dupl 6
 gosec 19
 noctx 10
 recvcheck 1

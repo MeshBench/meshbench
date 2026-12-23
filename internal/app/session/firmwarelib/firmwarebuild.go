@@ -91,7 +91,7 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	script, _ := firmware.FindBuildScript()
 	built := map[string]any{}
 	for i, role := range roles {
-		fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
+		_, _ = fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
 		out, err := firmware.Build(ctx, firmware.BuildOptions{
 			Source: src, Role: role, Label: label, Log: sink,
 		})

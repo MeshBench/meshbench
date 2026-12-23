@@ -80,7 +80,7 @@ func Build(ctx context.Context, o BuildOptions) (Built, error) {
 	if err != nil {
 		return Built{}, err
 	}
-	defer os.RemoveAll(out)
+	defer func() { _ = os.RemoveAll(out) }()
 	bin, err := buildNative(ctx, src, o.Role, out, o.Log)
 	if err != nil {
 		return Built{}, err

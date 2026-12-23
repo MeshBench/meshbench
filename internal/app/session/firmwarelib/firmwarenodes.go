@@ -133,10 +133,11 @@ func registerFirmwareNodes(st *state.Store, s *session.Sim) {
 		} else {
 			out["running_unchanged"] = len(running)
 			if len(running) > 0 {
-				out["note"] = fmt.Sprintf("pinned, and it takes effect when each node next starts: "+
+				note := fmt.Sprintf("pinned, and it takes effect when each node next starts: "+
 					"%d running nodes are still on their old build until then; apply: true restarts them now",
 					len(running))
-				w.Say(out["note"].(string))
+				out["note"] = note
+				w.Say(note)
 			}
 		}
 		// Echoed only when it was asked for, so a caller can tell "left the

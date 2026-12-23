@@ -50,14 +50,15 @@ func (m *scoreMarks) record(nowMs uint32, scores []state.Score) {
 // since is what each node did in the last lastMs, busiest first, and how long
 // that was: from the nearest kept total at or before it, or the whole run where
 // the run is shorter or lastMs is nothing.
-func (m scoreMarks) since(nowMs, lastMs uint32, scores []state.Score) ([]state.Score, uint32) {
+func (m *scoreMarks) since(nowMs, lastMs uint32, scores []state.Score) ([]state.Score, uint32) {
+	marks := *m
 	out := append([]state.Score(nil), scores...)
 	span := nowMs
 	if lastMs > 0 && lastMs < nowMs {
-		i := sort.Search(len(m), func(i int) bool { return m[i].atMs > nowMs-lastMs }) - 1
-		if i >= 0 && m[i].atMs > 0 {
-			span = nowMs - m[i].atMs
-			subtract(out, m[i].scores, span)
+		i := sort.Search(len(marks), func(i int) bool { return marks[i].atMs > nowMs-lastMs }) - 1
+		if i >= 0 && marks[i].atMs > 0 {
+			span = nowMs - marks[i].atMs
+			subtract(out, marks[i].scores, span)
 		}
 	}
 	for i := range out {
