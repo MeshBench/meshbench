@@ -104,7 +104,9 @@
   .dtabs .pop{margin-left:4px;font-size:15px;line-height:1}
   .dock{height:var(--dock);max-height:60vh;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
   .dtabs{display:flex;gap:2px;align-items:center;padding:2px 10px 0;border-bottom:1px solid var(--line)}
-  .dtabs :global(button){flex:none}
+  /* A window of its own can be narrow: the tools drop to a line of their own. */
+  .dock.alone .dtabs{flex-wrap:wrap}
+  .dtabs :global(button){flex:none;white-space:nowrap}
   .dtabs button{border:0;background:none;color:var(--dim);padding:6px 10px;font-size:13px;border-bottom:2px solid transparent}
   .dtabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
   .cnts{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.cnts>:first-child{margin-left:auto}

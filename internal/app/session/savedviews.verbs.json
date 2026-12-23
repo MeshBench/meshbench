@@ -33,7 +33,7 @@
     }
   },
   "view.load": {
-    "what": "put a saved arrangement back, windows and all",
+    "what": "put a saved arrangement back: what was open, the panels' sizes, and the windows beside the main one, which close if it had none. A Wayland desktop places windows itself, so there only their size comes back",
     "params": [
       {
         "name": "name",
@@ -53,7 +53,7 @@
     }
   },
   "view.save": {
-    "what": "keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch and the next machine",
+    "what": "keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch: what is open, the panels' sizes, and the windows beside the main one with where they stand",
     "params": [
       {
         "name": "name",

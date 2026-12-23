@@ -763,3 +763,26 @@ Set up, started and used with the mouse alone.
 | AD3 | T-Deck with a touch firmware: click a button on its screen | The firmware takes the touch | M3 The board's own screen | Linux pass, Mac not run. A click on the screen did nothing; a touch had to be typed as numbers. The live picture now and then showed as broken. Fixed: Click the picture to touch it. The picture is always whole. |  |
 | AD4 | T-Deck: click a box on its screen and type | The letters arrive | M3 The board's own screen | Linux pass, Mac not run. There was no way to type on it. Fixed: Click the screen and type. |  |
 | AD5 | RAK4631: press its button | Taken, with nothing refused | M3 The board's own screen | Linux pass, Mac not run. |  |
+
+## AE. By hand: search answers, boot settings, sizes and windows
+
+AE16 is on real windows; the rest use pages side by side as windows.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| AE1 | Search for `nodes.list` and run it; Copy; Escape | A table, a row per node, name first; Copy takes all of it; an empty list says None | M3 What a command answered | Linux pass, Mac not run. It said only that it had run. Fixed: The answer is shown. |  |
+| AE2 | Type in a command's form while nodes start and stop | What was typed stays | M3 What a command answered | Linux pass, Mac not run. It was emptied. Fixed: Only another command starts the form again. |  |
+| AE3 | Boot settings: loop detection, a region from the study area, a command of your own, and each taken back | `node.provisioning` lists each, then does not | M3 Boot settings | Linux pass, Mac not run. Had no control, and the region never reached a node. Fixed: Both. |  |
+| AE4 | Boards nobody has seen start: Let them run, Hold back | `sim.unverified_wiring` agrees | M3 Boot settings | Linux pass, Mac not run. Had no control. Fixed: In Simulation. |  |
+| AE5 | Where terrain is kept: move it, and back | The tiles and the page both follow | M3 Boot settings | Linux pass, Mac not run. Had no control. Fixed: In Map and ground. |  |
+| AE6 | Wipe what nodes remember while they run | Refused before it is pressed, saying to stop them | M3 Boot settings | Linux pass, Mac not run. Had no control. Fixed: In Simulation. |  |
+| AE7 | Fault injection: send bytes of my choosing | The firmware's answer shows under them | none | Linux pass, Mac not run. The answer was only in a script. Fixed: Shown. |  |
+| AE8 | Drag each edge; far too far; reload; double-click; a small window | Follows, stops, is remembered, goes back; nothing off the page | M3 Panels and windows | Linux pass, Mac not run. No edge moved. Fixed: Three do. |  |
+| AE9 | Events in a window of its own; click one | Live, and the packet opens there | M3 Panels and windows | Linux pass, Mac not run. Could not be done. Fixed: ⧉ on the tabs. |  |
+| AE10 | The map in a window: pick a node in either; right-click, Link to another node… | Picked in both; the steps start in the main window | M3 Panels and windows | Linux pass, Mac not run. Could not be done. Fixed: ⧉ on the map. |  |
+| AE11 | Two nodes' windows, both on Console | Each its own node | M3 Panels and windows | Linux pass, Mac not run. The second emptied the first. Fixed: Each reads its own. |  |
+| AE12 | A breadboard node's window: send from it | Sent and heard | M3 Panels and windows | Linux pass, Mac not run. Could not be done. Fixed: On its More tab. |  |
+| AE13 | Type `region put zed` at a repeater, then Ask it | Regions shows zed | none | Linux pass, Mac not run. The answer was never recognised. Fixed: Read as a console writes it. |  |
+| AE14 | Widen the panel, keep an arrangement, reset, Go to | The width comes back | M3 Panels and windows | Linux pass, Mac not run. Sizes were not kept. Fixed: Kept. |  |
+| AE15 | Stop the nodes, Wipe every node, Cancel, then for real | Asks; Cancel leaves it; then says what it wiped | M3 Boot settings | Linux pass, Mac not run. After a reset every node was still said to be running. Fixed: Said truly. |  |
+| AE16 | Three windows open: keep, close, move, Go to; one kept off every screen | Same size and place; the one off screen stays where it can be reached | M3 Panels and windows | Linux pass, Mac pass. Windows were not kept, and one made again grew by its title bar. Fixed: Both. |  |

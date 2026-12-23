@@ -5452,7 +5452,7 @@
       }
     },
     "panel.pop_out": {
-      "what": "send a panel out into a window of its own, so a second monitor can hold what the layout has no room for",
+      "what": "open a panel, a tab from under the map, or the map in a window of its own, so a second monitor can hold what the layout has no room for",
       "params": [
         {
           "name": "name",
@@ -5714,17 +5714,17 @@
         {
           "name": "region_from_area",
           "type": "bool",
-          "what": "define a transport region named after the study area; absent leaves it alone"
+          "what": "define a transport region named after the first study area, in one lower-case word, on every node that transmits; absent leaves it alone, and with no study area nothing is sent"
         },
         {
           "name": "default_scope",
           "type": "bool",
-          "what": "make that region the one nodes originate under; absent leaves it alone, and off leaves them relaying but never originating"
+          "what": "with region_from_area, make that region the one nodes originate under, over the scenario's own; absent leaves it alone"
         },
         {
           "name": "advert_hops",
           "type": "number",
-          "what": "how far an advert may flood; absent leaves it alone and zero says nothing to the firmware"
+          "what": "kept and read back, and sent as `set advert.hops`, which no MeshCore release takes; flood_max_advert is the limit the firmware has"
         },
         {
           "name": "advert_minutes",
@@ -5734,7 +5734,7 @@
         {
           "name": "stagger_ms",
           "type": "number",
-          "what": "milliseconds between node starts; absent leaves it alone"
+          "what": "kept and read back; nodes start together whatever it says, because nothing staggers a start yet"
         },
         {
           "name": "flood_max_advert",
@@ -5754,17 +5754,17 @@
         {
           "name": "loop_detect",
           "type": "string",
-          "what": "the firmware's loop-detect setting, sent only to nodes that transmit; absent or empty leaves it alone"
+          "what": "the firmware's loop-detect setting, `off`, `minimal`, `moderate` or `strict`, sent only to nodes that transmit; absent leaves it alone and empty goes back to the firmware's own"
         },
         {
           "name": "cad",
           "type": "string",
-          "what": "the firmware's CAD mode, sent only to nodes that transmit; absent or empty leaves it alone"
+          "what": "the firmware's CAD mode, `on` or `off`, sent only to nodes that transmit; absent leaves it alone and empty goes back to the firmware's own"
         },
         {
           "name": "extra",
           "type": "string",
-          "what": "further console lines, one per line, sent after the rest and unchecked; absent or empty leaves it alone"
+          "what": "further console lines, one per line, sent after the rest and unchecked; absent leaves it alone and empty sends none"
         }
       ],
       "returns": [
@@ -7615,7 +7615,7 @@
       }
     },
     "view.load": {
-      "what": "put a saved arrangement back, windows and all",
+      "what": "put a saved arrangement back: what was open, the panels' sizes, and the windows beside the main one, which close if it had none. A Wayland desktop places windows itself, so there only their size comes back",
       "params": [
         {
           "name": "name",
@@ -7635,7 +7635,7 @@
       }
     },
     "view.save": {
-      "what": "keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch and the next machine",
+      "what": "keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch: what is open, the panels' sizes, and the windows beside the main one with where they stand",
       "params": [
         {
           "name": "name",

@@ -34,6 +34,23 @@ Espressif's QEMU fork at -30.
   holds them, so a long press reaches the firmware as one. `board.touch` takes
   `picture` for a point on the drawn screen, and `board.profiles` names the
   boards with `touch` and a `keyboard`
+- Running a command from the search box shows what it answered: a table where
+  that is a list, with **Copy** for the whole of it. It used to say only that
+  the command had run
+- The panels change size: drag the edge of the tool list, the side panel or the
+  tabs under the map, or use the arrow keys on it. Double-click puts one back
+- The map, each tab under it, and a breadboard node have windows of their own.
+  What is picked on the map in one window is picked in the other
+- A saved arrangement keeps the panels' sizes and the windows open beside the
+  main one, and opens them again where they stood. Wayland desktops place
+  windows themselves, so there only the size comes back
+- **Boot settings** in Settings: what every node is told when it starts, from
+  names and regions to loop detection and commands of your own, and **Send to
+  them now** for the nodes already running
+- Settings has controls for boards nobody has seen start, for wiping what nodes
+  remember, and for where terrain is kept. A companion that disagrees with its
+  node's radio settings offers **Use the node's settings**, a raw command shows
+  what the firmware answered, and **Ask it** reads a node's regions back
 - Moving a node on the map, and starting a new breadboard over one with parts
   on it, can be undone from the message that says so
 - The Firmware page starts from what the network runs, one line per build with
@@ -172,6 +189,12 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- `node.regions` reads what a repeater answers. It never recognised the answer
+  as a console writes it, and blamed the firmware
+- A reset no longer leaves every node said to be running
+- Two node windows each keep their own console; the second emptied the first
+- Typing in a command's form is kept while the network changes
+- A region named after the study area, and sending under it, reach the nodes
 - A drag let go in the wrong place, or with Escape pressed, puts the thing
   back: a part from the shelf, a part on the bench, a node on the map. Only the
   left button drags, a click with Move no longer shifts a node, and a node lands
