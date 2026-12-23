@@ -56,9 +56,28 @@
     const v = r.value as any;
     toast(!r.ok ? r.said : v?.delivered === false ? `${rxNode}'s radio does not read that kind of reception` : `Delivered to ${rxNode}: its Console shows what the firmware made of it`);
   }
+  // What the firmware answered. It answers once the run has moved, so a paused
+  // run is told that rather than left waiting.
+  type Reply = { answered: boolean; name?: string; ok?: boolean; error?: string; bytes?: number[] };
+  let reply = $state<Reply | null>(null), waiting = $state(0);
+  const hexOf = (b?: number[]) => (b ?? []).map(x => x.toString(16).padStart(2, '0')).join(' ');
+  async function listen(node: string) {
+    const mine = ++waiting;
+    reply = { answered: false };
+    while (mine === waiting) {
+      const r = await B.Do('companion.raw_reply', { node });
+      if (mine !== waiting) return;
+      if (!r.ok) { reply = null; return; }
+      reply = r.value as Reply;
+      if (reply.answered) return;
+      await new Promise(res => setTimeout(res, 500));
+    }
+  }
+  $effect(() => () => { waiting++; });
   async function sendRaw() {
     const r = await B.Do('companion.raw', { node: rawNode, bytes: JSON.stringify(parsed) });
     toast(r.ok ? `Sent ${(r.value as any)?.sent_bytes ?? parsed.length} bytes to ${rawNode}` : r.said);
+    if (r.ok) listen(rawNode);
   }
   async function stray() { toast((await B.Do('bench.stray', {})).said); }
 </script>
@@ -97,6 +116,10 @@
     <input class="mono" bind:value={bytes} placeholder="3c 05 00 01 ff" aria-label="Bytes, in hex" />
     <span class="n">{badBytes ? 'Each byte is two hex digits, 00 to ff' : `${parsed.length} bytes`}</span>
     <button type="button" class="btn" style="justify-self:start" disabled={!parsed.length || badBytes} onclick={sendRaw}>Send</button>
+    {#if reply?.answered}
+      <p class="d" role="status"><b>{reply.ok ? 'The firmware took it' : 'The firmware refused it'}</b>: {reply.error || reply.name}</p>
+      <code class="mono">{hexOf(reply.bytes)}</code>
+    {:else if reply}<p class="why" role="status">{D.view?.playing ? 'Waiting for the firmware to answer…' : 'The firmware answers when the run moves. Press Play.'}</p>{/if}
   {/if}
 </div>
 

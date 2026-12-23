@@ -66,15 +66,19 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 		if s.Engine() == nil {
 			return nil, fmt.Errorf("no network loaded")
 		}
-		pr := s.Provisioning()
 		sent := 0
 		for _, n := range s.Nodes() {
 			en, ok := s.Engine().NodeByName(n.Name)
 			if !ok || en.Firmware == nil {
 				continue
 			}
-			for _, line := range pr.CommandsFor(n) {
-				if err := en.Firmware.Bridge.TypeLine(line); err != nil {
+			// The start's own list, regions and all, and nothing for a build
+			// that does not take MeshCore's commands.
+			for _, line := range s.ProvisionLinesFor(n, session.ExpArm{}) {
+				if line.Comment {
+					continue
+				}
+				if err := en.Firmware.Bridge.TypeLine(line.Command); err != nil {
 					return nil, fmt.Errorf("%s: %w", n.Name, err)
 				}
 			}

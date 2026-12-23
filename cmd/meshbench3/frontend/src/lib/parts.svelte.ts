@@ -53,6 +53,18 @@ export async function pickBuilds(folder: boolean): Promise<string[]> {
   return one ? [one] : [];
 }
 
+// pickFolder asks for a folder, to keep things in.
+export async function pickFolder(title: string, now = ''): Promise<string> {
+  try {
+    const p: unknown = await Dialogs.OpenFile({ Title: title, CanChooseFiles: false, CanChooseDirectories: true, CanCreateDirectories: true } as any);
+    if (typeof p === 'string') return p;
+    if (Array.isArray(p)) return p[0] ?? '';
+  } catch { /* as above */ }
+  return new Promise(res => {
+    F.ask = { kind: 'name', title, label: 'Folder', yes: 'Use it', note: 'This computer has no folder dialog MeshBench can use, so give the whole path.', value: now, then: async (v: string) => res(v) };
+  });
+}
+
 // clockOf is a simulated time as the tables show it; zero is never.
 export function clockOf(ms: number) {
   if (!ms) return 'never';

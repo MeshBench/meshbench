@@ -3,7 +3,8 @@
   // card in its slot, what it is told when it boots, and the debugger. Each
   // is asked of the node when the tab opens, not assumed.
   import { untrack } from 'svelte';
-  import { toast, openForm } from './store.svelte';
+  import { toast } from './store.svelte';
+  import { F } from './files.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
   import { boardLabel, type Profile } from './emu.svelte';
@@ -148,7 +149,7 @@
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}
-  <p class="note">From the network's boot settings. <button type="button" class="lnk" onclick={() => openForm('provisioning.set')}>Change them for every node</button></p>
+  <p class="note">From the network's boot settings.{#if api === B} <button type="button" class="lnk" onclick={() => (F.system = 'boot')}>Change them for every node</button>{/if}</p>
 </section>
 {#if full}
   <section>

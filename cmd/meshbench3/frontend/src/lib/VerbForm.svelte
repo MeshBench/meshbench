@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { B } from './api';
   import { pickOpen, pickSave } from './parts.svelte';
   import type { Field, Suggestion } from './api';
-  import { D, S, selectedNames, did, goTo } from './store.svelte';
+  import { D, S, selectedNames, did, goTo, toast } from './store.svelte';
+  import Answer from './Answer.svelte';
+  import { worthShowing } from './answer';
 
   let fields = $state<Field[]>([]);
   let vals = $state<Record<string, string>>({});
@@ -11,6 +14,8 @@
   let opts = $state<Suggestion[]>([]);
   let missing = $state<string[]>([]);
   let refused = $state('');
+  // What the last run answered, shown in the form's place until it is put away.
+  let got = $state.raw<null | { value: unknown; said: string }>(null);
   let showAll = $state(false);
   // Which suggestion the arrow keys are on. Enter takes that one, and with
   // none chosen it runs the form as typed.
@@ -25,7 +30,11 @@
   $effect(() => {
     const v = S.form; if (!v) return;
     missing = []; refused = ''; open = ''; showAll = false;
-    B.Form(v, { selected: selectedNames(), mode: S.mode }).then(fs => {
+    // Only another command starts the form afresh: following the selection and
+    // the network too, a node changing state emptied what was half typed.
+    const ctx = untrack(() => { got = S.answer; S.answer = null; return { selected: selectedNames(), mode: S.mode }; });
+    B.Form(v, ctx).then(fs => {
+      if (S.form !== v) return;
       fields = fs;
       // An example is a hint to type over, never a value: filled in, it was run
       // as if somebody had meant it.
@@ -48,9 +57,15 @@
     const verb = S.form, r = await B.Do(verb, vals);
     if (!r.ok) { missing = r.missing ?? []; refused = r.said; return; }
     S.playing = await B.Playing();
+    if (worthShowing(r.value, r.said)) { got = { value: r.value, said: r.said }; return; }
     S.form = '';
     did(verb, r);
   }
+  async function copy() {
+    await navigator.clipboard.writeText(typeof got?.value === 'string' ? got.value : JSON.stringify(got?.value, null, 2));
+    toast('Copied the whole answer');
+  }
+  const away = (e: KeyboardEvent) => { if (e.key === 'Escape' && S.form && !e.defaultPrevented) S.form = ''; };
   // A file is chosen with the system's own dialog, to write or to read.
   const WRITES: Record<string, [string, string]> = { 'capture.file': ['meshbench-capture.pcapng', '*.pcapng'], 'events.dump': ['meshbench-events.ndjson', '*.ndjson'], 'experiment.export': ['meshbench-experiment.json', '*.json'] };
   // Some files are ones the library holds, picked from its own list.
@@ -64,15 +79,17 @@
   let preview = $derived(S.form + Object.entries(vals).filter(([, v]) => v).map(([k, v]) => ` ${k}=${/\s/.test(v) ? JSON.stringify(v) : v}`).join(''));
 </script>
 
+<svelte:window onkeydown={away} />
 {#if S.form && verb}
   <div class="scrim" role="presentation" onclick={() => (S.form = '')}></div>
-  <div class="form" role="dialog" aria-modal="true" aria-label={verb.title}>
+  <div class="form" class:wide={!!got} role="dialog" aria-modal="true" aria-label={verb.title}>
     <header>
       <h3>{verb.title}</h3>
       <p>{verb.what.replace(/^./, c => c.toUpperCase())}.</p>
       {#if home}<p class="where">Lives in {home.m.name} › {home.it.name} <button type="button" class="lnk" onclick={() => { const { m, it } = home!; S.form = ''; goTo(m.id, it.id); }}>Show me where</button></p>{/if}
     </header>
     <div class="body">
+      {#if got}<Answer {...got} />{:else}
       {#if !fields.length}<p class="dim">Nothing to fill in. Press Run.</p>{/if}
       {#each shown as f (f.name)}
         <div class="f" class:bad={missing.includes(f.name)}>
@@ -98,13 +115,21 @@
         </div>
       {/each}
       {#if hidden > 0}<button type="button" class="lnk more" onclick={() => (showAll = true)}>{hidden} more optional {hidden === 1 ? 'setting' : 'settings'}</button>{/if}
+      {/if}
     </div>
     {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
     <footer>
       <code class="prev" title="What this sends">{preview}</code>
       <div class="btns">
-        <button type="button" class="btn ghost" onclick={() => (S.form = '')}>Cancel</button>
-        <button type="button" class="btn pri" onclick={go}>Run</button>
+        {#if got}
+          <button type="button" class="btn ghost" onclick={copy}>Copy</button>
+          {#if fields.length}<button type="button" class="btn ghost" onclick={() => (got = null)}>Change…</button>{/if}
+          <button type="button" class="btn ghost" onclick={go}>Run again</button>
+          <button type="button" class="btn pri" onclick={() => (S.form = '')}>Close</button>
+        {:else}
+          <button type="button" class="btn ghost" onclick={() => (S.form = '')}>Cancel</button>
+          <button type="button" class="btn pri" onclick={go}>Run</button>
+        {/if}
       </div>
     </footer>
   </div>
@@ -113,6 +138,8 @@
 <style>
   .scrim{position:fixed;inset:0;z-index:40;background:rgba(5,4,10,.55)}
   .form{position:fixed;z-index:41;top:8vh;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));max-height:84vh;display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--line2);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .form.wide{width:min(980px,calc(100% - 32px))}
+  .btns{display:flex;gap:6px;flex:none}
   header{padding:18px 20px 10px;border-bottom:1px solid var(--line)}
   header h3{font-size:20px;margin-bottom:4px}
   header p{margin:0;color:var(--dim);font-size:13.5px}

@@ -3,6 +3,7 @@ import type { Node, Verb, Mode, Goal, View, Comp } from './api';
 import { Events } from '@wailsio/runtime';
 import { fresh } from './trails';
 import { toast, fail, warned } from './messages.svelte';
+import { worthShowing } from './answer';
 export { fresh, toast, fail };
 
 export type Sel =
@@ -28,7 +29,7 @@ export const S = $state({
   routePair: null as null | [string, string],
   playing: false, t: 0, speed: 1, said: 'Opening the network…',
   flow: '' as string, step: 0, ghost: null as null | [number, number], kit: 1, test: 0,
-  finder: false, query: '', form: '' as string, flash: '' as string,
+  finder: false, query: '', form: '' as string, answer: null as null | { value: unknown; said: string }, flash: '' as string,
   ntab: 'Overview', dock: 'Timeline', ctx: null as null | { x: number; y: number; items: { label: string; verb?: string; act?: () => void }[] },
   pulses: [] as { a: number; b: number; t0: number }[],
 });
@@ -116,6 +117,13 @@ export async function run(verb: string, params: Record<string, string> = {}) {
 }
 
 export function openForm(verb: string) { S.form = verb; S.finder = false; }
+
+// look runs a command picked from a list of them, where nothing else on screen
+// shows what it answers, so an answer worth reading is laid out in its form.
+export async function look(verb: string) {
+  const r = await act(verb);
+  if (r?.ok && worthShowing(r.value, r.said)) { S.answer = { value: r.value, said: r.said }; S.form = verb; }
+}
 
 // act runs a verb straight away when everything it needs is already known
 // (selection, current or remembered values, or what the caller passes in).
