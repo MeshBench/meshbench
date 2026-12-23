@@ -1157,6 +1157,10 @@ and anything being measured runs on native firmware instead.
   Wayland tells an application nothing of where its windows are. X11 and macOS
   do, and there a saved arrangement puts them back where they stood. Windows
   has not been measured.
+- **A screen whose backlight is off is drawn as if it were lit.** The picture is
+  what the firmware last drew, and the backlight is a separate pin that is not
+  modelled. A touch firmware that puts its screen to sleep ignores the panel
+  until a button wakes it, and only the line under the picture says so.
 - **A breadboard node's own window has no wires, battery or panel in it.** Those
   belong to the drawing, which is the main window's.
 - **Two boot settings a script can give do nothing useful**, and so have no
