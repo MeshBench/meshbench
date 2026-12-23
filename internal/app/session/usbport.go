@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 )
 
@@ -96,9 +97,9 @@ func attachHere(server, busid string) (attach, error) {
 		if noTool != nil {
 			return attach{}, fmt.Errorf("Windows needs a USB/IP driver to see a node as a USB device, and this computer has none: usbip-win2 is the signed one") //nolint:staticcheck // the system's name starts the sentence
 		}
-		cmd := "Start-Process usbip -Verb RunAs -Wait -ArgumentList '" + strings.Join(args, " ") + "'"
+		cmd := "Start-Process usbip -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '" + strings.Join(args, " ") + "'"
 		return attach{shown: usbipCmd, run: func() ([]byte, error) {
-			return exec.Command("powershell", "-NoProfile", "-Command", cmd).CombinedOutput() //nolint:gosec,noctx // usbip by name, with the port this session served; it waits for the person at the prompt
+			return firmware.HideConsole(exec.Command("powershell", "-NoProfile", "-Command", cmd)).CombinedOutput() //nolint:gosec,noctx // usbip by name, with the port this session served; it waits for the person at the prompt
 		}}, nil
 	}
 	return attach{}, fmt.Errorf("a Mac has no way to see a node as a USB device")
@@ -118,7 +119,7 @@ func attachLinux(server, busid string, as ...string) ([]byte, error) {
 	}
 	defer func() { _ = f.Close() }()
 	argv := append(as, "sh", "-c", usbip.AttachScript(devid, speed))
-	cmd := exec.Command(argv[0], argv[1:]...) //nolint:gosec,noctx // pkexec by name, and a script of our own; it waits for the person at the prompt
+	cmd := firmware.HideConsole(exec.Command(argv[0], argv[1:]...)) //nolint:gosec,noctx // pkexec by name, and a script of our own; it waits for the person at the prompt
 	cmd.Stdin = f
 	return cmd.CombinedOutput()
 }

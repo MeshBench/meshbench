@@ -6,11 +6,8 @@ import (
 	"net"
 	"net/netip"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
-	"time"
 )
 
 // WiFi is the network an ESP32 board's own Wi-Fi finds: an access point in
@@ -35,11 +32,16 @@ type WiFi struct {
 	// a phone on a hotspot's are: to this computer at the station network's
 	// .2, and to the networks this computer reaches. Off, they go nowhere.
 	Access bool
+	// missing is why this start left the Wi-Fi out, when it did.
+	missing string
 }
 
 const (
 	wifiPagePort  = 80
 	wifiCompanion = 5000
+	wifiMissing   = "the emulator on this computer was built without the network " +
+		"a board's Wi-Fi needs, so this board runs without Wi-Fi: fetch the newest " +
+		"qemu-system-xtensa from Resources, then restart the board"
 )
 
 // NewWiFi takes the loopback ports a board's Wi-Fi is reached on, and the
@@ -102,7 +104,12 @@ func wifiModel(machine string) string {
 // network's name are tried against the board's proof that it knows it.
 func (w *WiFi) qemuArgs(ctx context.Context, bin, machine, flash string) []string {
 	model := wifiModel(machine)
-	if w == nil || model == "" || !qemuHasNIC(ctx, bin, machine, model) {
+	if w == nil || model == "" {
+		return nil
+	}
+	w.missing = ""
+	if !qemuHasNIC(ctx, bin, machine, model) || !qemuHasUserNet(ctx, bin) {
+		w.missing = wifiMissing
 		return nil
 	}
 	ap := fmt.Sprintf("user,id=mbsoftap,net=%s,host=%s,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:%d",
@@ -118,33 +125,6 @@ func (w *WiFi) qemuArgs(ctx context.Context, bin, machine, flash string) []strin
 		w.CompanionPort, board, wifiCompanion, w.WebPort, board, wifiPagePort)
 	return []string{"-global", model + ".psk-file=" + flash,
 		"-netdev", ap, "-global", model + ".ap-netdev=mbsoftap", "-nic", nic}
-}
-
-var (
-	nicsMu sync.Mutex
-	nics   = map[string]string{}
-)
-
-// qemuHasNIC asks a QEMU which network cards a machine takes. Asked once a
-// binary and machine, because the answer is the build's.
-func qemuHasNIC(ctx context.Context, bin, machine, model string) bool {
-	key := bin + "\x00" + machine
-	nicsMu.Lock()
-	defer nicsMu.Unlock()
-	list, asked := nics[key]
-	if !asked {
-		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		defer cancel()
-		out, _ := exec.CommandContext(ctx, bin, "-machine", machine, "-nic", "model=help").CombinedOutput() //nolint:gosec // our own emulator, with fixed options
-		list = string(out)
-		nics[key] = list
-	}
-	for _, line := range strings.Split(list, "\n") {
-		if strings.TrimSpace(line) == model {
-			return true
-		}
-	}
-	return false
 }
 
 // WiFiState is what a board's Wi-Fi is doing, as the emulator reports it.
@@ -165,7 +145,11 @@ type WiFiState struct {
 	// the address it reaches this computer at when they do.
 	Access       bool
 	ThisComputer string
-	// Why is the access point's refusal, when it refused the board.
+	// Missing is a board started without its Wi-Fi, because the emulator has
+	// none to give it.
+	Missing bool
+	// Why is the access point's refusal, when it refused the board, or what
+	// is missing.
 	Why string
 }
 
@@ -182,10 +166,14 @@ const (
 // board has none the workbench can reach.
 func (e *EmulatedNode) WiFiState() (WiFiState, bool) {
 	e.mu.Lock()
-	w, dir := e.WiFi, e.Dir
-	e.mu.Unlock()
-	if w == nil {
+	if e.WiFi == nil {
+		e.mu.Unlock()
 		return WiFiState{}, false
+	}
+	w, dir := *e.WiFi, e.Dir
+	e.mu.Unlock()
+	if w.missing != "" {
+		return WiFiState{Missing: true, Why: w.missing}, true
 	}
 	data, err := os.ReadFile(filepath.Join(dir, emulatorLogName))
 	if err != nil {
@@ -199,7 +187,9 @@ func (w *WiFi) read(log string) WiFiState {
 	if w.Access {
 		st.ThisComputer = host(w.Station, 2)
 	}
-	for _, line := range strings.Split(log, "\n") {
+	for line := range strings.Lines(log) {
+		// Windows ends the emulator's lines with a carriage return as well.
+		line = strings.TrimRight(line, "\r\n")
 		switch {
 		case strings.HasPrefix(line, wifiSaysAPUp):
 			rest := strings.TrimPrefix(line, wifiSaysAPUp)

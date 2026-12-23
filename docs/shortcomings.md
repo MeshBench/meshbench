@@ -532,9 +532,9 @@ repeater runs at about 0.4 times real time on this machine against an nRF52's
 count as of the block's start (`exact-io=off`), at most a microsecond or two
 early, where the QEMU build offers it. Whether two ESP32 runs come out byte-identical has not
 been measured, and the console has the same wall-clock problem, so `sim.state`
-says not reproducible for these too. The hold needs a POSIX host: on Windows
-the device warns and the board runs free. Gating the console by virtual time
-is what remains.
+says not reproducible for these too. On Windows the
+hold needs MeshBench's QEMU build `v9.2.2_meshbench_sx1262_31`; an older one
+warns and runs free. Gating the console by virtual time is what remains.
 
 **An emulated board's processor is priced from its datasheet, not measured.**
 The emulator counts instructions; the current each costs is the maker's

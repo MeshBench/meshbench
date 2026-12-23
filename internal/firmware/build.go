@@ -107,7 +107,7 @@ func buildNative(ctx context.Context, src, role, out string, log io.Writer) (str
 	if err != nil {
 		return "", err
 	}
-	cmd := exec.CommandContext(ctx, "bash", script, role, out)
+	cmd := HideConsole(exec.CommandContext(ctx, "bash", script, role, out))
 	cmd.Env = append(os.Environ(), "MESHCORE="+src, "CRYPTO="+crypto)
 	if radiolib != "" {
 		// A build.sh from before RADIOLIB existed ignores it and uses its
@@ -183,8 +183,8 @@ func FindCrypto(ctx context.Context, log io.Writer) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(deps), 0o755); err != nil {
 		return "", err
 	}
-	cmd := exec.CommandContext(ctx, "git", "clone", "--depth", "1",
-		"https://github.com/rweather/arduinolibs", deps)
+	cmd := HideConsole(exec.CommandContext(ctx, "git", "clone", "--depth", "1",
+		"https://github.com/rweather/arduinolibs", deps))
 	if log != nil {
 		cmd.Stderr = log
 	}
@@ -206,11 +206,11 @@ func GitRef(dir string) string {
 
 func gitRef(ctx context.Context, dir string) string {
 	//nolint:gosec // G204: dir is the requested checkout passed as a separate git -C argument, without a shell.
-	out, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	out, err := HideConsole(exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD")).Output()
 	ref := strings.TrimSpace(string(out))
 	if err != nil || ref == "" || ref == "HEAD" {
 		//nolint:gosec // G204: same local checkout query; the command and revision are fixed.
-		out, err = exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--short", "HEAD").Output()
+		out, err = HideConsole(exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--short", "HEAD")).Output()
 		ref = strings.TrimSpace(string(out))
 		if err != nil {
 			return "build"

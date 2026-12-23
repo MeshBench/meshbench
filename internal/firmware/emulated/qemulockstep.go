@@ -4,9 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
-	"sync"
-	"time"
 )
 
 // qemuInsnShift is the virtual time an instruction takes under -icount, as a
@@ -53,26 +50,4 @@ func qemuLockstep(ctx context.Context, env *[]string, bin string) []string {
 		opt += ",exact-io=off"
 	}
 	return []string{"-icount", opt}
-}
-
-var (
-	takesMu sync.Mutex
-	takes   = map[string]bool{}
-)
-
-// qemuTakes reports whether a QEMU accepts an option, by giving it the option
-// and -version: an option it does not know is refused before it prints the
-// version. Asked once a binary, because the answer is the build's.
-func qemuTakes(ctx context.Context, bin string, opt ...string) bool {
-	key := fmt.Sprint(bin, opt)
-	takesMu.Lock()
-	defer takesMu.Unlock()
-	if ok, asked := takes[key]; asked {
-		return ok
-	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	err := exec.CommandContext(ctx, bin, append(opt, "-version")...).Run() //nolint:gosec // our own emulator, with fixed options
-	takes[key] = err == nil
-	return err == nil
 }

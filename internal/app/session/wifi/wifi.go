@@ -49,6 +49,8 @@ func boards(eng *engine.Engine, only string) map[string]any {
 func view(name string, w emulated.WiFiState) map[string]any {
 	state := "off"
 	switch {
+	case w.Missing:
+		state = "missing"
 	case w.Page != "":
 		state = "access_point"
 	case w.Joined:

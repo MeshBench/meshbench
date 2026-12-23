@@ -196,15 +196,15 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	if err != nil {
 		return err
 	}
-	e.qemu = exec.CommandContext(ctx, renodeBin,
+	cmd := exec.CommandContext(ctx, renodeBin,
 		"--disable-xwt", "--console", "-e", "include @"+script)
-	e.qemu.Stdin = stdin
-	e.qemu.Env = e.radioEnv
-	e.qemu.Stdout, e.qemu.Stderr = log, log
-	e.qemu.SysProcAttr = firmware.ChildProcAttr()
-	if err := e.qemu.Start(); err != nil {
+	cmd.Stdin = stdin
+	cmd.Env = e.radioEnv
+	cmd.Stdout, cmd.Stderr = log, log
+	cmd.SysProcAttr = firmware.ChildProcAttr()
+	if e.qemu, err = startProcess(cmd); err != nil {
 		_, _ = hold.Close(), stdin.Close()
-		return fmt.Errorf("firmware: starting the emulator: %w", err)
+		return err
 	}
 	_ = stdin.Close()
 	e.renodeStdin = hold

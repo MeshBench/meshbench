@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // Handing something to the desktop: a folder to look in, or a page to read.
@@ -38,7 +40,7 @@ func OpenExternal(target string) string {
 	// that opened it, and one tied to this session's context would be killed
 	// when the session ended.
 	//nolint:gosec,noctx // the target is checked above and passed as an argument, not a shell string
-	cmd := exec.Command(path, args...)
+	cmd := firmware.HideConsole(exec.Command(path, args...))
 	if err := cmd.Start(); err != nil {
 		return err.Error()
 	}

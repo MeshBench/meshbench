@@ -14,7 +14,7 @@ import (
 // overwrite e.qemu and e.radio: doing so orphans the first pair, which
 // nothing holds a reference to any more and Stop can then never reach.
 func TestStartRefusesASecondCallWhileQEMUIsRunning(t *testing.T) {
-	e := &EmulatedNode{qemu: exec.Command("sleep", "1")}
+	e := &EmulatedNode{qemu: &process{cmd: exec.Command("sleep", "1")}}
 	err := e.Start(context.Background(), "")
 	if err == nil {
 		t.Fatal("a second Start on a node already running was allowed")

@@ -249,7 +249,7 @@ type EmulatedNode struct {
 	Dir string
 
 	mu   sync.Mutex
-	qemu *exec.Cmd
+	qemu *process
 
 	// renodeStdin holds Renode's monitor open; see startRenode.
 	renodeStdin *os.File
@@ -419,15 +419,15 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	args = append(args, qemuLockstep(ctx, &e.radioEnv, qemuBin)...)
 	args = append(args, qemuDebugArgs(e.Dir)...)
 	args = append(args, e.qemuGDBArgs()...)
-	e.qemu = exec.CommandContext(ctx, qemuBin, args...)
-	e.qemu.Env = e.radioEnv
-	e.qemu.Stdout, e.qemu.Stderr = emuLog, emuLog
+	cmd := exec.CommandContext(ctx, qemuBin, args...)
+	cmd.Env = e.radioEnv
+	cmd.Stdout, cmd.Stderr = emuLog, emuLog
 	// The emulator dies with the simulator. Without this a workbench killed
 	// outright leaves a qemu-system-xtensa per node running,
 	// and the next run's radio socket is answered by the last run's model.
-	e.qemu.SysProcAttr = firmware.ChildProcAttr()
-	if err := e.qemu.Start(); err != nil {
-		return fmt.Errorf("firmware: starting the emulator: %w", err)
+	cmd.SysProcAttr = firmware.ChildProcAttr()
+	if e.qemu, err = startProcess(cmd); err != nil {
+		return err
 	}
 	e.serial = peripheral.DialSerial(ctx, conPath, e.console)
 	return nil

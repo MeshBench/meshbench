@@ -111,7 +111,7 @@ func fetchRef(st *state.Store, id string, r gitRef) (string, error) {
 	var out bytes.Buffer
 	run := func(args ...string) error {
 		//nolint:gosec // G204: git itself, and a ref starting with "-" is refused before here
-		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd := firmware.HideConsole(exec.CommandContext(ctx, "git", args...))
 		cmd.Dir, cmd.Stdout, cmd.Stderr = r.dir, &out, &out
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		return cmd.Run()

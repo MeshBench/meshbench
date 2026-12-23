@@ -93,7 +93,7 @@ func FindRadioLib(ctx context.Context, src string, log io.Writer) (string, error
 		{"checkout", "-q", "FETCH_HEAD"},
 	} {
 		//nolint:gosec // G204: fixed git subcommands; the ref is checked against safeRef above.
-		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
+		cmd := HideConsole(exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...))
 		if log != nil {
 			cmd.Stderr = log
 		}

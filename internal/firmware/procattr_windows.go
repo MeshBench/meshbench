@@ -2,6 +2,9 @@ package firmware
 
 import "syscall"
 
+// createNoWindow is CREATE_NO_WINDOW from the Windows API.
+const createNoWindow = 0x08000000
+
 // ChildProcAttr keeps a child's console off the screen.
 //
 // Every firmware node is a console program, and Windows gives a console
@@ -17,5 +20,5 @@ import "syscall"
 // There is no parent-death signal here. The fallback is the same one macOS
 // relies on: a node whose bridge closes leaves its own read loop.
 func ChildProcAttr() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{CreationFlags: 0x08000000}
+	return &syscall.SysProcAttr{CreationFlags: createNoWindow}
 }

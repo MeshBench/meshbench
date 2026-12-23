@@ -29,8 +29,10 @@ func TestWiFiStateFollowsTheEmulatorLog(t *testing.T) {
 				Web: "http://127.0.0.1:4300/"}},
 	}
 	for _, c := range cases {
-		if got := w.read(c.log); got != c.want {
-			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
+		for _, log := range []string{c.log, strings.ReplaceAll(c.log, "\n", "\r\n")} {
+			if got := w.read(log); got != c.want {
+				t.Errorf("%s, from %q: got %+v, want %+v", c.name, log, got, c.want)
+			}
 		}
 	}
 	refused := w.read("esp32_wifi: the bench's access point answers as home\n" +
@@ -44,9 +46,7 @@ func TestWiFiStateFollowsTheEmulatorLog(t *testing.T) {
 // access point stays closed, and the access point is handed the board's live
 // flash, so a password typed at the console is found too.
 func TestAccessOpensOnlyTheStationNetwork(t *testing.T) {
-	nicsMu.Lock()
-	nics["qemu-test\x00esp32s3"] = "esp32s3_wifi\n"
-	nicsMu.Unlock()
+	qemuSays(t, "qemu-test", "Available netdev backend types:\nsocket\nuser\n")
 	w := &WiFi{PagePort: 4100, CompanionPort: 4200, WebPort: 4300,
 		Station: netip.MustParsePrefix("198.18.7.0/24")}
 	for _, access := range []bool{false, true} {
@@ -81,5 +81,29 @@ func TestNoWiFiArgumentsWithoutAModel(t *testing.T) {
 	}
 	if args := (&WiFi{}).qemuArgs(context.Background(), "qemu", "nrf52840", ""); args != nil {
 		t.Errorf("a machine with no Wi-Fi model got %v", args)
+	}
+}
+
+// qemuSays stands in for a QEMU with an ESP32-S3's Wi-Fi card and these
+// network backends.
+func qemuSays(t *testing.T, bin, backends string) {
+	t.Helper()
+	askedMu.Lock()
+	defer askedMu.Unlock()
+	asked[askKey(bin, []string{"-machine", "esp32s3", "-nic", "model=help"})] = answer{said: "esp32s3_wifi\n", ok: true}
+	asked[askKey(bin, []string{"-netdev", "help"})] = answer{said: backends, ok: true}
+}
+
+// An emulator without user networking exits at once when given it, so the
+// board starts without Wi-Fi and says so rather than not starting.
+func TestAnEmulatorWithoutANetworkLeavesTheWiFiOut(t *testing.T) {
+	qemuSays(t, "qemu-no-net", "Available netdev backend types:\nsocket\ntap\n")
+	e := &EmulatedNode{WiFi: &WiFi{Station: netip.MustParsePrefix("198.18.7.0/24")}}
+	if args := e.WiFi.qemuArgs(context.Background(), "qemu-no-net", "esp32s3", "/n/flash.bin"); args != nil {
+		t.Errorf("a network this emulator refuses was asked for: %v", args)
+	}
+	st, has := e.WiFiState()
+	if !has || !st.Missing || !strings.Contains(st.Why, "Resources") {
+		t.Errorf("the board does not say why it has no Wi-Fi: %+v", st)
 	}
 }

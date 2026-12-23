@@ -38,6 +38,7 @@ import (
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // captureUDPPort is not a choice - it is meshbench.lua's own
@@ -174,7 +175,7 @@ func launchWireshark(bin, meshcoreLua, meshbenchLua string) string {
 	// its own fixed paths - and every argument is built above from constants
 	// and paths this process found. None of it reaches here from a caller.
 	// Starting a named program is the entire purpose of this function.
-	cmd := exec.Command(bin, args...) //nolint:gosec // G204: bin and args are resolved here, not supplied
+	cmd := firmware.HideConsole(exec.Command(bin, args...)) //nolint:gosec // G204: bin and args are resolved here, not supplied
 	// Its own stdio, so a chatty GTK does not interleave with the session log.
 	cmd.Stdout, cmd.Stderr = nil, nil
 	// Wireshark finds dumpcap on PATH; put a runnable one first if the system

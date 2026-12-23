@@ -27,6 +27,7 @@
     if (!r.ok) toast(r.said);
     read();
   }
+  async function fetchEmulator() { toast((await api.Do('resource.fetch', { kind: 'toolchain', name: 'qemu-system-xtensa' })).said); }
   async function open(page: string) { const r = await B.OpenBoardPage(page); if (!r.ok) toast(r.said); }
 
   const headline = $derived(({
@@ -34,6 +35,7 @@
     joining: `Joining ${w?.network}…`,
     joined: `Joined ${w?.network}`,
     refused: 'Refused by the bench’s network',
+    missing: 'No Wi-Fi in this emulator',
   } as Record<string, string>)[w?.state ?? ''] ?? 'Wi-Fi off');
 </script>
 
@@ -46,11 +48,13 @@
         <span>On a Wi-Fi companion build, an app reaches the companion at <code>{w.companion}</code>, as it would on a home network.</span>
       {:else if w.state === 'joining'}
         <span>The bench's network answers to the name the build looks for and knows its password, so nothing has to be typed.</span>
-      {:else if w.state !== 'refused'}
+      {:else if w.state !== 'refused' && w.state !== 'missing'}
         <span>The board has not started its Wi-Fi. On a MeshCore repeater, type <code>start ota</code> in its console to start its update page; a Wi-Fi companion build joins the bench's network by itself, and an observer build once its network is set in its console (<code>set wifi.ssid</code>, <code>set wifi.pwd</code>).</span>
       {/if}
     </p>
     {#if w.state === 'refused' && w.why}<p class="err">{w.why}</p>{/if}
+    {#if w.state === 'missing'}<p class="err">{w.why}</p>
+      <button type="button" class="btn pri" onclick={fetchEmulator}>Get newest emulator</button>{/if}
     {#if w.page}<button type="button" class="btn pri" onclick={() => open(w!.page)}>Open web page</button>
     {:else if w.web}<button type="button" class="btn" onclick={() => open(w!.web)} title="Port 80 on the board, for a build that serves a page while it is joined">Open web page</button>{/if}
     <label class="sw"><input type="checkbox" checked={w.access} disabled={restarting} onchange={e => setAccess((e.currentTarget as HTMLInputElement).checked)} /> Let this board reach my network</label>
