@@ -21,6 +21,8 @@ type SideWindow struct {
 	// window positions to itself, as Wayland does, leaves it false, and the
 	// window opens wherever that desktop puts one.
 	Placed bool `json:"placed"`
+	// kept is that the size is one measured from a window, not a kind's own.
+	kept bool
 }
 
 // sized gives a window with no size the one its kind starts at: a node or a
@@ -61,7 +63,12 @@ func (b *Bridge) newSide(w SideWindow) {
 	}
 	b.sides[w.Name] = w
 	b.mu.Unlock()
-	b.app.Window.NewWithOptions(o)
+	win := b.app.Window.NewWithOptions(o)
+	if w.kept {
+		// A window is made to a size inside its title bar on macOS and
+		// measured outside it, so one kept and made again grew by the bar.
+		win.SetSize(w.Width, w.Height)
+	}
 }
 
 // sideWindows is every window open beside the main one, as it stands now.
@@ -107,6 +114,7 @@ func (b *Bridge) arrangeWindows(want []SideWindow) {
 		if !isSolo(w.Name) || !strings.HasPrefix(w.Addr, "/?show=") {
 			continue
 		}
+		w.kept = w.Width > 0 && w.Height > 0
 		w = w.sized()
 		w.Placed = w.Placed && onAScreen(w, b.app.Screen.GetAll())
 		open, ok := b.app.Window.GetByName(w.Name)
