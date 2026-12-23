@@ -65,9 +65,15 @@ func registerResources(st *state.Store, s *session.Sim) {
 		if row.Version != "" {
 			version = row.Version
 		}
-		id := "resource:" + name
+		// The version too: both SoftDevices are called s140.
+		id := strings.TrimSpace("resource:" + name + " " + version)
+		answer := map[string]any{"fetching": name, "version": version, "job": id}
+		if w.JobRunning(id) {
+			// Already on its way. A second fetch would write the same files.
+			return answer, nil
+		}
 		ctx, stop := context.WithCancel(context.Background())
-		w.Jobs = append(w.Jobs, state.Job{
+		w.StartJob(state.Job{
 			ID: id, What: "fetching " + name + " " + version, Total: 1, Cancel: stop})
 		go func() {
 			defer stop()
@@ -105,7 +111,7 @@ func registerResources(st *state.Store, s *session.Sim) {
 			_, _ = st.Do(done, "resource.fetched",
 				map[string]any{"name": name, "version": version})
 		}()
-		return map[string]any{"fetching": name, "version": version, "job": id}, nil
+		return answer, nil
 	})
 
 	st.HandleInternal("resource.fetched", func(w *state.World, p any) (any, error) {

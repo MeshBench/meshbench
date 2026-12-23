@@ -149,7 +149,7 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 				"the arms, because nothing on that path is drawn per packet. " +
 				"Senders, or waveform mode, are what give a spread here")
 		}
-		w.Jobs = append(w.Jobs, state.Job{
+		w.StartJob(state.Job{
 			ID: "experiment", What: "running arms", Total: e.runsTotal()})
 		go runExperiment(ctx, s, st, e, nodes)
 		// Both keys always, as sim.state answers them: a script that has to

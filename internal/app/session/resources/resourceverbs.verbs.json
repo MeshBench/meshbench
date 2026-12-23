@@ -25,7 +25,7 @@
       "version",
       "job"
     ],
-    "answers": "It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:\u003cname\u003e`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.",
+    "answers": "It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:\u003cname\u003e \u003cversion\u003e`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.",
     "example": {
       "params": {
         "name": "s140"

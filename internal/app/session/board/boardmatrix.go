@@ -47,7 +47,7 @@ func registerBoardMatrix(st *state.Store, s *session.Sim) {
 			return nil, fmt.Errorf("a board probe is already running")
 		}
 		s.SetBoardProbing(true)
-		w.Jobs = append(w.Jobs, state.Job{ID: "boardprobe", What: "probing " + board, Total: 1})
+		w.StartJob(state.Job{ID: "boardprobe", What: "probing " + board, Total: 1})
 		go func() {
 			// Long enough for every phase Probe can honestly spend its full
 			// budget on, not a flat guess - a board that only failed here

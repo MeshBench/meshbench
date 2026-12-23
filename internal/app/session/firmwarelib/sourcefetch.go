@@ -104,7 +104,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 			return nil, fmt.Errorf("%s runs only on real hardware: %s", file, b.Why)
 		}
 		job := "source " + id + " " + file
-		w.Jobs = append(w.Jobs, state.Job{ID: job, What: "fetching " + file, Total: 1})
+		w.StartJob(state.Job{ID: job, What: "fetching " + file, Total: 1})
 		go func(b sources.Build) {
 			path, err := fetchFile(context.Background(), b, func(got, total int64) {
 				_, _ = st.Do(context.Background(), "job.progress", state.Job{ID: job, What: "fetching " + b.File, Done: int(got / 1024), Total: int(total / 1024)})

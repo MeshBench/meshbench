@@ -37,7 +37,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 		// job.list never went idle again for the rest of the session. A host
 		// build has no board, and its id is unchanged.
 		id, what := downloadJob(role, version, board)
-		w.Jobs = append(w.Jobs, state.Job{ID: id, What: what, Total: 1})
+		w.StartJob(state.Job{ID: id, What: what, Total: 1})
 		go func() {
 			ctx := context.Background()
 			// Bytes rather than one step: the job used to sit at 0 of 1 until

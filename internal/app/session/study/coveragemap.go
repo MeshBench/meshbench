@@ -136,7 +136,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		hw, hh = 4096, int(4096*float64(gh)/float64(gw))
 	}
 	total := hh + gh
-	w.Jobs = append(w.Jobs, state.Job{
+	w.StartJob(state.Job{
 		ID: id, What: "coverage: " + painted, Total: total})
 	with := "bare earth"
 	if env != nil {
