@@ -201,7 +201,6 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	cmd.Stdin = stdin
 	cmd.Env = e.radioEnv
 	cmd.Stdout, cmd.Stderr = log, log
-	cmd.SysProcAttr = firmware.ChildProcAttr()
 	if e.qemu, err = startProcess(cmd); err != nil {
 		_, _ = hold.Close(), stdin.Close()
 		return err

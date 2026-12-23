@@ -425,7 +425,6 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	// The emulator dies with the simulator. Without this a workbench killed
 	// outright leaves a qemu-system-xtensa per node running,
 	// and the next run's radio socket is answered by the last run's model.
-	cmd.SysProcAttr = firmware.ChildProcAttr()
 	if e.qemu, err = startProcess(cmd); err != nil {
 		return err
 	}

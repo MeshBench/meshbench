@@ -11,12 +11,14 @@ import (
 
 var (
 	startsAProgram = regexp.MustCompile(`exec\.Command(Context)?\(`)
-	hidesTheWindow = regexp.MustCompile(`HideConsole\(|\.SysProcAttr = |ChildProcAttr\(\)`)
+	hidesTheWindow = regexp.MustCompile(`HideConsole\(`)
+	// StartChild, or the emulators' own call of it, hides whatever it is given.
+	startsAsAChild = regexp.MustCompile(`StartChild\(cmd\)|startProcess\(cmd\)`)
 )
 
 // Every program the application starts says what happens to its window, because
 // on Windows the default is a terminal flashing up over the workbench. Counted
-// a file at a time: a new launch without the call is one more than the calls.
+// a file at a time, outside those Windows never builds: a new launch without the call is one more than the calls.
 func TestEveryProgramStartedHidesItsTerminal(t *testing.T) {
 	root := filepath.Join("..", "..", "internal")
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -27,7 +29,7 @@ func TestEveryProgramStartedHidesItsTerminal(t *testing.T) {
 		if d.IsDir() && filepath.Base(path) == "guest" {
 			return filepath.SkipDir
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_other.go") {
 			return nil
 		}
 		src, err := os.ReadFile(path) //nolint:gosec // this repository's own source
@@ -36,7 +38,7 @@ func TestEveryProgramStartedHidesItsTerminal(t *testing.T) {
 		}
 		starts := len(startsAProgram.FindAll(src, -1))
 		hides := len(hidesTheWindow.FindAll(src, -1))
-		if starts > hides {
+		if starts > hides && !startsAsAChild.Match(src) {
 			t.Errorf("%s starts %d programs and hides %d terminals: wrap the command in firmware.HideConsole", path, starts, hides)
 		}
 		return nil

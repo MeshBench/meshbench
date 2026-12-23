@@ -115,10 +115,9 @@ func boot(ctx context.Context) (*VM, error) {
 		args = append(args, "-accel", a)
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), qemu, args...) //nolint:gosec // the emulator the resource manager fetched
-	cmd.SysProcAttr = firmware.ChildProcAttr()
 	var stderr tail
 	cmd.Stderr = &stderr
-	if err := cmd.Start(); err != nil {
+	if err := firmware.StartChild(cmd); err != nil {
 		return nil, fmt.Errorf("start the Linux VM: %w", err)
 	}
 	vm := &VM{cmd: cmd, pending: map[int]chan Reply{}, exits: map[string]chan Reply{},

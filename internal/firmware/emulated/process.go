@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // process is a running emulator, waited on from the moment it starts so that
@@ -18,7 +20,7 @@ type process struct {
 
 // startProcess starts an emulator and the one wait it is allowed.
 func startProcess(cmd *exec.Cmd) (*process, error) {
-	if err := cmd.Start(); err != nil {
+	if err := firmware.StartChild(cmd); err != nil {
 		return nil, fmt.Errorf("firmware: starting the emulator: %w", err)
 	}
 	p := &process{cmd: cmd, exited: make(chan struct{})}
