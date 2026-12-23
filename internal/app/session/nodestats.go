@@ -282,6 +282,9 @@ func stopNodeOn(eng *engine.Engine, name string) error {
 
 // startNode brings one node's firmware up again.
 func (s *Sim) startNode(ctx context.Context, name string, seed uint64) error {
+	if err := s.nodeBuildMissing(name); err != nil {
+		return err
+	}
 	return s.startNodeOn(ctx, s.eng, name, seed)
 }
 

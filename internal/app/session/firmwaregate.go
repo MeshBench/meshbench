@@ -175,6 +175,28 @@ func (s *Sim) firmwareStartBlocker() error {
 		len(missing), s.firmwareNodes(), strings.Join(namedFew(missing), ", "))
 }
 
+// nodeBuildMissing refuses to start one node whose native build is not here.
+//
+// The engine would fetch it, and a single node is started on the store's own
+// goroutine: the whole session stood still for as long as the download took,
+// with nothing saying there was one.
+func (s *Sim) nodeBuildMissing(name string) error {
+	for _, m := range s.missingBuilds() {
+		if m.Node != name || m.Emulated {
+			continue
+		}
+		if _, err := firmware.FindNative("", m.Role); err == nil {
+			return nil
+		}
+		if m.Version == "" {
+			return fmt.Errorf("%s has no build chosen: choose one for it first", name)
+		}
+		return fmt.Errorf("%s runs %s, which is not downloaded yet: Play offers it, and so does the Firmware panel",
+			name, m.Version)
+	}
+	return nil
+}
+
 // firmwareNodes is how many nodes could run firmware at all - the denominator
 // the gate's refusal is about. An SDR observer and an emitter are nodes and
 // never boot one, so counting them makes the sentence describe a fleet where

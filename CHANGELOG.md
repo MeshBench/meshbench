@@ -341,6 +341,11 @@ Espressif's QEMU fork at -30.
   I2C bus never reported that the screen had answered.
 - A download tried again, or both SoftDevices fetched in one session, no longer
   leaves a job that never finishes.
+- A Play that fails while the mesh is coming up leaves its reason on screen
+  until it is closed, rather than for three seconds.
+- The question asked when a build is missing carries on by itself once the build
+  has arrived. Starting one node no longer holds everything else up while it
+  downloads: it says the build is not here yet.
 - Serving a node over this computer's Bluetooth says, on Linux, whether
   Bluetooth is off, missing, or its service stopped, and what to do. It works
   again after the service restarts.
