@@ -55,8 +55,7 @@
 <section class="dock">
   <div class="dtabs">
     {#each TABS as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}
-    <span class="sp"></span>
-    {#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{words(k)} {n}</span>{/each}
+    <span class="cnts">{#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{words(k)} {n}</span>{/each}</span>
     <DockTools />
   </div>
   <div class="dbody">
@@ -100,16 +99,17 @@
 <style>
   .dock{height:190px;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
   .dtabs{display:flex;gap:2px;align-items:center;padding:2px 10px 0;border-bottom:1px solid var(--line)}
+  .dtabs :global(button){flex:none}
   .dtabs button{border:0;background:none;color:var(--dim);padding:6px 10px;font-size:13px;border-bottom:2px solid transparent}
   .dtabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--crest)}
-  .sp{flex:1}
-  .cnt{font:12px var(--mono);color:var(--dim);margin-left:10px}.cnt.bad{color:var(--warn)}
+  .cnts{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.cnts>:first-child{margin-left:auto}
+  .cnt{flex:none;font:12px var(--mono);color:var(--dim);margin-left:10px}.cnt.bad{color:var(--warn)}
   .dbody{overflow:auto;padding:6px 12px;position:relative}
   .lane{display:grid;grid-template-columns:150px 1fr;align-items:center;height:16px;font-size:12px}
   .lane span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
   .lane>div{position:relative;height:100%;border-bottom:1px solid var(--line)}
   .tx,.rx{position:absolute;top:3px;height:10px;border:0;padding:0;cursor:pointer}
-  .tx{width:6px;background:#FF7A3D;border-radius:2px}
+  .tx{z-index:1;width:6px;background:#FF7A3D;border-radius:2px}
   .rx{width:2px;background:#8B6CFF}.rx.miss{background:var(--warn)}
   .axis{margin:4px 0 0 150px}
   .ev{display:grid;grid-template-columns:80px 260px 1fr;gap:10px;width:100%;text-align:left;border:0;background:none;padding:2px 0;font-size:12.5px;color:var(--ink)}

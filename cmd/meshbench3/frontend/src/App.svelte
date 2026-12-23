@@ -86,6 +86,9 @@
   // The transport drives whichever bench is in front: the Field's session, or
   // the Breadboard's own.
   const onBoard = $derived(S.lens === 'bench');
+  // The line along the foot of the window: whole on hover where it is cut short.
+  const said = $derived(nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said);
+  const best = $derived(`Best case: ${bestCase(onBoard ? null : D.view)}, ideal demodulator`);
   const playing = $derived(onBoard ? !!BV.view?.playing : S.playing);
   // Play pressed and the boards still coming up: neither playing nor idle.
   const starting = $derived(onBoard && !playing && !!BV.view?.starting);
@@ -215,12 +218,12 @@
 
   <footer class="status">
     {#if runTo}<span class="run">Running to {hms(runTo)} <b>{Math.max(0, Math.min(99, runPct))}%</b></span><button type="button" class="lk" onclick={() => tp('sim.pause')}>Stop</button>
-    {:else}<span>{nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said}</span>{/if}
+    {:else}<span title={said}>{said}</span>{/if}
     {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => openItem('run', 'jobs')}>{j}</button>{/each}
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => openItem('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
     {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {D.view.capture.split('/').pop()}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
-    <span class="sp"></span><span class="note">Best case: {bestCase(onBoard ? null : D.view)}, ideal demodulator</span></footer>
+    <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
 
 {#if S.ctx}
@@ -359,6 +362,7 @@
   .flag{position:absolute;top:4px;bottom:4px;border-left:1px dashed var(--crest)}
   .flag b{position:absolute;left:4px;top:0;font:600 11px var(--body);color:var(--crest);background:var(--s1);padding:0 3px;white-space:nowrap}
   .ev{display:grid;grid-template-columns:70px 130px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid #1e1b2a;font-size:13px}
+  .status>span{white-space:nowrap}.status>span:first-child,.status .note{min-width:60px;overflow:hidden;text-overflow:ellipsis}.status .note{flex-shrink:3}.status button{flex:none}
   .status{display:flex;gap:12px;padding:5px 12px;font-size:12.5px;color:var(--dim);background:var(--sunk);border-top:1px solid var(--line)}
   .ctxscrim{position:fixed;inset:0;z-index:50;background:none;border:0}
   .ctx{position:fixed;z-index:51;width:260px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 20px 50px rgba(0,0,0,.6)}

@@ -7,7 +7,7 @@
   import { findRoutes, brk, type Gap, type Route } from './routes';
   import { MT, GROUPS, type Tool } from './maptool.svelte';
 
-  let { P, w, h }: { P: (lat: number, lon: number) => [number, number]; w: number; h: number } = $props();
+  let { P, w, h, foot = 0 }: { P: (lat: number, lon: number) => [number, number]; w: number; h: number; foot?: number } = $props();
 
   const TOOLS: [Tool, string, string, string][] = [
     ['box', '⬚', 'Select by box', 'S'], ['move', '✥', 'Move nodes', 'M'], ['measure', '⟷', 'Measure a distance', 'D'],
@@ -60,7 +60,7 @@
 <div class="strip" role="toolbar" aria-label="Map tools">
   {#each TOOLS as [t, icon, label, key]}<button type="button" aria-pressed={MT.tool === t} title="{label} ({key})" aria-label={label} onclick={() => setTool(t)}>{icon}</button>{/each}
 </div>
-<div class="pills">
+<div class="pills" style:bottom="{18 + Math.max(foot, 24)}px">
   {#if onlyName}<span class="only">Only who hears {onlyName}<button type="button" aria-label="Show every node again" onclick={() => (MT.only = -1)}>×</button></span>{/if}
   {#if MT.name}<span class="only">Names with “{MT.name}”<button type="button" aria-label="Clear the name filter" onclick={() => (MT.name = '')}>×</button></span>{/if}
   {#each GROUPS as [g, label, f]}{#if D.nodes.some(n => f(n.kind))}
@@ -103,7 +103,7 @@
   .strip{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:2px;background:rgba(19,17,29,.92);border:1px solid var(--line);border-radius:10px;padding:3px;z-index:2}
   .strip button{width:32px;height:32px;border:0;border-radius:7px;background:none;color:var(--dim);font-size:16px}
   .strip button:hover{color:var(--ink)}.strip button[aria-pressed=true]{background:#251d4a;color:var(--ink)}
-  .pills{position:absolute;bottom:44px;left:10px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 380px);z-index:2}
+  .pills{position:absolute;left:10px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 380px);z-index:2}
   .pills button,.only{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px;display:inline-flex;align-items:center;gap:6px}
   .pills button[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
   .only{color:var(--ink);border-color:var(--sig)}.only button{border:0;background:none;color:var(--dim);padding:0;font-size:14px;min-height:0}
@@ -115,7 +115,7 @@
   li{cursor:default;display:flex;flex-direction:column}li:hover span{color:var(--sig)}li em{font-style:normal;color:var(--dim);font-size:12px}
   .note{margin:0}
   @container map (max-width:640px) or (max-height:380px){
-    .pills{bottom:42px;max-width:calc(100% - 20px);flex-wrap:nowrap;overflow-x:auto}
+    .pills{margin-bottom:14px;max-width:calc(100% - 20px);flex-wrap:nowrap;overflow-x:auto}
     .pills button,.only{flex:none}
   }
 </style>

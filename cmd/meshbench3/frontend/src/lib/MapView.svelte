@@ -136,6 +136,7 @@
   // The nodes and links lie over the map, so the wheel and a drag that start
   // on one are passed down to it: a busy network was mostly places where the
   // map could not be zoomed or moved.
+  let footH = $state(0);
   let pressed: MouseEvent | null = null;
   function pass(e: MouseEvent) {
     e.preventDefault();
@@ -279,13 +280,15 @@
     {/if}
     </span>
   </div>
-  {#if mounted}<MapTools {P} {w} {h} />{/if}
+  {#if mounted}<MapTools {P} {w} {h} foot={footH} />{/if}
+  <div class="foot" bind:clientHeight={footH}>
   {#if away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={askAgain}>Try again</button></div>{/if}
   {#if layers.Coverage && covNote}
-    <div class="hint key">{covNote}. Best case: {bestCase(D.view)}.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+    <div class="hint key"><span title="{covNote}. Best case: {bestCase(D.view)}.">{covNote}. Best case: {bestCase(D.view)}.</span><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}
+  </div>
 </div>
 
 <style>
@@ -301,7 +304,8 @@
   .layers{position:absolute;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;z-index:2}
   .layers button{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px}
   .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
-  .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none;z-index:2}
+  .foot{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+  .hint{font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none}
   .ov :global(.hit.move){cursor:grab}
   .away{bottom:82px}
   .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px}
@@ -309,7 +313,7 @@
   .sty button{text-align:left;border:0 !important;border-radius:6px !important;background:none !important}
   .sty button[aria-checked=true]{color:var(--ink);background:#251d4a !important}
   .hint.key{pointer-events:auto;display:flex;gap:10px;align-items:center}
-  .hint.key button{border:0;background:none;color:var(--crest);padding:0;font-size:12px}
+  .hint.key button{flex:none;border:0;background:none;color:var(--crest);padding:0;font-size:12px}
   .wrap :global(.maplibregl-ctrl-bottom-right){margin-bottom:4px}
   .wrap :global(.maplibregl-ctrl-scale){background:rgba(19,17,29,.85);color:var(--dim);border-color:var(--dim)}
   .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
@@ -318,6 +322,7 @@
   .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
   @container map (max-width:640px) or (max-height:380px){
     .hint:not(.key){display:none}
+    .hint{max-width:100%}.hint.key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .layers{max-width:calc(100% - 64px)}
     .wrap :global(.maplibregl-ctrl-group){display:none}
   }
