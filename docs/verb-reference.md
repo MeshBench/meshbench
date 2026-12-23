@@ -989,7 +989,7 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running |
+| `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet |
 
 **Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
 
