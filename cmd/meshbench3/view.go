@@ -79,17 +79,15 @@ type View struct {
 	// KeepAbove is whether windows beside the main one stay above it.
 	KeepAbove bool `json:"keepAbove"`
 	// Sends is the transmissions in the session's whole event tail.
-	Sends     []Event        `json:"sends"`
-	Links     [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a
-	Trails    [][4]int       `json:"trails"` // from, to, delivered, sent at (ms): the last names it, so each is drawn once
-	Jobs      []string       `json:"jobs"`
-	Events    []Event        `json:"events"`
-	Counts    map[string]int `json:"counts"`
-	Calib     string         `json:"calib"`
-	Comps     []Comp         `json:"comps"`
-	Console   []string       `json:"console"`
-	ConsoleOf string         `json:"consoleOf"`
-	Exp       Exp            `json:"exp"`
+	Sends  []Event        `json:"sends"`
+	Links  [][6]float64   `json:"links"`  // a, b, km, margin, a→b, b→a
+	Trails [][4]int       `json:"trails"` // from, to, delivered, sent at (ms): the last names it, so each is drawn once
+	Jobs   []string       `json:"jobs"`
+	Events []Event        `json:"events"`
+	Counts map[string]int `json:"counts"`
+	Calib  string         `json:"calib"`
+	Comps  []Comp         `json:"comps"`
+	Exp    Exp            `json:"exp"`
 	// Budgets are the two directions of the link last asked about, each a
 	// row of named decibels.
 	Budgets []map[string]any `json:"budgets"`

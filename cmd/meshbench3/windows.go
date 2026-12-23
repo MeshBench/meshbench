@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // OpenWindow puts one node, or its output log, in a window of its own, for
@@ -30,6 +28,36 @@ func (b *Bridge) openWindowAt(node, show, tab string) Result {
 	return b.openSolo(show+":"+node, title, "/?show="+show+"&node="+url.QueryEscape(node)+"&tab="+url.QueryEscape(tab), tab)
 }
 
+// OpenBenchNode is OpenWindow for a node on the Breadboard, which is another
+// session: the same name can be on both, so its window says which.
+func (b *Bridge) OpenBenchNode(node, show string) Result {
+	if show != "output" {
+		show = "node"
+	}
+	title := node + " · breadboard"
+	if show == "output" {
+		title = node + " · breadboard output"
+	}
+	return b.openSolo("bench-"+show+":"+node, title, "/?show=bench-"+show+"&node="+url.QueryEscape(node), "")
+}
+
+// dockTabs are the tabs under the map, each of which can have a window.
+var dockTabs = []string{"Timeline", "Events", "Packet", "Log", "Nodes", "Scoreboard", "Checks"}
+
+// OpenDock puts one of the tabs under the map in a window of its own.
+func (b *Bridge) OpenDock(tab string) Result {
+	for _, t := range dockTabs {
+		if strings.EqualFold(t, tab) {
+			return b.openSolo("dock:"+t, t, "/?show=dock&tab="+url.QueryEscape(t), t)
+		}
+	}
+	return Result{Said: "no tab called " + tab + "; there is: " + strings.Join(dockTabs, ", ")}
+}
+
+// OpenMap puts the map in a window of its own. What is picked in either is
+// picked in both, which the pages tell each other.
+func (b *Bridge) OpenMap() Result { return b.openSolo("map:field", "Map", "/?show=map", "") }
+
 // OpenItem puts one panel - the schedule, the live feed, an experiment - in a
 // window of its own, as every classic panel could be. The page draws only
 // that panel when its address names it.
@@ -38,7 +66,7 @@ func (b *Bridge) OpenItem(mode, item, title string) Result {
 }
 
 // soloPrefixes name every window opened beside the main one, which has none.
-var soloPrefixes = []string{"node:", "output:", "item:"}
+var soloPrefixes = []string{"node:", "output:", "item:", "bench-node:", "bench-output:", "dock:", "map:"}
 
 func isSolo(name string) bool {
 	for _, p := range soloPrefixes {
@@ -63,17 +91,7 @@ func (b *Bridge) openSolo(name, title, addr, tab string) Result {
 		}
 		return Result{OK: true, Said: title + " is already in its own window"}
 	}
-	b.app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:             name,
-		Title:            title,
-		Width:            520,
-		Height:           760,
-		MinWidth:         360,
-		MinHeight:        400,
-		AlwaysOnTop:      b.keepAboveNow(),
-		BackgroundColour: application.NewRGB(11, 10, 18),
-		URL:              addr,
-	})
+	b.newSide(SideWindow{Name: name, Title: title, Addr: addr}.sized())
 	return Result{OK: true, Said: "Opened " + title + " in its own window"}
 }
 

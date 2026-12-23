@@ -26,11 +26,12 @@
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: any; power?: any;
   } = $props();
 
+  const solo = new URLSearchParams(location.search).has('show');
   // An observer or an emitter never has firmware, so there is none to wait for.
   const mute = $derived(n.k === 'o' || n.k === 'e');
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
-  const consoleLines = $derived(bench ? BV.console : D.console);
+  let consoleLines = $state.raw<string[]>([]);
   // Slots a node holds but never named are empty, and listing eight of them
   // hides the one that matters; only named ones are offered, by slot.
   const chans = $derived((comp?.channels ?? []).map((c, i) => ({ i, c })).filter(x => (x.c && !/^channel \d+$/i.test(x.c)) || x.i === 0).map(x => ({ i: x.i, c: x.c || 'Public' })));
@@ -72,8 +73,14 @@
   function more(verb: string, params: Record<string, string>) { if (bench) doit(verb, params); else act(verb, params); }
 
   $effect(() => {
-    const t = S.ntab, name = n.name, a = api;
-    a.WatchConsole(t === 'Console' ? name : '');
+    const name = n.name, a = api;
+    if (S.ntab !== 'Console') return;
+    consoleLines = [];
+    let off = false;
+    const read = async () => { const ls = (await a.Console(name)) ?? []; if (!off && ls.join('\n') !== consoleLines.join('\n')) consoleLines = ls; };
+    read();
+    const t = setInterval(read, 500);
+    return () => { off = true; clearInterval(t); };
   });
 
   // Every region some node on this network is in, for a companion to send to.
@@ -214,7 +221,7 @@
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
     <NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
   {:else}
-    <div class="vlist">{#if !bench}<button type="button" onclick={() => B.OpenWindow(n.name, 'node')}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
+    <div class="vlist">{#if !solo}<button type="button" onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
 

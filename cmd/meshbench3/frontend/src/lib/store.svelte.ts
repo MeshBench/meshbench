@@ -4,6 +4,7 @@ import { Events } from '@wailsio/runtime';
 import { fresh } from './trails';
 import { toast, fail, warned } from './messages.svelte';
 import { worthShowing } from './answer';
+import { kept, START, type Part } from './sizes';
 export { fresh, toast, fail };
 
 export type Sel =
@@ -15,7 +16,7 @@ export type Sel =
 
 export const D = $state({
   nodes: [] as Node[], links: [] as number[][], verbs: [] as Verb[], modes: [] as Mode[], goals: [] as Goal[], ready: false,
-  view: null as null | View, comps: [] as Comp[], project: '', log: [] as string[], console: [] as string[], events: [] as View['events'],
+  view: null as null | View, comps: [] as Comp[], project: '', log: [] as string[], events: [] as View['events'],
 });
 
 export const S = $state({
@@ -58,7 +59,7 @@ function apply(v: View) {
   if (nodes.length !== D.nodes.length || nodes.some((n, i) => facts(n) !== facts(D.nodes[i]))) D.nodes = nodes;
   const links = (v.links ?? []) as number[][];
   if (JSON.stringify(links) !== JSON.stringify(D.links)) D.links = links;
-  D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.console = v.console ?? []; D.events = v.events ?? [];
+  D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.events = v.events ?? [];
   follow(v.selected ?? []);
   S.t = v.now / 1000; S.playing = v.playing; if (v.status) S.said = v.status;
   // Only transmissions not drawn before start a pulse: the view carries the
@@ -184,7 +185,10 @@ export const FASTEST = 6000;
 export const SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1024, FASTEST];
 
 // The text size, kept between runs; System and Windows and layout both set it.
-export const UI = $state({ scale: Number(localStorage.getItem('mb3.scale') || 1) });
+const sizes = () => { try { return kept(JSON.parse(localStorage.getItem('mb3.sizes') || 'null')); } catch { return { ...START }; } };
+export const UI = $state({ scale: Number(localStorage.getItem('mb3.scale') || 1), sizes: sizes() });
+export function setSizes(s: unknown) { UI.sizes = kept(s); localStorage.setItem('mb3.sizes', JSON.stringify(UI.sizes)); }
+export function setSize(p: Part, x: number) { setSizes({ ...UI.sizes, [p]: x }); }
 export function setScale(x: number) {
   UI.scale = x; localStorage.setItem('mb3.scale', String(x));
   (document.documentElement.style as any).zoom = String(x);
@@ -192,6 +196,7 @@ export function setScale(x: number) {
 // resetLayout puts the dock and the panel back as they start.
 export function resetLayout() {
   S.dock = 'Timeline'; S.ntab = 'Overview'; S.lens = 'map'; S.item = ''; S.sel = { kind: 'none' }; S.multi = [];
+  setSizes(START);
 }
 
 // What a run is missing before it can start, and the notice that offers to

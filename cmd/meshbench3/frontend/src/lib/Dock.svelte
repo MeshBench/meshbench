@@ -8,6 +8,8 @@
   import TestResults from './TestResults.svelte';
   import DockTools from './DockTools.svelte';
 
+  // Alone, the tabs fill a window of their own.
+  let { alone = false }: { alone?: boolean } = $props();
   const TABS = ['Timeline', 'Events', 'Packet', 'Log', 'Nodes', 'Scoreboard', 'Checks'];
   // A reception that failed, whichever spelling it arrives in: the event log
   // says half-duplex, the run's counts HalfDuplex.
@@ -52,11 +54,12 @@
   const counts = $derived(Object.entries(D.view?.counts ?? {}).filter(([, n]) => n));
 </script>
 
-<section class="dock">
+<section class="dock" class:alone>
   <div class="dtabs">
     {#each TABS as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}
     <span class="cnts">{#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{words(k)} {n}</span>{/each}</span>
     <DockTools />
+    {#if !alone}<button type="button" class="pop" title="Open {S.dock} in a window of its own" aria-label="Open {S.dock} in its own window" onclick={async () => toast((await B.OpenDock(S.dock)).said)}>⧉</button>{/if}
   </div>
   <div class="dbody">
     {#if S.dock === 'Timeline'}
@@ -97,7 +100,9 @@
 </section>
 
 <style>
-  .dock{height:190px;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .dock.alone{height:100%;max-height:none;border-top:0}
+  .dtabs .pop{margin-left:4px;font-size:15px;line-height:1}
+  .dock{height:var(--dock);max-height:60vh;border-top:1px solid var(--line);background:var(--s1);display:grid;grid-template-rows:auto minmax(0,1fr)}
   .dtabs{display:flex;gap:2px;align-items:center;padding:2px 10px 0;border-bottom:1px solid var(--line)}
   .dtabs :global(button){flex:none}
   .dtabs button{border:0;background:none;color:var(--dim);padding:6px 10px;font-size:13px;border-bottom:2px solid transparent}

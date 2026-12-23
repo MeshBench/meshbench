@@ -8,7 +8,7 @@ import { warned } from './messages.svelte';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
-export const BV = $state({ view: null as null | View, comps: [] as Comp[], console: [] as string[], said: '', syncing: false });
+export const BV = $state({ view: null as null | View, comps: [] as Comp[], said: '', syncing: false });
 
 const kindOf: Record<string, string> = { r: 'r', c: 'c', s: 's', o: 'o' };
 // The transmissions already given a pulse on the board.
@@ -23,7 +23,7 @@ export function listen() {
 
 function apply(v: View) {
   warned(v, 'board');
-  BV.view = v; BV.comps = v.comps ?? []; BV.console = v.console ?? [];
+  BV.view = v; BV.comps = v.comps ?? [];
   const now = performance.now();
   for (const [a, b] of fresh(drawn, v.trails ?? [])) {
     if (b < 0) continue;
@@ -133,11 +133,13 @@ async function rise(name: string): Promise<string> {
     const why = await play();
     if (why || !(await started())) return `The bench would not play${why ? `: ${why}` : ''}.`;
   }
-  const k = MB.nodes.find(n => n.name === name)?.k;
-  if (k !== 'c' && k !== 's') return '';
+  // The session's nodes rather than the drawing's: a node's own window has
+  // the first and not the second.
+  const talks = (BV.view?.nodes ?? []).filter(n => n.kind === 'companion' || n.kind === 'room-server');
+  if (!talks.some(n => n.name === name)) return '';
   const comp = () => BV.comps.find(c => c.node === name);
-  for (const n of MB.nodes) {
-    if ((n.k === 'c' || n.k === 's') && stateOf(n.name) === 'running' && !BV.comps.find(c => c.node === n.name)?.connected) {
+  for (const n of talks) {
+    if (stateOf(n.name) === 'running' && !BV.comps.find(c => c.node === n.name)?.connected) {
       const r = await BB.Do('companion.connect', { node: n.name });
       if (!r.ok && n.name === name) return r.said;
     }
@@ -157,4 +159,4 @@ export async function send(name: string, text: string, channel = '0') {
 
 // forget is called when the board's session is closed: the next one starts
 // empty, so the whole board has to be sent again.
-export function forget() { pending = ''; clearTimeout(timer); BV.view = null; BV.comps = []; BV.console = []; }
+export function forget() { pending = ''; clearTimeout(timer); BV.view = null; BV.comps = []; }

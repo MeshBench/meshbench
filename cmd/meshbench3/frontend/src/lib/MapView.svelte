@@ -10,6 +10,7 @@
   import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
 
+  const solo = new URLSearchParams(location.search).has('show');
   let el: HTMLDivElement;
   let map: maplibregl.Map;
   let w = $state(900), h = $state(600);
@@ -272,6 +273,7 @@
       <button type="button" aria-pressed={(layers as any)[k]} title={LAYER_TIPS[k] ?? ''} onclick={() => flip(k)}>{k}</button>
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
+    {#if !solo}<button type="button" title="Open the map in a window of its own" aria-label="Open the map in its own window" onclick={async () => toast((await B.OpenMap()).said)}>⧉</button>{/if}
     <span class="popw" use:dismiss={() => (styleOpen = false)}>
     <button type="button" aria-expanded={styleOpen} onclick={() => (styleOpen = !styleOpen)}>Map ▾</button>
     {#if styleOpen}

@@ -114,7 +114,7 @@ type Bridge struct {
 	mu                sync.Mutex
 	view              View
 	lastSeq           uint64
-	console           string
+	sides             map[string]SideWindow // open beside the main one, by name
 	dirty, staleLinks bool
 	jseq              int64
 	projects          Projects
@@ -212,15 +212,14 @@ func (b *Bridge) View() View {
 	return b.view
 }
 
-// WatchConsole picks the node whose firmware scrollback the view carries.
-func (b *Bridge) WatchConsole(node string) Result {
-	b.mu.Lock()
-	b.console = node
-	b.mu.Unlock()
-	if node == "" {
-		return Result{OK: true}
-	}
-	return b.call("node.console", map[string]any{"node": node})
+// Console is the end of a node's scrollback, or nothing for one with no
+// firmware up. Each window asks for its own: carried in the view it was one
+// node's for the whole app, so a second node's window emptied the first's.
+func (b *Bridge) Console(node string) []string {
+	r := b.call("console.read", map[string]any{"node": node})
+	m, _ := r.Value.(map[string]any)
+	tail, _ := m["tail"].([]string)
+	return tail
 }
 
 // refresh rebuilds the view from the snapshot when it has moved on, and
@@ -351,9 +350,6 @@ func (b *Bridge) refresh(force bool) bool {
 			cp.Contacts = append(cp.Contacts, Contact{Name: ct.Name, Hops: ct.Hops, Seen: seen})
 		}
 		v.Comps = append(v.Comps, cp)
-	}
-	if b.console != "" && s.ConsoleNode == b.console {
-		v.Console, v.ConsoleOf = s.Console, s.ConsoleNode
 	}
 	if c := s.Coverage; c != nil {
 		v.CovKey = fmt.Sprintf("%s %p", c.Node, c.Image)

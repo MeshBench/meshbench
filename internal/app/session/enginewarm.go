@@ -224,6 +224,9 @@ func (s *Sim) rebuild(w *state.World) error {
 	s.buildSeeded(s.nodes, s.freqMHz, seed)
 	w.NowMs, w.Seed = 0, seed
 	w.Events, w.EventTotal = nil, 0
+	// The firmware went with the old engine. Left as they were, these said
+	// every node was still running until something else happened to ask.
+	w.Stats = s.nodeStats(nil)
 	return nil
 }
 
