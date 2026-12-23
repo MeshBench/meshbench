@@ -213,6 +213,7 @@
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>
     </div>
+    {#if comp?.serving?.startsWith('tcp ') && navigator.userAgent.includes('Windows')}<p class="note">When Windows asks about MeshBench, tick the network you are on and press Allow access, or your phone cannot reach this node. Pressed Cancel already? Open Windows Security, then Firewall and network protection, then Allow an app through firewall, and tick MeshBench.</p>{/if}
     <BoardBluetooth node={n.name} {api} />
     <BoardWiFi node={n.name} {api} />
     <UsbPlug node={n.name} {api} />

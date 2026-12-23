@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**289**<!--verbdoc:public--> public verbs a script can call and
-**50**<!--verbdoc:internal--> internal callbacks it cannot, **339**<!--verbdoc:total-->
+**290**<!--verbdoc:public--> public verbs a script can call and
+**50**<!--verbdoc:internal--> internal callbacks it cannot, **340**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **289**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
-  the workbench keeps to itself, **339**<!--verbdoc:total--> registered in
+- **290**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
+  the workbench keeps to itself, **340**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -325,7 +325,7 @@ Two verbs are **not** in this table:
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
 | `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
-| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |
+| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks` | `node.usb()` |
 
 ### Events, packets and capture
 
@@ -474,6 +474,7 @@ Two verbs are **not** in this table:
 | `job.progress` | — | — | *none* — a worker reporting progress; read wb.jobs instead |
 | `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version`, `job` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.fetched` | *a bare string*, `name` string, `version` string | `name` | *none* — the downloader reporting it finished |
+| `resource.install` | *a bare string*, `name` string | `opened` | `wb.resources.install(name)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence` | *a bare string*, `name` string, `kind` string, `version` string | `name`, `version`, `text` | `wb.resources.licence(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence.hide` | — | `hidden` | *none* — closing a box only a window has |
 | `resource.list` | — | `rows`, `resources` | `wb.resources` |

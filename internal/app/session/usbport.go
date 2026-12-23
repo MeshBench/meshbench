@@ -5,6 +5,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"runtime"
@@ -72,34 +73,41 @@ func usbAddr(addr string) (server, busid string) {
 type attach struct {
 	run   func() ([]byte, error) // plugs it in, asking for a password
 	shown string                 // the same thing to run by hand, where there is one
+	asks  bool                   // whether the system asks for an administrator first
 }
 
-// attachHere is how this computer plugs a device in, as the administrator that
-// needs, or why it cannot.
+// errNoUSBDriver is Windows without the driver that would see a node. It is
+// told apart from the rest because it is the one MeshBench can fetch.
+var errNoUSBDriver = errors.New("Windows needs a USB driver before it can see a board, and this computer does not have it yet") //nolint:staticcheck // the system's name starts the sentence
+
+// attachHere is how this computer plugs a device in, or why it cannot. Linux
+// needs an administrator for it; Windows' driver takes it from anybody.
 func attachHere(server, busid string) (attach, error) {
 	args := []string{"attach", "-r", "127.0.0.1", "-b", busid}
 	if i := strings.LastIndex(server, ":"); i >= 0 && server[i+1:] != "3240" {
 		args = append([]string{"--tcp-port", server[i+1:]}, args...)
 	}
 	usbipCmd := "usbip " + strings.Join(args, " ")
-	_, noTool := exec.LookPath("usbip")
+	tool, haveTool := usbip.Tool()
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exec.LookPath("pkexec"); err != nil {
 			return attach{}, fmt.Errorf("plugging in needs the system's password prompt (pkexec), which this computer does not have")
 		}
-		a := attach{run: func() ([]byte, error) { return attachLinux(server, busid, "pkexec") }}
-		if noTool == nil {
+		a := attach{asks: true, run: func() ([]byte, error) { return attachLinux(server, busid, "pkexec") }}
+		if haveTool {
 			a.shown = "sudo sh -c 'modprobe vhci-hcd && " + usbipCmd + "'"
 		}
 		return a, nil
 	case "windows":
-		if noTool != nil {
-			return attach{}, fmt.Errorf("Windows needs a USB/IP driver to see a node as a USB device, and this computer has none: usbip-win2 is the signed one") //nolint:staticcheck // the system's name starts the sentence
+		if !haveTool {
+			return attach{}, errNoUSBDriver
 		}
-		cmd := "Start-Process usbip -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '" + strings.Join(args, " ") + "'"
-		return attach{shown: usbipCmd, run: func() ([]byte, error) {
-			return firmware.HideConsole(exec.Command("powershell", "-NoProfile", "-Command", cmd)).CombinedOutput() //nolint:gosec,noctx // usbip by name, with the port this session served; it waits for the person at the prompt
+		// Once: a device that has gone is reported, not waited for in the
+		// driver long after the board was put away.
+		args = append(args, "--once")
+		return attach{shown: `& "` + tool + `" ` + strings.Join(args, " "), run: func() ([]byte, error) {
+			return firmware.HideConsole(exec.Command(tool, args...)).CombinedOutput() //nolint:gosec,noctx // the driver's own command, with the port this session served
 		}}, nil
 	}
 	return attach{}, fmt.Errorf("a Mac has no way to see a node as a USB device")
@@ -147,9 +155,12 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 		out := map[string]any{"node": name, "served": true, "server": server, "busid": busid,
 			"attached": attached(), "plugging": plugging, "failed": failed}
 		if a, err := attachHere(server, busid); err != nil {
-			out["cannot"] = err.Error()
-		} else if a.shown != "" {
-			out["command"] = a.shown
+			out["cannot"], out["needs_driver"] = err.Error(), errors.Is(err, errNoUSBDriver)
+		} else {
+			out["asks"] = a.asks
+			if a.shown != "" {
+				out["command"] = a.shown
+			}
 		}
 		return out, nil
 	})
@@ -181,7 +192,11 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 			}
 			_, _ = st.Do(context.Background(), "usb.plugged", map[string]any{"node": name, "failed": why})
 		}()
-		w.Say(name + ": plugging in; the system asks for an administrator's password")
+		said := ": plugging in"
+		if how.asks {
+			said += "; the system asks for an administrator's password"
+		}
+		w.Say(name + said)
 		return map[string]any{"node": name, "plugging": true}, nil
 	})
 	st.HandleInternal("usb.plugged", func(w *state.World, p any) (any, error) {

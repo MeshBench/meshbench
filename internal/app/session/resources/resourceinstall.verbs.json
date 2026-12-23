@@ -1,0 +1,22 @@
+{
+  "resource.install": {
+    "what": "open the installer of a downloaded driver, for the person at the computer to agree to",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "what": "the driver, usbip-win2",
+        "required": true,
+        "primary": true
+      }
+    ],
+    "returns": [
+      "opened"
+    ],
+    "answers": "Answers once the installer's window has been asked for, not once it has finished: Windows asks for permission first, and usb.state stops saying needs_driver when the driver is in. Refused on Linux and macOS, before resource.fetch kind=driver has downloaded it, and once it is installed.",
+    "example": {
+      "params": "usbip-win2",
+      "what": "install the driver Windows plugs a virtual board in with"
+    }
+  }
+}

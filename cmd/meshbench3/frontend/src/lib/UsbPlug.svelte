@@ -2,15 +2,26 @@
   // A node served as a USB device: whether this computer has it plugged in,
   // the button that plugs it in, and the command behind the button, written
   // out so it can be run by hand. Every fact is the session's usb.state.
+  import { B } from './api';
   import { toast } from './store.svelte';
+  import { DL, fetchFor } from './downloads.svelte';
+  import DownloadBar from './DownloadBar.svelte';
 
   let { node, api }: { node: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
-  type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string };
+  type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string; needs_driver?: boolean; asks?: boolean };
   let st = $state<St>({ served: false });
 
   async function read() { const r = await api.Do('usb.state', { node }); if (r.ok) st = r.value as St; }
   $effect(() => { node; read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
   async function plug() { const r = await api.Do('usb.plug', { node }); toast(r.said); await read(); }
+  // The driver Windows needs: downloaded here, then its own installer opens.
+  const driver = { kind: 'driver', name: 'usbip-win2' }, dk = 'driver|usbip-win2|';
+  const fetching = $derived(!!DL[dk] && !DL[dk].finished);
+  async function getDriver() {
+    const got = await fetchFor(B, 'resource.fetch', driver, dk);
+    if (!got.ok) return toast(got.said);
+    toast((await B.Ask('resource.install', { name: driver.name })).said);
+  }
   async function instead() { await api.Do('bench.drop', { node }); toast((await api.Do('bench.serve', { node, kind: 'serial' })).said); await read(); }
   async function unplug() { toast((await api.Do('bench.drop', { node })).said); await read(); }
 </script>
@@ -21,9 +32,13 @@
       <span>{st.attached ? `This computer sees ${node} as a USB serial device. Open it from a browser's Web Serial, a flasher or a MeshCore app.` : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
     {#if st.failed}<p class="err">Not plugged in: {st.failed}</p>{/if}
     {#if st.cannot && !st.attached}<p class="err">{st.cannot}.</p>
-      <div class="row"><button type="button" class="btn pri" onclick={instead}>Use a serial port instead</button><span class="dim">The same node, on a port a terminal, a flasher script or a MeshCore app can open.</span></div>
+      {#if st.needs_driver}
+        <div class="row"><button type="button" class="btn pri" disabled={fetching} onclick={getDriver}>{fetching ? 'Downloading…' : 'Get USB driver'}</button><span class="dim">Downloads a signed driver, usbip-win2 (26 MB), and opens its installer. Windows asks for permission first. At the end, choose not to restart and come back here.</span></div>
+        <DownloadBar k={dk} retry={getDriver} />
+      {/if}
+      <div class="row"><button type="button" class="btn" class:pri={!st.needs_driver} onclick={instead}>Use a serial port instead</button><span class="dim">The same node, on a port a terminal, a flasher script or a MeshCore app can open.</span></div>
     {:else if !st.attached}
-      <div class="row"><button type="button" class="btn pri" disabled={st.plugging} onclick={plug}>Plug it in</button><span class="dim">The system asks for an administrator's password, as attaching any USB device does.</span></div>
+      <div class="row"><button type="button" class="btn pri" disabled={st.plugging} onclick={plug}>Plug it in</button>{#if st.asks}<span class="dim">The system asks for an administrator's password, as attaching any USB device does.</span>{/if}</div>
       {#if st.command}<details><summary>Run it yourself</summary><code>{st.command}</code></details>{/if}
     {/if}
     <button type="button" class="btn" onclick={unplug}>{st.attached ? 'Unplug' : 'Stop serving'}</button>

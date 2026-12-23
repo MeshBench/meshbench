@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 339 verbs: 289 a script may call and
+The store registers 340 verbs: 290 a script may call and
 50 the workbench calls on itself, which the socket refuses. Of those,
-339 say what they are for and 0 do not yet; the ones that
+340 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3915,7 +3915,7 @@ Plug a node served over USB into this computer, as a USB serial device the opera
 |---|---|---|---|
 | `node` | string | required, primary | the node served with bench.serve kind=usb |
 
-**Answers** `node`, `plugging`. Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.
+**Answers** `node`, `plugging`. Runs the attach command from usb.state, behind the system's own password prompt on Linux, where attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.
 
 **Example** - plug the companion in, then open it from a browser's Web Serial
 
@@ -3949,7 +3949,7 @@ Say whether a node is served as a USB device, whether this computer has it attac
 |---|---|---|---|
 | `node` | string | required, primary | the node served with bench.serve kind=usb |
 
-**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.
+**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client.
 
 **Example** - see whether the companion is plugged in
 
@@ -5984,7 +5984,7 @@ Download one runtime resource as a job that can be stopped, which is how a headl
 | parameter | type | | what |
 |---|---|---|---|
 | `name` | string | required, primary | the row's name as resource.list gives it; absent is refused, and so is a name the chosen provider does not hold |
-| `kind` | string | optional | which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
+| `kind` | string | optional | which provider owns it - softdevice, toolchain, driver, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
 | `version` | string | optional | the release to fetch, named rather than bare; the row's own version overrides it wherever the row carries one |
 
 **Answers** `fetching`, `version`, `job`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name> <version>`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
@@ -6017,6 +6017,30 @@ Take a finished download back onto the store's goroutine: say once that it is ca
 **Answers** `name`
 
 **Client** none: the downloader reporting it finished
+
+### `resource.install`
+
+Open the installer of a downloaded driver, for the person at the computer to agree to.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `name` | string | required, primary | the driver, usbip-win2 |
+
+**Answers** `opened`. Answers once the installer's window has been asked for, not once it has finished: Windows asks for permission first, and usb.state stops saying needs_driver when the driver is in. Refused on Linux and macOS, before resource.fetch kind=driver has downloaded it, and once it is installed.
+
+**Example** - install the driver Windows plugs a virtual board in with
+
+```json
+{"id":1,"method":"resource.install","params":"usbip-win2"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.resources.install(name)`
+
+Planned, not written: no client defines `wb.resources` yet - what has been downloaded, and its licence. Call the verb itself in the meantime.
 
 ### `resource.licence`
 
