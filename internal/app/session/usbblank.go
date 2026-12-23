@@ -42,8 +42,8 @@ func blankUSB(b hw.Board, name string) *usbip.Device {
 		}, b.Name))}
 	_, vid, pid, _ := usbIdentity(b)
 	d.VID, d.PID = vid, pid
-	if b.QEMU != nil && b.QEMU.USBBridge == "CP2102" {
-		d.Chip = usbip.CP210x
+	if b.QEMU != nil {
+		d.Chip = map[string]string{"CP2102": usbip.CP210x, "CH9102": usbip.CH9102}[b.QEMU.USBBridge]
 	}
 	return d
 }

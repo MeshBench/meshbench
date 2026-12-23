@@ -19,7 +19,8 @@ type Device struct {
 	Product  string
 	Serial   string
 	// Chip is the USB serial chip presented: empty for a CDC-ACM device -
-	// the chip's own USB port - or CP210x for the bridge some boards carry.
+	// the chip's own USB port - or CP210x or CH9102 for the bridge some boards
+	// carry.
 	Chip string
 
 	// ToNode carries what the host sent. Required.
@@ -139,6 +140,9 @@ func (d *Device) control(setup [8]byte, data []byte) (reply []byte, ok bool) {
 			return nil, false
 		}
 		return clip(r)
+	}
+	if d.Chip == CH9102 && reqType&0x60 == 0x40 {
+		return clip(d.ch9102Control(reqType, req, value, length))
 	}
 	switch {
 	case reqType == 0x80 && req == 6: // GET_DESCRIPTOR

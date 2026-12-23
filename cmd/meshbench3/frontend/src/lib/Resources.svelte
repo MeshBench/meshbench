@@ -64,7 +64,7 @@
       {#each shown.filter(x => kindOf(x) === k) as x (key(x))}
         <div class="r">
           <div><b>{title(x)}</b><small>{line(x)}</small>
-            {#if here(x) && !x.removable && x.path}<small>Used from {x.path}, which is not MeshBench’s copy, so it is left alone.</small>{/if}
+            {#if here(x) && !x.removable && x.path}<small>{x.kind === 'driver' ? 'Installed on this computer. Windows removes it from Settings, Apps.' : `Used from ${x.path}, which is not MeshBench’s copy, so it is left alone.`}</small>{/if}
             {#if x.outdated}<small class="old">{x.installed ? 'Your copy is older than this MeshBench expects.' : 'Your copy may be older than this MeshBench expects.'} Some boards may not start or answer until it is updated.</small>{/if}
             {#if x.state === 'unavailable'}<small>{x.why}</small>{/if}
             {#if toInstall(x)}<small>Downloaded, not installed yet.</small>{/if}</div>
