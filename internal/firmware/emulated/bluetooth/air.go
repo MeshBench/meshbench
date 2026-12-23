@@ -16,6 +16,7 @@ package bluetooth
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -46,6 +47,8 @@ type Air struct {
 	mu   sync.Mutex
 	conn net.Conn
 	w    *bufio.Writer
+	// serial is set once an advert has named the serial service.
+	serial bool
 }
 
 // backlog is how many frames wait for a reader before the oldest go. The
@@ -85,6 +88,14 @@ func (a *Air) Dialled() bool {
 	return a.conn != nil
 }
 
+// OffersSerial is whether the board now running has advertised the serial
+// service.
+func (a *Air) OffersSerial() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.serial
+}
+
 // Close stops listening and drops the board.
 func (a *Air) Close() error {
 	select {
@@ -112,7 +123,7 @@ func (a *Air) accept() {
 		if a.conn != nil {
 			_ = a.conn.Close()
 		}
-		a.conn, a.w = c, bufio.NewWriter(c)
+		a.conn, a.w, a.serial = c, bufio.NewWriter(c), false
 		a.mu.Unlock()
 		go a.drain(c)
 	}
@@ -138,6 +149,11 @@ func (a *Air) drain(c net.Conn) {
 			Micros:  binary.LittleEndian.Uint64(body[2:]),
 			Access:  binary.LittleEndian.Uint32(body[10:]),
 			PDU:     body[14:],
+		}
+		if f.Access == AdvertisingAccess && bytes.Contains(f.PDU, uartService[:]) {
+			a.mu.Lock()
+			a.serial = true
+			a.mu.Unlock()
 		}
 		for {
 			select {

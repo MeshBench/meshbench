@@ -145,7 +145,7 @@ Espressif's QEMU fork at -28.
 - **Chip model virtual-sx1262 v1.8.0** (ABI 1.10): the part's time in each
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard.
-- **QEMU v9.2.2-meshbench-sx1262-28**: lockstep under `-icount`, the power
+- **QEMU v9.2.2-meshbench-sx1262-30**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
   USB OTG port, and the second analogue converter of both chips.
 - **The board checks have a Console column**: a command typed at the board is
@@ -327,6 +327,20 @@ Espressif's QEMU fork at -28.
   which newer firmware refuses to start on, and now read as revision 3; a
   radio is reached from either of the chip's SPI controllers; and Bluetooth
   starts again after the firmware restarts itself.
+- **A board that plays a sound carries on.** The ESP32-S3's sound hardware was
+  missing, so firmware that plays a tune as it starts, Meshtastic on the T-Deck
+  among it, waited for ever for the first note to finish. The sound goes
+  nowhere, and a microphone hears silence.
+- **Bluetooth runs on ESP32 firmware built on arduino-esp32 3.3**, which
+  Meshtastic 2.8 uses. The T-Beam's build stopped a few seconds in without it.
+- **Firmware whose bootloader writes to flash starts first time on ESP32.** The
+  flash chip kept saying a write was allowed after one had finished, so the
+  application failed its own check and restarted once on every fresh board.
+- The screen lights on ESP32 firmware written in Rust, `mesh-rs` among it. The
+  I2C bus never reported that the screen had answered.
+- A companion on Bluetooth is known by what the board advertises, so the card
+  offers a PIN for ZephCore's builds, whose name does not say Bluetooth. A
+  build with Bluetooth and no MeshCore companion says so.
 - **The T-Beam is the V1.2**, with the AXP2101 power chip. Firmware written for
   that board alone found no power chip it knew and left the radio off.
 - A name two contacts share means the one heard last. A node that was wiped or

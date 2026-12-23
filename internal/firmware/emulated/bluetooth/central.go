@@ -12,6 +12,9 @@ import (
 type Radio interface {
 	// Dial waits for a connectable advertisement and connects to it.
 	Dial(wait time.Duration) (*Central, error)
+	// OffersSerial is whether the board has advertised the serial service a
+	// companion is carried over, whatever its build is called.
+	OffersSerial() bool
 }
 
 // Carrier is the link under L2CAP: the link layer the workbench runs as a

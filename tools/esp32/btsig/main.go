@@ -39,12 +39,18 @@ var functions = map[string][]string{
 	"check_send_available": {"esp_vhci_host_check_send_available"},
 	"send_packet":          {"esp_vhci_host_send_packet"},
 	"register_callback":    {"esp_vhci_host_register_callback"},
+	"deinit":               {"esp_bt_controller_deinit"},
+	"disable":              {"esp_bt_controller_disable"},
+	"tx_power_set":         {"esp_ble_tx_power_set"},
+	"tx_power_get":         {"esp_ble_tx_power_get"},
 	"task_create":          {"xTaskCreatePinnedToCore", "task_create_wrapper"},
 	"task_delay":           {"vTaskDelay", "z_impl_k_sleep_ticks"},
 }
 
 // optional is what a linker drops from a build whose host never calls it.
-var optional = map[string]bool{"get_status": true}
+var optional = map[string]bool{
+	"get_status": true, "deinit": true, "disable": true, "tx_power_set": true, "tx_power_get": true,
+}
 
 type signature struct {
 	// Addr is where the reference build has it, which places each function

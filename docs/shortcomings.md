@@ -693,14 +693,20 @@ documented, so it is not run. The firmware's calls into it are sent instead to
 a small controller in the emulator, which carries the host's HCI packets to the
 workbench, and the workbench answers as the controller would. Its entry points
 are found in a published image by signature, taken from symbol builds of the
-same framework: arduino-esp32 2.0.17, which MeshCore's ESP32 builds use, and
-the Zephyr that ZephCore's use. A build published as a Bluetooth
+same framework: arduino-esp32 2.0.17, which MeshCore's ESP32 builds use, the
+arduino-esp32 3.3 on ESP-IDF 5.5.5 that Meshtastic 2.8's use, and the Zephyr
+that ZephCore's use. A build published as a Bluetooth
 one on a framework with no signatures is refused before it boots, with the
 reason. Any other build with an unknown controller starts, has no Bluetooth
 here, and can stop when it turns its own on. MeshCore's BLE companions on the
 Heltec V3 and the T-Beam, and ZephCore's on the Heltec V3, V4 and Tracker V2,
 the LilyGo T3S3 and the T-Beam, pair with their PIN and answer the companion
 protocol over it.
+
+Meshtastic's builds advertise and answer a pairing. They draw a new PIN for
+each pairing as it starts, where the workbench is given one beforehand, so the
+workbench cannot complete it, and it has no use for the link: the protocol over
+it is not MeshCore's.
 
 What it is not: there is no air, so no signal strength, interference or range;
 the one central is the workbench, so the board never sees a scan request from
@@ -921,8 +927,13 @@ It still does not draw. After that first DMA completes it sleeps in a backoff
 of its own, not polling or waiting on any register this emulator can be shown
 to mishandle — the completion interrupt it asked for is delivered. The stall is
 inside the closed firmware. The stock MeshCore and Meshtastic images drive the
-same panel on the same machine and draw, so it is recorded as a firmware-side
-blocker rather than an emulator one.
+same panel on the same machine and draw.
+
+Whose fault it is remains open. The emulator has since gained the I2C
+acknowledge, the sound hardware and the flash's write-enable behaviour, each of
+which stopped some other firmware, and the open-source `mesh_rs` repeater for
+the Heltec V3 draws its screen. That project has no T-Deck build to try again,
+and this one has not been.
 
 ### 3.5e wadamesh, and the state of the third-party bring-ups
 

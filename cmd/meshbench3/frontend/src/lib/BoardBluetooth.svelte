@@ -70,6 +70,8 @@
         <span>The bootloader took the whole image, checked it and started the new build. It does that without resetting the board, so the board's USB console stays quiet until a reset.</span>
       {:else if link.companion}
         <span>The workbench connects to this board as a phone would. Type the six-digit PIN the board shows on its screen; press its button if the screen has gone dark.</span>
+      {:else if !link.update}
+        <span>This build has Bluetooth of its own, but not a MeshCore companion, so there is nothing here to connect to.</span>
       {/if}
     </p>
     {#if updating}<progress max={link.total} value={link.sent}></progress>{/if}

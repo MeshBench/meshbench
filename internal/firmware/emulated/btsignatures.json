@@ -274,5 +274,132 @@
       "mask": "ffffffffffffffffffffff3f00003f0000ffffffff0000ffffffffffff3f0000ffffffff0000ffffffffffffffffffffffff3f0000ffffffffffffffffffffffffffffffffffff3f0000ffffffffff3f0000ffffffffffffffffff3f0000ffffffffffffffffffffffffff"
     }
   }
+},
+{
+  "chip": "esp32s3",
+  "framework": "arduino-esp32 3.3 on ESP-IDF 5.5.5 (pioarduino 55.03.312-1)",
+  "functions": {
+    "check_send_available": {
+      "addr": 1108372512,
+      "code": "3641008156ff0c0288086628042525322d0a1df0",
+      "mask": "ffffffff0000ffffffffffffff3f0000ffffffff"
+    },
+    "deinit": {
+      "addr": 1108373772,
+      "code": "364100811bfe22a10382280066181ca2a000a521320c0a251f320c0a2525320c0aa526320c02659124e584ff1df0",
+      "mask": "ffffffff0000ffffffffffffffffffffffff3f0000ffff3f0000ffff3f0000ffff3f0000ffff3f00003f0000ffff"
+    },
+    "disable": {
+      "addr": 1108373988,
+      "code": "36410061e5fd22a1038806662833a2a002658bff657d23169aff6522240c2a6587ff25a057716dfd880727680e0c2ae5ede4880792affb90881089070c1889060c021df0",
+      "mask": "ffffffff0000ffffffffffffffffffffff3f00003f0000ffffff3f0000ffff3f00003f0000ff0000ffffffffffffff3f0000ffffffffffffffffffffffffffffffffffff"
+    },
+    "enable": {
+      "addr": 1108373828,
+      "code": "366100610dfe822600261802461e00e58823271a27812654e00800a07a20e58723b151fdc1f5ffa901fd02ed0bdd07a2a001812054e0080022a1021df0a2a002e55ce5718efd0c49880790882082670025a657818bfd88080768040c1ae585230c0a25ae31ad02a523242d0aac0a0c0aa5842325a557880727680d0c2ae5f2e488077cb9908810890722a103c6eaff0081dbffe008000c28890646e7ff",
+      "mask": "ffffffff0000ffffffffffff3f00003f0000ffffffff0000ffffffffffff3f0000ff0000ff0000ffffffffffffffffffffffff0000ffffffffffffffffffffff3f0000ff0000ffffffffffffffffffff3f0000ff0000ffffffffffffff3f0000ffff3f0000ffff3f0000ffffffffffff3f00003f0000ffffffffffffff3f0000ffffffffffffffffffffffff3f0000ffffffffffffffffffffff3f0000"
+    },
+    "get_status": {
+      "addr": 1108374056,
+      "code": "36410081d4fd28081df0",
+      "mask": "ffffffff0000ffffffff"
+    },
+    "init": {
+      "addr": 1108372940,
+      "code": "36a10041ebfe6d02880422a103ecf8aca692060a1c7887990b92afff8216049094b587391e810055e00800b12dfec1dfffed0bdd0a0c1a81fd54e0080022a1021df0000082060c26182281f754e00800b124fef1d7ffc1d7ffdd0aed0b0c1a81f354e0080022a10606f5ff000082060d0c990b8880807487b91281eb54e00800b118fec1cdffed0bdd0ac6e9ff82060e66183182060fdc2881e454e00800b110fec1c6ffed0bdd0a46e2ff00b6481581de54e00800b10afec1c2ffed0bdd0a86dcff00000081bfff22a1018906a531e581a2f2e0080081c9ffe00800a2a0fc25bbff71b2fea907165af5b1b7ffc2a0fc810dd4e00800a807e5fe302d0a56caf381ca54e008005d0a25b22371f5fdc1affffd0add05ed07bd070c3a81c454e00800e5ce571cba81b269e008001cba8135f5e008009130fe8131fe290992060e29083198fe0b89512cfe80f840808541290389050c1866190582060f80802498057c1a8a88a09910808920890507e802c658000c0b0c1a259cffb195ffa9030c0a65e33188055768241c0c0c0ba2c11481e4d3e00800818fffb119fe8941818effa2c110897165fe362d0a567a15818bff1c39924800817cfe0c19c09901926800980582a00e90881026480246340081ef68e00800661a02862a00819354e00800c180ffdd0aed07bd070c2a819054e0080082050092afb19088104c299088208245008805809124261902063500818654e00800c177ffdd0aed07bd070c3a818354e008000c0a258423819166e00800817a75808ab2a0af31808231a0a8c0a586238166ff1c390c1a924800d0aa018156fea908a5bf57ad062546242d0a164a0c817254e00800f152ffc163ff2901dd0aed07bd070c1a816d54e0080022a101062700000000816854e00800c156ffdd0aed07bd070c3a816554e0080086d8ff0066682c81ba68e008009c3a815f54e00800c14dffed07dd0abd070c2a86f5ff00815a54e00800c149ffed07dd0ac6f9ff262802c6caff88054c099088208905c6c7ff80821422a102661819a2a002a57723a2a000257b238139ff1c39924800e5cbdb06d2ff814854e00800c13affa0da2070e72070b7200c1a814454e00800a589ff8646ff0c1a6524320c1aa521320c1ae527320c1a6529320c188904c63fff",
+      "mask": "ffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffff0000ff0000ffffffffffffff0000ffffffffffffffffffffff3f0000ffffff0000ffffffff0000ff0000ff0000ffffffffffffff0000ffffffffffff3f0000ffffff3f0000ffffffffffffffffffff0000ffffffff0000ff0000ffffffff3f0000ffffffffffffffffffffffff0000ffffffff0000ff0000ffffffff3f0000ffffff3f0000ffffffffffffffffffffffffffff3f0000ffffffff0000ffffffffff3f0000ff0000ffffffff0000ffffffffffff3f0000ff0000ffffffffffff0000ffffffff0000ffffffffff3f0000ffffffffffff0000ffffffffff3f0000ff0000ff0000ffffffffffffffffffffff0000ffffff3f0000ffffff0000ffffffffffff0000ffffffff0000ff0000ffffffffffffffff0000ffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3f0000ffffffff3f0000ff0000ffffffff3f0000ffffffffffffffffffffffffff0000ffffffff0000ff0000ffffff0000ffffffffff3f0000ffffffffffff0000ffffffffffff0000ffffffffffffffffffffffffffffffffffffff3f0000ff0000ffffffffffff3f0000ff0000ffffffff0000ffffffffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff3f0000ff0000ffffffff0000ffffffffffffffffff0000ffffffffff3f0000ff0000ffffffff0000ffffffffffffffffffffffff3f0000ff0000ffffffffffffffffffffff0000ffff3f0000ffff3f0000ffffffffffff0000ffffffff0000ff0000ffffffffffffffffffffff0000ffffffffffff3f0000ffffffff0000ffffffff0000ffffffffffffffffff0000ffffff3f0000ffffffffffffffffffffffffff0000ffffffff0000ffffffffffffffff3f0000ffffffffffffffffffffffffffff3f0000ffffff3f0000ffffffffffffffffff3f0000ffffffffffffffffffffffff3f0000ffffff3f0000ff0000ffffffffff3f00003f0000ff0000ffffffff0000ffffffffffffffffffffffff0000ffffff3f00003f0000ffff3f0000ffff3f0000ffff3f0000ffff3f0000ffffffff3f0000"
+    },
+    "register_callback": {
+      "addr": 1108372568,
+      "code": "3641008148ff20a22082280022afff66280ae530320c12a02a832020601df0",
+      "mask": "ffffffff0000ffffffffffffffffffffffff3f0000ffffffffffffffffffff"
+    },
+    "send_packet": {
+      "addr": 1108372532,
+      "code": "3641008151ff3030f48228006628100c0a65e6ffad02bd03e526320c0a65e2ff1df0",
+      "mask": "ffffffff0000ffffffffffffffffffffff3f0000ffffffff3f0000ffff3f0000ffff"
+    },
+    "task_create": {
+      "addr": 1109210932,
+      "code": "368100ad0459417951e56bfe5d0acc2a7cf21df0a2a154256bfea07a20168a03c2a154b2a0008103cfe0080092d70159c70c0aa24951922110f851d841ad029911ed06cd04bd03790181ecffe00800ad07a535ff0c1206eeffad056568fe86ebff",
+      "mask": "ffffffffffffffffff3f0000ffffffffffffffffffffff3f0000ffffffffffffffffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffffff3f0000ffff3f0000ffff3f00003f0000"
+    },
+    "task_delay": {
+      "addr": 1109208852,
+      "code": "3641001622028189fbe00800a1e5fe7cfb8177e3e0080020a220b2a000e5a8ffa1e0fe8174e3e00800a0eb03a0ad04815df8e008001df0",
+      "mask": "ffffffffffffff0000ffffffff0000ffffff0000ffffffffffffffffff3f0000ff0000ff0000ffffffffffffffffffff0000ffffffffff"
+    },
+    "tx_power_get": {
+      "addr": 1108374120,
+      "code": "364100ad0281f1ffe008007d020cb822a0ff77380e264a047cf77070f5bd0725e5302d0a1df0",
+      "mask": "ffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffff3f0000ffffffff"
+    },
+    "tx_power_set": {
+      "addr": 1108374072,
+      "code": "364100ad0281fdffe008007d020cb822a106773816264a047cf77070f5cd03bd0725f6300c12a02a832020601df0",
+      "mask": "ffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffff3f0000ffffffffffffffffffff"
+    }
+  }
+},
+{
+  "chip": "esp32",
+  "framework": "arduino-esp32 3.3 on ESP-IDF 5.5.5 (pioarduino 55.03.312-1)",
+  "functions": {
+    "check_send_available": {
+      "addr": 1075556468,
+      "code": "36410081feffe008002d0a1df0",
+      "mask": "ffffffff0000ffffffffffffff"
+    },
+    "deinit": {
+      "addr": 1075557580,
+      "code": "364100815dfe22a10382280066183481fbffe00800e596ffa2a0008151ffe00800a2a0008150ffe008000c0a814fffe008000c0a814effe008000c0a814dffe008000c021df0",
+      "mask": "ffffffff0000ffffffffffffffffffff0000ffffff3f0000ffffffff0000ffffffffffffff0000ffffffffffff0000ffffffffffff0000ffffffffffff0000ffffffffffffff"
+    },
+    "disable": {
+      "addr": 1075557816,
+      "code": "3641007122fe22a10382270066286c8139fee00800661a400c0a81d3ffe008000c1a81abfee008008161fee00800dc7aa1a7fe0c0b0c1c81a7fee00800814efdb2afffa22800e557ff8158fee00800acda0c0a819ffee0080081e8ffe00800a52c440c2ae502e781b2fd0c0999089918a1bbff0c188907e570db0c021df00000a2a3e8812971e0080006efff",
+      "mask": "ffffffff0000ffffffffffffffffffff0000ffffffffffffffffff0000ffffffffffff0000ffffffff0000ffffffffffff0000ffffffffff0000ffffffff0000ffffffffffff3f0000ff0000ffffffffffffffff0000ffffffff0000ffffff3f0000ffff3f0000ff0000ffffffffffffff0000ffffffff3f0000ffffffffffffffffffffffffffffff3f0000"
+    },
+    "enable": {
+      "addr": 1075557676,
+      "code": "3641006145fe7d02880666184481f8ffe0080022a102779a6aa2a002656ce76538448157fee00800661a0581f2ffe00800a2a00181f1ffe00800a578ff70a72081efffe008002d0a8cdaa536440c2a250de722a103c60a000082a002a1e3ff826600a577dba07a209c8a81a85fe00800b183fdc1deffdd0afd07ed0b0c2a81a45fe008001df0",
+      "mask": "ffffffff0000ffffffffffffffff0000ffffffffffffffffffffffff3f00003f0000ff0000ffffffffffffff0000ffffffffffffff0000ffffff3f0000ffffffff0000ffffffffffffff3f0000ffff3f0000ffffff3f0000ffffffffffffffffffffffffffffffffffffff0000ffffffff0000ff0000ffffffffffffffffff0000ffffffffff"
+    },
+    "init": {
+      "addr": 1075556928,
+      "code": "366100b1e3ff0c0c0c0a659fdb514cff8805cc3822a1031df0a2a0fc658aff71f8fea26700161a1fb1dbffc2a0fc814e6ee00800a2270081e6ffe00800167a0022a10206f4ff000061effe88065638fc16c2fea202021c79979ae47cfa921200a0a4b597bad982421a81cbff92021489b207690c8202150c8a0b88808074873abe17690b82021682c8ff808074f678af815a60e008004d0a81cfffe008007132fec1befffd0add04ed07bd070c3a815360e0080081e5f9e0080081e2f9e0080031baff41b8ffc1b6ffb2230040ccc040a42081256ee00800814860e008008803c1b3fffd04dd0a8901ed07bd07a2a004814360e0080042a0018835aca8a845c8550c0ba0ccc081dc5be00800813b60e008008855c1a7ff8901f845dd0aed07bd070c4a813660e008001b44cb556674c81caa81a374e008001caa8139fce008000c0b0c1a65a8ff81eafda9080c0a81a2ffe00800e551444197ff1c3851a8fe3196ff8244008188ff8905820300262802462b00810674e00800661a02462800811e60e00800c18dffdd0aed0770b720a2a002811a60e008000c18824300811660e00800c187ffdd0aed07bd070c3a811360e008000c0a8189ffe008008189ffe00800819732808ab2a0af318081311baaa0a8c08184ffe00800816bff1c3992440089050c1a8189fee00800bd023c8a817effe008002d0a16ca0581ff5fe00800f172ffc172ffdd0aed07bd07a2a001290181fa5fe00800a59fff22a101867dff0082030066180286dcff81f35fe00800c165ffdd0aed07bd070c3a81f05fe008000c2a8166ffe008000c0a8166ffe00800814eff06e1ffa2a0018164ffe008000c1a8163ffe008000c1a8162ffe008000c1a8161ffe008000c1a8160ffe008000c188906c663ff",
+      "mask": "ffffffff0000ffffffff3f0000ff0000ffffffffffffffffffffffff3f0000ff0000ffffffffffffff0000ffffffff0000ffffffffffffff0000ffffffffffffffffff3f0000ffffffffffff3f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffffffff0000ffffffff0000ff0000ffffffffffffffffffffff0000ffffffff0000ffffffff0000ffffffff0000ff0000ff0000ffffffffffffffffffff0000ffffffff0000ffffffffffff0000ffffffffffffffffffffffffffff0000ffffffffffffffffffffffffffffffffffffffff0000ffffffff0000ffffffffffff0000ffffffffffffffffffffffffff0000ffffffffffffffffffffffffff0000ffffffffffff0000ffffffffffffff3f0000ff0000ffffffffff0000ffffff3f0000ff0000ffffff0000ff0000ffffffff0000ffffffffffffffff3f0000ff0000ffffffffffff3f0000ff0000ffffffff0000ffffffffffffffffffffff0000ffffffffffffffffff0000ffffffff0000ffffffffffffffffff0000ffffffffffff0000ffffffff0000ffffffff0000ffffffffffffffffffffffffffffff0000ffffffff0000ffffffffffffffffffff0000ffffffffffffffff0000ffffffffffffffffff0000ffffffff0000ff0000ffffffffffffffffffffffff0000ffffff3f0000ffffff3f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffffffff0000ffffffffffff0000ffffffff00003f0000ffffffff0000ffffffffffff0000ffffffffffff0000ffffffffffff0000ffffffffffff0000ffffffffffffff3f0000"
+    },
+    "register_callback": {
+      "addr": 1075556572,
+      "code": "36410020a22081fdffe008000c12a02a832020601df0",
+      "mask": "ffffffffffffff0000ffffffffffffffffffffffffff"
+    },
+    "send_packet": {
+      "addr": 1075556500,
+      "code": "3641000c1a3030f481fbffe0080081b0ffe00800dc6aa1f6ff0c0bc2a00181f6ffe00800819efe7cfba808e5abffad02bd0381f2ffe008000c0a81eeffe008001df0",
+      "mask": "ffffffffffffffffff0000ffffffff0000ffffffffffff0000ffffffffffff0000ffffffff0000ffffffff3f0000ffffffffff0000ffffffffffff0000ffffffffff"
+    },
+    "task_create": {
+      "addr": 1076218960,
+      "code": "368100ad0459417951e58ffe5d0acc2a7cf21df0a2a154258ffea07a20168a03c2a154b2a000818e37e0080092d70159c70c0aa24951922110f851d841ad029911ed06cd04bd03790181ecffe00800ad072536ff0c1206eeffad05658cfe86ebff",
+      "mask": "ffffffffffffffffff3f0000ffffffffffffffffffffff3f0000ffffffffffffffffffffffffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffffffffff3f0000ffff3f0000ffff3f00003f0000"
+    },
+    "task_delay": {
+      "addr": 1076216888,
+      "code": "3641001622028117fce00800a1e5fe7cfb811feae0080020a220b2a000e5a8ffa1e0fe811ceae00800a0eb03a0ad04810df9e008001df0",
+      "mask": "ffffffffffffff0000ffffffff0000ffffff0000ffffffffffffffffff3f0000ff0000ff0000ffffffffffffffffffff0000ffffffffff"
+    },
+    "tx_power_get": {
+      "addr": 1075557988,
+      "code": "36410020a22081fdffe008002d0a1df0",
+      "mask": "ffffffffffffff0000ffffffffffffff"
+    },
+    "tx_power_set": {
+      "addr": 1075557960,
+      "code": "364100ad02bd0381fdffe008002d0a82a102a028931df0",
+      "mask": "ffffffffffffffff0000ffffffffffffffffffffffffff"
+    }
+  }
 }
 ]

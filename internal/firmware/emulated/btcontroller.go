@@ -70,6 +70,9 @@ var (
 	btAnchors = []string{"send_packet", "register_callback"}
 	btNear    = []string{"check_send_available", "init", "enable", "get_status"}
 	btTasks   = []string{"task_create", "task_delay"}
+	// Calls a host need not make, so a linker often drops them. One that is
+	// there reaches the controller directly, and stops the board if missed.
+	btOptional = []string{"deinit", "disable", "tx_power_set", "tx_power_get"}
 )
 
 const (
@@ -144,6 +147,7 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 		found[name] = at
 	}
 	s.placeByDistance(segs, found)
+	s.placeOptional(segs, found, lo-btNearWindow, hi+btNearWindow)
 	for _, name := range btTasks {
 		if _, ok := found[name]; ok {
 			continue
@@ -161,6 +165,19 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 		return nil, false
 	}
 	return found, true
+}
+
+// placeOptional finds those of the calls a build may lack that it has.
+func (s btSet) placeOptional(segs []segment, found map[string]uint32, lo, hi uint32) {
+	for _, name := range btOptional {
+		sig, known := s.functions[name]
+		if _, ok := found[name]; ok || !known {
+			continue
+		}
+		if hits := matches(segs, sig, len(sig.code), lo, hi, 2); len(hits) == 1 {
+			found[name] = hits[0]
+		}
+	}
 }
 
 // placeByDistance finds what it can at the distance the reference build puts
