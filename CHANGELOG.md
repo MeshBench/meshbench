@@ -338,6 +338,9 @@ Espressif's QEMU fork at -28.
   application failed its own check and restarted once on every fresh board.
 - The screen lights on ESP32 firmware written in Rust, `mesh-rs` among it. The
   I2C bus never reported that the screen had answered.
+- Serving a node over this computer's Bluetooth says, on Linux, whether
+  Bluetooth is off, missing, or its service stopped, and what to do. It works
+  again after the service restarts.
 - A companion on Bluetooth is known by what the board advertises, so the card
   offers a PIN for ZephCore's builds, whose name does not say Bluetooth. A
   build with Bluetooth and no MeshCore companion says so.

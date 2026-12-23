@@ -14,6 +14,8 @@ import (
 
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/prop"
+
+	"github.com/MeshBench/meshbench/internal/diag"
 )
 
 const (
@@ -25,8 +27,8 @@ const (
 	gattChar = "org.bluez.GattCharacteristic1"
 )
 
-// bluez is the one connection and what is exported on it. The application is
-// registered once and stays; the advertisement comes and goes with the node.
+// bluez is the one connection, while a node is served, and what is exported
+// on it.
 var bluez struct {
 	sync.Mutex
 	conn    *dbus.Conn
@@ -41,14 +43,15 @@ func advertisedAs(local string) string { return local }
 func airOpen(local string) error {
 	bluez.Lock()
 	defer bluez.Unlock()
-	if bluez.conn == nil {
-		if err := register(); err != nil {
-			return err
-		}
+	// Registered afresh each time: BlueZ forgets the service when it restarts,
+	// and Bluetooth may have been switched off since the last node.
+	if err := register(); err != nil {
+		return err
 	}
 	bluez.adv.SetMust("org.bluez.LEAdvertisement1", "LocalName", local)
 	err := bluez.adapter.Call("org.bluez.LEAdvertisingManager1.RegisterAdvertisement", 0, advPath, map[string]dbus.Variant{}).Err
 	if err != nil {
+		disconnect()
 		return fmt.Errorf("this computer's Bluetooth would not advertise: %w", err)
 	}
 	return nil
@@ -67,7 +70,18 @@ func airNotify(frame []byte) error {
 func airClose() error {
 	bluez.Lock()
 	defer bluez.Unlock()
-	return bluez.adapter.Call("org.bluez.LEAdvertisingManager1.UnregisterAdvertisement", 0, advPath).Err
+	if bluez.conn == nil {
+		return nil
+	}
+	err := bluez.adapter.Call("org.bluez.LEAdvertisingManager1.UnregisterAdvertisement", 0, advPath).Err
+	disconnect()
+	return err
+}
+
+// disconnect leaves the bus, which takes back everything registered on it.
+func disconnect() {
+	_ = bluez.conn.Close()
+	bluez.conn, bluez.adapter, bluez.tx, bluez.adv = nil, nil, nil, nil
 }
 
 // register exports the companion service and the advertisement and registers
@@ -96,21 +110,46 @@ func register() error {
 	return nil
 }
 
-// findAdapter is the first adapter that can both serve GATT and advertise.
+// findAdapter is the first adapter that is on and can both serve GATT and
+// advertise.
 func findAdapter(conn *dbus.Conn) (dbus.ObjectPath, error) {
 	var objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant
 	err := conn.Object("org.bluez", "/").Call("org.freedesktop.DBus.ObjectManager.GetManagedObjects", 0).Store(&objs)
 	if err != nil {
-		return "", fmt.Errorf("this computer's Bluetooth service (BlueZ) is not running: %w", err)
+		diag.Printf("bluetooth", "asking BlueZ for its adapters: %v", err)
+		return "", errors.New("this computer's Bluetooth service (BlueZ) is not running: " +
+			"start the bluetooth service and try again, or connect over Wi-Fi instead")
 	}
+	return pickAdapter(objs)
+}
+
+// pickAdapter chooses from what BlueZ says it has, or says which of the three
+// is in the way: none, one that cannot do this, or one switched off.
+func pickAdapter(objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant) (dbus.ObjectPath, error) {
+	var any, off bool
 	for p, ifaces := range objs {
+		adapter, ok := ifaces["org.bluez.Adapter1"]
+		if !ok {
+			continue
+		}
+		any = true
+		if on, said := adapter["Powered"].Value().(bool); said && !on {
+			off = true
+			continue
+		}
 		_, gatt := ifaces["org.bluez.GattManager1"]
 		_, adv := ifaces["org.bluez.LEAdvertisingManager1"]
 		if gatt && adv {
 			return p, nil
 		}
 	}
-	return "", errors.New("this computer has no Bluetooth adapter that can advertise")
+	switch {
+	case off:
+		return "", errors.New("this computer's Bluetooth is off: turn it on in the system's settings and try again, or connect over Wi-Fi instead")
+	case any:
+		return "", errors.New("this computer has no Bluetooth adapter that can advertise: connect over Wi-Fi instead")
+	}
+	return "", errors.New("this computer has no Bluetooth adapter: plug one in, or connect over Wi-Fi instead")
 }
 
 // export puts the service, its two characteristics and the advertisement on
