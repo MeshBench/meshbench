@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bestCase } from './bestcase';
   import { dismiss } from './dismiss';
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
@@ -268,7 +269,7 @@
   {#if mounted}<MapTools {P} {w} {h} />{/if}
   {#if away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={askAgain}>Try again</button></div>{/if}
   {#if layers.Coverage && covNote}
-    <div class="hint key">{covNote}. Best case: bare earth, no multipath.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+    <div class="hint key">{covNote}. Best case: {bestCase(D.view)}.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}

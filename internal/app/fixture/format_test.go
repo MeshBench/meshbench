@@ -89,7 +89,7 @@ func TestShippedFixturesDeclareTheFormat(t *testing.T) {
 		}
 		// The number a save would write for it: a fixture says it is format
 		// 2 only when it carries what format 2 added.
-		if want := fixture.FormatFor(head.Links); head.Format != want {
+		if want := fixture.FormatFor(head.Links, nil); head.Format != want {
 			t.Errorf("%s declares format %d, want %d",
 				filepath.Base(p), head.Format, want)
 		}

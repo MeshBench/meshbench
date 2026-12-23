@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bestCase } from './lib/bestcase';
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
   import { D, S, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady } from './lib/store.svelte';
@@ -216,7 +217,7 @@
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => openItem('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
     {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {D.view.capture.split('/').pop()}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
-    <span class="sp"></span><span class="note">Best case: {!onBoard && D.view?.ground === 'terrain' ? '' : 'bare earth, '}{!onBoard && D.view?.buildings ? '' : 'no buildings, '}no multipath, ideal demodulator</span></footer>
+    <span class="sp"></span><span class="note">Best case: {bestCase(onBoard ? null : D.view)}, ideal demodulator</span></footer>
 </div>
 
 {#if S.ctx}

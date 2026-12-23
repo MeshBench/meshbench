@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/app/session"
 	"image"
 	"image/color"
 	"image/png"
@@ -37,6 +38,7 @@ func runLink(ctx context.Context, args []string) error {
 	toGain := fs.Float64("to-gain", -2, "antenna gain, dBi")
 	freq := fs.Float64("freq", 869.525, "frequency, MHz")
 	sens := fs.Float64("sensitivity", -137, "receiver sensitivity, dBm")
+	excess := fs.Float64("excess", session.DefaultExcessLossDB, "loss beyond the terrain, dB: trees, clutter and the like")
 	if err := parse(fs, args, "link budget between two points, in both directions"); err != nil {
 		return err
 	}
@@ -60,7 +62,7 @@ func runLink(ctx context.Context, args []string) error {
 	}
 	opts := coverage.Options{
 		RemoteHeightAGLm: *toH, RemoteTxPowerDBm: *toTx, RemoteGainDBi: *toGain,
-		RemoteSensitivityDBm: *sens, ProfileStepM: 30,
+		RemoteSensitivityDBm: *sens, ProfileStepM: 30, ExcessLossDB: *excess,
 	}
 	if err := coverage.Compute(fixed, t, r, opts); err != nil {
 		return err
@@ -167,6 +169,7 @@ func runCoverage(ctx context.Context, args []string) error {
 	remoteH := fs.Float64("remote-height", 1.5, "height of the imagined far station, metres")
 	remoteTx := fs.Float64("remote-tx", 22, "far station transmit power, dBm")
 	out := fs.String("o", "coverage.png", "output PNG")
+	excess := fs.Float64("excess", session.DefaultExcessLossDB, "loss beyond the terrain, dB: trees, clutter and the like")
 	if err := parse(fs, args, "coverage raster from one station"); err != nil {
 		return err
 	}
@@ -208,7 +211,7 @@ func runCoverage(ctx context.Context, args []string) error {
 	}
 	opts := coverage.Options{
 		RemoteHeightAGLm: *remoteH, RemoteTxPowerDBm: *remoteTx, RemoteGainDBi: -2,
-		RemoteSensitivityDBm: *sens, ProfileStepM: 30,
+		RemoteSensitivityDBm: *sens, ProfileStepM: 30, ExcessLossDB: *excess,
 	}
 	if err := coverage.Compute(station, t, r, opts); err != nil {
 		return err

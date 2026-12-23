@@ -65,7 +65,7 @@
     }
   },
   "project.save": {
-    "what": "write the nodes as they stand, and the margin they are judged against, into a named file under the user's config directory, so the setup can be opened again",
+    "what": "write the whole study into a named file under the user's config directory, so it can be opened again as it stands: the nodes, pinned links, study area and its margin, scheduled messages, checks, seed and any calibration",
     "params": [
       {
         "name": "name",

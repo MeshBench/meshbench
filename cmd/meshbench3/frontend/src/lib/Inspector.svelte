@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bestCase } from './bestcase';
   import RunPlan from './RunPlan.svelte';
   import StudyArea from './StudyArea.svelte';
   import Results from './Results.svelte';
@@ -146,7 +147,7 @@
       <p class="plain">{l[3] > 10 ? 'A solid link both ways.' : l[3] > 0 ? 'Works, with little to spare: a busy channel or wet leaves will cost it packets.' : 'Does not close in at least one direction.'}</p>
       <dl class="kv"><dt>{Bn.name} hears {A.name}</dt><dd>{l[4] > 0 ? '+' : ''}{l[4]} dB to spare</dd><dt>{A.name} hears {Bn.name}</dt><dd>{l[5] > 0 ? '+' : ''}{l[5]} dB to spare</dd></dl>
       {#if pin}<div class="pinned"><span>Runs on a measured {pin.loss_db.toFixed(1)} dB of path loss{pin.note ? `: ${pin.note}` : ''}, not the model's.</span><button type="button" class="btn" onclick={() => act('link.unpin', { a: A.name, b: Bn.name })}>Back to the model</button></div>
-      {:else}<p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: bare earth, no multipath ({D.view?.calib}).</p>{/if}
+      {:else}<p class="note">Higher is stronger. Below 0 the far end cannot decode it. The model is a best case: {bestCase(D.view)} ({D.view?.calib}).</p>{/if}
       <div class="btns"><button type="button" class="btn" onclick={() => act('link.pin', { a: A.name, b: Bn.name })}>{pin ? 'Change the measured loss' : 'Pin a measured loss'}</button><button type="button" class="btn" onclick={() => act('plan.routes')}>Routes through here</button></div>
       {#key A.name + '|' + Bn.name}<LinkWhy a={A.name} b={Bn.name} auto={S.why} />{/key}
     </div>

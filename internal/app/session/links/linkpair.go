@@ -118,6 +118,7 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 	}
 	terr := s.Terrain()
 	excess := s.ExcessLossDB()
+	built, priced := s.BuildingLoss(terr, freq), s.Environment() != nil
 	pin, pinned := session.PinnedLoss(s.PinnedLinks(), a.n.Name, b.n.Name)
 	_, errA := nodeEnd(s, a.n.Name)
 	_, errB := nodeEnd(s, b.n.Name)
@@ -137,11 +138,14 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 			pts = append(pts, terrain.Point{DistM: sm.DistM, HeightM: sm.GroundM})
 		}
 		// The margins come from exactly the model the chart draws - free
-		// space plus the Bullington edges plus the calibrated excess - so
+		// space plus the Bullington edges plus the calibrated excess, and the
+		// buildings where some are loaded - so
 		// the picture and the numbers cannot tell different stories.
 		loss := terrain.FSPLdB(cut.DistanceKm, freq) +
 			terrain.MultiEdgeLossDB(pts, a.n.HeightAGLm, b.n.HeightAGLm, freq) +
-			excess
+			excess + built(
+			[3]float64{a.n.Position.Lat, a.n.Position.Lon, a.n.HeightAGLm},
+			[3]float64{b.n.Position.Lat, b.n.Position.Lon, b.n.HeightAGLm})
 		model := loss
 		if pinned {
 			// The engine runs this pair on the measurement, so the margins
@@ -152,8 +156,12 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 		ba := linkbudget.OneWayDB(b.n, a.n, loss)
 		p := session.StateProfile(cut, a.label, b.label, ab, ba,
 			a.n.HeightAGLm, b.n.HeightAGLm, freq)
+		ground := "bare earth"
+		if priced {
+			ground = "terrain and buildings"
+		}
 		p.Assumed = fmt.Sprintf(
-			"bare earth + %.1f dB excess, default noise floor%s", excess, assumedFreq)
+			"%s + %.1f dB excess, default noise floor%s", ground, excess, assumedFreq)
 		p.Pinnable = pinnable
 		if pinned {
 			p.Pinned, p.PinnedDB, p.ModelDB, p.PinnedNote = true, pin.LossDB, model, pin.Note

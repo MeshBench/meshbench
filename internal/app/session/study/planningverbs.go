@@ -20,8 +20,8 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/rf/environ"
 	"github.com/MeshBench/meshbench/internal/study/coverage"
-	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerPlanningVerbs(st *state.Store, s *session.Sim) {
@@ -66,11 +66,17 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		if boxErr != nil {
 			return nil, boxErr
 		}
+		env := s.Environment()
 		byName := make(map[string]int, len(s.Nodes()))
 		for i := range s.Nodes() {
 			byName[s.Nodes()[i].Name] = i
 		}
 		go func() {
+			// One index over every building the rays could cross, for the job.
+			var built *environ.PathIndex
+			if env != nil {
+				built = environ.NewPathIndex(env, s.TerrainCached(), south-0.05, west-0.05, north+0.05, east+0.05)
+			}
 			rasters := make([]*coverage.Raster, 0, len(names))
 			for i, name := range names {
 				ni, ok := byName[name]
@@ -78,7 +84,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 					continue
 				}
 				r, err := rasterOnBox(s, context.Background(), s.Nodes()[ni],
-					south, north, west, east, gw, gh)
+					south, north, west, east, gw, gh, built)
 				if err == nil && r != nil {
 					rasters = append(rasters, r)
 				}
@@ -255,17 +261,12 @@ func notWritten(dir string, err error) error {
 	return err
 }
 
-// writeNetwork writes the scenario as the file project.open reads. The format
+// writeNetwork writes the whole study as the file project.open reads. The format
 // number goes in every one, so that a build meeting it years from now can tell
 // whether it understands the file or only recognises it. It lands under
 // another name first: a kill halfway through leaves the last whole one.
 func writeNetwork(path string, w *state.World, s *session.Sim) error {
-	f := struct {
-		Format   int                   `json:"format"`
-		Nodes    []scenario.Node       `json:"nodes"`
-		MarginKm float64               `json:"margin_km"`
-		Links    []scenario.PinnedLink `json:"links,omitempty"`
-	}{fixture.FormatFor(w.PinnedLinks), s.Nodes(), float64(w.MarginKm), w.PinnedLinks}
+	f := s.FixtureOf(w, strings.TrimSuffix(filepath.Base(path), ".json"))
 	b, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err

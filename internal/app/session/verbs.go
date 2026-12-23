@@ -169,7 +169,17 @@ func Register(st *state.Store, s *Sim) {
 		w.DismissOfNetwork()
 		w.Sends, w.Assertions = f.sends, f.assertions
 		s.pinned, w.PinnedLinks = f.links, f.links
-		w.Seed = 9001
+		seed, freq := f.seed, f.freqMHz
+		if seed == 0 {
+			seed = defaultSeed
+		}
+		if freq <= 0 {
+			freq = defaultFreqMHz
+		}
+		w.Seed = seed
+		if f.excessDB != nil {
+			s.excessLossDB, s.excessSet = *f.excessDB, true
+		}
 		// Every blank network and every open passes through here, so this is
 		// the one place the name can be recorded without a second route
 		// leaving it stale.
@@ -183,7 +193,7 @@ func Register(st *state.Store, s *Sim) {
 		// open - which is exactly how the first attempt produced an
 		// application that never appeared. So: a job, and a map that draws
 		// proximity links until the real ones arrive.
-		s.build(f.scene, 869.618)
+		s.buildSeeded(f.scene, freq, seed)
 		// Another network, not a change to this one: its firmware starts when
 		// somebody presses play.
 		s.comeBack, s.removed = false, nil

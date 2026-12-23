@@ -393,7 +393,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `project.save`
 
-Write the nodes as they stand, and the margin they are judged against, into a named file under the user's config directory, so the setup can be opened again.
+Write the whole study into a named file under the user's config directory, so it can be opened again as it stands: the nodes, pinned links, study area and its margin, scheduled messages, checks, seed and any calibration.
 
 **Takes**
 

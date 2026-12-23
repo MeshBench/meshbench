@@ -48,10 +48,10 @@ func TestLoadRefusesAPinToAMissingNode(t *testing.T) {
 // A fixture without pinned links is what format 1 always was, so it is
 // written as 1 and an older build still opens it.
 func TestOnlyAFixtureWithPinnedLinksIsWrittenAsFormat2(t *testing.T) {
-	if got := fixture.FormatFor(nil); got != 1 {
+	if got := fixture.FormatFor(nil, nil); got != 1 {
 		t.Errorf("no links: format %d, want 1", got)
 	}
-	if got := fixture.FormatFor([]scenario.PinnedLink{{A: "a", B: "b", LossDB: 120}}); got != fixture.Format {
+	if got := fixture.FormatFor([]scenario.PinnedLink{{A: "a", B: "b", LossDB: 120}}, nil); got != 2 {
 		t.Errorf("with a link: format %d, want %d", got, fixture.Format)
 	}
 }

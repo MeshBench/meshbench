@@ -346,6 +346,20 @@ Espressif's QEMU fork at -28.
   with the numbers when something is: a run that failed, or arms that cannot be
   compared. Two seeds of three is no longer called likely real.
 - Reset works on a blank board.
+- The coverage map charges the clutter loss every link and run is charged. It
+  left it out, 25 dB by default, and painted service over ground the network
+  does not reach. `meshbench link` and `meshbench coverage` take it as
+  `-excess`.
+- With buildings loaded, the Link view, a planned route to a new mast, the
+  gaps and redundancy maps and every experiment count them, as the run does.
+  Experiments use the radio realism settings too.
+- Save keeps the whole study. It kept only the nodes, so the scheduled
+  messages, checks, study area, seed and calibration were gone when the
+  network was opened again, and nothing said so. Changing any of them now
+  counts as unsaved.
+- `meshbench test` and `meshbench serve` run a file at the clutter loss the
+  window gives it. They ran it with none, so one file's checks could pass in
+  one and fail in the other.
 - The load sweep runs every node's real firmware. It ran none, so nothing was
   relayed and it reported the messages offered as what the mesh had carried.
 - An experiment on a network with no emulated board runs as fast as the

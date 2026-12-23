@@ -818,9 +818,9 @@ zero, as the ISA's own default is, and Espressif documents no reset value for
 either part. Firmware built three ways uses the unit before turning it on and
 runs on real boards: this one in its interrupt entry, an Arduino build in a
 constructor, and ZephCore's Zephyr builds in their main thread. So an emulated
-ESP32 or ESP32-S3 starts with the unit on. What that hides is a firmware that forgets to
-turn the unit on where a real chip would have it off: nothing here can catch
-that, because nothing published says when the real chip has it off.
+ESP32 or ESP32-S3 starts with the unit on. What that hides is a firmware that
+forgets to turn the unit on where a real chip would have it off: nothing here
+can catch that, because nothing published says when the real chip has it off.
 
 **Where that firmware stops now.** Past the trap it brings up PSRAM, resets the
 display controller, and initialises a card completely — CMD0, CMD8, CMD58,

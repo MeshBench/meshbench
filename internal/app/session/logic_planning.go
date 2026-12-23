@@ -25,12 +25,15 @@ type routeChecker struct {
 	ground   propagation.Terrain
 	freqMHz  float64
 	excessDB float64
-	radio    scenario.RadioConfig // what a new mast is set to: what the sender uses
+	// buildings is what the ones on a path cost it.
+	buildings func(a, b [3]float64) float64
+	radio     scenario.RadioConfig // what a new mast is set to: what the sender uses
 }
 
 func (s *Sim) newRouteChecker(links []state.Link) routeChecker {
 	c := routeChecker{nodes: map[string]scenario.Node{}, closes: map[[2]string]bool{},
-		ground: s.terrain(), freqMHz: s.freqMHz, excessDB: s.excessLossDB}
+		ground: s.terrain(), freqMHz: s.freqMHz, excessDB: s.excessLossDB,
+		buildings: s.BuildingLoss(s.terrain(), s.freqMHz)}
 	for _, n := range s.nodes {
 		c.nodes[n.Name] = n
 	}
@@ -51,7 +54,11 @@ func (c routeChecker) Works(a, b planning.Site) bool {
 	na, nb := c.at(a), c.at(b)
 	loss, ok := coverage.LossBetween(c.ground,
 		a.Lat, a.Lon, na.HeightAGLm, b.Lat, b.Lon, nb.HeightAGLm, c.freqMHz, 120)
-	return ok && linkbudget.MarginDB(na, nb, loss+c.excessDB) > 0
+	if !ok {
+		return false
+	}
+	loss += c.excessDB + c.buildings([3]float64{a.Lat, a.Lon, na.HeightAGLm}, [3]float64{b.Lat, b.Lon, nb.HeightAGLm})
+	return linkbudget.MarginDB(na, nb, loss) > 0
 }
 
 // at is the node standing at a site, or the repeater that would.

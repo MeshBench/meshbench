@@ -271,10 +271,6 @@ type Sim struct {
 }
 
 // build makes an engine for a set of nodes.
-func (s *Sim) build(nodes []scenario.Node, freqMHz float64) {
-	s.buildSeeded(nodes, freqMHz, defaultSeed)
-}
-
 // DefaultExcessLossDB is what the bare-earth model is missing.
 //
 // The diffraction calculation is sound - measured against the DEM it charges
@@ -325,6 +321,9 @@ const DefaultExcessLossDB = 25.1
 // simulator whose default run differs every time cannot be used to show
 // anybody a result.
 const defaultSeed = 9001
+
+// defaultFreqMHz is the channel a network that names none is built on.
+const defaultFreqMHz = 869.618
 
 // SetLogPath records where this run's full status log is being written, for
 // log.path to report.
@@ -400,20 +399,32 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 	if !s.excessSet {
 		s.excessLossDB = DefaultExcessLossDB
 	}
-	s.eng = engine.New(s.terrain(), engine.Config{
-		FreqMHz: freqMHz, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
+	s.eng = engine.New(s.terrain(), s.EngineConfig(seed))
+	for _, n := range nodes {
+		s.eng.Add(n, nil)
+	}
+	if s.envDir != "" {
+		s.eng.Env = environ.OpenTiles(s.envDir)
+	}
+}
+
+// EngineConfig is the physics this session is set to, on a seed. Every engine
+// built for it takes this one: a study that listed its own settings left out
+// whichever was added last, and answered under a different model from the run.
+// The buildings are the engine's Env, which Environment answers.
+func (s *Sim) EngineConfig(seed uint64) engine.Config {
+	freq := s.freqMHz
+	if freq <= 0 {
+		freq = defaultFreqMHz
+	}
+	return engine.Config{
+		FreqMHz: freq, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
 		NoiseFigDB: 6, StepMs: 10, Seed: seed,
 		ExcessPathLossDB: s.excessLossDB,
 		PinnedLinks:      s.pinned,
 		RFMode:           rfModeOf(s.rfMode),
 		UnverifiedWiring: s.unverifiedWiring,
 		Realism:          engineRealism(s.realism),
-	})
-	for _, n := range nodes {
-		s.eng.Add(n, nil)
-	}
-	if s.envDir != "" {
-		s.eng.Env = environ.OpenTiles(s.envDir)
 	}
 }
 

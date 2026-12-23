@@ -40,6 +40,7 @@
     "from-tx": "result",
     "offline": "data",
     "sensitivity": "result",
+    "excess": "result",
     "terrain-cache": "data",
     "to-gain": "result",
     "to-height": "result",
@@ -87,6 +88,7 @@
     "remote-height": "result",
     "remote-tx": "result",
     "sensitivity": "result",
+    "excess": "result",
     "terrain-cache": "data",
     "tx": "result",
     "zoom": "result"

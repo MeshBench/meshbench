@@ -154,7 +154,8 @@ var dirtying = map[string]bool{
 	"nodes.keep": true, "nodes.undelete": true, "node.rename": true, "nodes.regions": true, "nodes.antenna": true, "nodes.allow_flood": true,
 	"link.pin": true, "link.unpin": true, "node.set_firmware": true, "node.set_firmware_only": true,
 	"node.set_board": true, "node.aim": true, "radio.preset": true, "import.commit": true,
-	"boundary.prune": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
+	"boundary.prune": true, "boundary.accept": true, "boundary.load": true, "boundary.remove": true,
+	"schedule.add": true, "schedule.clear": true, "assert.add": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
 }
 
 // moving are the verbs after which the measured links no longer describe the
@@ -179,8 +180,8 @@ func (b *Bridge) noteChange(verb string, had bool) {
 		b.staleLinks = false
 		return
 	}
-	// Undoing a delete takes no parameters, and is a change all the same.
-	if !had && verb != "nodes.undelete" {
+	// Two take no parameters, and are changes all the same.
+	if !had && verb != "nodes.undelete" && verb != "schedule.clear" {
 		return
 	}
 	if dirtying[verb] {

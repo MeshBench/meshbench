@@ -12,7 +12,7 @@ meshbench <command> [flags]
 ```
 
 There are **16**<!--flagdoc:commands--> commands and
-**172**<!--flagdoc:flags--> flags between them, of which
+**174**<!--flagdoc:flags--> flags between them, of which
 **39**<!--flagdoc:capture--> exist only so a panel, a menu or a view can be
 reached without a click.
 
@@ -53,9 +53,9 @@ Every flag below carries one of these, because a flag that arranges a screenshot
 
 | command | what it does | flags |
 |---|---|---|
-| `link` | link budget between two points, both directions | 15 |
+| `link` | link budget between two points, both directions | 16 |
 | `profile` | terrain profile and the worst obstruction on a path | 10 |
-| `coverage` | coverage raster from one station, written as a PNG | 15 |
+| `coverage` | coverage raster from one station, written as a PNG | 16 |
 | `spectrum` | what an SDR observer captures: waterfall PNG and audio | 8 |
 | `terrain` | download elevation tiles for an area | 8 |
 | `boards` | the hardware profiles this build knows about | 0 |
@@ -82,6 +82,7 @@ A mast on the hill against a repeater in the glen, 9.6 km apart. Both directions
 
 | flag | default | for | meaning |
 |---|---|---|---|
+| `-excess` | `25.1` | result | loss beyond the terrain, dB: trees, clutter and the like |
 | `-freq` | `869.525` | result | frequency, MHz |
 | `-from-gain` | `2.15` | result | antenna gain, dBi |
 | `-from-height` | `10` | result | antenna height above ground, metres |
@@ -133,6 +134,7 @@ A 30 km square around the mast, at 200 by 200 cells. One-way cells get their own
 
 | flag | default | for | meaning |
 |---|---|---|---|
+| `-excess` | `25.1` | result | loss beyond the terrain, dB: trees, clutter and the like |
 | `-freq` | `869.525` | result | frequency, MHz |
 | `-gain` | `2.15` | result | antenna gain, dBi |
 | `-height` | `10` | result | antenna height above ground, metres |

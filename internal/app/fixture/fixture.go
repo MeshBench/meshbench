@@ -38,22 +38,26 @@ import (
 // 2 adds links: measured path losses pinned on named pairs. A build that
 // ignored them would run the modelled figures instead and say nothing, which
 // is a misreading, so the number moved.
-const Format = 2
+//
+// 3 adds the path loss a network was calibrated to. Ignored, the network runs
+// at the general figure instead and says nothing.
+const Format = 3
 
-// FormatFor is the number a file with these pinned links is written under: 2
-// only when it has some. A file without them is exactly what format 1 was, so
-// it keeps 1 and an older build still opens it.
-func FormatFor(links []scenario.PinnedLink) int {
-	if len(links) == 0 {
-		return 1
+// FormatFor is the lowest number a file holding these can be written under, so
+// that a file with nothing newer in it still opens in an older build.
+func FormatFor(links []scenario.PinnedLink, excessLossDB *float64) int {
+	switch {
+	case excessLossDB != nil:
+		return 3
+	case len(links) > 0:
+		return 2
 	}
-	return Format
+	return 1
 }
 
 // Fixture is a saved study: the nodes, the boundary they were chosen from, the
 // traffic to send, and what must be true afterwards.
 //
-// A saved network is the nodes alone, which loses the study around them.
 // Reopening a piece of work should reopen the work, not the nodes it happened
 // to contain.
 type Fixture struct {
@@ -77,6 +81,10 @@ type Fixture struct {
 	// Links are measured path losses that replace the model's on the pairs
 	// they name. See scenario.PinnedLink.
 	Links []scenario.PinnedLink `json:"links,omitempty"`
+
+	// ExcessLossDB is what the network was calibrated to lose beyond the
+	// terrain. Absent where nobody calibrated it.
+	ExcessLossDB *float64 `json:"excess_loss_db,omitempty"`
 
 	Sends      []Send      `json:"sends"`
 	Assertions []Assertion `json:"assertions"`
