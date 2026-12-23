@@ -592,7 +592,7 @@ the person". The Fix column is the one-press way out that should be there.
 
 | # | Break it | They should see | Fix offered | Docs | Result | Docs ok |
 |---|----------|-----------------|-------------|------|--------|---------|
-| X20 | Bluetooth off, absent, or permission refused (macOS asks once) | Which of the three | Open the system's Bluetooth settings; Use Wi-Fi instead | app-development | Linux partly, Mac pass. The Mac refusal is well worded, once it does not crash. On Linux, switching this computer's own Bluetooth off was not tried. Fixed: Does not close. |  |
+| X20 | Bluetooth off, absent, or permission refused (macOS asks once) | Which of the three | Open the system's Bluetooth settings; Use Wi-Fi instead | app-development | Linux pass, Mac pass. Linux gave a raw system error when Bluetooth was off. Tried against a stand-in Bluetooth service, so this computer's own stayed on. Fixed: Says whether it is off, missing or stopped, and what to do. The Mac no longer closes. |  |
 | X21 | Two nodes offered over one computer's Bluetooth | Which node has it now | Stop that one and serve this one | app-development | Linux pass, Mac not run. |  |
 | X22 | Wrong pairing number typed on the phone; phone walks away mid-message | What the phone will show, and what to do on it | Show the number again; Connect again | app-development | Linux partly, Mac not run. A wrong PIN is well explained from the bench. The phone's side was not seen. |  |
 | X23 | Plug in over USB on a machine without USB/IP | What cannot be done here and what can. Suspect 3, and against the installer rule: it names a package to install by hand | Fetch it; Use Wi-Fi or a serial port instead | app-development | Linux pass, Mac pass. As K18. Fixed: As K18, and Use a serial port instead. |  |
@@ -684,7 +684,7 @@ the person". The Fix column is the one-press way out that should be there.
 | Z12 | The same on RAK4631 | same | same | Linux pass, Mac not run. 12 projects on RAK4631: 11 boot, one silent. |  |
 | Z13 | The same on Heltec T114 | same | same | Linux pass, Mac not run. 13 projects on T114: 11 boot, two silent. |  |
 | Z14 | The same on LilyGO T-Deck, touch firmware included | same | same | Linux pass, Mac pass. Every full image boots on the T-Deck. One failed its own check on the first start and ran on the second. Fixed: Starts first time. |  |
-| Z15 | Three custom projects on each other supported board | same | same | Linux pass, Mac partly. Most run. Those on five boards were refused until probed (see P13). Fixed: As P13. |  |
+| Z15 | Three custom projects on each other supported board | same | same | Linux pass, Mac pass. Three projects on each of the five boards refused before. Twelve builds run; the other three are the application only, and are refused with the reason. Fixed: As P13. |  |
 | Z16 | A build with no profile here, or for another board | Refused before it starts, saying what it is for | same | Linux pass, Mac not run. Unrecognised files are refused. As X12 for the wrong board. Fixed: As X12. |  |
 | Z17 | ZephCore (MeshCore on Zephyr) from Sources: a companion over Bluetooth on five ESP32 boards and a RAK4631 | Pairs with the PIN on its screen; its messages arrive over that link | M3 Where firmware comes from | Linux pass, Mac pass. |  |
 | Z18 | An emulator older than this build wants, then Update in Resources | Says which boards it affects; one press fetches the new one, and the boards run on it | M3 Resources | Linux pass, Mac pass. |  |
