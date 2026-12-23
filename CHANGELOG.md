@@ -353,6 +353,8 @@ Espressif's QEMU fork at -28.
 - With buildings loaded, the Link view, a planned route to a new mast, the
   gaps and redundancy maps and every experiment count them, as the run does.
   Experiments use the radio realism settings too.
+- The Packet view no longer counts the sender among the nodes its message
+  reached.
 - Save keeps the whole study. It kept only the nodes, so the scheduled
   messages, checks, study area, seed and calibration were gone when the
   network was opened again, and nothing said so. Changing any of them now

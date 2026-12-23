@@ -342,3 +342,14 @@ func TestAnUnrecognisedMissIsNotReportedAsFloor(t *testing.T) {
 		t.Errorf("EventClass = %q, want %q", got, engine.ClassUnclassified)
 	}
 }
+
+// The sender heard its own message relayed back and was counted among those it
+// had reached: one more than the lists beside the number.
+func TestAMessageDoesNotReachItsSender(t *testing.T) {
+	pk := &state.Packet{Journey: []state.PacketHop{
+		{By: "Alpha", Heard: []string{"Beta", "Gamma"}}, {By: "Beta", Heard: []string{"Alpha", "Gamma"}}}}
+	pk.RelayedBy, pk.HeardNotRelayed, _ = whoRelayed(pk.Journey)
+	if got := reachedBy(pk); got != 2 {
+		t.Errorf("reached %d nodes, want Beta and Gamma", got)
+	}
+}

@@ -13,6 +13,7 @@
   // says half-duplex, the run's counts HalfDuplex.
   const MISSES = new Set(['halfduplex', 'interference', 'collision', 'receiverbusy', 'floor', 'unclassified']);
   const missed = (c: string) => MISSES.has((c ?? '').toLowerCase().replace(/-/g, ''));
+  const words = (c: string) => c.replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
   const evs = $derived(D.events ?? []);
   // Bars are every transmission in the session's tail; receptions come only
   // with the last couple of hundred events, so their ticks cover the recent
@@ -55,7 +56,7 @@
   <div class="dtabs">
     {#each TABS as t}<button type="button" aria-pressed={S.dock === t} onclick={() => (S.dock = t)}>{t}</button>{/each}
     <span class="sp"></span>
-    {#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{k} {n}</span>{/each}
+    {#each counts as [k, n]}<span class="cnt" class:bad={missed(k)}>{words(k)} {n}</span>{/each}
     <DockTools />
   </div>
   <div class="dbody">
