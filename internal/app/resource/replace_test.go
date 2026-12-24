@@ -75,3 +75,27 @@ func TestAToolInUseIsLeftWhole(t *testing.T) {
 		}
 	}
 }
+
+// Windows moved a folder with an emulator running in it and then refused to
+// delete it, so the tool was gone and the reason named one of its libraries.
+func TestAToolInUseIsLeftWholeWhereItsFolderWouldMove(t *testing.T) {
+	was := openToWrite
+	t.Cleanup(func() { openToWrite = was })
+	openToWrite = func(path string) error {
+		if filepath.Base(path) == "renode.exe" {
+			return &os.PathError{Op: "open", Path: path, Err: syscall.Errno(32)}
+		}
+		return nil
+	}
+	_, next, root := installed(t)
+	for what, err := range map[string]error{
+		"removing": removeFolder("renode", root), "replacing": replaceFolder("renode", next, root),
+	} {
+		if !errors.Is(err, errToolInUse) {
+			t.Errorf("%s answered %v", what, err)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(root, "renode.exe")); string(b) != "old" {
+		t.Errorf("the tool in use is now %q", b)
+	}
+}

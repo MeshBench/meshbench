@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -70,11 +71,53 @@ func heldOpen(err error) bool {
 		runtime.GOOS == "windows" && errors.As(err, &no) && no == 32
 }
 
+func inUse(name string) error {
+	return fmt.Errorf("%s is %w by a running board, so it was left as it is: "+
+		"stop the boards that use it, then try again", name, errToolInUse)
+}
+
+// openToWrite is how a file is asked whether a program is running from it. It
+// is a variable so a test can stand in for one that is.
+var openToWrite = func(path string) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0) //nolint:gosec // a file of a tool MeshBench installed
+	if err != nil {
+		return err
+	}
+	return f.Close()
+}
+
+// programRunning is whether a program, or a library one has loaded, is running
+// from under root. Only Windows holds such a file: it answers a request to
+// write to one with a sharing violation, its error 32.
+func programRunning(root string) bool {
+	found := false
+	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil //nolint:nilerr // what cannot be read is left for the move itself to judge
+		}
+		if ext := strings.ToLower(filepath.Ext(path)); ext != ".exe" && ext != ".dll" {
+			return nil
+		}
+		var no syscall.Errno
+		if errors.As(openToWrite(path), &no) && no == 32 {
+			found = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
+}
+
 // setAside moves an installed tree into a folder of its own beside it and says
 // where, or "" when there was nothing there.
 func setAside(name, root string) (string, error) {
 	if _, err := os.Lstat(root); os.IsNotExist(err) {
 		return "", nil
+	}
+	// Asked before anything moves: Windows moves some folders with a program
+	// running in them, and then will not let go of that program's files.
+	if programRunning(root) {
+		return "", inUse(name)
 	}
 	hold, err := os.MkdirTemp(filepath.Dir(root), ".replaced-")
 	if err != nil {
@@ -84,8 +127,7 @@ func setAside(name, root string) (string, error) {
 	if err := moveFolder(root, aside, time.Second); err != nil {
 		_ = os.Remove(hold)
 		if heldOpen(err) {
-			return "", fmt.Errorf("%s is %w by a running board, so it was left as it is: "+
-				"stop the boards that use it, then try again", name, errToolInUse)
+			return "", inUse(name)
 		}
 		return "", err
 	}

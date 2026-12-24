@@ -233,6 +233,9 @@ Espressif's QEMU fork at -32.
   parts already running carry on. The clock used to stop, and the emulator was
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
+- **An emulator a board is running on cannot be removed from under it on Windows.**
+  It was moved aside, half deleted, and answered with the name of a library. It is
+  left whole, and the answer says to stop the boards that use it.
 - **ZephCore's ESP32 boards start on Windows.** The emulator worked out the
   board's slow clock in 32 bits there, a dozen times too short, and firmware that
   waits by it waited for ever.
