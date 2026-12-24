@@ -204,6 +204,8 @@ Espressif's QEMU fork at -32.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Run and Export on an experiment's setup page keep their size, where the note beside them
+  squashed one and pushed the other off the panel
 - The licences page says that the Nordic SoftDevice is downloaded on request, where it
   said MeshBench never does, and credits Zig
 - `project.open` and `-fixture` open a network of your own by the name it was saved

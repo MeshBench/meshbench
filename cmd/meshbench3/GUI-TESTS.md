@@ -786,6 +786,7 @@ AE16 is on real windows; the rest use pages side by side as windows.
 | AE14 | Widen the panel, keep an arrangement, reset, Go to | The width comes back | M3 Panels and windows | Linux pass, Mac pass. Sizes were not kept. Fixed: Kept. |  |
 | AE15 | Stop the nodes, Wipe every node, Cancel, then for real | Asks; Cancel leaves it; then says what it wiped | M3 Boot settings | Linux pass, Mac pass. After a reset every node was still said to be running. Fixed: Said truly. |  |
 | AE16 | Three windows open: keep, close, move, Go to; one kept off every screen | Same size and place; the one off screen stays where it can be reached | M3 Panels and windows | Linux pass, Mac pass. Windows were not kept, and one made again grew by its title bar. Fixed: Both. |  |
+| AE17 | Every panel, page and node tab at a window 1500 wide, one experiment set up: look for a control past its panel's edge, or squashed | None | M3 Panels and windows | On each system. |  |
 
 ## AF. What Windows found
 

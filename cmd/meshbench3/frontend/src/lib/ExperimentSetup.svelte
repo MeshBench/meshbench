@@ -116,5 +116,6 @@
   .pick{display:inline-flex;gap:4px;align-items:center;font-family:var(--mono);font-size:12.5px}
   .dim,.note{color:var(--faint);font-size:12.5px;margin:0}.warn{color:var(--warn);font-size:12.5px}
   summary{cursor:pointer;color:var(--dim);font-size:13px}
-  .go{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+  .go{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+  .go .btn{flex:none}.go .dim{order:1;flex-basis:100%}
 </style>
