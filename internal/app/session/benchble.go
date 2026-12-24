@@ -41,7 +41,7 @@ func (s *Sim) serveBLE(name, local string) (state.Endpoint, string, error) {
 	if local == "" {
 		local = "MSIM-" + firmware.SafeNodeName(name)
 	}
-	p, err := benchble.Serve(local, "127.0.0.1:"+port)
+	p, err := benchble.Serve(name, local, "127.0.0.1:"+port)
 	if err != nil {
 		s.stopServing(name)
 		return state.Endpoint{}, "", err

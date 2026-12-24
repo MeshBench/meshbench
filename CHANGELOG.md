@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Offering a second node over this computer's Bluetooth names the node that has
+  it, where on Windows it gave the computer's own name
 - Every window carries the MeshBench icon and, on Windows, a dark title bar
 - A board whose emulator was closed from outside is no longer explained by
   whatever routine line the emulator had logged last

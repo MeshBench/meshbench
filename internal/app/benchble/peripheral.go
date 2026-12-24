@@ -42,19 +42,22 @@ var (
 
 // Peripheral is one node being advertised.
 type Peripheral struct {
+	// Node is the node's own name. Windows advertises the computer's name
+	// instead of one of ours, so Local alone does not say whose this is.
+	Node string
 	// Local is the name a phone sees it under.
 	Local string
 	conn  net.Conn
 	done  chan struct{}
 }
 
-// Serve advertises a node under local, carrying its companion over the TCP
+// Serve advertises node under local, carrying its companion over the TCP
 // port at addr, until that port closes.
-func Serve(local, addr string) (*Peripheral, error) {
+func Serve(node, local, addr string) (*Peripheral, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	if current != nil {
-		return nil, fmt.Errorf("this computer's Bluetooth already carries %s, and it carries one node at a time: stop serving that one first", current.Local)
+		return nil, fmt.Errorf("this computer's Bluetooth already carries %s, and it carries one node at a time: stop serving %s first", current.Node, current.Node)
 	}
 	d := net.Dialer{Timeout: 5 * time.Second}
 	conn, err := d.DialContext(context.Background(), "tcp", addr)
@@ -65,7 +68,7 @@ func Serve(local, addr string) (*Peripheral, error) {
 		_ = conn.Close()
 		return nil, err
 	}
-	p := &Peripheral{Local: advertisedAs(local), conn: conn, done: make(chan struct{})}
+	p := &Peripheral{Node: node, Local: advertisedAs(local), conn: conn, done: make(chan struct{})}
 	current = p
 	subscribed.Store(false)
 	go p.pump()
