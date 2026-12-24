@@ -24,7 +24,9 @@ func (r ridge) ElevationM(_, lon float64) (float64, bool) {
 
 func overRidge(t *testing.T, missing *bool) (*state.Store, *Sim) {
 	t.Helper()
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
 	st, s := aNetwork(t)
 	s.persist, s.gpuAsked, s.terr = true, true, ridge{missing}
 	nodes := []scenario.Node{repeaterNode("West Lomond"), repeaterNode("Dunfermline")}
