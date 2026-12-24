@@ -36,7 +36,7 @@
   <div class="wide"><table aria-label="Scoreboard">
     <thead><tr>{#each COLS as [k, label]}<th class:num={k !== 'name'} aria-sort={by === k ? (down ? 'descending' : 'ascending') : 'none'}><button type="button" onclick={() => sortBy(k)}>{label}{by === k ? (down ? ' ↓' : ' ↑') : ''}</button></th>{/each}</tr></thead>
     <tbody>{#each shown as r (r.name)}
-      <tr><td>{r.name}</td><td class="num">{r.sent}</td><td class="num">{r.heard}</td><td class="num">{(r.airtime_ms / 1000).toFixed(1)} s</td>
+      <tr><td title={r.name}>{r.name}</td><td class="num">{r.sent}</td><td class="num">{r.heard}</td><td class="num">{(r.airtime_ms / 1000).toFixed(1)} s</td>
         <td class="num" class:warn={!!r.duty} title={r.duty ? (r.duty === 'over' ? 'Over' : 'Near') + ' the limit' : ''}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` ${r.duty}` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
     {/each}</tbody>
   </table></div>
@@ -47,13 +47,15 @@
   .pill{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
   .top .note{margin:0 0 0 8px}
-  /* The side panel is narrower than the table: it scrolls in its own box, with the names held still. */
-  .wide{overflow-x:auto}
+  /* The side panel is narrower than the table: it scrolls in its own box, with the names held still.
+     A long name is cut short, or it would leave the figures no room to scroll through. */
+  .wide{overflow-x:auto;container-type:inline-size}
   th:first-child,td:first-child{position:sticky;left:0;background:var(--s1)}
   th button{border:0;background:none;color:inherit;padding:0;font:inherit;text-align:inherit}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th{text-align:left;font-weight:400;color:var(--dim);border-bottom:1px solid var(--line);padding:4px 6px}
   td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td:first-child{max-width:45cqw;overflow:hidden;text-overflow:ellipsis}
   .num{text-align:right}td.num{font-family:var(--mono);font-size:12px}
   .warn{color:var(--warn)}
 </style>
