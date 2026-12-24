@@ -5658,7 +5658,7 @@
           "type": "string",
           "required": true,
           "primary": true,
-          "what": "the fixture's path; one that will not load is refused and the session keeps whatever it already had"
+          "what": "the fixture's path, or the name of a shipped network or of one saved with project.save; one that will not load is refused and the session keeps whatever it already had"
         }
       ],
       "returns": [

@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- `project.open` and `-fixture` open a network of your own by the name it was saved
+  under, as they do a shipped one
 - Changing the build of a running board no longer reports it as having stopped
   answering, and the new build is no longer left out of the run when that happened
 - A node on the Breadboard has its own Linux wiring, kept with a saved board; the

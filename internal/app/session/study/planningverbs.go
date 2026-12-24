@@ -76,7 +76,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		if name == "" {
 			return nil, fmt.Errorf("project.save needs a name")
 		}
-		dir, err := projectsDir()
+		dir, err := fixture.ProjectsDir()
 		if err != nil {
 			return nil, err
 		}
@@ -125,7 +125,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 	// it: a copy would look like the user's own file, and a later release
 	// could then only correct it by overwriting an edit.
 	st.Handle("project.list", func(_ *state.World, _ any) (any, error) {
-		dir, err := projectsDir()
+		dir, err := fixture.ProjectsDir()
 		if err != nil {
 			return nil, err
 		}
@@ -204,14 +204,6 @@ func usableAsProjectName(name string) bool {
 		return false
 	}
 	return name == filepath.Base(name)
-}
-
-func projectsDir() (string, error) {
-	cfg, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(cfg, "meshbench", "projects"), nil
 }
 
 // notWritten is why a folder would not take a file, in words.

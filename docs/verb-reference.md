@@ -377,7 +377,7 @@ Load a fixture and put the camera on what it holds, on the open rather than at t
 
 | parameter | type | | what |
 |---|---|---|---|
-| `path` | string | required, primary | the fixture's path; one that will not load is refused and the session keeps whatever it already had |
+| `path` | string | required, primary | the fixture's path, or the name of a shipped network or of one saved with project.save; one that will not load is refused and the session keeps whatever it already had |
 
 **Answers** `opened`, `nodes`, `links`. `links` is zero on every open, because the matrix is cleared here and re-measured as the job `links`: a path loss over real terrain is minutes of work, so the map draws proximity links until it finishes. A run that was going is stopped first and the status line says so: the clock steps whichever engine is live, and this replaces it and stops the firmware processes behind it, so a script that opens a network mid-run plays again itself once it is ready. Nothing else moves the camera on an open, so a script that wants to be somewhere else says so afterwards with map.centre.
 

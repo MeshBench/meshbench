@@ -103,3 +103,31 @@ func TestEveryShippedFixtureIsEmbedded(t *testing.T) {
 		}
 	}
 }
+
+// project.list gives the saved ones by name, so a name has to open one.
+func TestANetworkOfYourOwnOpensByItsName(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("APPDATA", home)
+	t.Setenv("HOME", home)
+	t.Chdir(t.TempDir())
+	dir, err := ProjectsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(dir, "My hill.json")
+	for _, f := range []string{want, filepath.Join(dir, "fife-strict.json")} {
+		if err := os.WriteFile(f, []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _, err := Find("My hill"); err != nil || got != want {
+		t.Errorf("Find gave %q, %v; want %q", got, err, want)
+	}
+	if got, embedded, err := Find("fife-strict"); err != nil || !embedded {
+		t.Errorf("a shipped name found %q, embedded %v, %v; want the shipped one", got, embedded, err)
+	}
+}
