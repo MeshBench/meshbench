@@ -30,7 +30,7 @@ func radioRefused(why int32) error {
 	case winNotSupported:
 		return errors.New("this computer's Bluetooth can connect to devices but cannot be found by a phone: a USB Bluetooth adapter may" + wifi)
 	case winConsentRequired:
-		return errors.New("Windows has not let programs use Bluetooth: allow it in its settings, under Privacy & security, and try again" + wifi)
+		return errors.New("this computer does not let programs use Bluetooth: allow it in Windows' settings, under Privacy & security, and try again" + wifi)
 	}
 	return errors.New("this computer's Bluetooth would not carry the node: turn it off and on in Windows' settings and try again" + wifi)
 }
