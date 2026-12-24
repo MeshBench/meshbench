@@ -139,7 +139,7 @@
     {@render unsaved()}
     {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {mute ? 'It runs no firmware of its own.' : n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
-    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name, wait: 'false' })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
@@ -150,7 +150,7 @@
         {#if last}<p class="result">{last}</p>{/if}
       </form>
     {/if}
-    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}{#if n.state === 'running' && n.k !== 'c' && n.k !== 'o'} <button type="button" class="lnk" title="Ask the node which regions it holds now, for one changed at its console" onclick={() => doit('node.regions', { node: n.name })}>Ask it</button>{/if}</dd></dl>
+    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}{#if n.state === 'running' && n.k !== 'c' && n.k !== 'o'} <button type="button" class="lnk" title="Ask the node which regions it holds now, for one changed at its console" onclick={() => doit('node.regions', { node: n.name })}>Ask it</button>{/if}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
       {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>

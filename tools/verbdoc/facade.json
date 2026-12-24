@@ -52,6 +52,7 @@
     "node.card": "node.card(fitted=|file=|wipe=)",
     "node.output_window": "node.output_window(source)",
     "node.start": "node.start()",
+    "node.start_done": "",
     "node.stop": "node.stop()",
     "node.debug": "node.debug(wait=, port=, off=)",
     "node.previous_firmware": "wb.call(\"node.previous_firmware\", {\"node\": node})",
@@ -413,6 +414,7 @@
     "power.weather": "the weather fetch handing its year back",
     "firmware.sources.read": "a source check reporting back to the store",
     "firmware.source.fetched": "a source fetch reporting back to the store",
+    "node.start_done": "a node started behind reporting back once it is up, or is not",
     "firewall.asked": "the permission question reporting back once Windows has been answered",
     "usb.plugged": "the attach command reporting back once the system's prompt has been answered",
     "usb.blank.reset": "a blank board's control lines restarting it, through the store"

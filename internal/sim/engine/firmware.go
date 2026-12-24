@@ -308,8 +308,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// the caller hears exactly how partial. The nodes that did start stay
 		// up: a fix (a downloaded build, a freed rate limit) can attach the
 		// rest without restarting these.
-		return fmt.Errorf("engine: firmware on %d of %d nodes; %d failed, first: %w",
-			attached, attached+failed, failed, firstErr)
+		return startFailure{up: attached, down: failed, first: firstErr}
 	}
 	return nil
 }

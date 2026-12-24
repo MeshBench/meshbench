@@ -39,6 +39,16 @@ func TestLookupToolFindsRenodeInItsVersionedDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A real one carries its chip descriptions; without them it is half a
+	// download, and is passed over.
+	cpus := filepath.Join(dir, "platforms", "cpus")
+	if err := os.MkdirAll(cpus, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cpus, "nrf52840.repl"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	// The environment variable would short-circuit the search this is testing.
 	t.Setenv(renode.EnvRenode, "")
 

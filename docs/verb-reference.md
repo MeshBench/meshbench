@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 343 verbs: 292 a script may call and
-51 the workbench calls on itself, which the socket refuses. Of those,
-343 say what they are for and 0 do not yet; the ones that
+The store registers 344 verbs: 292 a script may call and
+52 the workbench calls on itself, which the socket refuses. Of those,
+344 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -990,8 +990,9 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet |
+| `wait` | bool | optional | false answers at once and starts it behind, for an emulated board that takes many seconds; true, the default, answers once it is up |
 
-**Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
+**Answers** `started`, `starting`. With wait false, `starting` is the node, nodes.stats says starting until it is up, and a start that fails is a warning rather than an answer. Otherwise `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
 
 **Example** - put a stopped node back on the air
 
@@ -1002,6 +1003,18 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.start()`
+
+### `node.start_done`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record the end of a start asked for with wait false.
+
+**Takes** nothing.
+
+**Answers** Handed the node and why it failed, if it did. It answers nothing: a failure is a warning, a success the status line.
+
+**Client** none: a node started behind reporting back once it is up, or is not
 
 ### `node.stop`
 

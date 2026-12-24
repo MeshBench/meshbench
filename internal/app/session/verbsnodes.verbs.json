@@ -184,16 +184,26 @@
         "required": true,
         "primary": true,
         "what": "which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet"
+      },
+      {
+        "name": "wait",
+        "type": "bool",
+        "what": "false answers at once and starts it behind, for an emulated board that takes many seconds; true, the default, answers once it is up"
       }
     ],
     "returns": [
-      "started"
+      "started",
+      "starting"
     ],
-    "answers": "`started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.",
+    "answers": "With wait false, `starting` is the node, nodes.stats says starting until it is up, and a start that fails is a warning rather than an answer. Otherwise `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.",
     "example": {
       "params": "West Lomond",
       "what": "put a stopped node back on the air"
     }
+  },
+  "node.start_done": {
+    "what": "record the end of a start asked for with wait false",
+    "answers": "Handed the node and why it failed, if it did. It answers nothing: a failure is a warning, a success the status line."
   },
   "node.stop": {
     "what": "take one node's firmware down while leaving the node in the scenario, so it reports its final counters on the way out - which are usually the only evidence about a node that was misbehaving. It stays down, radio off, through play and firmware.start until node.start asks for it",

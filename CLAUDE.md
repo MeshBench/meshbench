@@ -60,6 +60,8 @@ cmd/meshbench3/   the Wails shell for the redesigned interface, its own module,
 internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
   plain/              why a network request failed, in the words of somebody
                       waiting on it, once for every download there is
+  firewall/           whether Windows Firewall is keeping a phone out, and
+                      the one rule that lets it in; nothing elsewhere
 
 internal/rf/        radio physics — knows nothing of nodes, networks or the app
   geo/                great-circle distance and bearing, once

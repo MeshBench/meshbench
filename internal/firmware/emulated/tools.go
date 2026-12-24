@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/renode"
 )
@@ -201,12 +202,29 @@ func findIn(dir string, candidates []string) (string, bool) {
 	}
 	for _, sub := range subdirs {
 		for _, cand := range candidates {
-			if p := filepath.Join(dir, sub, cand); fileExists(p) {
+			if p := filepath.Join(dir, sub, cand); fileExists(p) && whole(p) {
 				return p, true
 			}
 		}
 	}
 	return "", false
+}
+
+// whole is whether an unpacked Renode has its own files beside it. A download
+// that stopped half way left the program and not the chip descriptions, was
+// taken for installed, and every nRF52 board waited out its start on it. A
+// Renode somebody put here themselves is theirs, and is not judged.
+func whole(p string) bool {
+	real, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return false
+	}
+	dir := filepath.Dir(real)
+	unpacked, _ := filepath.Match("renode*-portable", filepath.Base(dir))
+	if !unpacked && !strings.HasSuffix(dir, filepath.Join("Renode.app", "Contents", "MacOS")) {
+		return true
+	}
+	return fileExists(filepath.Join(dir, "platforms", "cpus", "nrf52840.repl"))
 }
 
 func fileExists(p string) bool {

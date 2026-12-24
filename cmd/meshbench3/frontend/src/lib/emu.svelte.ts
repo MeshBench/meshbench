@@ -24,9 +24,15 @@ export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Ro
 const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
 
 export async function loadEmu() {
+  await loadProfiles();
+  await loadLibrary();
+}
+
+// loadProfiles reads every board and which of its tools are missing here, which
+// a download changes.
+export async function loadProfiles() {
   const p = await BB.Do('board.profiles', {});
   if (p.ok) { const v = p.value as any; EMU.profiles = v.boards ?? []; EMU.mppt = v.mppt_efficiency ?? 0.95; }
-  await loadLibrary();
 }
 
 // loadLibrary reads the session's library. The first read starts the fetch of

@@ -2,7 +2,7 @@
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
 **292**<!--verbdoc:public--> public verbs a script can call and
-**51**<!--verbdoc:internal--> internal callbacks it cannot, **343**<!--verbdoc:total-->
+**52**<!--verbdoc:internal--> internal callbacks it cannot, **344**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **292**<!--verbdoc:public--> public verbs, plus **51**<!--verbdoc:internal-->
-  the workbench keeps to itself, **343**<!--verbdoc:total--> registered in
+- **292**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
+  the workbench keeps to itself, **344**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -153,7 +153,8 @@ Two verbs are **not** in this table:
 | `node.set_board` | *a bare string*, `node` string, `board` string | `node`, `board` | `node.board = ...` |
 | `node.set_firmware` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.firmware = build` |
 | `node.set_firmware_only` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.set_firmware(build, apply=False)` |
-| `node.start` | *a bare string*, `node` string | `started` | `node.start()` |
+| `node.start` | *a bare string*, `node` string, `wait` bool | `started`, `starting` | `node.start()` |
+| `node.start_done` | — | — | *none* — a node started behind reporting back once it is up, or is not |
 | `node.stop` | *a bare string*, `node` string | `stopped` | `node.stop()` |
 | `node.truerf` | *a bare string*, `node` string, `on` bool | `node`, `true_rf` | `node.true_rf = bool` |
 | `node.window` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `tab`, `console` | `wb.window(node, tab=None)` |
