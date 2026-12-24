@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"time"
 )
@@ -98,7 +99,7 @@ func (b *Bridge) on(l *live, verb string, params any) Result {
 	}
 	val, err := l.st.Do(ctx, verb, p)
 	if err != nil {
-		return Result{Said: err.Error()}
+		return Result{Said: err.Error(), Code: string(control.CodeOf(err))}
 	}
 	out := said(val)
 	if out == "" {

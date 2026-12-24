@@ -114,7 +114,7 @@ func listNative(cacheDir string) []Installed {
 			// once a build had any: notes were read from a settings file's own
 			// settings, and so never came back.
 			if f.IsDir() || !strings.HasPrefix(f.Name(), "meshcore-") ||
-				isChecksumFile(f.Name()) || isSettingsFile(f.Name()) {
+				isChecksumFile(f.Name()) || isSettingsFile(f.Name()) || unfinished(f.Name()) {
 				continue
 			}
 			role := roleFromBinary(f.Name())
@@ -146,7 +146,7 @@ func listBoard(cacheDir string) []Installed {
 		for _, f := range files {
 			// A build's settings sit beside it under its own name. Listed,
 			// they would appear as builds whose role is the whole filename.
-			if f.IsDir() || isSettingsFile(f.Name()) || strings.HasPrefix(f.Name(), ".") {
+			if f.IsDir() || isSettingsFile(f.Name()) || unfinished(f.Name()) {
 				continue
 			}
 			role, version := roleVersionFromImage(f.Name())
@@ -159,6 +159,13 @@ func listBoard(cacheDir string) []Installed {
 		}
 	}
 	return out
+}
+
+// unfinished is a file still being written, or left by a download that was cut
+// short. Listed, half an image was a build that could be chosen, under a
+// version ending in .bin that nothing publishes.
+func unfinished(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".part") || strings.HasSuffix(name, ".new")
 }
 
 func sizeOf(p string) int64 {

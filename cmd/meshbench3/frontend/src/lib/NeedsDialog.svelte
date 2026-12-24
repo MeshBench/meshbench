@@ -8,6 +8,7 @@
   import { boardLabel } from './emu.svelte';
   import { B } from './api';
   import { DL, fetchFor } from './downloads.svelte';
+  import { buildWords } from './fwwords';
   import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
 
@@ -41,7 +42,7 @@
   const label = (n: Need) => allow(n) ? `${boardLabel(n.name)} has not been checked here` : n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
     : n.kind === 'bootloader' ? `The ${boardLabel(n.name)} bootloader`
     : n.kind === 'emulator' ? (n.update ? `${plainRow(n.name).title}: newer copy` : `The ${n.name} emulator`)
-    : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
+    : `${buildWords(n.name, n.version ?? '')}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
   // What an update costs to download is not what the copy here takes up.
   const size = (n: Need) => { if (n.update) return ''; const b = sizes[`${n.name}|${n.version ?? ''}`] ?? Object.entries(sizes).find(([k]) => k.startsWith(n.name + '|') && !n.version)?.[1]; return b ? (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`) : ''; };
   // A Breadboard's session knows its nodes as Board-<name>; people know the name.

@@ -71,9 +71,10 @@ async function keepUp() {
   const t = performance.now();
   for (const n of MB.nodes) {
     const s = stateOf(n.name);
+    // A board still choosing its image is asked about there, and
     // 'stopped' is down on purpose - by hand, or out of power - and the
     // session starts it again itself once it has power.
-    if (s === 'running' || s === 'starting' || s === 'stopped' || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
+    if (s === 'running' || s === 'starting' || s === 'stopped' || (n.board && !n.bbuild) || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
     down[n.name] ??= t;
     if (await waitsOn(n.name)) continue;
     if (t - down[n.name] < 15000) continue;

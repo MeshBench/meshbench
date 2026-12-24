@@ -23,6 +23,35 @@ func testBoard(t *testing.T) (*Breadboard, context.Context) {
 	return bb, ctx
 }
 
+// A part whose build is not on this computer waits for it by itself: put on a
+// playing bench, it does not stop the clock under the parts already running.
+func TestAPartWithNoBuildHereLeavesTheRestRunning(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts real firmware")
+	}
+	bb, ctx := testBoard(t)
+	parts := []BoardNode{{Name: "A", Kind: "c"}, {Name: "B", Kind: "r", Build: "repeater-v0.0.0"}}
+	if r := bb.Sync(parts[:1], nil); !r.OK {
+		t.Fatal(r.Said)
+	}
+	l := bb.cur()
+	if err := l.sm.PlayWhenReady(ctx, l.st, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	if r := bb.Sync(parts, nil); !r.OK {
+		t.Fatal(r.Said)
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if snap := l.st.Snapshot(); snap != nil && snap.Playing && snap.FirmwareRunning == 1 {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	snap := l.st.Snapshot()
+	t.Fatalf("with a part waiting: playing=%v, %d running, want 1", snap.Playing, snap.FirmwareRunning)
+}
+
 // Taking a part off a running board leaves the rest running.
 func TestRemovingAPartLeavesTheRestRunning(t *testing.T) {
 	if testing.Short() {

@@ -273,3 +273,26 @@ func write(t *testing.T, root, rel, content string) {
 		t.Fatal(err)
 	}
 }
+
+// Half a download is not a build, whether it is under way or was cut short.
+func TestAnUnfinishedDownloadIsNotABuild(t *testing.T) {
+	dir := t.TempDir()
+	put := func(parts ...string) {
+		p := filepath.Join(append([]string{dir}, parts...)...)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("half"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(firmware.BoardDir, "Heltec_v3", "simple_repeater-v1.19.0.bin.part")
+	put("native", "repeater-v1.19.0", "meshcore-simple_repeater-linux-amd64.new")
+	if got := firmware.ListInstalled(dir); len(got) != 0 {
+		t.Errorf("listed as installed: %+v", got)
+	}
+	put(firmware.BoardDir, "Heltec_v3", "simple_repeater-v1.19.0.bin")
+	if got := firmware.ListInstalled(dir); len(got) != 1 || got[0].Version != "v1.19.0" {
+		t.Errorf("the finished build reads as %+v", got)
+	}
+}

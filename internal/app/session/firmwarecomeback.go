@@ -55,9 +55,10 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 	}
 	s.holdUnflashed()
 	err := s.firmwareStartBlocker()
-	if err != nil && s.partUp && !slices.ContainsFunc(s.missingBuilds(), func(m missingBuild) bool { return s.wasUp[m.Node] }) {
+	if err != nil && (s.partUp || s.partsWait) && !slices.ContainsFunc(s.missingBuilds(), func(m missingBuild) bool { return s.wasUp[m.Node] }) {
 		// It was running without those nodes before the change, so it does
-		// again: one board flashed on a mesh whose builds are not here.
+		// again: one board flashed on a mesh whose builds are not here, or a
+		// part just put on a bench.
 		s.comeBack = false
 		s.startThose(st, s.wasUp)
 		return
@@ -72,6 +73,13 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 	w.Say("the network changed, so its firmware is starting again and the run goes back to the beginning")
 	s.startFirmware(st, w.Seed)
 }
+
+// PartsWait has a node added with no build here wait for it by itself, while
+// the rest run on. For a bench, which is built a part at a time and offers
+// what each needs; over a network, a clock running past a node that is not
+// there would give an answer about some other network. Called before the
+// session is given anything.
+func (s *Sim) PartsWait() { s.partsWait = true }
 
 // startThose starts the named nodes that are still in the network and down.
 func (s *Sim) startThose(st *state.Store, names map[string]bool) {

@@ -79,8 +79,10 @@ type Context struct {
 }
 
 type Result struct {
-	OK      bool     `json:"ok"`
-	Said    string   `json:"said"`
+	OK   bool   `json:"ok"`
+	Said string `json:"said"`
+	// Code is what kind of refusal it was, for the page to act on.
+	Code    string   `json:"code"`
 	Missing []string `json:"missing"`
 	Value   any      `json:"value"`
 }

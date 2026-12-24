@@ -79,6 +79,8 @@ type Sim struct {
 	// not the whole network: only those are owed a start then.
 	wasUp  map[string]bool
 	partUp bool
+	// partsWait is PartsWait's.
+	partsWait bool
 	// startedFor is the engine the last whole-mesh start was for. Weakly: it is
 	// only compared, and an engine carries its run's whole record, which a
 	// reset has to let go of.

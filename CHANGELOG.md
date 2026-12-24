@@ -228,6 +228,12 @@ Espressif's QEMU fork at -32.
   release** looks for the others as it opens the page.
 - **Builds of MeshCore's branches that are there to download are listed under
   MeshCore.** Somebody with no build of their own was shown "Your own builds".
+- **A board put on a playing bench in a fresh install starts by itself.** The bench
+  offers its image, then its emulator and radio stack, and starts it, while the
+  parts already running carry on. The clock used to stop, and the emulator was
+  never offered. A board put down while the list of builds is still being read
+  waits for it instead of becoming an ordinary node.
+- **Half a download is no longer listed as a build.**
 - **The board shelf tells an unread list from an empty one.** With no internet, or
   GitHub refusing, it said no board had a build; it now says the list has not
   been read, and opening it asks again.

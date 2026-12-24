@@ -107,6 +107,17 @@ export const boardLabel = (board?: string) => DEVICES.find(d => d.board === boar
 // needs without taking an ordinary machine down.
 export const MAX_BOARDS = 2;
 
+// pick asks the session which build a board would run, waiting while it is
+// still reading what is published: a board dropped in the first seconds has
+// not been refused one. A read gives up by itself, within twenty seconds.
+async function pick(board: string, role: string, wanted: () => boolean) {
+  for (;;) {
+    const r = await BB.Do('firmware.pick', { board, role });
+    if (r.ok || r.code !== 'conflict' || !wanted()) return r;
+    await new Promise(done => setTimeout(done, 1000));
+  }
+}
+
 export function runOn(n: BNode, board: string) {
   const others = MB.nodes.filter(o => o !== n && o.board);
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
@@ -115,7 +126,7 @@ export function runOn(n: BNode, board: string) {
   // Which build it runs is the session's choice, the same one a script gets.
   // Not on disk: offer it, so the node runs on the board it shows; declined,
   // it stays on this computer rather than showing a board it is not running on.
-  BB.Do('firmware.pick', { board, role: roleWord[n.k] ?? '' }).then(r => {
+  pick(board, roleWord[n.k] ?? '', () => n.board === board).then(r => {
     if (n.board !== board) return;
     const v = r.value as { role: string; version: string; on_disk: boolean; fetch?: { verb: string; params: Record<string, unknown> } } | undefined;
     if (!r.ok || !v) { n.board = undefined; n.dev = undefined; toast(`${r.said} - ${n.name} stays on this computer.`); return; }

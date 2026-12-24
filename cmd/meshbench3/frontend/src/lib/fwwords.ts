@@ -32,6 +32,14 @@ export function variantWord(v: string): string {
 // plainVersion drops the role a release for this computer has in its tag.
 export const plainVersion = (v: string) => v.replace(/^(repeater|companion|room-server)-(?=v\d)/, '');
 
+// buildWords is a build as a person says it: companion_radio_usb v1.19.0 is
+// "USB companion v1.19.0".
+export function buildWords(role: string, version: string): string {
+  const [, base, extra] = /^(simple_repeater|companion_radio|simple_room_server)(?:_(.+))?$/.exec(role) ?? [, role, ''];
+  const word = roleWord(base!);
+  return `${extra ? `${variantWord(extra)} ${word.toLowerCase()}` : word} ${plainVersion(version)}`.trim();
+}
+
 export const size = (n: number) => (!n ? '' : n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 export const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 

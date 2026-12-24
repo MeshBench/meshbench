@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
@@ -11,6 +11,11 @@ describe('firmware words', () => {
     assert.equal(variantWord('bridge_espnow'), 'ESP-NOW bridge');
     assert.equal(variantWord('observer'), 'Observer');
     assert.equal(variantWord(''), '');
+  });
+  it('names a build without its folder', () => {
+    assert.equal(buildWords('simple_repeater', 'v1.19.0'), 'Repeater v1.19.0');
+    assert.equal(buildWords('companion_radio_usb', 'v1.19.0'), 'USB companion v1.19.0');
+    assert.equal(buildWords('simple_room_server', 'room-server-v1.19.0'), 'Room server v1.19.0');
   });
   it('drops the role from a tag and nothing else', () => {
     assert.equal(plainVersion('repeater-v1.19.0'), 'v1.19.0');

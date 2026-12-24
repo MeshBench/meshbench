@@ -2691,7 +2691,7 @@
         "on_disk",
         "fetch"
       ],
-      "answers": "fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.",
+      "answers": "fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused as not_found; conflict says the published list is still being read, a few seconds after starting, and unavailable that it could not be. Nothing is downloaded by asking.",
       "example": {
         "params": {
           "board": "Heltec_v3",

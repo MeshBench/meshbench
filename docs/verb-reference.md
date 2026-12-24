@@ -2763,7 +2763,7 @@ Say which build a node of a role should run on an emulated board: the newest alr
 | `board` | string | required | the board profile, like Heltec_v3 |
 | `role` | string | required | the role, or a word of it: repeater, companion, room |
 
-**Answers** `board`, `role`, `version`, `on_disk`, `fetch`. fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.
+**Answers** `board`, `role`, `version`, `on_disk`, `fetch`. fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused as not_found; conflict says the published list is still being read, a few seconds after starting, and unavailable that it could not be. Nothing is downloaded by asking.
 
 **Example** - see what a Heltec V3 repeater would run
 

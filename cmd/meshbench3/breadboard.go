@@ -162,6 +162,7 @@ func (bb *Breadboard) start() *live {
 		return l
 	}
 	l := bb.Bridge.ensure()
+	l.sm.PartsWait()
 	_, _ = l.st.Do(bb.ctx, "project.new", nil)
 	bb.nodes, bb.losses = map[string]BoardNode{}, map[string]float64{}
 	return l
@@ -282,7 +283,9 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 	// than as switching the bench off. A link changes in place and stops
 	// nothing, so it is not a reason to restart anything.
 	if playing && (len(said) > 0 || deleted > 0) {
-		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil {
+		// Refused while the clock still runs is a part waiting for its build,
+		// which the page offers.
+		if err := l.sm.PlayWhenReady(bb.ctx, l.st, 0, 0); err != nil && !bb.Bridge.Playing() {
 			return Result{Said: err.Error()}
 		}
 	}

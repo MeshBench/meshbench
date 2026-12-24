@@ -49,8 +49,9 @@ export function crashOf(name: string) { return BV.view?.nodes?.find(n => n.name 
 // shape is what the session needs to know about the board; when it changes,
 // the board is synced.
 export function shape() {
-  // A node on a board whose image is not on disk yet runs here until it is.
-  const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => {
+  // A node moved to a board whose image is not on disk yet runs here until it
+  // is; one put down as that board waits for it, never having run as anything.
+  const nodes = MB.nodes.filter(n => kindOf[n.k] && !(n.board && !n.bbuild && !BV.view?.nodes?.some(v => v.name === n.name))).map(n => {
     const emu = !!(n.board && n.bbuild);
     const build = n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k);
     return { name: n.name, kind: n.k, build, board: emu ? n.board : '', ...(!emu && n.linux?.build === build ? { linux: n.linux!.launch } : {}) };
