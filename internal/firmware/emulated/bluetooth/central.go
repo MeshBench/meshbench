@@ -1,8 +1,8 @@
 package bluetooth
 
 import (
+	"context"
 	"errors"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/diag"
 )
@@ -10,8 +10,9 @@ import (
 // Radio is a board's Bluetooth as the workbench reaches it: an nRF52's radio
 // on the air (Air), or an ESP32's controller played at HCI (Controller).
 type Radio interface {
-	// Dial waits for a connectable advertisement and connects to it.
-	Dial(wait time.Duration) (*Central, error)
+	// Dial waits for a connectable advertisement, for as long as ctx lasts,
+	// and connects to it.
+	Dial(ctx context.Context) (*Central, error)
 	// OffersSerial is whether the board has advertised the serial service a
 	// companion is carried over, whatever its build is called.
 	OffersSerial() bool
@@ -48,8 +49,8 @@ func newCentral(link Carrier, adv Advert, bond bool) *Central {
 
 // Dial waits for the board's radio, then for a connectable advertisement,
 // and connects to it.
-func (a *Air) Dial(wait time.Duration) (*Central, error) {
-	adv, err := waitForAdvert(a, wait)
+func (a *Air) Dial(ctx context.Context) (*Central, error) {
+	adv, err := waitForAdvert(ctx, a)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +89,7 @@ func (c *Central) SecureConnections(pin uint32) error {
 	return c.Link.Encrypt(ltk)
 }
 
-func waitForAdvert(air *Air, wait time.Duration) (Advert, error) {
+func waitForAdvert(ctx context.Context, air *Air) (Advert, error) {
 	air.Flush()
 	found := make(chan Advert, 1)
 	failed := make(chan error, 1)
@@ -110,7 +111,7 @@ func waitForAdvert(air *Air, wait time.Duration) (Advert, error) {
 		return adv, nil
 	case err := <-failed:
 		return Advert{}, err
-	case <-time.After(wait):
+	case <-ctx.Done():
 		return Advert{}, errors.New("bluetooth: the board is not advertising")
 	}
 }

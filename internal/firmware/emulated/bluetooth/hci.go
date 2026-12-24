@@ -172,8 +172,7 @@ func (c *Controller) acl(hf uint16, p []byte) {
 }
 
 // Dial waits for the board to advertise, then connects as a phone would.
-func (c *Controller) Dial(wait time.Duration) (*Central, error) {
-	deadline := time.Now().Add(wait)
+func (c *Controller) Dial(ctx context.Context) (*Central, error) {
 	for {
 		c.mu.Lock()
 		ready := c.advertising && c.conn != nil && c.link == nil
@@ -189,7 +188,7 @@ func (c *Controller) Dial(wait time.Duration) (*Central, error) {
 			return newCentral(link, adv, true), nil
 		}
 		c.mu.Unlock()
-		if time.Now().After(deadline) {
+		if ctx.Err() != nil {
 			return nil, errors.New("bluetooth: the board is not advertising")
 		}
 		time.Sleep(100 * time.Millisecond)

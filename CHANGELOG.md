@@ -233,6 +233,9 @@ Espressif's QEMU fork at -32.
   parts already running carry on. The clock used to stop, and the emulator was
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
+- **A slow computer gets to use a board's Bluetooth.** Connecting waited by the
+  clock on the wall, so a computer that emulates a board at an eighth of its pace
+  gave up before the board's radio was up. It waits in the board's own time.
 - **A network opens with nothing left over from the last one.** The clock, the
   timeline, the scoreboard and coverage stayed on screen until play was pressed.
 - **An nRF52 build whose first wait is one tick starts.** The emulated clock

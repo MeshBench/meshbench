@@ -104,14 +104,14 @@ func TestTheControllerAnswersStartUp(t *testing.T) {
 func TestTheControllerConnectsAndEncrypts(t *testing.T) {
 	c := newTestController(t)
 	h := dialHost(t, c)
-	if _, err := c.Dial(200 * time.Millisecond); err == nil {
+	if _, err := c.Dial(lasting(t, 200*time.Millisecond)); err == nil {
 		t.Fatal("connected to a board that was not advertising")
 	}
 	h.command(0x2008, 3, 2, 1, 6)
 	h.event()
 	h.command(0x200a, 1)
 	h.event()
-	central, err := c.Dial(2 * time.Second)
+	central, err := c.Dial(lasting(t, 2*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
