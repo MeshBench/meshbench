@@ -83,6 +83,9 @@ func registerTerrainConsent(st *state.Store, s *Sim) {
 			s.warmMu.Lock()
 			s.warmed = false
 			s.warmMu.Unlock()
+			if s.eng != nil {
+				s.eng.ForgetMissingGround()
+			}
 			s.warm(st, len(s.nodes))
 			warming = true
 		}

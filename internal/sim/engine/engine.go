@@ -204,6 +204,8 @@ type Engine struct {
 	// this to say why a tick just took a while, rather than leaving it looking
 	// like nothing happened.
 	liveProfiles atomic.Int64
+	// moves counts SetNodePosition, for Moves.
+	moves atomic.Int64
 	// firmwareDown is which nodes' firmware has stopped answering - a
 	// crashed process, noticed once and then skipped rather than retried
 	// every tick. firmwareNewlyDown is the subset a caller has not yet been

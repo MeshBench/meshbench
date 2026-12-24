@@ -76,6 +76,7 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 	// nodes are, and the matrix this warm saves is a matrix of that geometry
 	// and no other.
 	eng, warmNodes, freqMHz, fp := s.eng, snapshotNodes(s.nodes), s.freqMHz, s.geomFP
+	moves := eng.Moves()
 	go func() {
 		defer cancel()
 		total := nodes * (nodes - 1) / 2
@@ -189,7 +190,12 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		// What was measured survives the process, keyed by the geometry it
 		// is about. On its own goroutine already, and after the staleness
 		// checks, so what lands on disk is a matrix somebody saw.
-		saveMatrix(s.matrixDir(), fp, eng.LinkCacheSnapshot())
+		//
+		// Unless a node moved while it ran: the snapshot then holds pairs from
+		// two layouts, and belongs under neither one's key.
+		if m := eng.LinkCacheSnapshot(); eng.Moves() == moves {
+			saveMatrix(s.matrixDir(), fp, m)
+		}
 		// The warm's own context has been cancelled by the time a rewarm
 		// supersedes this one, and the measurement it just finished still has
 		// to reach the store - so these inherit it without its cancellation.
@@ -299,8 +305,7 @@ func geometryFingerprint(nodes []scenario.Node, freqMHz float64, envDir string) 
 // reFingerprint re-keys the current geometry after something the fingerprint
 // covers has changed without the engine being rebuilt.
 //
-// Switching the environment is the only such change today, and it is why this
-// exists: the warm saves what it measured under the fingerprint held when it
+// Moving a node is one, and switching the environment is the other: the warm saves what it measured under the fingerprint held when it
 // started, so a buildings warm begun under the bare-earth key would file
 // building-priced numbers where the bare-earth ones belong, and the disk cache
 // would hand them back to the next session that opened over bare earth.

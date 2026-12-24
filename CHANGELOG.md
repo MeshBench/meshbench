@@ -204,6 +204,18 @@ Espressif's QEMU fork at -32.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A node dragged on the map no longer spoils the network it came from.** The
+  links measured from the new place were kept on disk as the links of the
+  layout before the move, so opening that network again, in any later session,
+  ran it on them: a repeater with a clear 29 dB path could be out of reach.
+  Measurements kept by earlier builds are measured again, once.
+- **Terrain downloaded after a network was measured counts.** A pair refused
+  because its ground had not arrived stayed refused, through Recompute and
+  through switching downloads on.
+- **An emulated nRF52 board running a Bluetooth companion no longer restarts by
+  itself after a few minutes.** A timer that fired at the moment the processor
+  went to sleep was handled late, and Nordic's radio software resets the chip
+  when that happens to it. Needs the new Renode, offered under Resources.
 - A board's power is averaged from when it started, not from when its power was first looked at
 - A comparison offers only builds that are on this computer. On a new installation it said
   there was one, where there were none, and offered no way to get two

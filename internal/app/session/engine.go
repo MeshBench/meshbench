@@ -360,7 +360,8 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 	if s.eng != nil && fp == s.geomFP {
 		carried = s.eng.LinkCacheSnapshot()
 	}
-	if carried == nil {
+	fromDisk := carried == nil
+	if fromDisk {
 		// Nothing in this process, but perhaps on disk: a matrix measured in
 		// a previous launch for this exact geometry is this geometry's
 		// matrix, and reading it is a file open instead of a warm.
@@ -393,6 +394,10 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 			// of it lands on this primed cache, but the thing that gets to
 			// say every pair has actually been measured.
 			s.eng.RestoreLinkCache(carried)
+			if fromDisk {
+				// Ground that was missing when it was written may be here now.
+				s.eng.ForgetMissingGround()
+			}
 		}
 	}()
 	if s.eng != nil {
