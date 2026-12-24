@@ -37,9 +37,14 @@ const maxArchiveEntry = 512 << 20
 // carries because the tools depend on it: QEMU resolves its own path to find
 // its ROM images beside it, and Renode's portable package is a tree its
 // runtime walks.
-func Archive(src, dir string, k Kind) error {
+//
+// skip names what to leave in the archive, and nil takes all of it.
+func Archive(src, dir string, k Kind, skip func(name string) bool) error {
+	if skip == nil {
+		skip = func(string) bool { return false }
+	}
 	if k == Zip {
-		return extractZip(src, dir)
+		return extractZip(src, dir, skip)
 	}
 	f, err := os.Open(src) //nolint:gosec // the archive this fetch just wrote
 	if err != nil {
@@ -53,7 +58,7 @@ func Archive(src, dir string, k Kind) error {
 			return fmt.Errorf("%s will not open as gzip: %w", src, err)
 		}
 		defer func() { _ = zr.Close() }()
-		return writeTar(tar.NewReader(zr), dir)
+		return writeTar(tar.NewReader(zr), dir, skip)
 	case TarXZ:
 		// xz rather than gzip because that is what the QEMU fork's
 		// cross-compiled matrix publishes, and the standard library has no
@@ -64,13 +69,13 @@ func Archive(src, dir string, k Kind) error {
 		if err != nil {
 			return fmt.Errorf("%s will not open as xz: %w", src, err)
 		}
-		return writeTar(tar.NewReader(zr), dir)
+		return writeTar(tar.NewReader(zr), dir, skip)
 	default:
 		return fmt.Errorf("%s is not an archive this knows how to open", src)
 	}
 }
 
-func writeTar(tr *tar.Reader, dir string) error {
+func writeTar(tr *tar.Reader, dir string, skip func(string) bool) error {
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -78,6 +83,9 @@ func writeTar(tr *tar.Reader, dir string) error {
 		}
 		if err != nil {
 			return fmt.Errorf("reading the archive: %w", err)
+		}
+		if skip(h.Name) {
+			continue
 		}
 		dst, err := Join(dir, h.Name)
 		if err != nil {

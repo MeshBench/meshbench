@@ -66,6 +66,9 @@ type toolAsset struct {
 	// level another tool's archive already uses: both QEMU builds unpack to
 	// qemu/, and installing one must not replace the other.
 	Into string
+	// Skip names what to leave out when unpacking, for an archive that carries
+	// much this computer has no use for.
+	Skip func(name string) bool
 	// Magic is what the executable must begin with once unpacked, so a build
 	// for the wrong platform is refused here rather than by the kernel three
 	// screens later.

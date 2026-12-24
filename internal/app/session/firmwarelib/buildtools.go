@@ -25,8 +25,11 @@ func buildTools(ctx context.Context, st *state.Store, job string) (string, error
 		return zig, nil
 	}
 	err := tools.Fetch(ctx, name, "", func(done, total int64) {
-		_, _ = st.Do(ctx, "job.progress", state.Job{ID: job, Done: int(done >> 10), Total: int(total >> 10),
-			What: fmt.Sprintf("getting the build tools, once: %d of %d MB", done/1e6, total/1e6)})
+		what := fmt.Sprintf("getting the build tools, once: %d of %d MB", done/1e6, total/1e6)
+		if done >= total {
+			what = "unpacking the build tools, once"
+		}
+		_, _ = st.Do(ctx, "job.progress", state.Job{ID: job, Done: int(done >> 10), Total: int(total >> 10), What: what})
 	})
 	if err != nil {
 		return "", err

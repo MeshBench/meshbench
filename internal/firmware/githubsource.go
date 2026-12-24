@@ -60,7 +60,7 @@ func FetchGitHub(ctx context.Context, repo, ref, dir string) error {
 		return plain.Error(err)
 	}
 	tree := filepath.Join(side, "tree")
-	if err := unpack.Archive(archive, tree, unpack.TarGzip); err != nil {
+	if err := unpack.Archive(archive, tree, unpack.TarGzip, nil); err != nil {
 		return err
 	}
 	// The archive holds one folder, named for the repository and the ref.

@@ -58,7 +58,7 @@ func TestAZipsLinkedFolderCanBeReadThroughTheLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := unpack.Archive(src, dir, unpack.Zip); err != nil {
+	if err := unpack.Archive(src, dir, unpack.Zip, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "r", "plugins", "a", "lib", "shared", "x.cpp"))

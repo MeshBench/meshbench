@@ -17,7 +17,7 @@ import (
 // rules that matter: every entry lands inside the tree, a link is followed only
 // to somewhere inside it, and nothing is written that is larger than anything
 // published here is.
-func extractZip(src, dir string) error {
+func extractZip(src, dir string, skip func(string) bool) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
 		return fmt.Errorf("%s will not open as a zip: %w", src, err)
@@ -27,6 +27,9 @@ func extractZip(src, dir string) error {
 	// that has to be there to copy.
 	var links []*zip.File
 	for _, e := range r.File {
+		if skip(e.Name) {
+			continue
+		}
 		if e.Mode()&os.ModeSymlink != 0 {
 			links = append(links, e)
 			continue

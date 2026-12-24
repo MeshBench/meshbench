@@ -1,6 +1,11 @@
 package resource
 
-import "github.com/MeshBench/meshbench/internal/firmware"
+import (
+	"runtime"
+	"strings"
+
+	"github.com/MeshBench/meshbench/internal/firmware"
+)
 
 // SourceBuildNeed is what a build from source is counted under: ToolsFor
 // (SourceBuildNeed) is what a branch cannot be built without. No node needs it.
@@ -13,7 +18,7 @@ func zigAsset(platform, ext, sha string, bytes int64, kind archiveKind, magic ex
 	if kind == zipArchive {
 		exe += ".exe"
 	}
-	return toolAsset{URL: zigBase + name + ext, SHA256: sha, Bytes: bytes, Kind: kind, Magic: magic,
+	return toolAsset{URL: zigBase + name + ext, SHA256: sha, Bytes: bytes, Kind: kind, Magic: magic, Skip: forAnotherSystem(runtime.GOOS),
 		Into: firmware.BuildToolsDir, Root: firmware.BuildToolsDir,
 		Binary: firmware.BuildToolsDir + "/" + name + "/" + exe}
 }
@@ -27,7 +32,7 @@ var zigRelease = toolRelease{
 	MCU:     SourceBuildNeed,
 	Why: "builds a MeshCore branch or pull request into something a node here can " +
 		"run; needed for that and nothing else, and fetched by the first build. " +
-		"It takes about 400 MB unpacked",
+		"It takes about 300 MB unpacked",
 	Terms: zigTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": zigAsset("x86_64-linux", ".tar.xz",
@@ -45,3 +50,39 @@ const zigTerms = "Zig is MIT, from the Zig Software Foundation, and is downloade
 	"its own site. It carries LLVM and Clang (Apache-2.0 with LLVM exceptions) " +
 	"and the headers and libraries of each system it builds for, under their " +
 	"own licences. It is run as a separate process and is not linked into MeshBench."
+
+// forAnotherSystem is whether a file of the compiler's serves only computers
+// other than this one. It carries every system's headers and C library, most
+// of twenty thousand small files, and Windows scans each one as it is written.
+func forAnotherSystem(goos string) func(name string) bool {
+	library := map[string]string{"linux": "glibc", "windows": "mingw", "darwin": "darwin"}[goos]
+	return func(name string) bool {
+		_, in, _ := strings.Cut(name, "/") // the folder named for the release
+		if strings.HasPrefix(in, "doc/") || strings.HasPrefix(in, "lib/docs/") {
+			return true
+		}
+		if headers, ok := strings.CutPrefix(in, "lib/libc/include/"); ok && headers != "" {
+			target, _, _ := strings.Cut(headers, "/")
+			return !headersFor(goos, target)
+		}
+		if libc, ok := strings.CutPrefix(in, "lib/libc/"); ok && libc != "" {
+			which, _, _ := strings.Cut(libc, "/")
+			return which != "include" && which != library
+		}
+		return false
+	}
+}
+
+// headersFor is whether a folder of headers, named processor-system-library,
+// is one a build here looks in.
+func headersFor(goos, target string) bool {
+	cpu, rest, _ := strings.Cut(target, "-")
+	system, _, _ := strings.Cut(rest, "-")
+	switch cpu {
+	case "generic":
+		return goos == "linux" && rest == "glibc"
+	case "any", "x86", "x86_64", "aarch64":
+		return system == goos && !strings.Contains(rest, "musl")
+	}
+	return false
+}

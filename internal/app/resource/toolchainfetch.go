@@ -126,7 +126,7 @@ func (t *Toolchain) unpack(rel toolRelease, a toolAsset, archive string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(side) }()
-	if err := unpack.Archive(archive, filepath.Join(side, a.Into), a.Kind); err != nil {
+	if err := unpack.Archive(archive, filepath.Join(side, a.Into), a.Kind, a.Skip); err != nil {
 		return err
 	}
 	if !fileExists(filepath.Join(side, filepath.FromSlash(a.Binary))) {
