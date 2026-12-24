@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"github.com/MeshBench/meshbench/internal/diag/console"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/packaging/icons"
 	"log"
 	"os"
 	"os/signal"
@@ -35,6 +36,10 @@ func init() {
 	application.RegisterEvent[[]string]("confirmquit")
 	application.RegisterEvent[ShellAsk]("shell")
 }
+
+// darkTitleBar is what Windows draws above the page, which has no light
+// colours to match a light one.
+var darkTitleBar = application.WindowsWindow{Theme: application.Dark}
 
 func main() {
 	// Windows starts a windowed program with nowhere to print, so -version said
@@ -72,6 +77,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "MeshBench",
 		Description: "MeshBench 3",
+		Icon:        icons.PNG,
 		Services:    []application.Service{application.NewService(b), application.NewService(bb)},
 		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
@@ -90,6 +96,7 @@ func main() {
 		MinHeight:        600,
 		BackgroundColour: application.NewRGB(11, 10, 18),
 		URL:              "/",
+		Windows:          darkTitleBar,
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if b.quitting.Load() {
