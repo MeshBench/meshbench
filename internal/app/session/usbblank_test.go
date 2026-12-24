@@ -2,6 +2,8 @@ package session
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -144,5 +146,29 @@ func TestAChipInResetIsSilent(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Error("the new chip was never let speak")
+	}
+}
+
+// The first ESP32 keeps its bootloader at 0x1000 and an S3 at 0x0. A T-Beam
+// that had been flashed whole was told that only its application was there.
+func TestAWholeFlashIsKnownOnEitherChip(t *testing.T) {
+	for name, c := range map[string]struct {
+		at    []int
+		whole bool
+	}{
+		"S3": {[]int{0, appOffset}, true}, "ESP32": {[]int{0x1000, appOffset}, true},
+		"application only": {[]int{appOffset}, false}, "erased": {nil, false},
+	} {
+		flash := bytes.Repeat([]byte{0xff}, 128<<10)
+		for _, at := range c.at {
+			flash[at], flash[at+1] = 0xE9, 3
+		}
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "flash.bin"), flash, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, why, err := flashedESP32(dir); err != nil || (why == "") != c.whole {
+			t.Errorf("%s: %q, %v", name, why, err)
+		}
 	}
 }

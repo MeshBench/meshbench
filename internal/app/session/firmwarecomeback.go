@@ -52,6 +52,7 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 		s.comeBack = false
 		return
 	}
+	s.holdUnflashed()
 	err := s.firmwareStartBlocker()
 	if err != nil && s.partUp && !slices.ContainsFunc(s.missingBuilds(), func(m missingBuild) bool { return s.wasUp[m.Node] }) {
 		// It was running without those nodes before the change, so it does

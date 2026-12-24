@@ -60,13 +60,20 @@ func flashedESP32(dir string) (flashed, string, error) {
 	// What a flasher writes without its erase box ticked is only the
 	// application, at 0x10000: an update for a board that already has a
 	// bootloader. A blank one has none, and would not start.
-	if len(flash) > appOffset && flash[appOffset] == 0xE9 && (len(img) == 0 || img[0] != 0xE9) {
+	if len(flash) > appOffset && flash[appOffset] == 0xE9 && !startsWithBootloader(img) {
 		return flashed{}, "only the application was written, at 0x10000, with no bootloader before it: a blank board needs the whole image, so tick Erase device in the flasher (it then writes the merged image from 0x0) and flash it again", nil
 	}
-	if len(img) == 0 || img[0] != 0xE9 {
+	if !startsWithBootloader(img) {
 		return flashed{}, "nothing has been flashed onto it yet", nil
 	}
 	return flashed{img: img}, "", nil
+}
+
+// startsWithBootloader says whether an image has a bootloader where the chip
+// looks for one: at 0x0 on an S3 and the chips after it, and at 0x1000 on the
+// first ESP32, whose merged images open with erased bytes.
+func startsWithBootloader(img []byte) bool {
+	return len(img) > 0x1000 && (img[0] == 0xE9 || (img[0] == 0xFF && img[0x1000] == 0xE9))
 }
 
 // keepFlashed puts what was flashed onto a blank board into the library as a

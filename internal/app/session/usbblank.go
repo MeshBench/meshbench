@@ -274,17 +274,35 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if b == nil {
 			return nil, fmt.Errorf("no blank board is powered up")
 		}
-		dir := firmware.NodeWorkDir(b.name)
-		read := flashedESP32
-		if bd, err := hw.BoardByName(b.board); err == nil && bd.Renode != nil {
-			read = flashedNRF52
-		}
-		f, why, err := read(dir)
+		f, why, err := flashedOnto(b.name, b.board)
 		if err != nil || why != "" {
 			return map[string]any{"kept": false, "why": why}, err
 		}
 		return keepFlashed(st, w, b, f, firmware.CanonicalRole(role), version)
 	})
+}
+
+// flashedOnto is what a blank board holds now, or why it holds nothing yet.
+func flashedOnto(name, board string) (flashed, string, error) {
+	read := flashedESP32
+	if bd, err := hw.BoardByName(board); err == nil && bd.Renode != nil {
+		read = flashedNRF52
+	}
+	return read(firmware.NodeWorkDir(name))
+}
+
+// holdUnflashed puts every blank board nobody has flashed back in its
+// bootloader for its next start. A new engine knows nothing of the last one's,
+// and a chip started from erased flash only crashes and tries again for ever.
+func (s *Sim) holdUnflashed() {
+	for _, n := range s.nodes {
+		if !n.Firmware.Blank {
+			continue
+		}
+		if _, why, err := flashedOnto(n.Name, n.Firmware.Board); err != nil || why != "" {
+			s.eng.SetBootloader(n.Name, true)
+		}
+	}
 }
 
 // mayEmulate refuses a board the engine would refuse to start, in its words,
