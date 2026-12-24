@@ -204,6 +204,8 @@ Espressif's QEMU fork at -32.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A long run needs less memory: the record of who heard what takes about 60% less, for
+  the same answers
 - Run and Export on an experiment's setup page keep their size, where the note beside them
   squashed one and pushed the other off the panel
 - The licences page says that the Nordic SoftDevice is downloaded on request, where it

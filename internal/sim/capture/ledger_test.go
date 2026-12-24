@@ -1,6 +1,11 @@
 package capture
 
-import "testing"
+import (
+	"fmt"
+	"slices"
+	"testing"
+	"unsafe"
+)
 
 // The five outcomes must stay distinct — collapsing any two of them is the
 // packet-model failure this whole package exists to avoid.
@@ -54,5 +59,31 @@ func TestSummariseCountsTheInterestingCases(t *testing.T) {
 	// The headline number a planner reads: reached 4 of 5, only 1 relayed.
 	if len(l.ForPacket(4471)) != 5 {
 		t.Errorf("ForPacket returned %d rows, want 5", len(l.ForPacket(4471)))
+	}
+}
+
+// The rows are packed, so what comes back has to be what went in, to the bit
+// and in order, over more than one block and for an outcome nobody listed.
+func TestTheLedgerGivesBackWhatItWasGiven(t *testing.T) {
+	outcomes := []Outcome{OutOfRange, NotDemodulated, CRCFailed, DroppedByFirmware, Relayed, Accepted, ""}
+	var l Ledger
+	var want []Reception
+	for i := range blockRows*2 + 7 {
+		r := Reception{
+			PacketID: uint64(i / 5), FromNode: fmt.Sprint("n", i%60), ToNode: fmt.Sprint("n", i%59),
+			Offered: i%2 == 0, RSSIdBm: -90.123456789 - float64(i)/7, SNRdB: float64(i) / 3,
+			Demod: i%3 == 0, CRCOK: i%5 == 0, Outcome: outcomes[i%len(outcomes)], FirmwareSaw: i%7 == 0,
+		}
+		l.Record(r)
+		want = append(want, r)
+	}
+	if got := l.Rows(); !slices.Equal(got, want) {
+		t.Fatal("the rows did not come back as they were given")
+	}
+	if got := l.ForPacket(820); !slices.Equal(got, want[4100:4105]) {
+		t.Errorf("packet 820 gave %+v", got)
+	}
+	if size := unsafe.Sizeof(row{}); size > 40 {
+		t.Errorf("a row takes %d bytes; a long run holds millions of them", size)
 	}
 }

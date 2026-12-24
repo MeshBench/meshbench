@@ -1062,22 +1062,31 @@ does not yet widen every downstream result the way HAM-34 does in hamreach.
 | Raster, one core | 50 M profile-steps/s | MSIM-3 |
 | Native node, lockstep | 10 s simulated in 3.0 ms (**3323×**) | MSIM-41, elite |
 | Emulated node | roughly 1× real time | MSIM-13 |
+| 376 native nodes of real firmware, light traffic | 1× real time, 1.1 GB for the workbench and 1.5 GB for the nodes | an ordinary Windows laptop |
+| 56 native nodes at the network's own traffic | about 80,000 events an hour | desktop |
 
 **What has not been measured, and matters:**
 
 - **Lockstep at scale.** One native node at 1 ms ticks is 1000 socket round
   trips per simulated second. A 100-node scenario is 100,000 per second across
-  100 processes, and the 3323× figure will not survive that. The tick
-  granularity may have to be coarsened, or nodes batched — neither is designed.
+  100 processes, and the 3323× figure does not survive that: 56 nodes ran at
+  about ten times real time, and 376 were only asked to keep real time.
 - **GPU end to end.** Four kernels now have CPU twins tested against them —
   dechirp, demod, coverage (including its fold) and pairs — so the individual
   answers agree. What has still never happened is a *full scenario* run on the
   GPU path from end to end, which is where a mismatch in how the pieces are
   scheduled together would show up rather than in any one kernel.
-- **Memory at 100+ nodes.** Never run.
+- **A busy network of hundreds of nodes, for hours.** The 376-node run was
+  minutes long.
 
-The honest headline: **a 20-node native scenario is comfortable today; a
-100-node one is a plan, not a measurement.**
+**A run's whole record is kept in memory until it is reset.** Every event, and
+what every receiver in reach made of every transmission, stays readable for the
+packet inspector and the timeline. On the 56-node network that is about 40 MB
+an hour of simulated time, so a simulated day is about 1 GB. Resetting the run
+frees it; nothing trims it meanwhile.
+
+The honest headline: **a few hundred native nodes run in real time on a laptop;
+long runs of a busy network are limited by memory first.**
 
 ---
 

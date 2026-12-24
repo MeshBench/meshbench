@@ -49,19 +49,96 @@ type Reception struct {
 }
 
 // Ledger accumulates receptions and answers questions about them.
+//
+// A run adds a row for every receiver in reach of every transmission and keeps
+// them all, some hundreds of thousands an hour on a busy mesh, so a row is held
+// in a third of a Reception's size: names and outcomes as numbers, flags as
+// bits, in blocks that are never copied to make room for more.
 type Ledger struct {
-	rows []Reception
+	blocks   [][]row
+	names    []string
+	number   map[string]uint32
+	outcomes []Outcome
 }
 
-func (l *Ledger) Record(r Reception) { l.rows = append(l.rows, r) }
+type row struct {
+	packet    uint64
+	rssi, snr float64
+	from, to  uint32
+	outcome   uint8
+	flags     uint8
+}
+
+const blockRows = 4096
+
+const (
+	offered uint8 = 1 << iota
+	demod
+	crcOK
+	firmwareSaw
+)
+
+// Record adds one reception.
+func (l *Ledger) Record(r Reception) {
+	n := len(l.blocks)
+	if n == 0 || len(l.blocks[n-1]) == blockRows {
+		l.blocks = append(l.blocks, make([]row, 0, blockRows))
+		n++
+	}
+	l.blocks[n-1] = append(l.blocks[n-1], row{
+		packet: r.PacketID, rssi: r.RSSIdBm, snr: r.SNRdB,
+		from: l.numberOf(r.FromNode), to: l.numberOf(r.ToNode), outcome: l.outcomeOf(r.Outcome),
+		flags: bit(r.Offered, offered) | bit(r.Demod, demod) | bit(r.CRCOK, crcOK) | bit(r.FirmwareSaw, firmwareSaw),
+	})
+}
+
+func bit(on bool, b uint8) uint8 {
+	if on {
+		return b
+	}
+	return 0
+}
+
+func (l *Ledger) numberOf(name string) uint32 {
+	if n, ok := l.number[name]; ok {
+		return n
+	}
+	if l.number == nil {
+		l.number = map[string]uint32{}
+	}
+	n := uint32(len(l.names))
+	l.number[name], l.names = n, append(l.names, name)
+	return n
+}
+
+func (l *Ledger) outcomeOf(o Outcome) uint8 {
+	for i, have := range l.outcomes {
+		if have == o {
+			return uint8(i)
+		}
+	}
+	l.outcomes = append(l.outcomes, o)
+	return uint8(len(l.outcomes) - 1)
+}
+
+func (l *Ledger) reception(r row) Reception {
+	return Reception{
+		PacketID: r.packet, FromNode: l.names[r.from], ToNode: l.names[r.to],
+		Offered: r.flags&offered != 0, RSSIdBm: r.rssi, SNRdB: r.snr,
+		Demod: r.flags&demod != 0, CRCOK: r.flags&crcOK != 0,
+		Outcome: l.outcomes[r.outcome], FirmwareSaw: r.flags&firmwareSaw != 0,
+	}
+}
 
 // ForPacket returns every receiver's view of one transmission — the query that
 // answers "who heard this, and why not".
 func (l *Ledger) ForPacket(id uint64) []Reception {
 	var out []Reception
-	for _, r := range l.rows {
-		if r.PacketID == id {
-			out = append(out, r)
+	for _, b := range l.blocks {
+		for _, r := range b {
+			if r.packet == id {
+				out = append(out, l.reception(r))
+			}
 		}
 	}
 	return out
@@ -94,8 +171,16 @@ func (l *Ledger) Summarise(id uint64) Summary {
 	return s
 }
 
-// Rows returns every recorded reception.
-func (l *Ledger) Rows() []Reception { return l.rows }
+// Rows returns every recorded reception, in the order they were recorded.
+func (l *Ledger) Rows() []Reception {
+	var out []Reception
+	for _, b := range l.blocks {
+		for _, r := range b {
+			out = append(out, l.reception(r))
+		}
+	}
+	return out
+}
 
 // Classify derives the outcome from the physical facts plus what the firmware
 // did. Kept in one place so the five states cannot drift apart across callers.
