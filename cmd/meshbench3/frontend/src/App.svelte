@@ -2,7 +2,7 @@
   import { bestCase } from './lib/bestcase';
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
-  import { D, S, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady } from './lib/store.svelte';
+  import { D, S, load, run, act, startFlow, home, toast, openForm, SPEEDS, FASTEST, ensureReady, UI } from './lib/store.svelte';
   import { MB, TEMPLATES } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard, restoreDrawing, startFrom } from './lib/savedboards.svelte';
   import MapView from './lib/MapView.svelte';
@@ -25,7 +25,9 @@
   import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit, switchField, closeParked, forgetSelection, again } from './lib/files.svelte';
   import { B as BF } from './lib/api';
   import { Events } from '@wailsio/runtime';
-  import { inWindow } from './lib/floating';
+  import ContextMenu from './lib/ContextMenu.svelte';
+  import Splitter from './lib/Splitter.svelte';
+  import { share } from './lib/across.svelte';
 
   let chooser = $state(false);
   $effect(() => { if (chooser) listBoards(); });
@@ -66,6 +68,7 @@
   }
   onMount(() => {
     listenShell();
+    const unshare = share(false);
     load().then(startup);
     Events.On('confirmquit', (e: any) => askQuit(e.data as string[]));
     const k = (e: KeyboardEvent) => {
@@ -81,7 +84,7 @@
       else if (e.key === 'Escape') { S.ctx = null; help = false; S.form = ''; chooser = false; F.open = false; if (F.ask?.kind === 'sure') F.ask.then(false); F.ask = null; F.menu = false; }
     };
     window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    return () => { window.removeEventListener('keydown', k); unshare(); };
   });
   // The transport drives whichever bench is in front: the Field's session, or
   // the Breadboard's own.
@@ -136,7 +139,7 @@
 </script>
 
 {#if D.ready}
-<div class="app" class:guided={S.guided}>
+<div class="app" class:guided={S.guided} style:--rail="{UI.sizes.rail}px" style:--side="{UI.sizes.side}px" style:--dock="{UI.sizes.dock}px">
   <div class="docs">
     <FileMenu onnew={() => (chooser = true)} />
     {#if fieldOpen()}<button type="button" class="doc" style="order:{D.view?.order ?? 0}" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{#if D.view?.dirty}<i class="dot" aria-hidden="true"></i>{/if}{D.view?.name ? title(D.view.name) : title(D.project)}</b><small>Field · {D.nodes.length} {D.nodes.length === 1 ? 'node' : 'nodes'}{#if D.view?.dirty}{' · unsaved'}{/if}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeField(); }} onkeydown={e => { if (e.key === 'Enter') closeField(); }}>×</span></button>{/if}
@@ -188,6 +191,7 @@
           {/each}
         {/each}
       </nav>
+      <Splitter part="rail" label="Width of the list of tools" />
     {/if}
     <main class="stage">
       {#if S.lens === 'bench'}<BenchView />{:else if fieldOpen()}<MapView />{/if}
@@ -209,11 +213,11 @@
         </div>
       {/if}
     </main>
-    {#if !nothingOpen}<svelte:boundary onerror={e => broke('panel', e)}><Inspector />{#snippet failed(_, reset)}<aside class="broke"><b>This panel stopped working</b><p>The run and your network are not affected. The reason is in the log.</p><button type="button" class="btn" onclick={() => { S.sel = { kind: 'none' }; reset(); }}>Show it again</button></aside>{/snippet}</svelte:boundary>{/if}
+    {#if !nothingOpen}<Splitter part="side" label="Width of the side panel" /><svelte:boundary onerror={e => broke('panel', e)}><Inspector />{#snippet failed(_, reset)}<aside class="broke"><b>This panel stopped working</b><p>The run and your network are not affected. The reason is in the log.</p><button type="button" class="btn" onclick={() => { S.sel = { kind: 'none' }; reset(); }}>Show it again</button></aside>{/snippet}</svelte:boundary>{/if}
   </div>
 
   {#if !S.guided && S.lens === 'map' && fieldOpen()}
-    <svelte:boundary onerror={e => broke('dock', e)}><Dock />{#snippet failed(_, reset)}<div class="broke"><b>This part stopped working</b><button type="button" class="btn" onclick={() => { S.dock = 'Timeline'; reset(); }}>Show it again</button></div>{/snippet}</svelte:boundary>
+    <div class="foot"><Splitter part="dock" label="Height of the panel under the map" /><svelte:boundary onerror={e => broke('dock', e)}><Dock />{#snippet failed(_, reset)}<div class="broke"><b>This part stopped working</b><button type="button" class="btn" onclick={() => { S.dock = 'Timeline'; reset(); }}>Show it again</button></div>{/snippet}</svelte:boundary></div>
   {/if}
 
   <footer class="status">
@@ -226,12 +230,7 @@
     <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
 
-{#if S.ctx}
-  <button type="button" class="ctxscrim" aria-label="Close menu" onclick={() => (S.ctx = null)} oncontextmenu={e => { e.preventDefault(); S.ctx = null; }}></button>
-  <div class="ctx" use:inWindow style:left="{S.ctx.x}px" style:top="{S.ctx.y}px" role="menu">
-    {#each S.ctx.items as it}<button type="button" role="menuitem" onclick={() => { const c = it; S.ctx = null; if (c.act) c.act(); else if (c.verb) act(c.verb); }}>{it.label}{#if it.verb}<code>{it.verb}</code>{/if}</button>{/each}
-  </div>
-{/if}
+<ContextMenu />
 {#if chooser}
   <div class="scrim2" role="presentation" onclick={() => (chooser = false)}></div>
   <div class="chooser" role="dialog" aria-label="New bench">
@@ -322,8 +321,11 @@
   .ib:hover{border-color:var(--line);background:var(--s2)}
   .ib svg{width:18px;height:18px}
   .clock{font-family:var(--mono);font-size:12.5px;color:var(--dim);padding:0 6px}
-  .body{display:grid;grid-template-columns:210px minmax(0,1fr) 350px;min-height:0}
-  .body.norail{grid-template-columns:minmax(0,1fr) 350px}
+  /* The map keeps its least width in a window made smaller since the edge
+     was dragged, so the panel gives way before it does. */
+  .body{position:relative;display:grid;grid-template-columns:var(--rail) minmax(320px,1fr) minmax(280px,var(--side));min-height:0}
+  .body.norail{grid-template-columns:minmax(320px,1fr) minmax(280px,var(--side))}
+  .foot{position:relative;min-width:0}
   .body.bare{grid-template-columns:minmax(0,1fr)}
   /* A phone: one column, the map first and the panel under it. The rail's
      items are reachable from the search box, so it gives up its width. */
@@ -364,10 +366,6 @@
   .ev{display:grid;grid-template-columns:70px 130px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid #1e1b2a;font-size:13px}
   .status>span{white-space:nowrap}.status>span:first-child,.status .note{min-width:60px;overflow:hidden;text-overflow:ellipsis}.status .note{flex-shrink:3}.status button{flex:none}
   .status{display:flex;gap:12px;padding:5px 12px;font-size:12.5px;color:var(--dim);background:var(--sunk);border-top:1px solid var(--line)}
-  .ctxscrim{position:fixed;inset:0;z-index:50;background:none;border:0}
-  .ctx{position:fixed;z-index:51;width:260px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-  .ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px}
-  .ctx button:hover{background:var(--s3)}.ctx code{color:var(--faint);font-size:10.5px}
   .help{position:fixed;z-index:45;right:16px;top:100px;width:360px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
   .help dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:12px 0;font-size:13px}.help dd{margin:0;color:var(--dim)}
   .loading{display:grid;place-items:center;height:100%;color:var(--dim)}

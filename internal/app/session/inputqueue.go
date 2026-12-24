@@ -155,6 +155,19 @@ func (s *Sim) settleForReply(w *state.World) {
 	w.NowMs = s.eng.NowMs()
 }
 
+// settleUntil steps the clock until a reply has landed, playing or not. The
+// ticker steps on this same goroutine, so a verb that waited for it would
+// wait for ever: it takes the steps the ticker was about to.
+func (s *Sim) settleUntil(w *state.World, landed func() bool) {
+	if s.replaying {
+		return
+	}
+	for i := 0; i < 60 && !landed(); i++ {
+		s.step(w)
+	}
+	w.NowMs = s.eng.NowMs()
+}
+
 // pausedNote is what a console adds under a command accepted while the clock
 // is stopped. The firmware's own "OK - Advert sent" is true from its
 // side: it queued the packet. Nothing goes on the air until the engine steps,

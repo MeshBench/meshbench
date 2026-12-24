@@ -76,7 +76,7 @@
     }
   },
   "panel.pop_out": {
-    "what": "send a panel out into a window of its own, so a second monitor can hold what the layout has no room for",
+    "what": "open a panel, a tab from under the map, or the map in a window of its own, so a second monitor can hold what the layout has no room for",
     "params": [
       {
         "name": "name",

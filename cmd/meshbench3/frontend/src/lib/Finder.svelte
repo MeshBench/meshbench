@@ -1,7 +1,7 @@
 <script lang="ts">
   import { B } from './api';
   import type { Hit } from './api';
-  import { D, S, act, goTo, openForm, startFlow } from './store.svelte';
+  import { D, S, look, goTo, openForm, startFlow } from './store.svelte';
   import { MT } from './maptool.svelte';
 
   let input: HTMLInputElement;
@@ -80,7 +80,7 @@
               {#each g.items as it}
                 <div class="it">
                   <button type="button" class="ith" onclick={() => { S.finder = false; browse = false; goTo(openMode, it.id); }}><b>{it.name}</b><small>{it.blurb}</small></button>
-                  <div class="vs">{#each it.verbs as v}<button type="button" onclick={() => act(v)}>{v}</button>{/each}</div>
+                  <div class="vs">{#each it.verbs as v}<button type="button" onclick={() => look(v)}>{v}</button>{/each}</div>
                 </div>
               {/each}
             {/each}

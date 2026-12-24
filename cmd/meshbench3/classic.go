@@ -202,9 +202,8 @@ func (c *classicUI) OpenFirmwareWindow(_, _, _ string) error {
 }
 
 // OpenPanel opens a panel where this window keeps it, or in a window of its
-// own when asked for one. The dock's tabs, the map and System's sections are
-// parts of the main window, so one of those asked for in a window opens in
-// place and says so.
+// own when asked for one. System's sections are parts of the main window, so
+// one of those asked for in a window opens in place and says so.
 func (c *classicUI) OpenPanel(name, whereTo string) error {
 	to, ok := where(name)
 	if !ok {
@@ -212,10 +211,13 @@ func (c *classicUI) OpenPanel(name, whereTo string) error {
 	}
 	if whereTo == "window" {
 		if m, it, ok := itemOf(to); ok {
-			if r := c.b.OpenItem(m, it.ID, it.Name); !r.OK {
-				return fmt.Errorf("%s", r.Said)
-			}
-			return nil
+			return refused(c.b.OpenItem(m, it.ID, it.Name))
+		}
+		if tab, ok := strings.CutPrefix(to, "dock:"); ok {
+			return refused(c.b.OpenDock(tab))
+		}
+		if to == "" {
+			return refused(c.b.OpenMap())
 		}
 		c.b.app.Event.Emit("said", name+" opened in place: it is part of the main window rather than a panel of its own")
 	}
@@ -228,6 +230,14 @@ func (c *classicUI) OpenPanel(name, whereTo string) error {
 		return c.ask("shell.system", map[string]any{"section": strings.TrimPrefix(to, "system:")})
 	}
 	return c.ask("shell.view", map[string]any{"item": to})
+}
+
+// refused is a window's answer as an error, or nil for one that opened.
+func refused(r Result) error {
+	if r.OK {
+		return nil
+	}
+	return fmt.Errorf("%s", r.Said)
 }
 
 // itemOf is the mode an item sits in, for a panel's own window, which is
@@ -258,8 +268,12 @@ func (c *classicUI) ResetLayout() { _ = c.ask("shell.reset", nil) }
 // or puts away the panel a classic script had popped out.
 func (c *classicUI) CloseWindow(name string) error {
 	if c.b.app != nil {
-		names := []string{name, "node:" + name, "output:" + name}
+		names := []string{name, "node:" + name, "output:" + name, "bench-node:" + name, "bench-output:" + name}
 		if to, ok := where(name); ok {
+			names = append(names, to)
+			if to == "" {
+				names = append(names, "map:field")
+			}
 			if m, it, ok := itemOf(to); ok {
 				names = append(names, "item:"+m+"/"+it.ID)
 			}
@@ -340,6 +354,7 @@ func (c *classicUI) SaveView(name string) error {
 	c.b.shell.mu.Lock()
 	now := c.b.shell.saw
 	c.b.shell.mu.Unlock()
+	now.Windows = c.b.sideWindows()
 	v := readViews()
 	v[name] = now
 	return writeViews(v)
@@ -350,8 +365,11 @@ func (c *classicUI) LoadView(name string) error {
 	if !ok {
 		return fmt.Errorf("no saved view %q; there is: %s", name, strings.Join(c.ListViews(), ", "))
 	}
+	if s.Windows != nil {
+		c.b.arrangeWindows(s.Windows)
+	}
 	return c.ask("shell.arrange", map[string]any{"mode": s.Mode, "item": s.Item, "lens": s.Lens,
-		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale})
+		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale, "sizes": s.Sizes})
 }
 
 func (c *classicUI) ListViews() []string {

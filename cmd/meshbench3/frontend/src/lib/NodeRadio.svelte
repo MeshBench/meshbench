@@ -5,7 +5,7 @@
   import { S } from './store.svelte';
   type Radio = { freq_mhz: number; bandwidth_hz: number; spreading_factor: number; coding_rate: number; tx_dbm: number };
   type Answer = { node: string; assumed: Radio; reported: Radio | null; note?: string; differences?: string[] };
-  let { node, api, playing }: { node: string; api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string; value?: any }> }; playing: boolean } = $props();
+  let { node, api, playing, adoptable = false }: { node: string; api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string; value?: any }> }; playing: boolean; adoptable?: boolean } = $props();
   let r = $state<Answer | null>(null), said = $state(''), asking = $state(false);
 
   async function ask() {
@@ -23,6 +23,13 @@
     const x = await api.Do('sim.step', {});
     if (!x.ok) { said = x.said; return; }
     await ask();
+  }
+  // The model taking the node's word for it. The engine is rebuilt on the new
+  // numbers, so the run goes back to its start, which is said beside the button.
+  async function adopt() {
+    const x = await api.Do('node.radio_adopt', { node });
+    said = x.ok ? '' : x.said;
+    if (x.ok) await ask();
   }
   let asked = '';
   $effect(() => { if (node !== asked) { asked = node; r = null; ask(); } });
@@ -47,6 +54,8 @@
   </table>
   {#if r.reported}
     <p class="note">{r.differences?.length ? `The node disagrees with the model: ${r.differences.join('; ')}.` : 'The node agrees with the model.'}</p>
+    {#if r.differences?.length && adoptable}<button type="button" class="btn" onclick={adopt}>Use the node's settings</button><p class="note">Measures every link again, and takes the run back to its start.</p>
+    {:else if r.differences?.length}<p class="note">Open this node's chat in Messages, and the model can take the node's settings.</p>{/if}
   {:else if asking}
     <p class="note">Asking the node over its console…</p>
   {:else if !playing}

@@ -5696,17 +5696,17 @@ Change what a future run tells its nodes, a switch at a time, leaving every sett
 | `set_name` | bool | optional | send each node its scenario name; absent leaves it alone, and off leaves a node reporting as its board type |
 | `set_position` | bool | optional | send each node its latitude and longitude; absent leaves it alone, and off leaves a node advertising no position |
 | `set_clock` | bool | optional | set every node to the run's own epoch; absent leaves it alone, and off leaves clocks that reject traffic as replays |
-| `region_from_area` | bool | optional | define a transport region named after the study area; absent leaves it alone |
-| `default_scope` | bool | optional | make that region the one nodes originate under; absent leaves it alone, and off leaves them relaying but never originating |
-| `advert_hops` | number | optional | how far an advert may flood; absent leaves it alone and zero says nothing to the firmware |
+| `region_from_area` | bool | optional | define a transport region named after the first study area, in one lower-case word, on every node that transmits; absent leaves it alone, and with no study area nothing is sent |
+| `default_scope` | bool | optional | with region_from_area, make that region the one nodes originate under, over the scenario's own; absent leaves it alone |
+| `advert_hops` | number | optional | kept and read back, and sent as `set advert.hops`, which no MeshCore release takes; flood_max_advert is the limit the firmware has |
 | `advert_minutes` | number | optional | how often a node says it is there; absent leaves it alone, zero means never, and anything outside 60 to 240 is clamped into that range because the firmware refuses the rest |
-| `stagger_ms` | number | optional | milliseconds between node starts; absent leaves it alone |
+| `stagger_ms` | number | optional | kept and read back; nodes start together whatever it says, because nothing staggers a start yet |
 | `flood_max_advert` | number | optional | how far an advert is relayed; absent leaves it alone and zero leaves the firmware's own limit |
 | `path_hash_mode` | number | optional | the repeaters' path-hash mode; absent leaves it alone and negative says nothing to the firmware |
 | `comp_path_hash_mode` | number | optional | the companions' own, which is a different question from the repeaters'; absent leaves it alone and negative falls back to path_hash_mode |
-| `loop_detect` | string | optional | the firmware's loop-detect setting, sent only to nodes that transmit; absent or empty leaves it alone |
-| `cad` | string | optional | the firmware's CAD mode, sent only to nodes that transmit; absent or empty leaves it alone |
-| `extra` | string | optional | further console lines, one per line, sent after the rest and unchecked; absent or empty leaves it alone |
+| `loop_detect` | string | optional | the firmware's loop-detect setting, `off`, `minimal`, `moderate` or `strict`, sent only to nodes that transmit; absent leaves it alone and empty goes back to the firmware's own |
+| `cad` | string | optional | the firmware's CAD mode, `on` or `off`, sent only to nodes that transmit; absent leaves it alone and empty goes back to the firmware's own |
+| `extra` | string | optional | further console lines, one per line, sent after the rest and unchecked; absent leaves it alone and empty sends none |
 
 **Answers** `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra`. Every setting comes back, the same shape as `provisioning.get`, so one call both changes and reads. Nothing reaches a node that is already running: this is what the next start sends, and `provisioning.apply` is what changes a mesh that is up.
 
@@ -6824,7 +6824,7 @@ Planned, not written: no client defines `wb.ui` yet - the window: panels, views,
 
 **Refuses when no window is attached.**
 
-Send a panel out into a window of its own, so a second monitor can hold what the layout has no room for.
+Open a panel, a tab from under the map, or the map in a window of its own, so a second monitor can hold what the layout has no room for.
 
 **Takes**
 
@@ -6946,7 +6946,7 @@ Planned, not written: no client defines `wb.ui` yet - the window: panels, views,
 
 **Refuses when no window is attached.**
 
-Put a saved arrangement back, windows and all.
+Put a saved arrangement back: what was open, the panels' sizes, and the windows beside the main one, which close if it had none. A Wayland desktop places windows itself, so there only their size comes back.
 
 **Takes**
 
@@ -6972,7 +6972,7 @@ Planned, not written: no client defines `wb.ui` yet - the window: panels, views,
 
 **Refuses when no window is attached.**
 
-Keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch and the next machine.
+Keep the arrangement on screen under a name, so a layout built for one kind of work survives the next launch: what is open, the panels' sizes, and the windows beside the main one with where they stand.
 
 **Takes**
 

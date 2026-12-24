@@ -7,7 +7,7 @@
   import FleetPanel from './FleetPanel.svelte';
   import SweepPanel from './SweepPanel.svelte';
   import ValidatePanel from './ValidatePanel.svelte';
-  import { D, S, KIND, run, openForm, act, home, pathBetween, band, toast } from './store.svelte';
+  import { D, S, KIND, run, openForm, act, look, home, pathBetween, band, toast } from './store.svelte';
   import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
@@ -160,9 +160,9 @@
       {:else if ON_NODE[item.id]}<NodeHere {...ON_NODE[item.id]} />
       {:else if item.steps?.length}<ol class="steps">{#each item.steps as s, i}<li class:on={i === 0}>{s}</li>{/each}</ol>{/if}
       {#if owned(item.id)}
-        <details class="also"><summary>Every action here ({item.verbs.length})</summary><div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div></details>
+        <details class="also"><summary>Every action here ({item.verbs.length})</summary><div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => look(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div></details>
       {:else}
-        <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => act(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
+        <div class="vlist">{#each item.verbs as v}<button type="button" onclick={() => look(v)}>{verbLabel(v)}<code>{v}</code></button>{/each}</div>
       {/if}
       {#if item.new}<p class="note">New in V3.</p>{/if}
     </div>

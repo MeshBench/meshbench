@@ -2,6 +2,7 @@ package session
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -47,6 +48,31 @@ func TestParseRegionReadback(t *testing.T) {
 	// error, so the model is not overwritten with a guess.
 	if _, _, err := parseRegionReadback([]string{"region list allowed", "Err - ??"}); err == nil {
 		t.Error("a node that could not answer should be an error, not an empty region set")
+	}
+
+	// Silence is not a refusal: the firmware is not blamed for being slow.
+	if _, _, err := parseRegionReadback([]string{"region list allowed"}); err == nil || strings.Contains(err.Error(), "firmware") {
+		t.Errorf("a node yet to answer said %v", err)
+	}
+	if answeredBoth([]string{"region list allowed", "*,sco", "region default"}) {
+		t.Error("the wait ended before the second answer")
+	}
+	if !answeredBoth([]string{"region list allowed", "*,sco", "region default", " default scope is sco"}) {
+		t.Error("the wait went on after both answers")
+	}
+
+	// As a repeater's scrollback really reads: stamped, echoed, arrowed.
+	real := []string{
+		"   4.450  > region list allowed", "   4.450  > region default",
+		"   4.450  region list allowed", "   4.450    -> *,sco,zed",
+		"   4.450  region default", "   4.450    ->  default scope is sco",
+	}
+	if !answeredBoth(real) {
+		t.Error("a repeater's own answer was not seen to land")
+	}
+	regions, scope, err = parseRegionReadback(real)
+	if err != nil || !reflect.DeepEqual(regions, []string{"sco", "zed"}) || scope != "sco" {
+		t.Errorf("a repeater's own answer read as %v %q %v", regions, scope, err)
 	}
 
 	// Prose in the scrollback is not mistaken for a region list.

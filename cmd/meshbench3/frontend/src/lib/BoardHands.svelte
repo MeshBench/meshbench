@@ -51,7 +51,7 @@
   {#if shot && (prof?.touch || prof?.keyboard)}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
     <img class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onpointerdown={fingerDown} onpointermove={fingerMove} onpointerup={fingerUp} onpointercancel={fingerUp} onkeydown={type} />
-    {#if running}<p class="note">{how}.</p>{/if}
+    {#if running}<p class="note">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
   {:else if shot}<img class="shot" src={shot} alt="{node}'s display, live" />
   {:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
 {/if}

@@ -46,11 +46,11 @@ window has, so a script does not need to know which one it is driving:
 |---|---|
 | `workspace.set` | Plan, Run, Debug, Validate and App open the Build, Run, Explain, Compare and Connect modes; Bench opens the Breadboard |
 | `panel.open`, `panel.dock` | the item the panel became (Waterfall is `wf`, Budget is `linkb`, Planning is `coverage`), or a Dock tab for Events, Nodes and the timelines; an item's own id works too |
-| `panel.pop_out`, `window.open` | open the panel in place and say so; only a node has a window of its own |
-| `panel.close`, `window.close` | close the open item, or a node's window by its name |
+| `panel.pop_out`, `window.open` | the panel, Dock tab or map in a window of its own; a System section opens in place and says so |
+| `panel.close`, `window.close` | close the open item, or a window by the name of what it shows |
 | `node.window`, `node.boardview`, `node.output_window` | a node's own window, on the tab asked for (Hardware is Device, Antenna is Radio, Output is Console) |
 | `layout.reset` | the Dock and the panel back as they start |
-| `view.save`, `view.load`, `view.list`, `view.delete` | arrangements: mode, item, Dock tab, Guided or Full, text size |
+| `view.save`, `view.load`, `view.list`, `view.delete` | arrangements: mode, item, Dock tab, Guided or Full, text size, panel sizes, and the windows open with their size and place |
 | `ui.scale`, `ui.state` | the text size, and what the window shows |
 | `map.centre`, `map.fit`, `map.zoom`, `map.filter`, `map.layer`, `tool.set` | the map's camera, name filter, layers and tool |
 

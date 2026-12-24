@@ -42,18 +42,20 @@
 </section>
 
 <section>
-  <h4>A node in its own window</h4>
+  <h4>Windows of their own</h4>
   <div class="row">
     <select bind:value={node} aria-label="Which node" disabled={!names.length}>{#each names as n}<option>{n}</option>{/each}</select>
     <button type="button" class="btn" disabled={!node} onclick={own}>Open</button>
   </div>
-  <p class="n">For a second screen: the node's tabs, live, in a window you can move anywhere.</p>
+  <p class="n">A node's tabs, live, in a window you can move to a second screen.</p>
+  <div class="row"><button type="button" class="btn" onclick={async () => toast((await B.OpenMap()).said)}>Open the map</button><button type="button" class="btn" onclick={async () => toast((await B.OpenDock(S.dock)).said)}>Open {S.dock}</button></div>
+  <p class="n">The ⧉ on the map, on each tab under it and on every panel does the same.</p>
   <button type="button" class="link" onclick={gather}>Bring every window forward</button>
 </section>
 
 <section>
   <h4>Arrangements</h4>
-  <p class="n">Keeps which mode and item are open, the Dock's tab, Guided or Full, and the text size.</p>
+  <p class="n">Keeps what is open, how wide and tall each part is, the text size, and the windows beside this one with where they stand. A Wayland desktop places windows itself, so there they come back at their size only.</p>
   <form class="row" onsubmit={e => { e.preventDefault(); save(); }}>
     <input bind:value={vname} placeholder="A name, like Debugging" aria-label="Name for this arrangement" />
     <button type="submit" class="btn" disabled={!vname.trim()}>Keep</button>
@@ -61,7 +63,7 @@
   {#each views as v}
     <div class="item"><span>{v}</span><button type="button" class="btn" onclick={() => act('view.load', v)}>Go to</button><button type="button" class="x" aria-label="Forget {v}" title="Forget it" onclick={() => act('view.delete', v)}>×</button></div>
   {/each}
-  <button type="button" class="link" onclick={() => { resetLayout(); toast('The dock and the panel are back as they start'); }}>Back to how it starts</button>
+  <button type="button" class="link" onclick={() => { resetLayout(); toast('The panels are back to the sizes and places they start at'); }}>Back to how it starts</button>
 </section>
 
 <section>

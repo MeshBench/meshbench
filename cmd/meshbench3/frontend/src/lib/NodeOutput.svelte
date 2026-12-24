@@ -41,7 +41,7 @@
 </div>
 <pre class="out" class:tall bind:this={box} onscroll={scrolled} tabindex="-1" onkeydown={e => { if (e.key === 'End') { follow = true; fetchOnce(); } }}>{#each shown as l}{#if q.trim()}{@const k = l.toLowerCase().indexOf(q.trim().toLowerCase())}{l.slice(0, k)}<mark>{l.slice(k, k + q.trim().length)}</mark>{l.slice(k + q.trim().length)}{'\n'}{:else}{l}{'\n'}{/if}{/each}</pre>
 <p class="note">{note || `${shown.length} of ${lines.length} lines`}{path ? ` · ${path}` : ''}. Scrolling up pauses; End resumes.</p>
-{#if !tall}<button type="button" class="lnk" onclick={async () => (await B.OpenWindow(node, 'output'))}>Open in its own window</button>{/if}
+{#if !tall}<button type="button" class="lnk" onclick={() => (api === B ? B.OpenWindow(node, 'output') : B.OpenBenchNode(node, 'output'))}>Open in its own window</button>{/if}
 
 <style>
   .bar{display:flex;gap:6px;align-items:center}

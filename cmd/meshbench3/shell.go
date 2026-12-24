@@ -49,6 +49,10 @@ type ShellState struct {
 	Guided bool            `json:"guided"`
 	Scale  float64         `json:"scale"`
 	Layers map[string]bool `json:"layers"`
+	// The sizes dragged to, and the windows open beside the main one, which
+	// only a saved view carries: nil in one kept before there were any.
+	Sizes   map[string]float64 `json:"sizes"`
+	Windows []SideWindow       `json:"windows"`
 }
 
 // asked are the window verbs: each is passed to the window as it came.

@@ -10,14 +10,29 @@
   import History from './History.svelte';
   import Licences from './Licences.svelte';
   import Firmware from './Firmware.svelte';
-  const SECTIONS = [['sim', 'Simulation'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['resources', 'Resources'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
+  import BootSettings from './BootSettings.svelte';
+  import { BV } from './board.svelte';
+  import { pickFolder } from './parts.svelte';
+  const SECTIONS = [['sim', 'Simulation'], ['boot', 'Boot settings'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['resources', 'Resources'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
-    const [mode, loss, seed, cache, cov, gpu, lock, half] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed'].map(get));
-    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on };
+    const [mode, loss, seed, cache, cov, gpu, lock, half, wiring] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed', 'sim.unverified_wiring'].map(get));
+    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on, untried: wiring?.on };
   }
-  $effect(() => { if (F.system && !['machine', 'resources', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
+  $effect(() => { if (F.system && !['machine', 'boot', 'resources', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
+  // The move is a job; when it ends, where the tiles are is asked again.
+  const moving = $derived((D.view?.jobs ?? []).some(j => /tile cache/.test(j)));
+  $effect(() => { if (!moving && F.system === 'map') read(); });
+  async function moveTerrain() {
+    const path = await pickFolder('Where should terrain be kept?', v.dir ?? '');
+    if (path) { const r = await B.Ask('terrain.cache_dir', { path }); toast(r.ok ? `Moving the terrain to ${path}` : r.said); }
+  }
+  // Wiping takes the files from under whatever is running, so it waits for a
+  // stop, and it is asked twice because nothing brings them back.
+  let sure = $state(false);
+  const up = $derived([...D.nodes, ...(BV.view?.nodes ?? [])].filter(n => n.state === 'running').length);
+  async function wipe() { sure = false; await set('firmware.wipe', {}); }
   function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
   async function gather() { toast((await B.Gather()).said); }
   async function dockAll() { toast((await B.DockAll()).said); }
@@ -61,10 +76,18 @@
         <div class="seg" role="group"><button type="button" aria-pressed={v.half === false} onclick={() => set('emu.esp32_half_speed', { on: false })}>Full speed</button><button type="button" aria-pressed={v.half === true} onclick={() => set('emu.esp32_half_speed', { on: true })}>Half speed</button></div></div>
       <div class="set"><div><b>Realism</b><small>Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
         <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
+      <div class="set"><div><b>Boards nobody has seen start</b><small>Some board descriptions have never been watched booting. A mistake in one looks like a node out of range, so they are held back until you allow them. The choice is kept for next time.</small></div>
+        <div class="seg" role="group" aria-label="Boards nobody has seen start"><button type="button" aria-pressed={v.untried === false} onclick={() => set('sim.unverified_wiring', { on: false })}>Hold back</button><button type="button" aria-pressed={v.untried === true} onclick={() => set('sim.unverified_wiring', { on: true })}>Let them run</button></div></div>
+      <div class="set"><div><b>What nodes remember</b><small>{up ? `Nodes keep their settings between runs. ${up} ${up === 1 ? 'is' : 'are'} running: stop ${up === 1 ? 'it' : 'them'} first to wipe.` : sure ? 'Every network and breadboard on this computer: names, keys, contacts, passwords and storage cards. This cannot be undone.' : 'Nodes keep their settings between runs, as hardware does. Wiping starts every node from new.'}</small></div>
+        {#if sure && !up}<div class="btns"><button type="button" class="btn" onclick={() => (sure = false)}>Cancel</button><button type="button" class="btn pri" onclick={wipe}>Wipe them all</button></div>{:else}<button type="button" class="btn" disabled={!!up} onclick={() => (sure = true)}>Wipe every node…</button>{/if}</div>
+    {:else if F.system === 'boot'}
+      <BootSettings />
     {:else if F.system === 'map'}
       <h3>Map and ground</h3>
-      <div class="set"><div><b>Terrain downloads</b><small>Elevation tiles from public data, kept in {v.dir ?? 'the cache'}. Without them every link is over flat ground.</small></div>
+      <div class="set"><div><b>Terrain downloads</b><small>Elevation tiles from public data. Without them every link is over flat ground.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.downloads === true} onclick={() => set('terrain.allow', { on: true })}>Allowed</button><button type="button" aria-pressed={v.downloads === false} onclick={() => set('terrain.allow', { on: false })}>Flat ground only</button></div></div>
+      <div class="set"><div><b>Where terrain is kept</b><small>{v.dir ?? ''}{moving ? ' (moving now)' : ''}. It is kept for good and grows, so it can live on another disk; the tiles you have go with it.</small></div>
+        <button type="button" class="btn" disabled={moving} onclick={moveTerrain}>{moving ? 'Moving…' : 'Move it…'}</button></div>
       <div class="set"><div><b>Terrain memory</b><small>How much memory decoded tiles may use before the oldest are let go.</small></div>
         <span class="num"><input type="number" min="1" aria-label="Terrain memory in GB" value={v.gb ?? ''} onchange={e => set('terrain.cache', { gb: Number(e.currentTarget.value) })} /> GB</span></div>
       <div class="set"><div><b>Buildings</b><small>Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>

@@ -124,7 +124,6 @@ func stripNames(v *View) {
 	for i := range v.Events {
 		v.Events[i].From, v.Events[i].To = outwardName(v.Events[i].From), outwardName(v.Events[i].To)
 	}
-	v.ConsoleOf = outwardName(v.ConsoleOf)
 	for i := range v.Nodes {
 		v.Nodes[i].StoppedWhy = strings.ReplaceAll(v.Nodes[i].StoppedWhy, boardPrefix, "")
 	}
@@ -406,13 +405,10 @@ func (bb *Breadboard) up() {
 	bb.syncMu.Unlock()
 }
 
-// WatchConsole picks the board node whose console the view carries.
-func (bb *Breadboard) WatchConsole(node string) Result {
+// Console is a board node's scrollback, by the name the board shows.
+func (bb *Breadboard) Console(node string) []string {
 	bb.up()
-	if node != "" {
-		node = inward(node)
-	}
-	return bb.Bridge.WatchConsole(node)
+	return bb.Bridge.Console(inward(node))
 }
 
 // Playing reports whether the board's run is advancing.

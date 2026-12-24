@@ -1150,6 +1150,23 @@ that do. What has not changed is the cost: each emulated board is its own
 emulator process, so a mesh of them is a handful of nodes rather than a network,
 and anything being measured runs on native firmware instead.
 
+- **Panels cannot be dragged into a layout of your own.** They change size, and
+  the map, its tabs, nodes and panels open in windows of their own, but the main
+  window's parts stay on the sides they start on.
+- **On a Wayland desktop a window comes back at its size and not its place.**
+  Wayland tells an application nothing of where its windows are. X11 and macOS
+  do, and there a saved arrangement puts them back where they stood. Windows
+  has not been measured.
+- **A screen whose backlight is off is drawn as if it were lit.** The picture is
+  what the firmware last drew, and the backlight is a separate pin that is not
+  modelled. A touch firmware that puts its screen to sleep ignores the panel
+  until a button wakes it, and only the line under the picture says so.
+- **A breadboard node's own window has no wires, battery or panel in it.** Those
+  belong to the drawing, which is the main window's.
+- **Two boot settings a script can give do nothing useful**, and so have no
+  control: `stagger_ms` never changes when a node starts, and no MeshCore source
+  checked here knows the command `advert_hops` sends.
+
 ---
 
 ## 7. Unvalidated, which is different from unbuilt

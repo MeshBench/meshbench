@@ -2,6 +2,7 @@ package session
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -37,10 +38,7 @@ func registerRegionsReadback(st *state.Store, s *Sim) {
 				return nil, err
 			}
 		}
-		// The replies arrive when the engine steps. Playing, the ticker does
-		// it; paused, step here as console.type does, or the read returns the
-		// console as it was before the questions were asked.
-		s.settleForReply(w)
+		s.settleUntil(w, func() bool { return answeredBoth(buf.LinesSince(mark)) })
 		regions, scope, readErr := parseRegionReadback(buf.LinesSince(mark))
 		if readErr != nil {
 			return nil, fmt.Errorf("reading %s's regions: %w", name, readErr)
@@ -63,6 +61,29 @@ func registerRegionsReadback(st *state.Store, s *Sim) {
 	})
 }
 
+// consoleStamp is what the scrollback and the firmware put before a line: the
+// clock, and the arrow a repeater's console marks an answer with.
+var consoleStamp = regexp.MustCompile(`^\s*(\d+\.\d+\s+)?(->\s*)?`)
+
+func bareLine(l string) string {
+	return strings.TrimSpace(consoleStamp.ReplaceAllString(l, ""))
+}
+
+// answeredBoth reports that the second question has been answered, and so the
+// first: the replies come in the order they were asked.
+func answeredBoth(lines []string) bool {
+	asked := false
+	for _, l := range lines {
+		l = bareLine(l)
+		if l == "region default" {
+			asked = true
+		} else if asked && (strings.HasPrefix(l, "default scope is") || strings.HasPrefix(l, "Err")) {
+			return true
+		}
+	}
+	return false
+}
+
 // parseRegionReadback pulls the region names and the default scope out of the
 // console lines a node answered "region list allowed" and "region default"
 // with. The list is a comma-separated line - "*,sco,fif" or "-none-" - and the
@@ -70,9 +91,9 @@ func registerRegionsReadback(st *state.Store, s *Sim) {
 // it is not a named region a node holds, it is the allow-anything flag.
 func parseRegionReadback(lines []string) (regions []string, scope string, err error) {
 	regions = []string{}
-	sawList := false
+	sawList, refused := false, false
 	for _, raw := range lines {
-		line := strings.TrimSpace(raw)
+		line := bareLine(raw)
 		switch {
 		case line == "":
 			continue
@@ -91,7 +112,7 @@ func parseRegionReadback(lines []string) (regions []string, scope string, err er
 			continue
 		case strings.HasPrefix(line, "Err"):
 			// "Err - ??" is what a firmware without region support answers.
-			continue
+			refused = true
 		case isRegionCSV(line):
 			sawList = true
 			for _, tok := range strings.Split(line, ",") {
@@ -104,8 +125,10 @@ func parseRegionReadback(lines []string) (regions []string, scope string, err er
 		}
 	}
 	if !sawList {
-		return nil, "", fmt.Errorf("the node did not answer 'region list allowed'; " +
-			"its firmware may not support regions")
+		if refused {
+			return nil, "", fmt.Errorf("its firmware does not know the region commands")
+		}
+		return nil, "", fmt.Errorf("the node has not answered yet: ask again in a moment")
 	}
 	return regions, scope, nil
 }

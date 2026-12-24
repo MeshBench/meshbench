@@ -14,6 +14,7 @@ package session
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -36,7 +37,8 @@ func ProvisioningFor(n scenario.Node) []state.ProvisionLine {
 // to anything at all and the nodes were told the same thing regardless - which
 // is worse than the panel not existing.
 func (s *Sim) provisionLines(n scenario.Node) []state.ProvisionLine {
-	return withDialect(n, provisioningWith(*s.provisioning(), n))
+	prov := *s.provisioning()
+	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n)))
 }
 
 // provisionLinesFor is the script for one cell of an experiment: the session's
@@ -44,7 +46,41 @@ func (s *Sim) provisionLines(n scenario.Node) []state.ProvisionLine {
 func (s *Sim) provisionLinesFor(n scenario.Node, arm ExpArm) []state.ProvisionLine {
 	prov := *s.provisioning()
 	arm.ApplyOver(&prov)
-	return withDialect(n, provisioningWith(prov, n))
+	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n)))
+}
+
+// withAreaRegion is the node carrying the study area's region as well as its
+// own, when the settings ask for one: the region named after the first area,
+// and, where asked, that region as the scope it sends under. The scenario's
+// node is left as it is, because this is what a run tells it and not what the
+// network says about it.
+func (s *Sim) withAreaRegion(prov Provisioning, n scenario.Node) scenario.Node {
+	if !prov.RegionFromArea || len(s.areas) == 0 {
+		return n
+	}
+	token := regionToken(s.areas[0].Name)
+	if token == "" {
+		return n
+	}
+	held := false
+	for _, r := range n.Regions {
+		held = held || strings.EqualFold(strings.TrimPrefix(r, "#"), token)
+	}
+	if !held {
+		n.Regions = append(append([]string(nil), n.Regions...), token)
+	}
+	if prov.DefaultScope {
+		n.DefaultScope = token
+	}
+	return n
+}
+
+// regionToken is an area's name as a region can be spelled at a console: one
+// lower-case word, since the command ends at the first space.
+func regionToken(area string) string {
+	return strings.Join(strings.FieldsFunc(strings.ToLower(area), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}), "-")
 }
 
 // provisioningWith is the script under a stated set of settings.
