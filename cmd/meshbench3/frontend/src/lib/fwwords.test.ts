@@ -39,6 +39,9 @@ describe('firmware words', () => {
     assert.equal(listArrived([{ on_disk: true }, pinned]), false);
     assert.equal(listArrived([{ on_disk: true }, pinned, { on_disk: false }]), true);
   });
+  it('does not take a build whose list could not be read for the list', () => {
+    assert.equal(listArrived([{ on_disk: true }, { on_disk: false, catalogue_down: true }]), false);
+  });
   it('offers a build of the role whatever it is called', () => {
     const rows = [{ role: 'simple_repeater', version: 'repeater-v1.9.0' }, { role: 'simple_repeater', version: 'repeater-v1.19.0' }, { role: 'simple_repeater', version: 'my-fix' }, { role: 'companion_radio', version: 'companion-v1.19.0' }, { role: 'simple_repeater', version: 'gone', unavailable: true }];
     assert.deepEqual(hostBuilds(rows, 'r'), ['repeater-v1.19.0', 'repeater-v1.9.0', 'my-fix']);

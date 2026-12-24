@@ -50,6 +50,20 @@ func pickImage(rows []state.FirmwareRow, board, role string) (state.FirmwareRow,
 	return state.FirmwareRow{}, false
 }
 
+// spokenRole is a role as a person says it: "simple_room_server" is MeshCore's
+// name for a folder.
+func spokenRole(role string) string {
+	switch {
+	case role == "simple_repeater":
+		return "repeater"
+	case strings.HasPrefix(role, "companion"):
+		return "companion"
+	case role == "simple_room_server":
+		return "room server"
+	}
+	return role
+}
+
 // registerFirmwarePick answers which build a node should run on a board, so
 // the window offers what the session would choose rather than a rule of its
 // own.
@@ -73,9 +87,9 @@ func registerFirmwarePick(st *state.Store, s *session.Sim) {
 			case c.published == nil || c.fetching:
 				return nil, fmt.Errorf("still asking what is published for %s; try again in a few seconds", name)
 			case c.boardsDown:
-				return nil, fmt.Errorf("the list of published board images could not be fetched (GitHub refused or did not answer), so no %s build for %s is known; it is asked again in two minutes", role, name)
+				return nil, fmt.Errorf("the list of published board images could not be fetched (GitHub refused or did not answer), so no %s build for %s is known; it is asked again in two minutes", spokenRole(role), name)
 			}
-			return nil, fmt.Errorf("no published %s build for %s yet", role, name)
+			return nil, fmt.Errorf("no published %s build for %s yet", spokenRole(role), name)
 		}
 		out := map[string]any{"board": board, "role": r.Role, "version": r.Version, "on_disk": r.OnDisk}
 		if !r.OnDisk {

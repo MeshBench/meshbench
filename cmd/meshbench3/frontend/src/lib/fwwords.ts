@@ -50,8 +50,9 @@ export function matches(q: string, l: Line, b: Build, board: string): boolean {
 
 // listArrived says the published list has landed in the library. A build some
 // node asks for is listed before that too, not on disk and marked as still
-// being checked, so its being there says nothing about the rest.
-export const listArrived = (rows: { on_disk: boolean; checking?: boolean }[]) => rows.some(r => !r.on_disk && !r.checking);
+// being checked or as one whose list could not be read, so its being there says
+// nothing about the rest.
+export const listArrived = (rows: { on_disk: boolean; checking?: boolean; catalogue_down?: boolean }[]) => rows.some(r => !r.on_disk && !r.checking && !r.catalogue_down);
 
 // hostBuilds is every build of a node's role made for this computer, newest
 // release first. By the role and never by the name: a branch built here is

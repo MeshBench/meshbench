@@ -17,7 +17,7 @@ export type Profile = {
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];
 };
-export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean; unavailable?: boolean };
+export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean; unavailable?: boolean; catalogue_down?: boolean };
 
 export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[], host: [] as Row[] });
 
