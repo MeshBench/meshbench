@@ -216,6 +216,10 @@ Espressif's QEMU fork at -32.
   On Windows it was deleted file by file until one was refused, and the reason
   was a path and "Access is denied". It now stays as it was and says to stop
   the boards that use it.
+- **Serving a node on a port another program has on this computer is refused
+  on macOS and Windows too.** Both let two listeners share it, and an app here
+  then reached the other program. A node whose firmware is not running is no
+  longer reported as a port that is not free.
 - **A node already running in another MeshBench window is said to be**, with
   what to do about it, in place of the path of its folder.
 - **A Bluetooth connection lost to a board stopping or restarting says that**,

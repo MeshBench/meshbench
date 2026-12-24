@@ -1,12 +1,14 @@
 package session
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"sort"
 	"strconv"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/companion"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
@@ -83,8 +85,11 @@ func (s *Sim) serveTCP(name string, asked int) (*engine.CompanionLink, string, e
 		// A port somebody named is that port or a refusal: another in its
 		// place is an address their client was not told about.
 		link, err := s.eng.ServeCompanionTCP(name, fmt.Sprintf("0.0.0.0:%d", asked))
-		if err != nil {
+		if errors.Is(err, companion.ErrPortTaken) {
 			return nil, "", fmt.Errorf("port %d is not free on this computer: choose another, or leave it out to have one picked", asked)
+		}
+		if err != nil {
+			return nil, "", err
 		}
 		return link, "", nil
 	}
