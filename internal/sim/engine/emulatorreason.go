@@ -6,6 +6,7 @@
 package engine
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
@@ -47,7 +48,7 @@ func emulatorReason(fw *firmware.Node) string {
 	if err != nil {
 		return ""
 	}
-	last := lastLine(string(out))
+	last := strings.TrimRight(lastLine(string(out)), ".")
 	if last == "" {
 		return ""
 	}
@@ -57,7 +58,13 @@ func emulatorReason(fw *firmware.Node) string {
 	return ". The emulator said: " + last
 }
 
-// lastLine is the final thing written to a log that is not blank.
+// routine marks what an emulator writes while nothing is wrong: Renode's own
+// levels below an error, and what QEMU prints as it adds the flash. Quoted as
+// the reason a board stopped, "unhandled write to offset 0x524" sends somebody
+// after a register when the emulator was closed from the task manager.
+var routine = regexp.MustCompile(`\[(NOISY|DEBUG|INFO|WARNING)\]|Adding SPI flash device`)
+
+// lastLine is the last thing in a log that could be a complaint, or empty.
 //
 // The last line rather than the first: QEMU's abort names the assertion, the
 // file and the line before it names the property, and it is the property that
@@ -65,7 +72,8 @@ func emulatorReason(fw *firmware.Node) string {
 func lastLine(s string) string {
 	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
-		if line := strings.TrimSpace(lines[i]); line != "" {
+		line := strings.TrimSpace(lines[i])
+		if line != "" && !routine.MatchString(line) {
 			return line
 		}
 	}

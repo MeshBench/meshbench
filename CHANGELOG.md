@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A board whose emulator was closed from outside is no longer explained by
+  whatever routine line the emulator had logged last
 - On Windows the window prints to the terminal it was started from, so
   `meshbench3 -version` answers, and a crash started from the Start menu is
   written to `meshbench-error.log` in MeshBench's cache folder

@@ -129,3 +129,17 @@ func TestADroppedNodeStopsCountingAsRunning(t *testing.T) {
 		t.Errorf("a dropped node still counts as running: %d of 2", got)
 	}
 }
+
+// An emulator closed from outside leaves only what it writes in ordinary
+// running, and none of that is why the board stopped.
+func TestRoutineLinesAreNotGivenAsTheReason(t *testing.T) {
+	ordinary := "Adding SPI flash device\n" +
+		"[08:22:52.9258] [WARNING] twi0: Unhandled write to offset 0x524 (Txd+0x8), value 0x1980000.\n"
+	if got := emulatorReason(withLog(t, ordinary)); got != "" {
+		t.Errorf("ordinary running was quoted as the reason: %q", got)
+	}
+	const fault = "[08:22:51.0000] [ERROR] cpu: PC does not lay in memory or PC and SP are equal to zero."
+	if got := emulatorReason(withLog(t, fault+"\n"+ordinary)); !strings.Contains(got, "PC does not lay in memory") {
+		t.Errorf("the fault under the ordinary lines was lost: %q", got)
+	}
+}
