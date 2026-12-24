@@ -319,7 +319,7 @@ Two verbs are **not** in this table:
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
 | `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
-| `usb.blank.boards` | — | `boards` | `wb.firmware.blank_boards()` |
+| `usb.blank.boards` | `board` string | `boards`, `needs` | `wb.firmware.blank_boards()` |
 | `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
 | `usb.blank.reset` | — | — | *none* — a blank board's control lines restarting it, through the store |
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |

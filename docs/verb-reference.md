@@ -3838,9 +3838,13 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 List the boards that can be powered up blank for a flasher.
 
-**Takes** nothing.
+**Takes**
 
-**Answers** `boards`. The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
+| parameter | type | | what |
+|---|---|---|---|
+| `board` | string | optional | a board to answer needs for |
+
+**Answers** `boards`, `needs`. needs is there when board is given: what that board has to have downloaded first, each with the verb and params that fetch it, as run.needs answers, and empty when nothing is missing. boards is the ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
 
 **Example** - see which boards can be flashed from blank
 

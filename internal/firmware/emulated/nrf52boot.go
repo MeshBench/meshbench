@@ -76,6 +76,20 @@ func carriesSoftDevice(rs []Region) bool {
 	return false
 }
 
+// BootloaderSoftDeviceMissing is the SoftDevice a board's bootloader file
+// needs beside it that has not been fetched, or "" when it carries its own or
+// the one it names is here.
+func BootloaderSoftDeviceMissing(path string) string {
+	want := bootloaderSoftDevice(path)
+	if want == "" || SoftDeviceHex(SoftDeviceDir(), "s140", want) != "" {
+		return ""
+	}
+	if own, err := ReadIntelHex(path); err != nil || carriesSoftDevice(own) {
+		return ""
+	}
+	return want
+}
+
 // regionsWhere is the regions of a hex file that keep says to lay.
 func regionsWhere(rs []Region, keep func(flashRegion) bool) flashPlan {
 	var out flashPlan

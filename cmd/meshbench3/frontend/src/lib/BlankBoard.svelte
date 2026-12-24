@@ -4,7 +4,7 @@
   // in, flash it from a web flasher, then keep what was written. The steps
   // are the session's usb.blank verbs; this only lays them out.
   import { B } from './api';
-  import { toast } from './store.svelte';
+  import { offer, toast, type Need } from './store.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
   type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; nrf52?: boolean; usb_chip?: string };
@@ -12,7 +12,7 @@
   let board = $state('');
   let st = $state<St>({ powered: false });
   let role = $state('');
-  let seen = $state(''), kept = $state('');
+  let seen = $state(''), kept = $state(''), another = $state(false);
   const roles = [['', 'Read it from what was flashed'], ['simple_repeater', 'Repeater'], ['companion_radio_usb', 'Companion, USB'], ['companion_radio_ble', 'Companion, Bluetooth'], ['simple_room_server', 'Room server']];
 
   async function read() {
@@ -22,20 +22,27 @@
     st = (s.value ?? { powered: false }) as St;
   }
   $effect(() => { read(); const t = setInterval(read, 2000); return () => clearInterval(t); });
-  async function power() { kept = ''; const r = await B.Ask('usb.blank', { board }); toast(r.said); await read(); }
+  // What the board still needs is offered as one download, then it powers up.
+  const needs = async () => (((await B.Ask('usb.blank.boards', { board })).value as any)?.needs ?? []) as Need[];
+  async function power() {
+    const rows = await needs();
+    if (rows.length && !(await offer(B, rows, needs, 'Download and power up', 'The board powers up as soon as everything has landed.'))) return;
+    kept = ''; const r = await B.Ask('usb.blank', { board }); toast(r.said); if (r.ok) { another = false; seen = ''; } await read();
+  }
   async function reset() { const r = await B.Ask('board.reset', { node: st.name ?? '' }); toast(r.said); await read(); }
   async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string; kept?: boolean; version?: string; role?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); kept = v?.kept ? `${roles.find(x => x[0] === v.role)?.[1] ?? v.role} ${v.version}` : ''; await read(); }
 </script>
 
 <div class="blank">
   <p class="dim">A board as it comes out of the box: on the mesh with nothing but its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
-  {#if !st.powered}
+  {#if !st.powered || another}
     {#if boards.length}
       <div class="row">
         <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{boardLabel(b)}</option>{/each}</select></label>
         <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
+        {#if another}<button type="button" class="btn" onclick={() => (another = false)}>Back to {st.name}</button>{/if}
       </div>
-      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader, which is fetched in Resources first.</p>
+      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader. Anything it needs is offered as a download first.</p>
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
@@ -58,6 +65,8 @@
         {#if kept}<p class="ok"><i></i>Kept as {kept}. It is with the other builds for {boardLabel(st.board)}, and any node on one can run it.</p>{/if}
       </li>
     </ol>
+    <div class="row"><button type="button" class="btn" onclick={() => (another = true)}>Start another board</button></div>
+    <p class="dim">{st.name} stays on the mesh, plugged in, with what was written to it.</p>
   {/if}
 </div>
 

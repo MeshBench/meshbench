@@ -136,14 +136,22 @@ func (s *Sim) serveBlank(st *state.Store, name string) error {
 }
 
 func registerUSBBlankVerbs(st *state.Store, s *Sim) {
-	st.Handle("usb.blank.boards", func(_ *state.World, _ any) (any, error) {
+	st.Handle("usb.blank.boards", func(_ *state.World, p any) (any, error) {
 		var out []string
 		for _, b := range hw.Boards() {
 			if canBlank(b) == nil && s.mayEmulate(b) == nil {
 				out = append(out, b.Name)
 			}
 		}
-		return map[string]any{"boards": out}, nil
+		answer := map[string]any{"boards": out}
+		if name, ok := stringField(p, "board"); ok {
+			b, err := hw.BoardByName(name)
+			if err != nil {
+				return nil, err
+			}
+			answer["needs"] = blankNeeds(b)
+		}
+		return answer, nil
 	})
 	st.Handle("usb.blank", func(w *state.World, p any) (any, error) {
 		bn, _ := stringField(p, "board")
@@ -155,6 +163,9 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		if err := s.mayEmulate(b); err != nil {
+			return nil, err
+		}
+		if err := blankMissing(b); err != nil {
 			return nil, err
 		}
 		if s.eng == nil || len(s.nodes) == 0 {

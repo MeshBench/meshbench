@@ -39,6 +39,7 @@
   const allUpdate = $derived(NEEDS.rows.length > 0 && NEEDS.rows.every(n => n.update));
   function without() { NEEDS.skipped = [...NEEDS.skipped, ...NEEDS.rows.map(n => n.name)]; finish(true); }
   const label = (n: Need) => allow(n) ? `${boardLabel(n.name)} has not been checked here` : n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
+    : n.kind === 'bootloader' ? `The ${boardLabel(n.name)} bootloader`
     : n.kind === 'emulator' ? (n.update ? `${plainRow(n.name).title}: newer copy` : `The ${n.name} emulator`)
     : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
   // What an update costs to download is not what the copy here takes up.
