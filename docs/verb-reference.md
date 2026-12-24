@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 340 verbs: 290 a script may call and
-50 the workbench calls on itself, which the socket refuses. Of those,
-340 say what they are for and 0 do not yet; the ones that
+The store registers 343 verbs: 292 a script may call and
+51 the workbench calls on itself, which the socket refuses. Of those,
+343 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -5874,6 +5874,54 @@ Not made by the test suite: this call needs more than the two-node headless sess
 Planned, not written: no client defines `wb.tests` yet - a script's own checks, kept with the session and written beside a capture. Call the verb itself in the meantime.
 
 ## Machine resources
+
+### `firewall.allow`
+
+Ask Windows to let other devices reach this program.
+
+**Takes** nothing.
+
+**Answers** `asking`. Windows shows its own question, for an administrator to answer, and the verb answers before that is done: firewall.state says what came of it. Yes replaces every inbound rule this program has with one that allows it on every kind of network. No changes nothing. Refused on Linux and macOS, where there is no such rule to change.
+
+**Example** - let a phone in after Cancel was pressed on the firewall's question
+
+```json
+{"id":1,"method":"firewall.allow","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.allow_firewall()`
+
+### `firewall.asked`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record the answer to the question firewall.allow raised.
+
+**Takes** nothing.
+
+**Answers** Handed what went wrong, if anything did. It answers nothing; the outcome goes to the status line.
+
+**Client** none: the permission question reporting back once Windows has been answered
+
+### `firewall.state`
+
+Say whether this computer's firewall lets other devices reach this program.
+
+**Takes** nothing.
+
+**Answers** `asks`, `allowed`, `blocked`. asks is true on Windows, whose firewall decides program by program, and false elsewhere, where the rest says nothing. allowed and blocked are the kinds of network a rule names for this program: domain, private and public. Both empty is a Windows that has not been answered yet. A phone given the address from bench.serve cannot connect over a kind of network that is blocked, or that is in neither list.
+
+**Example** - find out why a phone cannot connect over Wi-Fi
+
+```json
+{"id":1,"method":"firewall.state","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firewall()`
 
 ### `gpu.set`
 

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**290**<!--verbdoc:public--> public verbs a script can call and
-**50**<!--verbdoc:internal--> internal callbacks it cannot, **340**<!--verbdoc:total-->
+**292**<!--verbdoc:public--> public verbs a script can call and
+**51**<!--verbdoc:internal--> internal callbacks it cannot, **343**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **290**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
-  the workbench keeps to itself, **340**<!--verbdoc:total--> registered in
+- **292**<!--verbdoc:public--> public verbs, plus **51**<!--verbdoc:internal-->
+  the workbench keeps to itself, **343**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -466,6 +466,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `firewall.allow` | — | `asking` | `wb.allow_firewall()` |
+| `firewall.asked` | — | — | *none* — the permission question reporting back once Windows has been answered |
+| `firewall.state` | — | `asks`, `allowed`, `blocked` | `wb.firewall()` |
 | `gpu.set` | *a bare string*, `on` bool | `enabled`, `present`, `device`, `backend`, `why`, `last_warm` | `wb.gpu.enabled = bool` - *planned*, no client defines `wb.gpu` yet; call the verb |
 | `gpu.state` | — | `enabled`, `present`, `device`, `backend`, `why`, `last_warm` | `wb.gpu` |
 | `job.cancel` | *a bare string*, `id` string | `stopping` | `wb.jobs[id].cancel()` |

@@ -8,6 +8,7 @@
     ],
     "answers": "asks is true on Windows, whose firewall decides program by program, and false elsewhere, where the rest says nothing. allowed and blocked are the kinds of network a rule names for this program: domain, private and public. Both empty is a Windows that has not been answered yet. A phone given the address from bench.serve cannot connect over a kind of network that is blocked, or that is in neither list.",
     "example": {
+      "params": {},
       "what": "find out why a phone cannot connect over Wi-Fi"
     }
   },
@@ -18,6 +19,7 @@
     ],
     "answers": "Windows shows its own question, for an administrator to answer, and the verb answers before that is done: firewall.state says what came of it. Yes replaces every inbound rule this program has with one that allows it on every kind of network. No changes nothing. Refused on Linux and macOS, where there is no such rule to change.",
     "example": {
+      "params": {},
       "what": "let a phone in after Cancel was pressed on the firewall's question"
     }
   },
