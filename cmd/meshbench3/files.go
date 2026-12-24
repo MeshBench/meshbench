@@ -236,6 +236,7 @@ var asks = map[string]bool{
 	"firmware.devices": true, "firmware.shelf": true, "firmware.fleet": true, "board.profiles": true, "node.set_firmware": true,
 	"firmware.watch": true, "firmware.watching": true, "firmware.reload": true,
 	"usb.state":        true,
+	"firewall.state":   true,
 	"usb.plug":         true,
 	"usb.blank.boards": true,
 	"usb.blank":        true,

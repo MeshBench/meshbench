@@ -30,16 +30,13 @@ func (s *Sim) companions() []state.Companion {
 		v := c.view()
 		byNode[node] = &v
 	}
-	s.eachServed(func(node string, l *engine.CompanionLink, _ []string) {
+	s.eachServed(func(node string, l *engine.CompanionLink, addrs []string) {
 		v, ok := byNode[node]
 		if !ok {
-			byNode[node] = &state.Companion{
-				Node:    node,
-				Serving: state.Endpoint{Node: node, Kind: l.Kind, Addr: l.Addr, Attached: l.Attached()},
-			}
-			return
+			v = &state.Companion{Node: node}
+			byNode[node] = v
 		}
-		v.Serving = state.Endpoint{Node: node, Kind: l.Kind, Addr: l.Addr, Attached: l.Attached()}
+		v.Serving = endpointView(node, l, addrs)
 	})
 	for _, v := range byNode {
 		if v.Serving.Node != "" {

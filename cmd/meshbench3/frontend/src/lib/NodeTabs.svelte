@@ -11,6 +11,7 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
+  import LanAccess from './LanAccess.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import PowerYear from './PowerYear.svelte';
   import { WINDOWS } from './system';
@@ -214,7 +215,7 @@
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
       {#if !WINDOWS}<button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>{/if}
     </div>
-    {#if comp?.serving?.startsWith('tcp ') && WINDOWS}<p class="note">When Windows asks about MeshBench, tick the network you are on and press Allow access, or your phone cannot reach this node. Pressed Cancel already? Open Windows Security, then Firewall and network protection, then Allow an app through firewall, and tick MeshBench.</p>{/if}
+    {#if comp?.serving?.startsWith('tcp ')}<LanAccess {api} />{/if}
     <BoardBluetooth node={n.name} {api} />
     <BoardWiFi node={n.name} {api} />
     <UsbPlug node={n.name} {api} />

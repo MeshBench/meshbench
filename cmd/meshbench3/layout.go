@@ -157,8 +157,8 @@ var modes = []Mode{
 	{"connect", "Connect", "Plug real things in", []Group{
 		{"Real clients and tools", []Item{
 			{"endpoint", "Connect an app", "Serve a node over TCP, BLE or serial so a real app can attach.",
-				[]string{"bench.serve", "bench.drop", "bench.refresh", "companion.connect", "companion.disconnect", "companion.configure", "companion.refresh", "companion.state", "companion.read", "companion.add_channel"},
-				[]string{"phone", "app", "ble", "bluetooth", "tcp", "serial", "usb", "channel"}, nil, false},
+				[]string{"bench.serve", "bench.drop", "bench.refresh", "companion.connect", "companion.disconnect", "companion.configure", "companion.refresh", "companion.state", "companion.read", "companion.add_channel", "firewall.state", "firewall.allow"},
+				[]string{"phone", "app", "ble", "bluetooth", "tcp", "serial", "usb", "channel", "firewall"}, nil, false},
 			{"blank", "Plug in a blank board", "A board out of the box, plugged into this computer over USB, for a web flasher to write.",
 				[]string{"usb.blank", "usb.blank.boards", "usb.blank.state", "usb.blank.finish", "usb.plug", "usb.state"},
 				[]string{"flash a board", "web flasher", "flasher", "flash", "blank", "virtual usb", "usb driver", "usb", "com port", "serial port", "plug in"}, nil, false},

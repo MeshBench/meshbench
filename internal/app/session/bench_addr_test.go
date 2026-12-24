@@ -4,6 +4,8 @@ import (
 	"net"
 	"strings"
 	"testing"
+
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
 // A served companion says where a client can reach it.
@@ -67,5 +69,15 @@ func TestTheAddressAPhoneCanReachComesFirst(t *testing.T) {
 		if got[i].ip.String() != w {
 			t.Fatalf("place %d is %s on %s, want %s", i, got[i].ip, got[i].name, w)
 		}
+	}
+}
+
+// The Connect tab showed the address the listener was bound to, "[::]:60466",
+// while the status line gave the right one.
+func TestTheCompanionListGivesTheAddressToTypeIn(t *testing.T) {
+	s := &Sim{}
+	s.setServedLink("Ana", &engine.CompanionLink{Kind: "tcp", Addr: "[::]:60466"}, []string{"192.168.1.20:60466"})
+	if got := s.companions()[0].Serving.Addr; got != "192.168.1.20:60466" {
+		t.Fatalf("a phone is told to connect to %s", got)
 	}
 }

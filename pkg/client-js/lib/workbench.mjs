@@ -245,6 +245,14 @@ export class Workbench {
     return (await this.call("session.checkpoint", { name })) || {};
   }
 
+  /** Whether this computer's firewall lets other devices reach the workbench:
+   * `asks`, and the kinds of network `allowed` and `blocked`. */
+  async firewall() { return (await this.call("firewall.state")) ?? {}; }
+
+  /** Have Windows ask to let other devices reach the workbench. Answers before
+   * the question does: read `firewall()` for what came of it. */
+  async allowFirewall() { await this.call("firewall.allow"); }
+
   /** Rebuild a checkpoint and replay to the moment it was taken. Returns as
    *  soon as the replay is under way; the sim reaching `target_ms` is when it
    *  has actually arrived. Deterministic, so it comes back to exactly where it

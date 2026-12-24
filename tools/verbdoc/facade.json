@@ -267,6 +267,9 @@
     "resource.remove": "wb.resources.remove(kind, name, version)",
     "resource.licence": "wb.resources.licence(kind, name, version)",
     "resource.licence.hide": "",
+    "firewall.state": "wb.firewall()",
+    "firewall.allow": "wb.allow_firewall()",
+    "firewall.asked": "",
     "setup.check": "wb.setup.check()",
     "run.needs": "wb.setup.needs()",
     "terrain.cache": "wb.terrain.cache_gb = n",
@@ -410,6 +413,7 @@
     "power.weather": "the weather fetch handing its year back",
     "firmware.sources.read": "a source check reporting back to the store",
     "firmware.source.fetched": "a source fetch reporting back to the store",
+    "firewall.asked": "the permission question reporting back once Windows has been answered",
     "usb.plugged": "the attach command reporting back once the system's prompt has been answered",
     "usb.blank.reset": "a blank board's control lines restarting it, through the store"
   },
@@ -431,6 +435,7 @@
     "radio": "the preset list and applying one",
     "resources": "what has been downloaded, and its licence",
     "rf": "the radio model: which physics, what realism, how much excess loss",
+    "firewall": "whether the system's firewall lets a phone in",
     "setup": "the first-run readiness check",
     "study": "coverage, planning and the study margin",
     "sweep": "the offered-load sweep",
@@ -578,6 +583,7 @@
       "title": "Machine resources",
       "prefixes": [
         "setup",
+        "firewall",
         "resource",
         "terrain",
         "gpu",
