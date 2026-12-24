@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A node on the Breadboard offers a build of your own whatever it is called; only
+  ones with "repeater" or "companion" in the name were listed
 - The Breadboard offers every board there is a build for: where a node was set to
   a build not on disk, it stopped looking before the published list had arrived
 - Set up says before an experiment is run when an emulated board means its runs

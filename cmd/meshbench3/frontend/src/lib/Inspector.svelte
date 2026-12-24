@@ -14,7 +14,7 @@
   import StartupScript from './StartupScript.svelte';
   import RunsOn from './RunsOn.svelte';
   import BoardSupply from './BoardSupply.svelte';
-  import { profileOf, boardLabel } from './emu.svelte';
+  import { EMU, profileOf, boardLabel } from './emu.svelte';
   import LinkWhy from './LinkWhy.svelte';
   import PanelAim from './PanelAim.svelte';
   import NodeTabs from './NodeTabs.svelte';
@@ -40,17 +40,14 @@
   import WorkspacePanel from './WorkspacePanel.svelte';
   import Flows from './Flows.svelte';
   import { B, BB } from './api';
+  import { hostBuilds } from './fwwords';
   import { BV, stateOf, crashOf, unsavedOf, lostOf, send as boardSend } from './board.svelte';
 
   let goal = $derived(D.goals.find(g => g.id === S.flow));
   let item = $derived.by(() => { for (const m of D.modes) for (const g of m.groups) for (const it of g.items) if (it.id === S.item && m.id === S.mode) return it; return null; });
   // The builds a board node can run: what the firmware library holds for its
   // role, so the list never offers one the session would refuse.
-  let library = $state<string[]>([]);
-  B.Suggest('node.set_firmware', 'version', '', { selected: [], mode: '' }).then(x => (library = (x ?? []).map(s => s.value)));
-  const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
-  function buildsFor(k: string) { const mine = library.filter(v => v.includes(roleWord[k] ?? '?')); return mine.length ? mine : [buildFor(k)]; }
-  // The items with a panel of their own; the rest are their verbs' forms.
+  function buildsFor(k: string) { const mine = hostBuilds(EMU.host, k); return mine.length ? mine : [buildFor(k)]; }
   // The items with a panel of their own; the rest are their verbs' forms.
   const PANEL: Record<string, any> = {
     sched: RunPlan, area: StudyArea, exp: Results, import: ImportPanel, fleet: FleetPanel, sweep: SweepPanel,

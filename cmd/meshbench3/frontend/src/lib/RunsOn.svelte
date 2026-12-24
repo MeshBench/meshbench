@@ -10,7 +10,7 @@
   import DownloadBar from './DownloadBar.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import { F } from './files.svelte';
-  import { EMU, loadProfiles, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
+  import { EMU, loadProfiles, loadLibrary, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
 
   let { n, builds }: { n: BNode; builds: string[] } = $props();
   const prof = $derived(profileOf(n.board));
@@ -24,7 +24,7 @@
   // Read again as each download lands: a board that needed Renode said so for
   // the rest of the session after Renode had arrived.
   const landed = $derived(Object.values(DL).filter(d => d.finished && !d.failed).length);
-  $effect(() => { void landed; void loadProfiles(); });
+  $effect(() => { void landed; void loadProfiles(); loadLibrary(); });
   // The emulator tools by the names somebody would recognise.
   const TOOL: Record<string, string> = { 'virtual-sx1262': 'the radio chip model', 'qemu-system-xtensa': 'QEMU', renode: 'Renode' };
   const needs = (p: { missing_tools?: string[] }) => (p.missing_tools ?? []).map(t => TOOL[t] ?? t);

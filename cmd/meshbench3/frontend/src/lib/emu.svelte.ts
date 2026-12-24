@@ -17,9 +17,9 @@ export type Profile = {
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];
 };
-export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean };
+export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean; unavailable?: boolean };
 
-export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[] });
+export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[], host: [] as Row[] });
 
 const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
 
@@ -40,7 +40,7 @@ export async function loadProfiles() {
 // published build shows up it asks again, for half a minute at most.
 export async function loadLibrary(tries = 8) {
   const r = await BB.Do('firmware.library', {});
-  if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); hostDefaults(all.filter(b => !b.board)); }
+  if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); EMU.host = all.filter(b => !b.board); hostDefaults(EMU.host); }
   settle(tries <= 1);
   if (tries > 1 && !listArrived(EMU.lib)) setTimeout(() => loadLibrary(tries - 1), 4000);
 }
