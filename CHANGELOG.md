@@ -180,7 +180,7 @@ Espressif's QEMU fork at -30.
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard. Its Linux library loads on glibc
   2.36 and later, which covers Ubuntu 24.04 and Debian 12.
-- **QEMU v9.2.2-meshbench-sx1262-31**: lockstep under `-icount`, the power
+- **QEMU v9.2.2-meshbench-sx1262-32**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
   USB OTG port, the second analogue converter of both chips, Wi-Fi on Windows,
   and a serial port that web flashers' newer stubs start on.
