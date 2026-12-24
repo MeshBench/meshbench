@@ -490,6 +490,8 @@ Espressif's QEMU fork at -30.
   being picked twice, and a message said there was no such node
 - Opening MeshBench on a Breadboard alone shows it, rather than an empty map that
   said it was opening the network
+- On Windows a chip model fetched from Resources is used. It was never found, so
+  only the copy that came with the installer worked
 - On a Mac the menus and the search box name shortcuts with ⌘, as the keys are
   there. They said Ctrl
 - The boards' list stops saying **Needs Renode first** once Renode is there, and

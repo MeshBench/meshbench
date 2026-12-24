@@ -200,6 +200,13 @@ func findIn(dir string, candidates []string) (string, bool) {
 			subdirs = append(subdirs, filepath.Base(m))
 		}
 	}
+	// The chip model unpacks into a folder named for the platform, and on
+	// Windows no link leads into it.
+	if matches, err := filepath.Glob(filepath.Join(dir, radioLibName+"-*", "lib")); err == nil {
+		for _, m := range matches {
+			subdirs = append(subdirs, filepath.Join(filepath.Base(filepath.Dir(m)), "lib"))
+		}
+	}
 	for _, sub := range subdirs {
 		for _, cand := range candidates {
 			if p := filepath.Join(dir, sub, cand); fileExists(p) && whole(p) {
