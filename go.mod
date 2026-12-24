@@ -10,9 +10,9 @@ require (
 	github.com/ncruces/zenity v0.10.15
 	github.com/tinygo-org/cbgo v0.1.0
 	github.com/ulikunitz/xz v0.5.17
-	golang.org/x/image v0.47.0
-	golang.org/x/sys v0.49.0
-	golang.org/x/text v0.43.0
+	golang.org/x/image v0.49.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/text v0.45.0
 	tinygo.org/x/bluetooth v0.17.0
 )
 
