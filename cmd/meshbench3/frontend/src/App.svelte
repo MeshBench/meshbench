@@ -58,6 +58,8 @@
     const st = await BF.Start();
     // A page that reloaded still has the bench it was showing.
     await restoreDrawing(); if (MB.nodes.length) F.board = true;
+    // A Breadboard left on its own is what there is to show: the map had nothing to draw, and said it was opening.
+    if (F.board && !fieldOpen()) { S.lens = 'bench'; S.flow = ''; S.home = false; }
     let v = (st.view || startAs()).toLowerCase();
     v = VIEWS[v] ?? v;
     if (v === 'breadboard') openBoard('');

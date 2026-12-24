@@ -242,43 +242,6 @@ func (s *Sim) endpointFor(name string, l *engine.CompanionLink) state.Endpoint {
 	return endpointView(name, l, addrs)
 }
 
-// reachableAddrs turns a bound address into the ones another machine can
-// use: this computer's own addresses, with the port that was bound.
-//
-// Loopback last rather than dropped: on a machine with no network it is the
-// only answer there is, and a client on this computer can always use it.
-func reachableAddrs(bound string) []string {
-	_, port, err := net.SplitHostPort(bound)
-	if err != nil {
-		return nil
-	}
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, i := range ifaces {
-		if i.Flags&net.FlagUp == 0 {
-			continue
-		}
-		addrs, err := i.Addrs()
-		if err != nil {
-			continue
-		}
-		for _, a := range addrs {
-			ip, ok := a.(*net.IPNet)
-			// IPv4 only: a link-local IPv6 address carries a zone that most
-			// clients will not accept typed in, and every one of these is
-			// meant to be typed in.
-			if !ok || ip.IP.To4() == nil || ip.IP.IsLoopback() {
-				continue
-			}
-			out = append(out, net.JoinHostPort(ip.IP.String(), port))
-		}
-	}
-	return append(out, net.JoinHostPort("127.0.0.1", port))
-}
-
 // endpoints is what is currently served, with whether anything is attached.
 func (s *Sim) endpoints() []state.Endpoint {
 	var out []state.Endpoint

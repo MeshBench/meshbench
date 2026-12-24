@@ -49,3 +49,23 @@ func TestReachableAddrsRefusesNonsense(t *testing.T) {
 		t.Fatalf("an unparseable bind address produced %v", got)
 	}
 }
+
+// A VPN's address, listed first by the system, was the one shown to type into
+// a phone, which cannot reach it.
+func TestTheAddressAPhoneCanReachComesFirst(t *testing.T) {
+	at := func(ip, name string, tunnel bool) hostAddr {
+		return hostAddr{ip: net.ParseIP(ip), name: name, tunnel: tunnel}
+	}
+	got := nearestFirst([]hostAddr{
+		at("169.254.1.2", "Local Area Connection* 1", false),
+		at("10.2.0.2", "ProtonVPN", true),
+		at("172.17.0.1", "docker0", false),
+		at("192.168.1.20", "WiFi", false),
+	})
+	want := []string{"192.168.1.20", "172.17.0.1", "10.2.0.2", "169.254.1.2"}
+	for i, w := range want {
+		if got[i].ip.String() != w {
+			t.Fatalf("place %d is %s on %s, want %s", i, got[i].ip, got[i].name, w)
+		}
+	}
+}

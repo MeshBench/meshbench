@@ -19,21 +19,27 @@
     const t = setInterval(tick, 1000);
     return () => { live = false; clearInterval(t); };
   });
+  type Key = 'name' | 'sent' | 'heard' | 'airtime_ms' | 'duty_cycle_pct' | 'unique_deliveries' | 'redundant_relays';
+  const COLS: [Key, string][] = [['name', 'Node'], ['sent', 'Sent'], ['heard', 'Heard'], ['airtime_ms', 'Airtime'], ['duty_cycle_pct', 'Duty'], ['unique_deliveries', 'Delivered'], ['redundant_relays', 'Relayed again']];
+  let by = $state<Key>('airtime_ms');
+  let down = $state(true);
+  function sortBy(k: Key) { if (by === k) down = !down; else { by = k; down = k !== 'name'; } }
+  const shown = $derived([...rows].sort((a, b) => { const x = a[by], y = b[by]; const c = x < y ? -1 : x > y ? 1 : 0; return down ? -c : c; }));
   const WINS: [number, string][] = [[60, 'Last minute'], [600, 'Last 10 minutes'], [0, 'Whole run']];
 </script>
 
 <div class="top">
   {#each WINS as [s, label]}<button type="button" class="pill" aria-pressed={win === s} onclick={() => (win = s)}>{label}</button>{/each}
-  <span class="note">Busiest first. Duty is the share of the time spent sending; the limit here is {limit}%.</span>
+  <span class="note">Duty is the share of the time spent sending; the limit here is {limit}%.</span>
 </div>
 {#if rows.length}
-  <table>
-    <thead><tr><th>Node</th><th class="num">Sent</th><th class="num">Heard</th><th class="num">Airtime</th><th class="num">Duty</th><th class="num">Delivered</th><th class="num">Relayed again</th></tr></thead>
-    <tbody>{#each rows as r (r.name)}
+  <div class="wide"><table aria-label="Scoreboard">
+    <thead><tr>{#each COLS as [k, label]}<th class:num={k !== 'name'} aria-sort={by === k ? (down ? 'descending' : 'ascending') : 'none'}><button type="button" onclick={() => sortBy(k)}>{label}{by === k ? (down ? ' ↓' : ' ↑') : ''}</button></th>{/each}</tr></thead>
+    <tbody>{#each shown as r (r.name)}
       <tr><td>{r.name}</td><td class="num">{r.sent}</td><td class="num">{r.heard}</td><td class="num">{(r.airtime_ms / 1000).toFixed(1)} s</td>
-        <td class="num" class:warn={!!r.duty}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` · ${r.duty} limit` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
+        <td class="num" class:warn={!!r.duty} title={r.duty ? (r.duty === 'over' ? 'Over' : 'Near') + ' the limit' : ''}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` ${r.duty}` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
     {/each}</tbody>
-  </table>
+  </table></div>
 {:else}<p class="note">Nobody has sent anything{win ? ' in this window' : ' yet'}. Press Play.</p>{/if}
 
 <style>
@@ -41,6 +47,10 @@
   .pill{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
   .top .note{margin:0 0 0 8px}
+  /* The side panel is narrower than the table: it scrolls in its own box, with the names held still. */
+  .wide{overflow-x:auto}
+  th:first-child,td:first-child{position:sticky;left:0;background:var(--s1)}
+  th button{border:0;background:none;color:inherit;padding:0;font:inherit;text-align:inherit}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th{text-align:left;font-weight:400;color:var(--dim);border-bottom:1px solid var(--line);padding:4px 6px}
   td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
