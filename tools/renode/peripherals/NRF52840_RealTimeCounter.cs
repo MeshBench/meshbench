@@ -131,7 +131,7 @@ namespace Antmicro.Renode.Peripherals.Timers
             }
         }
 
-        private void UpdateTimersEnable(bool? global = null, bool? tick = null)
+        private void UpdateTimersEnable(bool? global = null)
         {
             if(global.HasValue)
             {
@@ -142,14 +142,11 @@ namespace Antmicro.Renode.Peripherals.Timers
                 overflowTimer.Enabled = global.Value;
             }
 
-            // due to optimization reasons we try to keep
-            // the tick timer disabled as long as possible
-            // - we enable it only when the global timer is
-            // enabled and the tick event is unmasked
-            if(tick.HasValue || (global.HasValue && !global.Value))
-            {
-                tickTimer.Enabled = innerTimers[0].Enabled && tick.Value;
-            }
+            // The tick timer is kept off as long as possible, for speed: it
+            // runs only while the counter does and TICK is unmasked, whichever
+            // of the two the firmware did first. FreeRTOS unmasks and then
+            // starts, and with no tick a task sleeping for one never wakes.
+            tickTimer.Enabled = innerTimers[0].Enabled && tickInterruptEnabled.Value;
         }
 
         private void DefineRegisters()
@@ -198,7 +195,7 @@ namespace Antmicro.Renode.Peripherals.Timers
                     .WithFlags(16, numberOfEvents, out compareInterruptEnabled, FieldMode.Set | FieldMode.Read, name: "COMPARE")
                     .WithChangeCallback((_, __) =>
                     {
-                        UpdateTimersEnable(tick: tickInterruptEnabled.Value);
+                        UpdateTimersEnable();
                         UpdateInterrupts();
                     })
                 },
@@ -216,7 +213,7 @@ namespace Antmicro.Renode.Peripherals.Timers
                     //missing register fields defined below
                     .WithChangeCallback((_, __) =>
                     {
-                        UpdateTimersEnable(tick: tickInterruptEnabled.Value);
+                        UpdateTimersEnable();
                         UpdateInterrupts();
                     })
                 },

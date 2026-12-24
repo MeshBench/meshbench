@@ -233,6 +233,9 @@ Espressif's QEMU fork at -32.
   parts already running carry on. The clock used to stop, and the emulator was
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
+- **An nRF52 build whose first wait is one tick starts.** The emulated clock
+  gave no ticks until the first long sleep, so such a build stopped for good
+  before it had said anything.
 - **Half a download is no longer listed as a build.**
 - **The download notice names things plainly:** a repeater rather than
   simple_repeater, the radio chip rather than virtual-sx1262.
