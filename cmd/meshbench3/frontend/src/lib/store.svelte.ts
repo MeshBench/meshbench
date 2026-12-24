@@ -4,6 +4,7 @@ import { Events } from '@wailsio/runtime';
 import { fresh } from './trails';
 import { toast, fail, warned } from './messages.svelte';
 import { worthShowing } from './answer';
+import { stillNeeded } from './needs';
 import { kept, START, type Part } from './sizes';
 export { fresh, toast, fail };
 
@@ -209,7 +210,7 @@ export const NEEDS = $state({ rows: [] as Need[], open: false, busy: false, api:
   check: null as null | (() => Promise<Need[]>), skipped: [] as string[], go: 'Download and play', after: 'The run starts as soon as everything has landed.' });
 export async function runNeeds(api: Api): Promise<Need[]> {
   const r = await api.Ask('run.needs', {});
-  return r?.ok ? ((r.value as any)?.needs ?? []) : [];
+  return stillNeeded(r, NEEDS.open ? NEEDS.rows : []);
 }
 export async function ensureReady(api: Api): Promise<boolean> {
   // An update is offered once: a run starts without it, and somebody who said

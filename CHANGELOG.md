@@ -218,6 +218,10 @@ Espressif's QEMU fork at -32.
   the boards that use it.
 - **Comparing two builds from Guided no longer says "Pick a test"** where there
   is nothing to pick: the step shows what will be run.
+- **Keeping a copy of the manual with no network says the computer is offline**
+  rather than what the socket answered.
+- **The question about missing downloads stays open if a check on them fails.**
+  It read a check with no answer as nothing missing, and started the run.
 - **Serving a node on a port another program has on this computer is refused
   on macOS and Windows too.** Both let two listeners share it, and an app here
   then reached the other program. A node whose firmware is not running is no
