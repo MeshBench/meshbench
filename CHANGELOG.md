@@ -28,6 +28,15 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -30.
 
 ### Added
+- **Get USB driver**: on Windows, plugging in a virtual board offers the signed
+  driver it needs, fetches it and opens its installer. After that a board plugs
+  in without an administrator
+- **Let phones in**: where Windows Firewall is keeping phones out, a node's
+  Connect tab says so and puts it right after one permission prompt.
+  `firewall.state` and `firewall.allow` do the same from a script
+- A blank board offers everything it needs as one download, and **Start another
+  board** begins the next while the last keeps running
+- The scoreboard sorts by any column
 - A running board's screen can be touched and typed on: in a node's Device tab,
   click the picture to touch a board with a touch panel, and type where it has a
   keyboard. Its buttons sit underneath and are held for as long as the mouse
@@ -445,11 +454,50 @@ Espressif's QEMU fork at -30.
 - **A board that keeps restarting without printing why is said to**, on its
   Overview and in `nodes.stats`. It used to read as running.
 
+- **On Windows, starting MeshBench or a node opens no terminal window.** The
+  emulators, the firmware and the tools behind them each opened one.
+- **Emulated boards start on Windows.** An ESP32 board with Wi-Fi stopped at
+  once, Renode could not be unpacked, and a half-unpacked one counted as
+  installed, so an nRF52 board waited out its start on it. A tool is now put in
+  place whole or not at all, and a failed emulator says why.
+- **Virtual USB on Windows works with each chip's own driver**: the CP2102 on a
+  Heltec V3 and the CH9102 on a T-Beam as well as a board's own port. The panel
+  names the COM port the browser lists, and a board can be unplugged and plugged
+  back in. A blank T-Beam answers a web flasher and can be kept.
+- **Emulators end with MeshBench, however it ends**, on Windows and macOS as on
+  Linux. One that crashed left them running.
+- **Changing the network during a coverage study no longer stops MeshBench**, and
+  a study that fails ends rather than staying at the last percentage.
+- **A network that was partly running brings back what was up after a change.** It
+  paused instead, and every node had to be started again.
+- **A build that is running can be taken again on Windows.** Windows does not
+  replace a running program, so Auto-reload never did anything there and said
+  nothing. A watched build that still cannot be taken is now said.
+- **A phone is given the address it can reach.** On a computer with a VPN the
+  Connect tab showed the VPN's, and over Wi-Fi it could show `[::]`.
+- **A board dropped on a bench that is playing offers what it is missing**, and
+  starts by itself once that has landed. It failed with a line of internal names.
+- **A board that is slow to start no longer stops the clock and the window.**
+  `node.start` takes `wait`: false answers at once, and a start that fails is
+  a warning.
+- A start that fails gives its reason alone: "this board runs on SoftDevice
+  s140 v6.1.1, which has not been fetched", without the names of the parts it
+  came through
+- `schedule.add` refuses a send with no command, and a word a companion has no
+  command for. Both were taken, and failed each time they came round
+- A board put on the bench shows its card and boot settings at once. It took
+  being picked twice, and a message said there was no such node
+- Opening MeshBench on a Breadboard alone shows it, rather than an empty map that
+  said it was opening the network
+- The boards' list stops saying **Needs Renode first** once Renode is there, and
+  the line is no longer cut off
+
 ### Known limits
-- Virtual USB and the computer's Bluetooth advertising are tested on Linux;
-  the Windows runs, and the phone side of Bluetooth advertising, are still
-  open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
-  device.
+- The phone side of Bluetooth advertising is still open in
+  `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP device.
+- An emulated board runs on one processor core. On a laptop an ESP32-S3 in step
+  can reach a tenth of real speed, and an update over Bluetooth to an nRF52
+  board then takes about 20 minutes.
 
 ### Fixed
 

@@ -786,3 +786,15 @@ AE16 is on real windows; the rest use pages side by side as windows.
 | AE14 | Widen the panel, keep an arrangement, reset, Go to | The width comes back | M3 Panels and windows | Linux pass, Mac pass. Sizes were not kept. Fixed: Kept. |  |
 | AE15 | Stop the nodes, Wipe every node, Cancel, then for real | Asks; Cancel leaves it; then says what it wiped | M3 Boot settings | Linux pass, Mac pass. After a reset every node was still said to be running. Fixed: Said truly. |  |
 | AE16 | Three windows open: keep, close, move, Go to; one kept off every screen | Same size and place; the one off screen stays where it can be reached | M3 Panels and windows | Linux pass, Mac pass. Windows were not kept, and one made again grew by its title bar. Fixed: Both. |  |
+
+## AF. What Windows found
+
+| # | Do | Expect | Manual | Notes |  |
+|---|---|---|---|---|---|
+| AF1 | Refuse the firewall's question, serve a node over Wi-Fi, then **Let phones in** | The Connect tab says phones are kept out; one permission prompt; a phone connects | MeshBench on Windows | Windows only. |  |
+| AF2 | Drop a board on a bench already playing, with its emulator or SoftDevice not there | Offers the download; the board starts by itself; the clock keeps going | M3 When something has not been downloaded | On each system. |  |
+| AF3 | Watch a build with a node running it, then build again | Taken, and the node restarts on it | Auto-reload on change | On each system. |  |
+| AF4 | With a VPN connected, serve a node over Wi-Fi | The address is the local network's, not the VPN's | MeshBench on Windows | On each system. |  |
+| AF5 | Start MeshBench, a node and each emulator | No terminal window at any point | MeshBench on Windows | Windows only. |  |
+| AF6 | End MeshBench from the task manager with a board running | No emulator is left | none | On each system. |  |
+| AF7 | Blank board: RAK4631, Heltec V3, T-Beam, Xiao S3, each flashed from the web flasher | Each lists as a named port, is written, and starts | USB and Bluetooth | Windows and Linux. |  |
