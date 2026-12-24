@@ -32,6 +32,8 @@ func TestALibraryRowNamesItsPublisherOrIsYours(t *testing.T) {
 	}{
 		{state.FirmwareRow{Role: "simple_repeater", Version: "repeater-v1.17.1", OnDisk: true}, false, sources.Native, ""},
 		{state.FirmwareRow{Role: "simple_repeater", Version: "main", OnDisk: true}, false, ownSource, ""},
+		// Nobody's own: it is not here, and there to download.
+		{state.FirmwareRow{Role: "simple_repeater", Version: "main"}, true, sources.Native, ""},
 		{state.FirmwareRow{Role: "companion_radio_ble", Version: "v1.19.0", Board: "Heltec_v3"}, true, sources.Official, "ble"},
 		{state.FirmwareRow{Role: "companion_radio_usb", Version: "mt1", Board: "Heltec_v3", OnDisk: true}, false, ownSource, "usb"},
 	} {

@@ -226,6 +226,8 @@ Espressif's QEMU fork at -32.
   new computer the one build there was read "The newest release" beside "Not
   checked yet". It now says it has not been checked, and Guided's **Get another
   release** looks for the others as it opens the page.
+- **Builds of MeshCore's branches that are there to download are listed under
+  MeshCore.** Somebody with no build of their own was shown "Your own builds".
 - **Serving a node on a port another program has on this computer is refused
   on macOS and Windows too.** Both let two listeners share it, and an app here
   then reached the other program. A node whose firmware is not running is no

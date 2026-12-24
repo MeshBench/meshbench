@@ -210,6 +210,10 @@ func libraryBuild(r state.FirmwareRow, published bool) shelfBuild {
 	switch {
 	case r.Board == "" && isRelease(r.Version):
 		b.Source, b.Version = sources.Native, releaseNumber(r.Version)
+	case r.Board == "" && published && !r.OnDisk:
+		// A branch, such as main, built for this computer and offered for
+		// download. Once here it cannot be told from one somebody built.
+		b.Source, b.Pre = sources.Native, true
 	case r.Board != "" && published:
 		b.Source = sources.Official
 	}
