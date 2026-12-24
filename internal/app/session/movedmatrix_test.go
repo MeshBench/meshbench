@@ -3,6 +3,7 @@ package session
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
@@ -46,13 +47,14 @@ func TestAMovedNodesLinksAreNotFiledUnderTheOldLayout(t *testing.T) {
 	drawn := append([]scenario.Node(nil), s.nodes...)
 	before, _ := s.eng.PathLossForTest(0, 1)
 
-	w := &state.World{Nodes: stateNodes(s.nodes)}
-	s.MoveNode(w, 0, 56.21, -3.21)
-	s.warmMu.Lock()
-	s.warmed = false
-	s.warmMu.Unlock()
-	s.warm(st, 2)
-	waitWarmed(t, s, "the warm after the move")
+	if _, err := st.Do(t.Context(), "nodes.move", map[string]any{
+		"node": "West Lomond", "lat": 56.21, "lon": -3.21}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Do(t.Context(), "links.recompute", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitLinks(t, st)
 	moved, _ := s.eng.PathLossForTest(0, 1)
 	if moved > before-20 {
 		t.Fatalf("moving out from behind the ridge changed the loss from %.1f to %.1f dB", before, moved)
@@ -82,4 +84,17 @@ func TestGroundThatArrivesLaterIsMeasured(t *testing.T) {
 	if _, ok := s.eng.PathLossForTest(0, 1); !ok {
 		t.Error("the ground is here and the pair is still refused")
 	}
+}
+
+// waitLinks waits for the pair to be published as a link. Behind the ridge it is
+// none, so this is the measurement after the move and not the one before it, and
+// a warm publishes after it has saved.
+func waitLinks(t *testing.T, st *state.Store) {
+	t.Helper()
+	for end := time.Now().Add(60 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if len(st.Snapshot().Links) == 1 {
+			return
+		}
+	}
+	t.Fatal("the links were never measured again")
 }
