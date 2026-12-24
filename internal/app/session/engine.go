@@ -257,7 +257,9 @@ type Sim struct {
 	cpu       *cpuSampler
 	history   *nodeHistory
 	marks     scoreMarks
-	states    map[string]string
+	// network counts the networks opened, so work that outlives one can tell.
+	network int
+	states  map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs
 	// from a goroutine that is not the store's, so without this a verb

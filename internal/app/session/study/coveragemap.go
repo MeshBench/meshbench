@@ -127,6 +127,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	// water nobody radioed across. Missing ground is NoData, counted.
 	ground := s.TerrainCached()
 
+	network := s.Network()
 	const id = "coverage-map"
 	// One job, two phases: the terrain sampled once, then the cells.
 	// Height rows count as the first half so the bar moves from the
@@ -248,6 +249,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 			combined = c
 		}
 		cov := paintCoverage(r, painted)
+		cov.Network = network
 		_, _ = st.Do(ctx, "coverage.set", cov)
 		_, _ = st.Do(ctx, "coverage.combined",
 			map[string]any{"mode": "map", "combined": combined})

@@ -321,6 +321,9 @@ type Coverage struct {
 	// "no coverage" and "no data" look identical on a map and are not the same
 	// claim.
 	NoDataCells, Cells int
+	// Network is which network it was worked out for, as Sim.Network counts
+	// them: one that finishes after another was opened belongs to neither map.
+	Network int
 }
 
 // Trail is one transmission recently on the air, for the map to fade out.
