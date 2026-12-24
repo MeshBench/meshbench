@@ -29,6 +29,7 @@
   import ContextMenu from './lib/ContextMenu.svelte';
   import Splitter from './lib/Splitter.svelte';
   import { share } from './lib/across.svelte';
+  import { chord } from './lib/keys';
 
   let chooser = $state(false);
   $effect(() => { if (chooser) listBoards(); });
@@ -270,7 +271,7 @@
 {#if help}
   <div class="help" role="dialog" aria-label="Shortcuts">
     <h3>Getting around</h3>
-    <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
+    <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
     <div class="row"><button type="button" class="btn" onclick={() => { help = false; F.system = 'help'; }}>More help</button><button type="button" class="btn" onclick={() => (help = false)}>Close</button></div>
   </div>
 {/if}
