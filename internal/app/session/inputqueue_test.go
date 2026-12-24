@@ -157,3 +157,26 @@ func TestOneStepMovesTheClock(t *testing.T) {
 		t.Errorf("one step left the clock at %d ms, want 10", now)
 	}
 }
+
+// A send with nothing to say was taken, and failed at the foot of the window
+// each time it came round.
+func TestASendThatCanSayNothingIsRefusedWhenItIsAdded(t *testing.T) {
+	st, ctx, relay := openedFife(t)
+	do(t, st, ctx, "nodes.place", map[string]any{"name": "Handheld", "kind": "companion", "lat": 56.2, "lon": -3.1})
+	for _, p := range []map[string]any{
+		{"node": relay},
+		{"node": "Handheld", "command": "send hello"},
+	} {
+		if _, err := st.Do(ctx, "schedule.add", p); err == nil {
+			t.Errorf("%v was taken", p)
+		}
+	}
+	for _, p := range []map[string]any{
+		{"node": relay, "command": "advert"},
+		{"node": "Handheld", "command": "public hello"},
+	} {
+		if _, err := st.Do(ctx, "schedule.add", p); err != nil {
+			t.Errorf("%v: %v", p, err)
+		}
+	}
+}

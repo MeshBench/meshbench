@@ -663,7 +663,7 @@ one the far end can reach is not this program's to guess.
 ### `wb.schedule`, `wb.assertions`, `wb.provisioning`
 
 ```python
-wb.schedule.add(node="C2", command="send hello", at=0, every=20)  # seconds
+wb.schedule.add(node="C2", command="public hello", at=0, every=20)  # seconds
 wb.schedule.clear()
 
 wb.assertions.add("delivered", at_least=40)

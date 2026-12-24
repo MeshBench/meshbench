@@ -6406,7 +6406,8 @@
         {
           "name": "command",
           "type": "string",
-          "what": "what the node is told to do, in its own console's words; has to be named rather than passed bare, and absent leaves it empty"
+          "required": true,
+          "what": "what the node is told to do, in its own console's words: advert, or for a companion public followed by a message; absent is refused, and so is a word a companion has no command for"
         }
       ],
       "returns": [
@@ -6416,6 +6417,7 @@
       "example": {
         "params": {
           "at_ms": 30000,
+          "command": "advert",
           "node": "West Lomond"
         },
         "what": "one flood thirty seconds into the run",

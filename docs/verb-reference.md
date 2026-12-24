@@ -5790,14 +5790,14 @@ Have a node originate traffic on its own at a stated moment of simulated time, s
 | `node` | string | required, primary | the node that sends; absent is refused, and so is a name no node in this network carries |
 | `at_ms` | number | optional | the simulated instant of the first send; absent is zero, which is the start of the run |
 | `every_ms` | number | optional | repeat interval in simulated milliseconds; absent or zero sends once |
-| `command` | string | optional | what the node is told to do, in its own console's words; has to be named rather than passed bare, and absent leaves it empty |
+| `command` | string | required | what the node is told to do, in its own console's words: advert, or for a companion public followed by a message; absent is refused, and so is a word a companion has no command for |
 
 **Answers** `sends`. `sends` is how many the schedule now holds, not the one just added.
 
 **Example** - one flood thirty seconds into the run
 
 ```json
-{"id":1,"method":"schedule.add","params":{"at_ms":30000,"node":"West Lomond"}}
+{"id":1,"method":"schedule.add","params":{"at_ms":30000,"command":"advert","node":"West Lomond"}}
 ```
 
 **Client** `wb.schedule.add(node, command, at=, every=)`
