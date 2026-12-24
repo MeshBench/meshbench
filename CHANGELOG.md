@@ -490,6 +490,9 @@ Espressif's QEMU fork at -30.
   being picked twice, and a message said there was no such node
 - Opening MeshBench on a Breadboard alone shows it, rather than an empty map that
   said it was opening the network
+- **Emulated boards start for an account whose name has a space or an accent in
+  it.** A space stopped every nRF52 board, on any system, and on Windows an
+  accent or another script stopped the ESP32 boards and the Linux VM as well
 - On Windows a chip model fetched from Resources is used. It was never found, so
   only the copy that came with the installer worked
 - On a Mac the menus and the search box name shortcuts with ⌘, as the keys are

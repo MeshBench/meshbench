@@ -1,6 +1,8 @@
 package emulated
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -85,5 +87,46 @@ func TestAResetBringsTheBoardBackAsItStarted(t *testing.T) {
 		if strings.Contains(m, bad) {
 			t.Errorf("the macro runs %q, which a reset must not:\n%s", bad, m)
 		}
+	}
+}
+
+// Every path in the script goes in with its spaces escaped: the folder of an
+// account called "Jane Smith" stopped every nRF52 board at Renode's first line.
+func TestAScriptInAFolderWithASpaceReadsWhole(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Jane Smith")
+	support := filepath.Join(dir, "support files")
+	if err := os.MkdirAll(filepath.Join(support, "peripherals"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(support, "peripherals", "VirtualSX1262.cs"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(EnvRenodeSupport, support)
+	image := filepath.Join(dir, "app.uf2")
+	if err := os.WriteFile(image, uf2blk(0, []byte{1, 2, 3, 4}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &EmulatedNode{NodeName: "Board", Dir: dir, Image: image, SoftDeviceDir: dir}
+	script, err := e.renodeScript(1234, "127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := 0
+	for _, line := range strings.Split(string(b), "\n") {
+		_, path, ok := strings.Cut(line, "@")
+		if !ok || !strings.Contains(line, "Jane") {
+			continue
+		}
+		paths++
+		if strings.Contains(strings.ReplaceAll(path, `\ `, ""), "Jane Smith") || strings.Contains(line, "Jane Smith") {
+			t.Errorf("a space ends this path early: %s", line)
+		}
+	}
+	if paths < 5 {
+		t.Fatalf("only %d paths looked at", paths)
 	}
 }

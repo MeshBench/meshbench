@@ -147,7 +147,7 @@ machine LoadPlatformDescription @%[1]s/gpiolatch.repl
 
 %[5]s
 %[9]s%[11]s Connect
-%[8]s%[7]s%[10]s`, SupportDir(), firmware.SafeNodeName(e.NodeName), e.Platform, repl, flash,
+%[8]s%[7]s%[10]s`, renode.Path(SupportDir()), firmware.SafeNodeName(e.NodeName), renode.Path(e.Platform), renode.Path(repl), flash,
 		renode.UnregisterStockSPI(), renode.RenodeTrace(),
 		renode.ConsoleTerminal(conPort, e.ConsoleOnUSB), idle, e.renodeStart(), renode.RadioPath)
 	if err := os.WriteFile(script, []byte(body), 0o644); err != nil {
@@ -197,7 +197,7 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 		return err
 	}
 	cmd := exec.CommandContext(ctx, renodeBin,
-		"--disable-xwt", "--console", "-e", "include @"+script)
+		"--disable-xwt", "--console", "-e", "include @"+renode.Path(script))
 	cmd.Stdin = stdin
 	cmd.Env = e.radioEnv
 	cmd.Stdout, cmd.Stderr = log, log

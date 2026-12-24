@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/firmware/emulated/renode"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
 )
 
@@ -83,8 +84,8 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", erased)
-	fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", uicr, nrf52UICRBase)
+	fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", renode.Path(erased))
+	fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", renode.Path(uicr), nrf52UICRBase)
 	for _, r := range regions.parts {
 		path := r.path
 		if path == "" {
@@ -93,14 +94,14 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 				return "", fmt.Errorf("firmware: writing a flash region: %w", err)
 			}
 		}
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", path, r.addr)
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", renode.Path(path), r.addr)
 	}
 
 	// The whole flash as a bootloader last left it, over the image: an
 	// application it took over the air stays the board's application until
 	// the board is pinned to another build. See NRF52840_NVMC.KeepWhole.
 	if kept := e.keptFlash(); e.BoardBootloader != "" && fileExists(kept) {
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", kept)
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x0\n", renode.Path(kept))
 	}
 
 	// What the board holds beneath the application, over the maker's: a
@@ -111,14 +112,14 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 		return "", err
 	}
 	for _, r := range board {
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", renode.Path(r.path), r.addr)
 	}
 	secure, err := e.secureSettingsRegions(regions, board != nil)
 	if err != nil {
 		return "", err
 	}
 	for _, r := range secure {
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", r.path, r.addr)
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", renode.Path(r.path), r.addr)
 	}
 
 	// What the firmware stored last time, over the erased pages, when it was
@@ -132,7 +133,7 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 		if fi, err := os.Stat(kept); err == nil && fi.Size() == nrf52StorageEnd-nrf52StorageBase {
 			at = nrf52StorageBase
 		}
-		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", kept, at)
+		fmt.Fprintf(&b, "sysbus LoadBinary @%s 0x%X\n", renode.Path(kept), at)
 	}
 
 	// SP and PC come from the vector table of whatever boots first, which is
