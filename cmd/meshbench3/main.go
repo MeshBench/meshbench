@@ -10,6 +10,7 @@ import (
 	"embed"
 	"flag"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/console"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"log"
 	"os"
@@ -36,6 +37,10 @@ func init() {
 }
 
 func main() {
+	// Windows starts a windowed program with nowhere to print, so -version said
+	// nothing in a terminal and a crash from the Start menu left no trace.
+	console.Adopt()
+	console.RecordCrashes()
 	view := flag.String("view", "", "open on guided, full, a Full area (build, run, explain, compare, connect, system) or breadboard; the old workbench's view names are taken too")
 	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")

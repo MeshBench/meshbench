@@ -204,6 +204,9 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- On Windows the window prints to the terminal it was started from, so
+  `meshbench3 -version` answers, and a crash started from the Start menu is
+  written to `meshbench-error.log` in MeshBench's cache folder
 - A build of your own called `dev` or `main` is the one that runs. MeshBench
   looked for the published build of that name first, and ran it or stopped there
 - Testing a branch says how many nodes are running on it only once they are

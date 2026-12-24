@@ -62,6 +62,8 @@ internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
                       waiting on it, once for every download there is
   firewall/           whether Windows Firewall is keeping a phone out, and
                       the one rule that lets it in; nothing elsewhere
+  console/            where a windowed program prints on Windows: the terminal
+                      it was run from, or a log when there is none
 
 internal/rf/        radio physics — knows nothing of nodes, networks or the app
   geo/                great-circle distance and bearing, once

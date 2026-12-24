@@ -1,4 +1,4 @@
-package main
+package console
 
 import (
 	"os"
@@ -33,9 +33,9 @@ func TestErrorLogPathIsUnderTheCache(t *testing.T) {
 
 func TestReportFatalWritesTheMessageAndNamesTheFile(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	path := reportFatal("no fixture called \"nope\"")
+	path := ReportFatal("no fixture called \"nope\"")
 	if path == "" {
-		t.Fatal("reportFatal returned no path, so nothing could name the file")
+		t.Fatal("ReportFatal returned no path, so nothing could name the file")
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestReportFatalWritesTheMessageAndNamesTheFile(t *testing.T) {
 	}
 	// Appended rather than replaced: a second failure must not erase the
 	// first, which is how a run that failed twice loses the interesting half.
-	reportFatal("and then a second one")
+	ReportFatal("and then a second one")
 	b, _ = os.ReadFile(path)
 	if !strings.Contains(string(b), "and then a second one") ||
 		!strings.Contains(string(b), `no fixture called "nope"`) {
