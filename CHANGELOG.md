@@ -216,6 +216,8 @@ Espressif's QEMU fork at -32.
   On Windows it was deleted file by file until one was refused, and the reason
   was a path and "Access is denied". It now stays as it was and says to stop
   the boards that use it.
+- **A node already running in another MeshBench window is said to be**, with
+  what to do about it, in place of the path of its folder.
 - **A Bluetooth connection lost to a board stopping or restarting says that**,
   and to connect again, in place of "the board's air is closed".
 - **An emulated nRF52 board running a Bluetooth companion no longer restarts by

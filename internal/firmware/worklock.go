@@ -66,7 +66,8 @@ func LockWorkDir(dir string) (*WorkDirLock, error) {
 	}
 	if err != nil {
 		_ = f.Close()
-		return nil, fmt.Errorf("firmware: %s is already in use by another node process: %w", dir, err)
+		return nil, fmt.Errorf("firmware: a node called %s is already running in another MeshBench window: "+
+			"stop it there or close that window, then start it here (%w)", filepath.Base(dir), err)
 	}
 	return &WorkDirLock{file: f}, nil
 }
