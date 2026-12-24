@@ -197,7 +197,23 @@ func (e *Engine) markFirmwareDown(name string, fw *firmware.Node, why string) {
 	why += emulatorReason(fw)
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if !e.runsLocked(name, fw) {
+		return
+	}
 	e.markDownLocked(name, why)
+}
+
+// runsLocked is whether a node still has the firmware a tick was sent to. One
+// stopped or changed to another build while its tick was on the way did not
+// fail, and the mark would land on whatever it runs next: that build was then
+// left out of every tick while the panels said it was starting.
+func (e *Engine) runsLocked(name string, fw *firmware.Node) bool {
+	for _, n := range e.nodes {
+		if n.specRef().Name == name {
+			return n.Firmware == fw
+		}
+	}
+	return false
 }
 
 // noteGone marks every node whose program has ended since the last tick. A

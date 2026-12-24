@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Changing the build of a running board no longer reports it as having stopped
+  answering, and the new build is no longer left out of the run when that happened
 - A node on the Breadboard has its own Linux wiring, kept with a saved board; the
   control was looking for the node on the Field map and never appeared
 - A node placed on the map takes its neighbours' build and no longer one
