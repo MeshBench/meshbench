@@ -41,8 +41,8 @@ func TestStartRefusesAWorkDirAlreadyLocked(t *testing.T) {
 	if err == nil {
 		t.Fatal("a work dir already claimed by another process was not refused")
 	}
-	if !strings.Contains(err.Error(), "already in use") {
-		t.Errorf("the error does not say the directory is in use: %v", err)
+	if !strings.Contains(err.Error(), "already running in another") {
+		t.Errorf("the error does not say where the node is running: %v", err)
 	}
 }
 
