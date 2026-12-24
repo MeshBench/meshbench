@@ -93,3 +93,29 @@ func TestABridgeBoardChoosesItsBootOnlyAsTheResetIsLetGo(t *testing.T) {
 		t.Error("the classic reset started the chip from flash")
 	}
 }
+
+// A flasher resets again after half a second, and an emulator can take longer
+// than that to start: resetting it each time would never let it answer.
+func TestABootloaderStillStartingIsLeftToStart(t *testing.T) {
+	var l loading
+	now := time.Now()
+	if l.still(now) {
+		t.Error("a board that was never reset is not starting")
+	}
+	l.started(true, now)
+	l.heard([]byte("rst:0x1 (POWERON_RESET)\r\nwaiting for download\r\n"))
+	if !l.still(now.Add(time.Second)) {
+		t.Error("its boot messages were taken for an answer to the flasher")
+	}
+	if l.still(now.Add(loadingPatience)) {
+		t.Error("a bootloader that never answers has to be resettable")
+	}
+	l.heard([]byte{slipEnd, 1, 8})
+	if l.still(now.Add(time.Second)) {
+		t.Error("it has answered, so the next reset is a real one")
+	}
+	l.started(false, now)
+	if l.still(now) {
+		t.Error("started from its flash, it is not in its bootloader")
+	}
+}

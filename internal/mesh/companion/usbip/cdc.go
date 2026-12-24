@@ -25,6 +25,8 @@ type Device struct {
 
 	// ToNode carries what the host sent. Required.
 	ToNode func([]byte) error
+	// FromNode sees what the node says on its way to the host. May be nil.
+	FromNode func([]byte)
 	// Lines and Baud report the host's control lines and line coding; either
 	// may be nil.
 	Lines func(dtr, rts bool)
@@ -44,6 +46,9 @@ type Device struct {
 
 // Write is the node's serial output, held until the host reads it.
 func (d *Device) Write(p []byte) (int, error) {
+	if d.FromNode != nil {
+		d.FromNode(p)
+	}
 	d.mu.Lock()
 	// Bounded like a UART's buffer: a host that never reads must not grow
 	// this for ever. The oldest output goes first, as it would on a cable.
