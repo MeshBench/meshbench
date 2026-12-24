@@ -233,6 +233,9 @@ Espressif's QEMU fork at -32.
   parts already running carry on. The clock used to stop, and the emulator was
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
+- **ZephCore on a XIAO ESP32-S3 can use its radio.** Its build is for the
+  Wio-SX1262 kit and was offered for the plain XIAO S3, whose radio is wired to
+  other pins: it started, and neither sent nor heard a message.
 - **A slow computer gets to use a board's Bluetooth.** Connecting waited by the
   clock on the wall, so a computer that emulates a board at an eighth of its pace
   gave up before the board's radio was up. It waits in the board's own time.

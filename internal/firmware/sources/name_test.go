@@ -51,7 +51,8 @@ func TestOtherFilesAreNotBuilds(t *testing.T) {
 // A board known by another publisher's name is the same board; one that only
 // looks alike is not.
 func TestABoardIsMatchedByItsNamesNotItsLooks(t *testing.T) {
-	for in, want := range map[string]string{"tdeck": "LilyGo_TDeck", "Heltec-V3": "Heltec_v3", "SenseCap_Solar": "SenseCap_Solar", "heltec-v4-tft": "", "crowpanel-35": ""} {
+	for in, want := range map[string]string{"tdeck": "LilyGo_TDeck", "Heltec-V3": "Heltec_v3", "SenseCap_Solar": "SenseCap_Solar", "heltec-v4-tft": "", "crowpanel-35": "",
+		"xiao_esp32s3": "Xiao_S3_WIO", "Xiao_S3": "Xiao_S3"} {
 		if got := Device(in); got != want {
 			t.Errorf("Device(%q) = %q, want %q", in, got, want)
 		}
