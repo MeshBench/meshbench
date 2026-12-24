@@ -5232,7 +5232,7 @@ Ask the runner where it has got to without disturbing it, which is what a script
 
 **Takes** nothing.
 
-**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.
+**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `not_reproducible_why`, `log`, `left_s`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, `not_reproducible_why` as it would be answered at the start, empty while the arms can be compared, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.
 
 **Example** - poll a sweep in progress
 

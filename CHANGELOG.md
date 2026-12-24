@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Set up says before an experiment is run when an emulated board means its runs
+  could not be compared, and names the board (`experiment.state` answers it too)
 - Offering a second node over this computer's Bluetooth names the node that has
   it, where on Windows it gave the computer's own name
 - Every window carries the MeshBench icon and, on Windows, a dark title bar

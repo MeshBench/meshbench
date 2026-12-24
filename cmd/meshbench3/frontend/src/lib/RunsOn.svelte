@@ -49,7 +49,7 @@
   {:else}
     <span class="lbl">Board</span>
     {#if !n.board}<p class="note">Pick the board to emulate. Nothing changes until you do.</p>{/if}
-    {#if n.board && needs(EMU.profiles.find(p => p.board === n.board) ?? {}).length}<p class="note need-row">{boardLabel(n.board)} needs {and(needs(EMU.profiles.find(p => p.board === n.board) ?? {}))} on this computer before it can start. <button type="button" class="lnk" onclick={() => (F.system = 'machine')}>Download in This machine</button></p>{/if}
+    {#if n.board && needs(EMU.profiles.find(p => p.board === n.board) ?? {}).length}<p class="note need-row">{boardLabel(n.board)} needs {and(needs(EMU.profiles.find(p => p.board === n.board) ?? {}))} on this computer before it can start. <button type="button" class="lnk" onclick={() => (F.system = 'machine')}>Download in This computer</button></p>{/if}
     <div class="boards">
       {#each boardsFor(n.k) as p}
         <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => { picking = false; runOn(n, p.board); }}>

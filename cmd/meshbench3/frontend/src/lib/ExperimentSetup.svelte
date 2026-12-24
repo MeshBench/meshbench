@@ -9,7 +9,7 @@
   import { poll, pickSave } from './parts.svelte';
 
   type St = { arm_labels: string[]; seed_list: number[]; sender_list: string[]; runs: number; done: number; running: boolean; status: string;
-    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string; left_s?: number };
+    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string; left_s?: number; not_reproducible_why: string };
   const mins = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
   type Vary = { Name: string; Label: string; Defaults: string };
   let st = $state<St | null>(null);
@@ -95,6 +95,7 @@
   <button type="button" class="btn" onclick={saveTiming}>Use these</button>
   {#if st && st.send_at_ms >= st.run_for_ms}<p class="warn">Each run stops at {st.run_for_ms / 1000} s, before the message is sent at {st.send_at_ms / 1000} s, so nothing would be sent.</p>{/if}
 
+  {#if st?.not_reproducible_why}<p class="warn">These runs could not be compared: {st.not_reproducible_why}. Put its build back on This computer to compare.</p>{/if}
   <div class="go">
     {#if st?.running}<span>Running {st.done} of {st.runs}{st.status ? `: ${st.status}` : ''}{st.left_s != null ? ` · about ${mins(st.left_s)} left` : ''}</span><button type="button" class="btn" onclick={() => go('experiment.stop')}>Stop</button>
     {:else}<button type="button" class="btn pri" disabled={!st?.arm_labels.length || !st?.sender_list.length} onclick={() => go('experiment.start')}>Run {st?.runs ?? 0} runs</button>{/if}

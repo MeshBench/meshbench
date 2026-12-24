@@ -1,4 +1,4 @@
-// What each thing on This machine is for, in a line a newcomer can act on. The
+// What each thing on This computer is for, in a line a newcomer can act on. The
 // session's own account, which names the parts and the folders, stays behind
 // "More": this is wording, so it lives with the page.
 type Plain = { title: string; line: string };
