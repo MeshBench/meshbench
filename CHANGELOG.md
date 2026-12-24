@@ -212,6 +212,10 @@ Espressif's QEMU fork at -32.
 - **Terrain downloaded after a network was measured counts.** A pair refused
   because its ground had not arrived stayed refused, through Recompute and
   through switching downloads on.
+- **Updating or removing an emulator a board is running from leaves it whole.**
+  On Windows it was deleted file by file until one was refused, and the reason
+  was a path and "Access is denied". It now stays as it was and says to stop
+  the boards that use it.
 - **An emulated nRF52 board running a Bluetooth companion no longer restarts by
   itself after a few minutes.** A timer that fired at the moment the processor
   went to sleep was handled late, and Nordic's radio software resets the chip

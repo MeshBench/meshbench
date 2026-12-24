@@ -263,17 +263,22 @@ func (t *Toolchain) Remove(_ context.Context, row Row) error {
 		if r.Name != row.Name {
 			continue
 		}
-		if err := os.Remove(t.releaseNote(r)); err != nil && !os.IsNotExist(err) {
-			return err
+		// The tree first: it is the part a running board can hold, and a refusal
+		// has to leave the link and the note that belong to it.
+		a, ok := r.asset()
+		if ok && a.Kind == assembled {
+			if err := removeFolder(r.Name, t.installedAt(r)); err != nil {
+				return err
+			}
+		} else if ok && a.Root != "" {
+			if err := removeFolder(r.Name, filepath.Join(t.Dir, a.Root)); err != nil {
+				return err
+			}
 		}
-		if a, ok := r.asset(); ok && a.Kind == assembled {
-			return os.RemoveAll(t.installedAt(r))
-		}
-		if err := os.Remove(t.installedAt(r)); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if a, ok := r.asset(); ok && a.Root != "" {
-			return os.RemoveAll(filepath.Join(t.Dir, a.Root))
+		for _, path := range []string{t.releaseNote(r), t.installedAt(r)} {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				return err
+			}
 		}
 		return nil
 	}

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
@@ -132,19 +131,7 @@ func (t *Toolchain) unpack(rel toolRelease, a toolAsset, archive string) error {
 	if !fileExists(filepath.Join(side, filepath.FromSlash(a.Binary))) {
 		return fmt.Errorf("resource: %s unpacked without %s in it", rel.Name, a.Binary)
 	}
-	root := filepath.Join(t.Dir, a.Root)
-	if err := os.RemoveAll(root); err != nil {
-		return err
-	}
-	// Windows refuses to move a folder while a virus scanner is still reading
-	// what was just written in it, so it is asked again for a while.
-	for wait := 100 * time.Millisecond; ; wait *= 2 {
-		err := os.Rename(filepath.Join(side, a.Root), root)
-		if err == nil || runtime.GOOS != "windows" || wait > 10*time.Second {
-			return err
-		}
-		time.Sleep(wait)
-	}
+	return replaceFolder(rel.Name, filepath.Join(side, a.Root), filepath.Join(t.Dir, a.Root))
 }
 
 // verify is the last check, and it deliberately runs after the file is in
