@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -30.
+Espressif's QEMU fork at -32.
 
 ### Added
 - **Testing a branch or pull request needs nothing installed.** The first build
@@ -204,6 +204,8 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- The licences page says that the Nordic SoftDevice is downloaded on request, where it
+  said MeshBench never does, and credits Zig
 - `project.open` and `-fixture` open a network of your own by the name it was saved
   under, as they do a shipped one
 - Changing the build of a running board no longer reports it as having stopped

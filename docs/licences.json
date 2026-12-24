@@ -138,10 +138,17 @@
     },
     {
       "name": "Nordic SoftDevice",
-      "detail": "Not ours and cannot be redistributed. Anyone running published nRF52 firmware supplies their own copy; MeshBench never downloads or ships it.",
+      "detail": "Not ours and not redistributed. Published nRF52 firmware needs it to start; it is fetched from Nordic's own site when asked for in Resources, and its licence is kept beside it.",
       "licence": "Nordic licence agreement",
       "link": "https://www.nordicsemi.com",
-      "text": "The SoftDevice is distributed by Nordic Semiconductor under its own licence agreement and is deliberately absent from MeshBench bundles and downloads."
+      "text": "The SoftDevice is distributed by Nordic Semiconductor under its own licence agreement. No MeshBench bundle or release carries a copy: it comes from Nordic, to this computer, on request."
+    },
+    {
+      "name": "Zig",
+      "detail": "The compiler that tests a branch or pull request, fetched from its own site as Build tools in Resources. It carries LLVM and Clang, and the headers and libraries of the systems it builds for. Run as a separate process, never linked.",
+      "licence": "MIT; Apache-2.0 with LLVM exceptions; each library's own",
+      "link": "https://ziglang.org",
+      "text": "Downloaded on demand from ziglang.org, with every licence inside the download. MeshBench bundles none of it."
     }
   ],
   "data": [

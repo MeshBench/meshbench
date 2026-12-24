@@ -254,8 +254,8 @@ is the whole basis of the claim that MeshBench runs real firmware. Board images
 and the OTAFIX bootloader packages are downloaded from their releases and from
 `flasher.meshcore.io` at runtime.
 
-The Nordic SoftDevice is not ours and cannot be redistributed. Anyone running
-published nRF52 firmware supplies their own copy.
+The Nordic SoftDevice is not ours and is not redistributed. Published
+nRF52 firmware needs it, and Resources fetches it from Nordic's own site.
 
 ## The move, and what is left of it
 
