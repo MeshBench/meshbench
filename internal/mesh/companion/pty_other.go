@@ -10,5 +10,5 @@ import "errors"
 // over TCP behaves identically, it is only the address that differs.
 func OpenSerial(Serial) (*PTYLink, error) {
 	return nil, errors.New(
-		"companion: a virtual serial port needs a pty, which this platform has none of - serve the companion over TCP instead")
+		"Windows has no virtual serial ports: connect over Wi-Fi (TCP) instead, or plug the node in over USB")
 }

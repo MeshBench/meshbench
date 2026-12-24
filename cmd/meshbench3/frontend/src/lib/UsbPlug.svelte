@@ -6,6 +6,7 @@
   import { toast } from './store.svelte';
   import { leaf } from './paths';
   import { DL, fetchFor } from './downloads.svelte';
+  import { WINDOWS } from './system';
   import DownloadBar from './DownloadBar.svelte';
 
   // seen is what a browser's port list calls it: the device's own name, then
@@ -25,7 +26,7 @@
     if (!got.ok) return toast(got.said);
     toast((await B.Ask('resource.install', { name: driver.name })).said);
   }
-  async function instead() { await api.Do('bench.drop', { node }); toast((await api.Do('bench.serve', { node, kind: 'serial' })).said); await read(); }
+  async function instead() { await api.Do('bench.drop', { node }); toast((await api.Do('bench.serve', { node, kind: WINDOWS ? 'tcp' : 'serial' })).said); await read(); }
   async function unplug() { toast((await api.Do('bench.drop', { node })).said); await read(); }
 </script>
 
@@ -41,7 +42,7 @@
         <div class="row"><button type="button" class="btn pri" disabled={fetching} onclick={getDriver}>{fetching ? 'Downloading…' : 'Get USB driver'}</button><span class="dim">Downloads a signed driver, usbip-win2 (26 MB), and opens its installer. Windows asks for permission first. At the end, choose not to restart and come back here.</span></div>
         <DownloadBar k={dk} retry={getDriver} />
       {/if}
-      <div class="row"><button type="button" class="btn" class:pri={!st.needs_driver} onclick={instead}>Use a serial port instead</button><span class="dim">The same node, on a port a terminal, a flasher script or a MeshCore app can open.</span></div>
+      <div class="row"><button type="button" class="btn" class:pri={!st.needs_driver} onclick={instead}>{WINDOWS ? 'Use Wi-Fi instead' : 'Use a serial port instead'}</button><span class="dim">{WINDOWS ? 'The same node, at an address a MeshCore app can connect to. A web flasher needs the USB driver.' : 'The same node, on a port a terminal, a flasher script or a MeshCore app can open.'}</span></div>
     {:else if !st.attached}
       <div class="row"><button type="button" class="btn pri" disabled={st.plugging} onclick={plug}>Plug it in</button>{#if st.asks}<span class="dim">The system asks for an administrator's password, as attaching any USB device does.</span>{/if}</div>
       {#if st.command}<details><summary>Run it yourself</summary><code>{st.command}</code></details>{/if}
