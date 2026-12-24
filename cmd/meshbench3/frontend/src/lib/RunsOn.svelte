@@ -44,7 +44,7 @@
 
   {#if !onBoard}
     <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
-    {#if n.build}<NodeLinux node={n.name} build={n.build} />{/if}
+    {#if n.build}<NodeLinux node={n.name} build={n.build} api={BB} own={n.linux?.build === n.build ? n.linux.launch : null} onset={l => (n.linux = l ? { build: n.build!, launch: l } : undefined)} />{/if}
     {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>

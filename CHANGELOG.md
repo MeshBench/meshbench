@@ -204,6 +204,10 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A node on the Breadboard has its own Linux wiring, kept with a saved board; the
+  control was looking for the node on the Field map and never appeared
+- A node placed on the map takes its neighbours' build and no longer one
+  neighbour's own Linux wiring with it
 - A node on the Breadboard offers a build of your own whatever it is called; only
   ones with "repeater" or "companion" in the name were listed
 - The Breadboard offers every board there is a build for: where a node was set to

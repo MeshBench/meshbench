@@ -162,7 +162,8 @@ func firmwareOfNeighbours(nodes []scenario.Node, kind scenario.Kind) scenario.Fi
 			continue
 		}
 		ref := n.Firmware
-		ref.Board = "" // the host build; the operator can emulate later
+		ref.Board = ""  // the host build; the operator can emulate later
+		ref.Linux = nil // one node's own wiring, for its own radio hat
 		counts[ref]++
 	}
 	var best scenario.FirmwareRef

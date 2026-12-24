@@ -52,7 +52,8 @@ export function shape() {
   // A node on a board whose image is not on disk yet runs here until it is.
   const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => {
     const emu = !!(n.board && n.bbuild);
-    return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k), board: emu ? n.board : '' };
+    const build = n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k);
+    return { name: n.name, kind: n.k, build, board: emu ? n.board : '', ...(!emu && n.linux?.build === build ? { linux: n.linux!.launch } : {}) };
   });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
   // A wired generator feeds its repeaters from one feeder node, there from

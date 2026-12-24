@@ -146,7 +146,7 @@
     <p class="note">From the board's profile, read off the vendor's documentation.</p>
   </section>
 {/if}
-{#if !emulated}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
+{#if !emulated && api === B}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}

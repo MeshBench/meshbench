@@ -12,6 +12,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // Breadboard is the no-map bench: a session of its own beside the Field's,
@@ -59,6 +60,9 @@ type BoardNode struct {
 	// Board is the hardware it runs on under emulation, as the board profile
 	// names it; empty runs MeshCore built for this machine.
 	Board string `json:"board,omitempty"`
+	// Linux is the node's own command line and radio wiring, where its build
+	// is a program for a Linux board; nil runs it as its build says.
+	Linux *firmware.LinuxLaunch `json:"linux,omitempty"`
 }
 
 // BoardLink is one pair's loss, in dB. Pairs the board does not send are out
@@ -230,15 +234,11 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 				return r
 			}
 		}
-		// An observer listens and runs no MeshCore, so it has no build.
-		if n.Build != "" && (have.Build != n.Build || have.Board != n.Board) {
-			p := map[string]any{"node": inward(n.Name), "version": n.Build}
-			if n.Board != "" {
-				p["board"], p["role"] = n.Board, boardRole[n.Kind]
-			}
-			if r := bb.call("node.set_firmware", p); !r.OK {
-				return r
-			}
+		changed, r := bb.build(&n, have)
+		if !r.OK {
+			return r
+		}
+		if changed {
 			said = append(said, n.Name+" on "+describe(n))
 		}
 		bb.nodes[n.Name] = n
