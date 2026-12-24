@@ -28,6 +28,7 @@ func flatness(s *session.Sim, wired map[string]*wiring) func(w *state.World) {
 			return
 		}
 		lastMs = w.NowMs
+		noteFirstReports(wired, s.Nodes(), s.HardwareSample)
 		for _, n := range s.Nodes() {
 			wr, ok := wired[n.Name]
 			if !ok || !wr.set || !n.Kind.RunsFirmware() {
