@@ -197,7 +197,8 @@ func (b hostBuild) compile(ctx context.Context, target string, flags []string) (
 			_, _ = fmt.Fprintln(b.log, said[i])
 			return nil, nil, fmt.Errorf("MeshBench's own part of the build, %s, did not compile: %w", filepath.Base(s.path), failed[i])
 		default:
-			dropped = append(dropped, fmt.Sprintf("  %s: %s\n", b.short(s.path), firstError(b.short(said[i]))))
+			// Named with forward slashes everywhere, as the branch names them.
+			dropped = append(dropped, filepath.ToSlash(fmt.Sprintf("  %s: %s\n", b.short(s.path), firstError(b.short(said[i])))))
 		}
 	}
 	return objects, dropped, nil
