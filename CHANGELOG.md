@@ -228,6 +228,12 @@ Espressif's QEMU fork at -32.
   release** looks for the others as it opens the page.
 - **Builds of MeshCore's branches that are there to download are listed under
   MeshCore.** Somebody with no build of their own was shown "Your own builds".
+- **A phone connected over Bluetooth to MeshBench on Windows is heard.** It could
+  find a node and connect, but nothing it sent reached the node.
+- **Bluetooth switched off in Windows no longer closes MeshBench.** Offering a
+  node to a phone then crashed it. It says Bluetooth is off, how to turn it on,
+  and that Wi-Fi works instead; and it asks each time, so Bluetooth switched
+  off later is noticed too.
 - **Serving a node on a port another program has on this computer is refused
   on macOS and Windows too.** Both let two listeners share it, and an app here
   then reached the other program. A node whose firmware is not running is no

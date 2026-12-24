@@ -5,9 +5,11 @@ go 1.27.0
 require (
 	gioui.org v0.10.2
 	github.com/cogentcore/webgpu v0.23.0
+	github.com/go-ole/go-ole v1.2.6
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/klauspost/compress v1.21.0
 	github.com/ncruces/zenity v0.10.15
+	github.com/saltosystems/winrt-go v0.0.0-20261015065339-8ef619c103a3
 	github.com/tinygo-org/cbgo v0.1.0
 	github.com/ulikunitz/xz v0.5.17
 	golang.org/x/image v0.47.0
@@ -20,11 +22,9 @@ require (
 	gioui.org/shader v1.0.9 // indirect
 	github.com/akavel/rsrc v0.10.2 // indirect
 	github.com/dchest/jsmin v1.0.0 // indirect
-	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/go-text/typesetting v0.3.4 // indirect
 	github.com/josephspurrier/goversioninfo v1.7.0 // indirect
 	github.com/randall77/makefat v0.0.0-20260406194835-1b91746796b7 // indirect
-	github.com/saltosystems/winrt-go v0.0.0-20261015065339-8ef619c103a3 // indirect
 	github.com/sirupsen/logrus v1.9.3 // indirect
 	github.com/soypat/cyw43439 v0.2.0 // indirect
 	github.com/soypat/lneto v0.4.0 // indirect
