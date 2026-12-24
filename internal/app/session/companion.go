@@ -166,7 +166,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		if err != nil {
 			return nil, err
 		}
-		if err := silentCompanion(c, node); err != nil {
+		if err := silentCompanion(c, node, w.Playing); err != nil {
 			return nil, err
 		}
 		said, err := s.remoteCommand(node, to, command)
@@ -210,7 +210,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 			// there - the exact cost the guard exists to avoid.
 			_ = s.eng.CompanionStream(en).Type(compFrame(proto.DeviceQuery()))
 		}
-		if err := silentCompanion(c, node); err != nil {
+		if err := silentCompanion(c, node, w.Playing); err != nil {
 			return nil, err
 		}
 		at := s.runTime()
@@ -242,7 +242,7 @@ func registerCompanion(st *state.Store, s *Sim) {
 		if v, ok := boolField(p, "flood"); ok {
 			flood = v
 		}
-		if err := silentCompanion(c, node); err != nil {
+		if err := silentCompanion(c, node, w.Playing); err != nil {
 			return nil, err
 		}
 		if err := s.eng.CompanionStream(en).Type(compFrame(proto.SendSelfAdvert(flood))); err != nil {

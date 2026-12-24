@@ -120,10 +120,15 @@ func companionBootFrames(en *engine.Node, nowMs uint32) [][]byte {
 //
 // A session that has decoded even one frame is talking, and stays trusted: a
 // node can be busy without being dead, and refusing on a slow reply would be
-// worse than the fault this catches.
-func silentCompanion(c *compSession, node string) error {
+// worse than the fault this catches. In a paused run nothing can answer, and
+// that is said rather than a fault in the firmware looked for.
+func silentCompanion(c *compSession, node string, playing bool) error {
 	if c.Answered() {
 		return nil
+	}
+	if !playing {
+		return fmt.Errorf("%s has not answered yet, and cannot while the run is paused: "+
+			"press Play, then send it again", node)
 	}
 	return fmt.Errorf(
 		"%s has not answered anything since it was connected, so this would be "+

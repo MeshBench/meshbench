@@ -183,7 +183,7 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
 | `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
-| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections` | `node.device.bluetooth_state()` |
+| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections`, `paused` | `node.device.bluetooth_state()` |
 | `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
 | `board.matrix` | *a bare string*, `version` string | `version`, `boards` | `wb.boards.matrix(version)` - *planned*, no client defines `wb.boards` yet; call the verb |
