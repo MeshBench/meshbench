@@ -185,7 +185,7 @@ Espressif's QEMU fork at -32.
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard. Its Linux library loads on glibc
   2.36 and later, which covers Ubuntu 24.04 and Debian 12.
-- **QEMU v9.2.2-meshbench-sx1262-32**: lockstep under `-icount`, the power
+- **QEMU v9.2.2-meshbench-sx1262-33**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
   USB OTG port, the second analogue converter of both chips, Wi-Fi on Windows,
   and a serial port that web flashers' newer stubs start on.
@@ -233,6 +233,9 @@ Espressif's QEMU fork at -32.
   parts already running carry on. The clock used to stop, and the emulator was
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
+- **ZephCore's ESP32 boards start on Windows.** The emulator worked out the
+  board's slow clock in 32 bits there, a dozen times too short, and firmware that
+  waits by it waited for ever.
 - **ZephCore on a XIAO ESP32-S3 can use its radio.** Its build is for the
   Wio-SX1262 kit and was offered for the plain XIAO S3, whose radio is wired to
   other pins: it started, and neither sent nor heard a message.
