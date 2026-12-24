@@ -42,8 +42,11 @@
   // that never did.
   async function waitOn(names: string[], label: string): Promise<{ late: string[]; up: number }> {
     let late = names, up = 0;
-    for (let t = 0; t < 120 && late.length; t++) {
-      step = `Starting ${late.length} node${late.length === 1 ? '' : 's'} on ${label}…`;
+    // Each restarts in turn, so for a few seconds one can be down, on the
+    // right build, and about to come up.
+    for (let t = 0, idle = 0; t < 120 && up < names.length && idle < 10; t++) {
+      idle = late.length ? 0 : idle + 1;
+      step = `Starting ${names.length - up} node${names.length - up === 1 ? '' : 's'} on ${label}…`;
       await new Promise(res => setTimeout(res, 1000));
       const rows = (((await BB.Do('nodes.stats', {})).value as any)?.stats ?? []) as { name: string; firmware: string; state: string; running_firmware?: string }[];
       const by = new Map(rows.map(r => [r.name, r]));

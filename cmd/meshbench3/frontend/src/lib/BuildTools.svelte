@@ -9,6 +9,6 @@
   });
 </script>
 
-{#if mb}<p class="dim">The first build also downloads the build tools, about {mb} MB, once.</p>{/if}
+{#if mb}<p class="dim">The first build also downloads the build tools, about {mb} MB, so it takes a few minutes longer.</p>{/if}
 
 <style>.dim{color:var(--dim);font-size:13px;margin:0}</style>
