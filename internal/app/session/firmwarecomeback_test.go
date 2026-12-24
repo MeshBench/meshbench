@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -93,6 +94,35 @@ func TestAChangeDuringAComeBackIsStillBroughtBack(t *testing.T) {
 	ask(t, st, ctx, "nodes.delete", map[string]any{"node": "d"})
 	ask(t, st, ctx, "nodes.delete", map[string]any{"node": "c"})
 	eventually(t, "both survivors", func() bool { return up(st, ctx) == 2 && st.Snapshot().NowMs > 0 })
+}
+
+// One node flashed on a mesh whose other builds are not here was stopped by the
+// next change and left there, with the run paused over builds nobody had asked
+// for. What was up comes back, and the run carries on.
+func TestAPartlyRunningNetworkBringsBackWhatWasUp(t *testing.T) {
+	st, ctx := runningMesh(t, "a", "b")
+	// From here only repeaters have a build, so a room server has none.
+	dir := t.TempDir()
+	prog, err := os.ReadFile(fakenative.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, firmware.NativeBinaryName("simple_repeater")), prog, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(firmware.EnvNativeBinary, dir)
+	place := func(name string) {
+		ask(t, st, ctx, "nodes.place", map[string]any{"name": name, "kind": "room-server", "lat": 56.1, "lon": -3.1})
+	}
+	place("room")
+	eventually(t, "a whole network missing one pausing", func() bool { return !st.Snapshot().Playing })
+	ask(t, st, ctx, "node.start", map[string]any{"node": "a"})
+	ask(t, st, ctx, "sim.play", nil)
+	place("room 2")
+	eventually(t, "a back, alone", func() bool {
+		w := st.Snapshot()
+		return up(st, ctx) == 1 && w.Playing && w.NowMs > 0
+	})
 }
 
 // A paused run stays paused: its firmware comes back, its clock does not move.

@@ -74,6 +74,10 @@ type Sim struct {
 	// comeBack says a change took running firmware down and it is owed a
 	// start: see firmwarecomeback.go.
 	comeBack bool
+	// wasUp is the nodes that change took down, and partUp that they were
+	// not the whole network: only those are owed a start then.
+	wasUp  map[string]bool
+	partUp bool
 	// startedFor is the engine the last whole-mesh start was for.
 	startedFor *engine.Engine
 	// removed is what the last change took out of the network, for undoing.

@@ -24,17 +24,21 @@ import (
 // before it measures anything, so the answer to "is the mesh up" was yes on a
 // mesh that was not. Four minutes of a fifty-six node figure, with one of the
 // fifty-six aborted at hand-over, is how it was found.
-func (e *Engine) FirmwareCount() int {
+func (e *Engine) FirmwareCount() int { return len(e.RunningNames()) }
+
+// RunningNames is the nodes whose firmware is up.
+func (e *Engine) RunningNames() []string {
 	e.noteGone()
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	n := 0
+	var out []string
 	for _, node := range e.nodes {
-		if _, down := e.firmwareDown[node.specRef().Name]; node.Firmware != nil && !down {
-			n++
+		name := node.specRef().Name
+		if _, down := e.firmwareDown[name]; node.Firmware != nil && !down {
+			out = append(out, name)
 		}
 	}
-	return n
+	return out
 }
 
 // NodeByName finds a node, for the console and the inspector.
