@@ -119,3 +119,30 @@ func TestABootloaderStillStartingIsLeftToStart(t *testing.T) {
 		t.Error("started from its flash, it is not in its bootloader")
 	}
 }
+
+// The old emulator lives until the new one is started. A chip held in reset
+// says nothing, so nothing of it may reach a flasher that has just reset it.
+func TestAChipInResetIsSilent(t *testing.T) {
+	quiet, started := make(chan bool, 4), make(chan struct{})
+	r := &resetLines{settle: time.Millisecond, mute: func(on bool) { quiet <- on },
+		restart: func(bool) { <-started }}
+	r.set(false, true)
+	if on := <-quiet; !on {
+		t.Fatal("pulling reset did not silence the chip")
+	}
+	r.set(false, false)
+	select {
+	case <-quiet:
+		t.Fatal("the port was opened again before the new chip was running")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(started)
+	select {
+	case on := <-quiet:
+		if on {
+			t.Error("silenced again instead of opened")
+		}
+	case <-time.After(time.Second):
+		t.Error("the new chip was never let speak")
+	}
+}

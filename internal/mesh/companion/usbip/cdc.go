@@ -3,6 +3,7 @@ package usbip
 import (
 	"encoding/binary"
 	"sync"
+	"sync/atomic"
 	"unicode/utf16"
 )
 
@@ -42,10 +43,18 @@ type Device struct {
 	set    map[byte][]byte
 	wake   chan struct{}
 	closed bool
+	muted  atomic.Bool
 }
+
+// Mute has the device's port carry nothing either way, as while the chip
+// behind it is held in reset. The port itself stays plugged in.
+func (d *Device) Mute(on bool) { d.muted.Store(on) }
 
 // Write is the node's serial output, held until the host reads it.
 func (d *Device) Write(p []byte) (int, error) {
+	if d.muted.Load() {
+		return len(p), nil
+	}
 	if d.FromNode != nil {
 		d.FromNode(p)
 	}

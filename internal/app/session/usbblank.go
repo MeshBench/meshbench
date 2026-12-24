@@ -122,7 +122,7 @@ func (s *Sim) serveBlank(st *state.Store, name string) error {
 	}
 	if b.QEMU != nil {
 		dev.FromNode = blank.loading.heard
-		dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
+		dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart, mute: dev.Mute}).set
 	} else {
 		t := &touch{send: func() { s.touchUSB(name, restart) }}
 		dev.Lines, dev.Baud = t.lines, t.baud

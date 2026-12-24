@@ -47,7 +47,7 @@
       {/if}
       <li>{#if st.nrf52}When the flasher says it is done, the board's bootloader starts what was written.
         {#if st.booted}<span class="ok"><i></i>MeshCore is on its flash</span>{/if}
-        {:else}{#if st.bridge}When the flasher says it is done, press the board's reset button. This board's USB goes through a {st.usb_chip}, and the web flasher's closing reset pulses RTS with DTR still high, which the board's reset circuit ignores, as it would on the real board.{:else}When the flasher says it is done, it resets the board and the board starts what was written.{/if}
+        {:else}{#if st.bridge}When the flasher says it is done, press the board's reset button to start it. The web flasher does not restart this kind of board by itself; a real one needs its button pressed too.{:else}When the flasher says it is done, it resets the board and the board starts what was written.{/if}
         {#if st.booted}<span class="ok"><i></i>Started from its flash</span>{:else}<div class="row"><button type="button" class="btn" onclick={reset}>Press its reset button</button></div>{/if}
         {/if}
         Then keep what it wrote.

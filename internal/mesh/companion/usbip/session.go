@@ -92,7 +92,9 @@ func (s *session) submit(h header) bool {
 		}
 		return s.send(reply(retSubmit, h.Seq, status, r, h.D)) == nil
 	case h.Dir == dirOut:
-		_ = s.d.ToNode(data)
+		if !s.d.muted.Load() {
+			_ = s.d.ToNode(data)
+		}
 		out := reply(retSubmit, h.Seq, 0, nil, h.D)
 		putLen(out, len(data))
 		return s.send(out) == nil

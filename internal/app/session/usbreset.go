@@ -25,7 +25,11 @@ type resetLines struct {
 	dtr, rts, held, dl bool
 	pending, bridge    bool
 	restart            func(download bool)
-	settle             time.Duration
+	// mute cuts the chip off from the port while it is in reset. The old
+	// emulator lives on until the new one is started, and would answer a
+	// flasher that has just reset it. May be nil.
+	mute   func(bool)
+	settle time.Duration
 }
 
 // enSettle is how long EN takes to rise after the reset is let go.
@@ -41,6 +45,9 @@ func (r *resetLines) set(dtr, rts bool) {
 	hold := rts && !dtr
 	release := r.held && !hold
 	r.held = hold
+	if hold {
+		r.quiet(true)
+	}
 	if !release || r.pending {
 		return
 	}
@@ -60,7 +67,18 @@ func (r *resetLines) set(dtr, rts bool) {
 		r.dl = false
 		r.mu.Unlock()
 		r.restart(dl)
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if !r.held && !r.pending {
+			r.quiet(false)
+		}
 	})
+}
+
+func (r *resetLines) quiet(on bool) {
+	if r.mute != nil {
+		r.mute(on)
+	}
 }
 
 // loading is whether an ESP32 reset into its bootloader has answered a
