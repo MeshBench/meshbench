@@ -45,7 +45,7 @@ var goals = []Goal{
 		[]string{"Click the line between them", "Read the verdict", "Open the numbers if you want them"},
 		[]string{"no link", "can't hear", "deaf", "blocked", "signal", "snr", "budget"}},
 	{"compare", "Is my firmware change better?", "Compare two builds",
-		[]string{"Pick the two builds", "Pick a test", "Run and read the verdict"},
+		[]string{"Pick the two builds", "See what will be run", "Read the verdict"},
 		[]string{"a/b", "ab test", "experiment", "firmware", "fork", "better", "regression"}},
 	{"mini", "Try an idea quickly", "On a breadboard, no map",
 		[]string{"Pick a template or drop nodes", "Drag them together, click links to set strength", "Send and watch"},
