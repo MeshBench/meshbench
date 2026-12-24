@@ -3,6 +3,7 @@
   // times each is repeated, then run it. Everything shown is read back from
   // experiment.state, so what is listed here is what will run, not what was
   // typed; each control is one experiment verb.
+  import { comparable } from './fwwords';
   import { B } from './api';
   import { D, openForm, toast } from './store.svelte';
   import { F } from './files.svelte';
@@ -19,7 +20,7 @@
   $effect(() => poll('experiment', 4000, v => { vary = v?.vary ?? []; }));
   // Every native repeater build on disk: an experiment's cells run native,
   // so a build made for one board is not one an arm can use.
-  $effect(() => { B.Ask('firmware.library', {}).then(r => { builds = ((r.value as any)?.builds ?? []).filter((b: any) => b.role === 'simple_repeater' && !b.board).map((b: any) => b.version as string); }); });
+  $effect(() => { B.Ask('firmware.library', {}).then(r => { builds = comparable((r.value as any)?.builds ?? []); }); });
   async function read() {
     const r = await B.Ask('experiment.state', {});
     if (r.ok) { const v = r.value as St; st = { ...v, arm_labels: v.arm_labels ?? [], seed_list: v.seed_list ?? [], sender_list: v.sender_list ?? [] }; }

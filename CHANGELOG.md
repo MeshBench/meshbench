@@ -204,6 +204,8 @@ Espressif's QEMU fork at -32.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A comparison offers only builds that are on this computer. On a new installation it said
+  there was one, where there were none, and offered no way to get two
 - Going back to the start lets go of the run before it. Its whole record stayed in memory
   until the next Play
 - A long run needs less memory: the record of who heard what takes about 60% less, for

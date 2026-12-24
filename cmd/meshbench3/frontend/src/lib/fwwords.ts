@@ -59,3 +59,9 @@ export const listArrived = (rows: { on_disk: boolean; checking?: boolean }[]) =>
 const HOST_ROLE: Record<string, string> = { r: 'simple_repeater', c: 'companion_radio', s: 'simple_room_server' };
 export const hostBuilds = (rows: { role: string; version: string; unavailable?: boolean }[], k: string) =>
   [...new Set(rows.filter(r => r.role === HOST_ROLE[k] && !r.unavailable).map(r => r.version))].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+// comparable is every repeater build an experiment can run: made for this
+// computer, and on it. The library also lists builds a network asks for that
+// nobody has downloaded.
+export const comparable = (rows: { role: string; version: string; board?: string; on_disk: boolean }[]) =>
+  rows.filter(r => r.role === 'simple_repeater' && !r.board && r.on_disk).map(r => r.version);

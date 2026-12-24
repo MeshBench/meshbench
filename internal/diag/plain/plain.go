@@ -137,5 +137,9 @@ func siteOf(u *url.URL) string {
 		strings.HasSuffix(h, ".githubusercontent.com") || strings.HasSuffix(h, ".github.io") {
 		return "GitHub"
 	}
+	// Where Nordic keeps its downloads, which nothing in the name says.
+	if u.Hostname() == "nsscprodmedia.blob.core.windows.net" {
+		return "Nordic's download site"
+	}
 	return u.Hostname()
 }

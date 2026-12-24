@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { comparable } from './fwwords';
   import LinkPanel from './LinkPanel.svelte';
   // The guided goals. Every verdict here is read back from the session after
   // the verbs ran; nothing is written in advance.
@@ -108,7 +109,7 @@
   $effect(() => {
     // Every native repeater build on disk, which is what a compare's cells run.
     if (S.flow === 'compare' && !builds.length) B.Ask('firmware.library', {}).then(r => {
-      builds = ((r.value as any)?.builds ?? []).filter((b: any) => b.role === 'simple_repeater' && !b.board).map((b: any) => ({ value: b.version as string, label: b.version as string }));
+      builds = comparable((r.value as any)?.builds ?? []).map(v => ({ value: v, label: v }));
       bA = builds[0]?.value ?? ''; bB = builds[1]?.value ?? bA;
     });
   });
