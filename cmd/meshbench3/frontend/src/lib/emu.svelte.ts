@@ -2,7 +2,7 @@
 // board's published image under emulation. The boards come from the session's
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
-import { boardWords } from './fwwords';
+import { boardWords, listArrived } from './fwwords';
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
@@ -17,7 +17,7 @@ export type Profile = {
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];
 };
-export type Row = { role: string; version: string; board: string; on_disk: boolean };
+export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean };
 
 export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[] });
 
@@ -42,7 +42,7 @@ export async function loadLibrary(tries = 8) {
   const r = await BB.Do('firmware.library', {});
   if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); hostDefaults(all.filter(b => !b.board)); }
   settle(tries <= 1);
-  if (tries > 1 && !EMU.lib.some(x => !x.on_disk)) setTimeout(() => loadLibrary(tries - 1), 4000);
+  if (tries > 1 && !listArrived(EMU.lib)) setTimeout(() => loadLibrary(tries - 1), 4000);
 }
 
 // hostDefaults picks, for each kind, the newest official meshcore-native
@@ -70,7 +70,7 @@ const asking = new Set<string>();
 let looked = false;
 export function settle(last = false) {
   looked ||= last;
-  const listed = looked || EMU.lib.some(x => !x.on_disk);
+  const listed = looked || listArrived(EMU.lib);
   for (const n of MB.nodes) {
     if (!n.board || n.bbuild) { asking.delete(n.name); continue; }
     const v = onDisk(n.board, n.k)[0]?.version;

@@ -47,3 +47,8 @@ export function matches(q: string, l: Line, b: Build, board: string): boolean {
   const said = `${board} ${l.device} ${l.source_name} ${roleWord(l.role)} ${l.variant} ${variantWord(l.variant)} ${b.version} ${b.label}`.toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => said.includes(w));
 }
+
+// listArrived says the published list has landed in the library. A build some
+// node asks for is listed before that too, not on disk and marked as still
+// being checked, so its being there says nothing about the rest.
+export const listArrived = (rows: { on_disk: boolean; checking?: boolean }[]) => rows.some(r => !r.on_disk && !r.checking);
