@@ -33,6 +33,9 @@
   const mute = $derived(n.k === 'o' || n.k === 'e');
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
+  // A part is on the drawing a moment before its session has it, and a panel
+  // that asked in between was refused and never asked again.
+  const there = $derived(!bench || !!BV.view?.nodes?.some(x => x.name === n.name));
   let consoleLines = $state.raw<string[]>([]);
   // Slots a node holds but never named are empty, and listing eight of them
   // hides the one that matters; only named ones are offered, by slot.
@@ -222,7 +225,7 @@
   {:else if S.ntab === 'Device'}
     <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
-    <NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
+    {#if there}<NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />{:else}<p class="note">Being put on the bench…</p>{/if}
   {:else}
     <div class="vlist">{#if !solo}<button type="button" onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}
