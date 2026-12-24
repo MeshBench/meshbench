@@ -228,6 +228,8 @@ Espressif's QEMU fork at -32.
   release** looks for the others as it opens the page.
 - **Builds of MeshCore's branches that are there to download are listed under
   MeshCore.** Somebody with no build of their own was shown "Your own builds".
+- **Licences names everything that ships.** Wails, MapLibre, Svelte, OpenFreeMap
+  and the libraries used only on Windows or macOS were missing from the list.
 - **A phone connected over Bluetooth to MeshBench on Windows is heard.** It could
   find a node and connect, but nothing it sent reached the node.
 - **Bluetooth switched off in Windows no longer closes MeshBench.** Offering a
