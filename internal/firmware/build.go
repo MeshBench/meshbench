@@ -6,14 +6,15 @@
 // binary. It is a firmware concern, so it lives with the rest of them and the
 // command and the verb both call it.
 //
-// Nothing here compiles anything itself. meshcore-native's build.sh does that,
-// and the whole point of MeshBench's claim to run real firmware is that
-// MeshCore is compiled as it stands, by its own toolchain, with nothing of
-// ours patched into it.
+// The whole point of MeshBench's claim to run real firmware is that MeshCore is
+// compiled as it stands, with nothing of ours patched into it. A computer with
+// a meshcore-native checkout uses its build.sh; any other uses the build tools
+// MeshBench downloads (hostbuild.go).
 package firmware
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -38,7 +39,15 @@ type BuildOptions struct {
 	// driving this has nowhere to put a compiler's stderr, and swallowing it
 	// is better than writing it to the workbench's.
 	Log io.Writer
+	// Zig is the compiler to build with where there is no meshcore-native
+	// checkout. Empty is this computer not having one.
+	Zig string
 }
+
+// ErrNoBuildTools is a computer with neither a meshcore-native checkout nor
+// the build tools.
+var ErrNoBuildTools = errors.New("building firmware needs the build tools, which are not on this computer: " +
+	"get them from the Resources page")
 
 // Built is what came out.
 type Built struct {
@@ -81,7 +90,7 @@ func Build(ctx context.Context, o BuildOptions) (Built, error) {
 		return Built{}, err
 	}
 	defer func() { _ = os.RemoveAll(out) }()
-	bin, err := buildNative(ctx, src, o.Role, out, o.Log)
+	bin, err := buildHere(ctx, src, out, o)
 	if err != nil {
 		return Built{}, err
 	}
@@ -92,13 +101,20 @@ func Build(ctx context.Context, o BuildOptions) (Built, error) {
 	return Built{Label: label, Role: o.Role, Path: in.Path, Bytes: in.Bytes}, nil
 }
 
+// buildHere builds with whichever of the two this computer has.
+func buildHere(ctx context.Context, src, out string, o BuildOptions) (string, error) {
+	if script := FindBuildScript(); script != "" {
+		return buildNative(ctx, script, src, o.Role, out, o.Log)
+	}
+	if o.Zig == "" {
+		return "", ErrNoBuildTools
+	}
+	return buildWithZig(ctx, o.Zig, src, o.Role, out, o.Log)
+}
+
 // buildNative runs meshcore-native's build.sh into out and returns what it
 // produced.
-func buildNative(ctx context.Context, src, role, out string, log io.Writer) (string, error) {
-	script, err := FindBuildScript()
-	if err != nil {
-		return "", err
-	}
+func buildNative(ctx context.Context, script, src, role, out string, log io.Writer) (string, error) {
 	crypto, err := FindCrypto(ctx, log)
 	if err != nil {
 		return "", err
@@ -128,8 +144,9 @@ func buildNative(ctx context.Context, src, role, out string, log io.Writer) (str
 }
 
 // FindBuildScript locates meshcore-native's build.sh: where MESHCORE_NATIVE
-// says, beside the binary, or in the usual checkout.
-func FindBuildScript() (string, error) {
+// says, beside the binary, or in the usual checkout. Empty is a computer with
+// none, which is any computer nobody develops MeshBench on.
+func FindBuildScript() string {
 	var candidates []string
 	if p := os.Getenv("MESHCORE_NATIVE"); p != "" {
 		candidates = append(candidates, filepath.Join(p, "build.sh"))
@@ -144,12 +161,10 @@ func FindBuildScript() (string, error) {
 		filepath.Join(home, "src", "meshcore-native", "build.sh"))
 	for _, c := range candidates {
 		if _, err := os.Stat(c); err == nil {
-			return c, nil
+			return c
 		}
 	}
-	return "", fmt.Errorf("cannot find meshcore-native's build.sh\n\n"+
-		"Clone https://github.com/MeshBench/meshcore-native and set MESHCORE_NATIVE to it.\n"+
-		"Looked in: %s", strings.Join(candidates, ", "))
+	return ""
 }
 
 // FindCrypto locates the Crypto library MeshCore builds against, fetching it
@@ -163,11 +178,7 @@ func FindCrypto(ctx context.Context, log io.Writer) (string, error) {
 		return p, nil
 	}
 	home, _ := os.UserHomeDir()
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		cache = filepath.Join(home, ".cache")
-	}
-	deps := filepath.Join(cache, "meshbench", "deps", "arduinolibs")
+	deps := filepath.Join(depsDir(), "arduinolibs")
 	for _, c := range []string{
 		filepath.Join(home, "msim", "arduinolibs", "libraries", "Crypto"),
 		filepath.Join(home, "src", "arduinolibs", "libraries", "Crypto"),
@@ -180,20 +191,23 @@ func FindCrypto(ctx context.Context, log io.Writer) (string, error) {
 	if log != nil {
 		_, _ = fmt.Fprintln(log, "fetching the Crypto library MeshCore builds against, once")
 	}
-	if err := os.MkdirAll(filepath.Dir(deps), 0o755); err != nil {
-		return "", err
-	}
-	cmd := HideConsole(exec.CommandContext(ctx, "git", "clone", "--depth", "1",
-		"https://github.com/rweather/arduinolibs", deps))
-	if log != nil {
-		cmd.Stderr = log
-	}
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("could not fetch the Crypto library: %w\n\n"+
-			"Clone https://github.com/rweather/arduinolibs and set MESHCORE_CRYPTO to "+
-			"its libraries/Crypto", err)
+	if err := FetchGitHub(ctx, "rweather/arduinolibs", cryptoCommit, deps); err != nil {
+		return "", fmt.Errorf("could not fetch the Crypto library MeshCore uses: %w", err)
 	}
 	return filepath.Join(deps, "libraries", "Crypto"), nil
+}
+
+// cryptoCommit is the Crypto library's, which has had no release since.
+const cryptoCommit = "37a76b8f7516568e1c575b6dc9268da1ccaac6b6"
+
+// depsDir is where the libraries a build is made against are kept.
+func depsDir() string {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		cache = filepath.Join(home, ".cache")
+	}
+	return filepath.Join(cache, "meshbench", "deps")
 }
 
 // GitRef names a checkout by its branch, or its short hash when it is not on

@@ -307,6 +307,11 @@ func Import(cacheDir, src, version, role, board string) (Installed, error) {
 	if err := copyFile(src, dst, native); err != nil {
 		return Installed{}, err
 	}
+	// The digest of a download this replaced describes a file that has gone,
+	// and would have the new one refused as damaged.
+	if err := os.Remove(checksumSidecarPath(dst)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Installed{}, err
+	}
 	return Installed{
 		Native: native, Version: version, Role: role, Board: board,
 		Path: dst, Bytes: sizeOf(dst),

@@ -7,6 +7,7 @@
   import { toast } from './store.svelte';
   import { MB, loadTemplate } from './bench.svelte';
   import { buildLog, followBuild } from './buildref';
+  import BuildTools from './BuildTools.svelte';
   import { settle } from './emu.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -31,16 +32,16 @@
     // Closed only once the session runs the nodes on it: closed as soon as
     // the page had asked, it said "on the bench" while the nodes were still
     // the old build, and anything done next met the old one.
-    const late = await waitOn(names, label);
+    const { late, up } = await waitOn(names, label);
     working = false;
     if (late.length) { failed = { reason: `${label} is built, but ${late.join(', ')} did not start on it within two minutes. Their own tabs say why.`, tail: [] }; return; }
-    toast(`${label} is built and running on ${names.length} node${names.length === 1 ? '' : 's'}`);
+    toast(up === names.length ? `${label} is built and running on ${up} node${up === 1 ? '' : 's'}` : `${label} is built and on the bench. Press Play to start it.`);
     onclose();
   }
   // waitOn follows nodes.stats until each node runs label, answering those
   // that never did.
-  async function waitOn(names: string[], label: string): Promise<string[]> {
-    let late = names;
+  async function waitOn(names: string[], label: string): Promise<{ late: string[]; up: number }> {
+    let late = names, up = 0;
     for (let t = 0; t < 120 && late.length; t++) {
       step = `Starting ${late.length} node${late.length === 1 ? '' : 's'} on ${label}…`;
       await new Promise(res => setTimeout(res, 1000));
@@ -48,9 +49,10 @@
       const by = new Map(rows.map(r => [r.name, r]));
       // A node that is not running at all is not late: a stopped bench
       // starts it on Play, on the build it is now pinned to.
+      up = names.filter(n => { const r = by.get(n); return r?.state === 'running' && r.firmware === label && !r.running_firmware; }).length;
       late = late.filter(n => { const r = by.get(n); return !r || r.firmware !== label || (r.state === 'running' && r.running_firmware); });
     }
-    return late;
+    return { late, up };
   }
   async function copyLog() {
     const text = await buildLog(BB);
@@ -66,6 +68,7 @@
   <form class="box" role="dialog" aria-modal="true" aria-labelledby="tb-h" onsubmit={e => { e.preventDefault(); go(); }}>
     <h3 id="tb-h">Test a branch or pull request</h3>
     <p class="dim">MeshBench fetches that one commit and builds it for this computer, then puts it on the bench. A build takes a minute or two.</p>
+    <BuildTools />
     <label>Repository<input bind:value={repo} placeholder="owner/name, a URL, or a folder" disabled={working} /></label>
     <label>Branch, or pull request as #123<input bind:value={ref} placeholder="#4110 or feat/packet-ttl" disabled={working} /></label>
     <fieldset disabled={working}>

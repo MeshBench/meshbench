@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 type zipped struct {
@@ -56,7 +58,7 @@ func TestAZipsLinkedFolderCanBeReadThroughTheLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := extractZip(src, dir); err != nil {
+	if err := unpack.Archive(src, dir, unpack.Zip); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "r", "plugins", "a", "lib", "shared", "x.cpp"))

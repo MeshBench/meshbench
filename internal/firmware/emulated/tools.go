@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/renode"
 )
 
@@ -70,7 +71,7 @@ func lookupTool(name string) (string, error) {
 	if p, ok := findIn(ToolsDir(), candidates); ok {
 		return p, nil
 	}
-	if p, err := exec.LookPath(name); err == nil {
+	if p, err := exec.LookPath(name); err == nil && !tool.pinned {
 		return p, nil
 	}
 	return "", tool.missing(name)
@@ -164,6 +165,9 @@ type emulatorTool struct {
 	// it is, so the chip model is libvirtualsx1262.so, .dylib or .dll and the
 	// name here has to stay the one a person and the catalogue both use.
 	files []string
+	// pinned is a tool only this release's own copy of will do, so one found
+	// on PATH is somebody else's version of it.
+	pinned bool
 }
 
 // missing is the error a boot fails with, and the only place that says how to
@@ -205,6 +209,12 @@ func findIn(dir string, candidates []string) (string, bool) {
 	if matches, err := filepath.Glob(filepath.Join(dir, radioLibName+"-*", "lib")); err == nil {
 		for _, m := range matches {
 			subdirs = append(subdirs, filepath.Join(filepath.Base(filepath.Dir(m)), "lib"))
+		}
+	}
+	// The compiler's folder carries its version.
+	if matches, err := filepath.Glob(filepath.Join(dir, firmware.BuildToolsDir, "zig-*")); err == nil {
+		for _, m := range matches {
+			subdirs = append(subdirs, filepath.Join(firmware.BuildToolsDir, filepath.Base(m)))
 		}
 	}
 	for _, sub := range subdirs {
@@ -259,8 +269,8 @@ var radioLibFiles = func() []string {
 	}
 }()
 
-// emulatorTools is the three things an emulated node needs on this machine, and
-// what a person is owed when one of them is absent.
+// emulatorTools is what an emulated node needs on this machine, with the
+// compiler a source build needs, and what a person is owed when one is absent.
 var emulatorTools = map[string]emulatorTool{
 	radioLibName: {
 		env:   EnvRadioLib,
@@ -289,6 +299,12 @@ var emulatorTools = map[string]emulatorTool{
 		need:  "a build for a Linux board cannot start on this computer without it",
 		ours: "It is put together on this computer from Ubuntu's own packages " +
 			"when it is fetched",
+	},
+	"zig": {
+		env:    "MESHBENCH_ZIG",
+		need:   "a branch or pull request cannot be built without it",
+		pinned: true,
+		ours:   "It is Zig, whose compiler carries everything a build needs",
 	},
 	"renode": {
 		env:  renode.EnvRenode,

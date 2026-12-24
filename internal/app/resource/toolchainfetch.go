@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 // Fetch downloads one tool, verifies it, unpacks it and leaves it under the
@@ -124,7 +126,7 @@ func (t *Toolchain) unpack(rel toolRelease, a toolAsset, archive string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(side) }()
-	if err := extractArchive(archive, filepath.Join(side, a.Into), a.Kind); err != nil {
+	if err := unpack.Archive(archive, filepath.Join(side, a.Into), a.Kind); err != nil {
 		return err
 	}
 	if !fileExists(filepath.Join(side, filepath.FromSlash(a.Binary))) {

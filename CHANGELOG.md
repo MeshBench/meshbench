@@ -28,6 +28,11 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -30.
 
 ### Added
+- **Testing a branch or pull request needs nothing installed.** The first build
+  downloads the build tools, one compiler with everything in it, and a branch on
+  GitHub is fetched without git. It used to need git, bash, a compiler and a
+  checkout of the build sources, which no installer brings. **Build tools** in
+  Resources removes them again
 - **Get USB driver**: on Windows, plugging in a virtual board offers the signed
   driver it needs, fetches it and opens its installer. After that a board plugs
   in without an administrator
@@ -199,6 +204,9 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A build of your own called `dev` or `main` is the one that runs. MeshBench
+  looked for the published build of that name first, and ran it or stopped there
+- Testing a branch says how many nodes are running on it only once they are
 - `node.regions` reads what a repeater answers. It never recognised the answer
   as a console writes it, and blamed the firmware
 - A reset no longer leaves every node said to be running

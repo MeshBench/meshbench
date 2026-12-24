@@ -3,6 +3,7 @@
   // are to run it afterwards.
   import { B } from './api';
   import { toast } from './store.svelte';
+  import BuildTools from './BuildTools.svelte';
   import { buildLog, followBuild, type Built } from './buildref';
 
   let { ondone, oncancel }: { ondone: (label: string) => void; oncancel: () => void } = $props();
@@ -31,6 +32,7 @@
     <label>Repository<input bind:value={repo} placeholder="owner/name, a URL, or a folder" disabled={working} /></label>
     <label>Branch, or pull request as #123<input bind:value={ref} placeholder="#4110 or feat/packet-ttl" disabled={working} /></label>
   </div>
+  <BuildTools />
   <label class="tick"><input type="checkbox" bind:checked={companion} disabled={working} /> Build the companion too</label>
   {#if failed}<div class="bad" role="alert"><p>{failed.reason ?? 'The build stopped.'}</p>{#if failed.tail?.length}<pre>{failed.tail.join('\n')}</pre>{/if}{#if failed.log}<button type="button" class="btn" onclick={copyLog}>Copy full log</button>{/if}</div>{/if}
   <div class="btns"><button type="submit" class="btn pri" disabled={!ref.trim() || working}>{working ? 'Building…' : 'Fetch and build'}</button><button type="button" class="btn ghost" onclick={oncancel}>{working ? 'Hide' : 'Cancel'}</button>{#if working}<span class="dim" role="status">{step}</span>{/if}</div>

@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -69,39 +68,15 @@ func FindRadioLib(ctx context.Context, src string, log io.Writer) (string, error
 	if !safeRef.MatchString(pin) {
 		return "", fmt.Errorf("platformio.ini pins RadioLib at %q, which is not a ref this can fetch", pin)
 	}
-	home, _ := os.UserHomeDir()
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		cache = filepath.Join(home, ".cache")
-	}
-	dir := filepath.Join(cache, "meshbench", "deps", "RadioLib-"+pin)
+	dir := filepath.Join(depsDir(), "RadioLib-"+pin)
 	if _, err := os.Stat(filepath.Join(dir, "src", "RadioLib.h")); err == nil {
 		return dir, nil
 	}
 	if log != nil {
 		_, _ = fmt.Fprintf(log, "fetching RadioLib %s, which this checkout pins, once\n", pin)
 	}
-	_ = os.RemoveAll(dir) // a half-finished fetch from an interrupted run
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	// init and fetch rather than clone --branch, because a pin may be a commit
-	// and clone only takes branches and tags.
-	for _, args := range [][]string{
-		{"init", "-q"},
-		{"fetch", "-q", "--depth", "1", "https://github.com/jgromes/RadioLib", pin},
-		{"checkout", "-q", "FETCH_HEAD"},
-	} {
-		//nolint:gosec // G204: fixed git subcommands; the ref is checked against safeRef above.
-		cmd := HideConsole(exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...))
-		if log != nil {
-			cmd.Stderr = log
-		}
-		if err := cmd.Run(); err != nil {
-			_ = os.RemoveAll(dir)
-			return "", fmt.Errorf("could not fetch RadioLib %s: %w\n\n"+
-				"Check it out yourself and set MESHCORE_RADIOLIB to it", pin, err)
-		}
+	if err := FetchGitHub(ctx, "jgromes/RadioLib", pin, dir); err != nil {
+		return "", fmt.Errorf("could not fetch RadioLib %s, which this checkout uses: %w", pin, err)
 	}
 	return dir, nil
 }

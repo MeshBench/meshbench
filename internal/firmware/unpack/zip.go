@@ -1,4 +1,4 @@
-package resource
+package unpack
 
 import (
 	"archive/zip"
@@ -20,7 +20,7 @@ import (
 func extractZip(src, dir string) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
-		return fmt.Errorf("resource: %s will not open as a zip: %w", src, err)
+		return fmt.Errorf("%s will not open as a zip: %w", src, err)
 	}
 	defer func() { _ = r.Close() }()
 	// Links last, because on Windows one is a copy of what it points at, and
@@ -44,7 +44,7 @@ func extractZip(src, dir string) error {
 }
 
 func writeZipEntry(e *zip.File, dir string) error {
-	dst, err := safeJoin(dir, e.Name)
+	dst, err := Join(dir, e.Name)
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,7 @@ func writeZipEntry(e *zip.File, dir string) error {
 
 // writeZipLink makes the link an entry holds: its text is the file's content.
 func writeZipLink(e *zip.File, dir string) error {
-	dst, err := safeJoin(dir, e.Name)
+	dst, err := Join(dir, e.Name)
 	if err != nil {
 		return err
 	}
@@ -100,11 +100,11 @@ func writeZipLink(e *zip.File, dir string) error {
 // other entry.
 func writeLink(name, text, dir, dst string) error {
 	if path.IsAbs(text) || filepath.IsAbs(text) {
-		return fmt.Errorf("resource: %s links to an absolute path", name)
+		return fmt.Errorf("%s links to an absolute path", name)
 	}
-	target, err := safeJoin(dir, path.Join(path.Dir(name), text))
+	target, err := Join(dir, path.Join(path.Dir(name), text))
 	if err != nil {
-		return fmt.Errorf("resource: %s links outside the tools directory", name)
+		return fmt.Errorf("%s links outside its own folder", name)
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
@@ -131,7 +131,7 @@ func copyTarget(target, dst string) error {
 	if st.IsDir() {
 		return os.CopyFS(dst, os.DirFS(target))
 	}
-	f, err := os.Open(target) //nolint:gosec // inside the tree, checked by safeJoin
+	f, err := os.Open(target) //nolint:gosec // inside the tree, checked by Join
 	if err != nil {
 		return err
 	}

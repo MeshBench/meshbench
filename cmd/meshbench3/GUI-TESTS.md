@@ -798,3 +798,4 @@ AE16 is on real windows; the rest use pages side by side as windows.
 | AF5 | Start MeshBench, a node and each emulator | No terminal window at any point | MeshBench on Windows | Windows only. |  |
 | AF6 | End MeshBench from the task manager with a board running | No emulator is left | none | On each system. |  |
 | AF7 | Blank board: RAK4631, Heltec V3, T-Beam, Xiao S3, each flashed from the web flasher | Each lists as a named port, is written, and starts | USB and Bluetooth | Windows and Linux. |  |
+| AF8 | On a computer with no git, no compiler and no checkout: **Test a branch or PR**, MeshCore's `dev`, a pull request by number, a branch that does not exist | The box says what the first build downloads; the tools arrive with their size counting up; the nodes run that build, named for the branch, and not the published one of the same name; the missing branch is said in words | Resources lists Build tools and takes them away again | | |

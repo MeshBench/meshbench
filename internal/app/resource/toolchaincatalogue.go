@@ -224,7 +224,7 @@ var qemuX86Release = toolRelease{
 	},
 }
 
-func init() { toolReleases = append(toolReleases, qemuX86Release, linuxVMRelease) }
+func init() { toolReleases = append(toolReleases, qemuX86Release, linuxVMRelease, zigRelease) }
 
 // The terms each tool arrives under, readable before the download rather than
 // after it. The full texts are in the application's own Licences window and in

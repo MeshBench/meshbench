@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"io"
 	"net/http"
 	"os"
@@ -13,6 +12,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/MeshBench/meshbench/internal/diag/plain"
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 // The manual is the published documentation site, copied file by file: its
@@ -120,7 +122,7 @@ func (m Manual) copySite(ctx context.Context, client *http.Client, dir string) e
 		if total += int64(len(body)); total > manualBytes {
 			return fmt.Errorf("resource: the manual runs past %d MB", manualBytes>>20)
 		}
-		dst, err := safeJoin(dir, name)
+		dst, err := unpack.Join(dir, name)
 		if err != nil {
 			return err
 		}

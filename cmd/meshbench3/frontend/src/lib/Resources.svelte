@@ -11,7 +11,7 @@
   import DownloadBar from './DownloadBar.svelte';
 
   type Res = { name: string; kind: string; version: string; bytes: number; state: string; fetchable: boolean; licensed: boolean; auto: boolean; why: string; howto: string; estimated: boolean; removable: boolean; outdated: boolean; installed: string; path: string; boards: string[] };
-  const KINDS = [['toolchain', 'Emulators'], ['bootloader', 'Bootloaders'], ['softdevice', 'Nordic radio software'], ['driver', 'Drivers'], ['ground', 'Map and ground']] as const;
+  const KINDS = [['toolchain', 'Emulators and tools'], ['bootloader', 'Bootloaders'], ['softdevice', 'Nordic radio software'], ['driver', 'Drivers'], ['ground', 'Map and ground']] as const;
   let res = $state<Res[]>([]), q = $state(''), kind = $state(''), board = $state(''), only = $state(false), read1 = $state(false);
   let licence = $state<{ k: string; text: string } | null>(null), sure = $state('');
   async function read() { const r = await B.Ask('resource.list', {}); if (!r.ok) toast(r.said); res = ((r.value as any)?.resources ?? []) as Res[]; read1 = true; }

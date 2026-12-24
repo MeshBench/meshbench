@@ -22,21 +22,23 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 // ToolchainKind is its row group.
 const ToolchainKind Kind = "toolchain"
 
 // archiveKind is how an asset arrives.
-type archiveKind string
+type archiveKind = unpack.Kind
 
 const (
 	plainFile archiveKind = ""
-	tarGzip   archiveKind = "tar.gz"
-	tarXZ     archiveKind = "tar.xz"
+	tarGzip   archiveKind = unpack.TarGzip
+	tarXZ     archiveKind = unpack.TarXZ
 	// zipArchive is how Renode publishes its Windows build, and the reason a
 	// Windows fetch needed more than a PE header check.
-	zipArchive archiveKind = "zip"
+	zipArchive archiveKind = unpack.Zip
 	// assembled is a tool put together here from several published parts,
 	// rather than one download: the Linux VM's image.
 	assembled archiveKind = "assembled"

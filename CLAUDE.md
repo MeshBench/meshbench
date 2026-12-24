@@ -110,6 +110,7 @@ internal/firmware/  running real firmware against the radio, native or emulated;
                         link layer, L2CAP, ATT, GATT and passkey pairing, over
                         an nRF52's loopback air or an ESP32's HCI
   console/            the operator's terminal onto a running node
+  unpack/             opening the archives things are published in
   sources/            where firmware comes from - MeshCore's releases, the
                       forks, web-flasher manifests, a folder of builds - read
                       into builds that know their device and whether they run here

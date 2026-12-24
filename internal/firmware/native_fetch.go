@@ -214,9 +214,10 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 	// downloaded and verified is the answer, with no network involved at all.
 	// Branches move, so main and dev do ask the network — but fall back to the
 	// cached copy rather than failing, because a slightly stale dev build beats
-	// a node that cannot start.
-	tagged := version != "main" && version != "dev"
-	if p, ok := c.cachedBinary(role, version); ok && tagged {
+	// a node that cannot start. A copy nothing downloaded is somebody's own
+	// build of their own dev, which the published one is not a newer copy of.
+	moves := version == "main" || version == "dev"
+	if p, ok := c.cachedBinary(role, version); ok && (!moves || !downloaded(p)) {
 		return p, nil
 	}
 
