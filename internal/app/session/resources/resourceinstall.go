@@ -21,7 +21,11 @@ func registerInstall(st *state.Store, s *session.Sim) {
 		if row.State == resource.InUse {
 			return nil, fmt.Errorf("%s is installed already", name)
 		}
-		installer, fetched := prov.(*resource.USBDriver).Installer()
+		driver, ok := prov.(*resource.USBDriver)
+		if !ok {
+			return nil, fmt.Errorf("%s has no installer to open", name)
+		}
+		installer, fetched := driver.Installer()
 		if !fetched {
 			return nil, fmt.Errorf("%s is not downloaded yet: download it first", name)
 		}

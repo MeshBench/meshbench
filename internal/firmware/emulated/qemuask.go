@@ -44,6 +44,7 @@ func askQEMU(ctx context.Context, bin string, args ...string) answer {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	//nolint:gosec // G204: the emulator this package looked up, asked fixed questions
 	out, err := firmware.HideConsole(exec.CommandContext(ctx, bin, args...)).CombinedOutput()
 	a := answer{said: string(out), ok: err == nil}
 	asked[key] = a
