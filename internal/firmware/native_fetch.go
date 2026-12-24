@@ -175,8 +175,13 @@ func (c *NativeCatalogue) Fetch(ctx context.Context, img NativeImage) (string, e
 		return "", fmt.Errorf("firmware: cache directory: %w", err)
 	}
 	// Executable, because unlike a .uf2 this is a program this machine runs.
-	if err := os.WriteFile(dest, body, 0o755); err != nil {
+	// Written beside it and swapped in, because the one before may be running.
+	if err := os.WriteFile(dest+".new", body, 0o755); err != nil {
 		return "", fmt.Errorf("firmware: write %s: %w", dest, err)
+	}
+	if err := SwapIn(dest+".new", dest); err != nil {
+		_ = os.Remove(dest + ".new")
+		return "", err
 	}
 	// Recorded so a later cache hit, from either this path or fetchDirect, has
 	// something on-disk corruption is checked against without keeping the

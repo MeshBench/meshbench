@@ -146,7 +146,7 @@ func listBoard(cacheDir string) []Installed {
 		for _, f := range files {
 			// A build's settings sit beside it under its own name. Listed,
 			// they would appear as builds whose role is the whole filename.
-			if f.IsDir() || isSettingsFile(f.Name()) {
+			if f.IsDir() || isSettingsFile(f.Name()) || strings.HasPrefix(f.Name(), ".") {
 				continue
 			}
 			role, version := roleVersionFromImage(f.Name())
@@ -239,7 +239,11 @@ func Remove(cacheDir string, in Installed) error {
 	if !strings.HasPrefix(p, root+string(os.PathSeparator)) {
 		return fmt.Errorf("firmware: refusing to delete %s, which is outside the cache", p)
 	}
+	sweepAside(filepath.Dir(p))
 	if err := os.Remove(p); err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			return fmt.Errorf("firmware: %s is in use, or not yours to delete: stop the nodes running it, then try again: %w", filepath.Base(p), err)
+		}
 		return err
 	}
 	// And whatever was decided about it, which means nothing once the build
@@ -357,11 +361,7 @@ func copyFile(src, dst string, executable bool) error {
 	if err := os.Chmod(out.Name(), mode); err != nil {
 		return err
 	}
-	if err := os.Rename(out.Name(), dst); err != nil {
-		// Windows alone: it will not replace a program that is running.
-		return fmt.Errorf("firmware: %s is in use, so stop the nodes running it first: %w", filepath.Base(dst), err)
-	}
-	return nil
+	return SwapIn(out.Name(), dst)
 }
 
 // sameFile reports whether src and dst name the identical file, by identity
