@@ -8,6 +8,7 @@
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
+  import { dragged } from './hand';
 
   let el: HTMLDivElement;
   let map: maplibregl.Map;
@@ -91,7 +92,7 @@
       const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
       if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : away) return;
       away = true;
-      if (!ready) setTimeout(() => map.setStyle(BARE, { diff: false }));
+      if (!ready) setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
     });
     map.on('sourcedata', e => { if (away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') away = false; });
     map.on('mousedown', boxStart);
@@ -117,7 +118,7 @@
     let raf = 0;
     const loop = () => { now = performance.now(); if (S.pulses.length) S.pulses = S.pulses.filter(p => now - p.t0 < 700); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); setMap(null); map.remove(); };
+    return () => { cancelAnimationFrame(raf); ready = mounted = false; setMap(null); map.remove(); };
   });
 
   $effect(() => {
@@ -131,6 +132,18 @@
       if (l.type === 'fill') { map.setPaintProperty(l.id, 'fill-color', '#262236'); map.setPaintProperty(l.id, 'fill-outline-color', '#4a4370'); }
     }
   });
+
+  // The nodes and links lie over the map, so the wheel and a drag that start
+  // on one are passed down to it: a busy network was mostly places where the
+  // map could not be zoomed or moved.
+  let pressed: MouseEvent | null = null;
+  function pass(e: MouseEvent) {
+    e.preventDefault();
+    if (e.type === 'mousedown') { pressed = e; if (MT.tool === 'move' || e.button !== 0) return; }
+    const E = e instanceof WheelEvent ? WheelEvent : MouseEvent;
+    map.getCanvas().dispatchEvent(new E(e.type, e));
+  }
+  const held = (e: MouseEvent) => !!pressed && dragged(pressed, e);
 
   function pickNode(i: number, add: boolean) {
     if (MT.tool === 'measure') { addPoint([D.nodes[i].lat, D.nodes[i].lon]); return; }
@@ -166,7 +179,7 @@
   // The session's coverage raster, fetched when a new one lands and shown
   // under the overlay. Turned on by itself, because asking for coverage and
   // then having to find a switch to see it is one step too many.
-  let covNote = $state('');
+  let covNote = $state(''), footH = $state(0);
   $effect(() => {
     const key = D.view?.covKey;
     if (!ready || !key) return;
@@ -174,6 +187,9 @@
       if (!r.url) return;
       const coords: [[number, number], [number, number], [number, number], [number, number]] = [[r.west, r.north], [r.east, r.north], [r.east, r.south], [r.west, r.south]];
       lastCov = { url: r.url, coordinates: coords };
+      // Left, or changing its style, since it was asked for: there is no map
+      // to draw on now, and the next style puts the coverage back itself.
+      if (!ready) return;
       const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
       if (src) src.updateImage({ url: r.url, coordinates: coords });
       else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
@@ -185,8 +201,8 @@
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
   async function clearCoverage() {
     await run('coverage.clear');
-    if (map.getLayer('cov')) map.removeLayer('cov');
-    if (map.getSource('cov')) map.removeSource('cov');
+    if (ready && map.getLayer('cov')) map.removeLayer('cov');
+    if (ready && map.getSource('cov')) map.removeSource('cov');
     lastCov = null; covNote = ''; layers.Coverage = false;
   }
   // Search asks for the map to come to a node by bumping MT.centre; a
@@ -206,14 +222,14 @@
 <div class="wrap" bind:clientWidth={w} bind:clientHeight={h}>
   <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
   {#if mounted}
-  <svg width={w} height={h} class="ov" aria-hidden="true">
+  <svg width={w} height={h} class="ov" aria-hidden="true" onmousedown={pass} onwheel={pass}>
     {#if layers.Links}
       {#each D.links as l, k}{#if D.nodes[l[0]] && D.nodes[l[1]]}
         {@const a = P(D.nodes[l[0]].lat, D.nodes[l[0]].lon)}{@const c = P(D.nodes[l[1]].lat, D.nodes[l[1]].lon)}
         {@const sel = S.sel.kind === 'link' && S.sel.i === k}
         <line opacity={dim[l[0]] || dim[l[1]] ? 0.2 : 1} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={sel ? '#FF7A3D' : l[3] > 10 ? '#8B6CFF' : l[3] > 0 ? '#6b5bb0' : '#4a4370'} stroke-opacity={sel ? 1 : 0.75} stroke-width={sel ? 3 : l[3] > 10 ? 1.8 : 1.1} stroke-dasharray={l[3] <= 0 ? '3 3' : undefined} />
         <line class="hit" class:off={!!MT.tool} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke="transparent" stroke-width="10" role="presentation"
-          onclick={e => { e.stopPropagation(); S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
+          onclick={e => { e.stopPropagation(); if (held(e)) return; S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
       {/if}{/each}
     {/if}
     {#if layers.Traffic}
@@ -225,7 +241,7 @@
     {/if}
     {#each D.nodes as n, i}
       {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
-      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
         {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
         {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
         {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />
@@ -266,18 +282,22 @@
     {/if}
     </span>
   </div>
-  {#if mounted}<MapTools {P} {w} {h} />{/if}
+  {#if mounted}<MapTools {P} {w} {h} foot={footH} />{/if}
+  <div class="foot" bind:clientHeight={footH}>
   {#if away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={askAgain}>Try again</button></div>{/if}
   {#if layers.Coverage && covNote}
-    <div class="hint key">{covNote}. Best case: {bestCase(D.view)}.<button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+    <div class="hint key"><span title="{covNote}. Best case: {bestCase(D.view)}.">{covNote}. Best case: {bestCase(D.view)}.</span><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}
+  </div>
 </div>
 
 <style>
   .popw{display:contents}
-  .wrap{position:absolute;inset:0}
+  /* What lies over the map answers to the map's own size, not the window's:
+     a wide window with panels open can leave the map small. */
+  .wrap{position:absolute;inset:0;container:map / size}
   .map{position:absolute;inset:0;background:#0B0A12}
   .map.aim :global(canvas){cursor:crosshair}
   .ov{position:absolute;inset:0;pointer-events:none}
@@ -286,7 +306,8 @@
   .layers{position:absolute;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;z-index:2}
   .layers button{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px}
   .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
-  .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none;z-index:2}
+  .foot{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+  .hint{font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none}
   .ov :global(.hit.move){cursor:grab}
   .away{bottom:82px}
   .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px}
@@ -294,11 +315,17 @@
   .sty button{text-align:left;border:0 !important;border-radius:6px !important;background:none !important}
   .sty button[aria-checked=true]{color:var(--ink);background:#251d4a !important}
   .hint.key{pointer-events:auto;display:flex;gap:10px;align-items:center}
-  .hint.key button{border:0;background:none;color:var(--crest);padding:0;font-size:12px}
+  .hint.key button{flex:none;border:0;background:none;color:var(--crest);padding:0;font-size:12px}
   .wrap :global(.maplibregl-ctrl-bottom-right){margin-bottom:4px}
   .wrap :global(.maplibregl-ctrl-scale){background:rgba(19,17,29,.85);color:var(--dim);border-color:var(--dim)}
   .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
   .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
   .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}
   .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
+  @container map (max-width:640px) or (max-height:380px){
+    .hint:not(.key){display:none}
+    .hint{max-width:100%}.hint.key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .layers{max-width:calc(100% - 64px)}
+    .wrap :global(.maplibregl-ctrl-group){display:none}
+  }
 </style>

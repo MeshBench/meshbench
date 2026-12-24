@@ -4,6 +4,7 @@
   // what the MeshCore app does over Bluetooth, done here so it runs wherever
   // MeshBench does. Nothing is drawn that the node has not said.
   import { BB } from './api';
+  import { within } from './hand';
   import { BV, bringUp } from './board.svelte';
 
   let { node, onclose }: { node: string; onclose: () => void } = $props();
@@ -21,7 +22,12 @@
     grab = { dx: e.clientX - at.x, dy: e.clientY - at.y };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
-  const move = (e: PointerEvent) => { if (grab) at = { x: e.clientX - grab.dx, y: e.clientY - grab.dy }; };
+  // Kept where its bar can be taken hold of again and its × pressed.
+  function move(e: PointerEvent) {
+    if (!grab) return;
+    const ph = (e.currentTarget as HTMLElement).closest<HTMLElement>('.phone')!, o = ph.parentElement!;
+    at = { x: within(e.clientX - grab.dx, 0, o.clientWidth - ph.offsetWidth), y: within(e.clientY - grab.dy, 0, o.clientHeight - 48) };
+  }
 
   const chans = $derived((comp?.channels ?? []).map((c, i) => ({ i, c: c || (i === 0 ? 'Public' : '') })).filter(x => x.c && !/^channel \d+$/i.test(x.c)));
   const msgs = $derived(comp?.msgs ?? []);
@@ -62,7 +68,7 @@
 </script>
 
 <div class="phone" role="dialog" aria-label="Phone app on {node}" style={at ? `left:${at.x}px;top:${at.y}px;right:auto` : ''}>
-  <div class="bar" role="toolbar" tabindex="-1" aria-label="Phone title bar, drag to move" onpointerdown={down} onpointermove={move} onpointerup={() => (grab = null)} title="Drag to move the phone">
+  <div class="bar" role="toolbar" tabindex="-1" aria-label="Phone title bar, drag to move" onpointerdown={down} onpointermove={move} onpointerup={() => (grab = null)} onpointercancel={() => (grab = null)} title="Drag to move the phone">
     {#if open}<button type="button" class="ic" aria-label="Back" onclick={() => (open = null)}>‹</button>{/if}
     <span class="t"><b>{open ? title : tab === 'chats' ? 'Chats' : 'Contacts'}</b><small>{node}'s phone, over Bluetooth</small></span>
     <button type="button" class="ic" aria-label="Put the phone away" onclick={onclose}>×</button>

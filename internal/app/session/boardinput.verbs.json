@@ -116,6 +116,11 @@
         "name": "down",
         "type": "bool",
         "what": "true touches, false lifts off; absent counts as a lift off"
+      },
+      {
+        "name": "picture",
+        "type": "bool",
+        "what": "true reads x and y as a point on the picture board.screenshot draws, and turns it to match how the panel is mounted; absent takes them as the panel's own"
       }
     ],
     "returns": [

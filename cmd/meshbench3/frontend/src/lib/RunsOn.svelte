@@ -3,6 +3,7 @@
   // computer, or a real board's published image under emulation. Each choice
   // says what it costs before it is made.
   import { BB } from './api';
+  import BoardHands from './BoardHands.svelte';
   import { DEVICES, devOf, type BNode } from './bench.svelte';
   import { stateOf, unsavedOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
@@ -16,7 +17,6 @@
   const here = $derived(onDisk(n.board ?? '', n.k));
   const newest = $derived(images(n.board ?? '', n.k).find(r => !r.on_disk && !here.some(h => h.version === r.version)));
   const pic = $derived(n.board ? devOf(n) : undefined);
-  let pressed = $state('');
   // Choosing to emulate opens the boards; nothing changes until one is picked.
   let picking = $state(false);
   const onBoard = $derived(!!n.board || picking);
@@ -25,12 +25,6 @@
   const TOOL: Record<string, string> = { 'virtual-sx1262': 'the radio chip model', 'qemu-system-xtensa': 'QEMU', renode: 'Renode' };
   const needs = (p: { missing_tools?: string[] }) => (p.missing_tools ?? []).map(t => TOOL[t] ?? t);
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-
-  async function press(pin: number, name: string) {
-    pressed = name;
-    await BB.Do('board.press', { node: n.name, pin: String(pin), down: 'true' });
-    setTimeout(async () => { await BB.Do('board.press', { node: n.name, pin: String(pin), down: 'false' }); pressed = ''; }, 250);
-  }
 </script>
 
 <div class="runs" role="radiogroup" aria-label="Where this node's firmware runs">
@@ -76,12 +70,7 @@
     {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
     <p class="note">Boots when you press Play, in about twenty seconds. Two emulated boards run at once at most, so putting a third node on a board moves the first back to this computer.</p>
     {#if pic}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its {pic.screen === 'led' ? 'LEDs' : 'screen'} on the breadboard</label>{/if}
-    {#if prof?.buttons?.length}
-      <div class="press">
-        {#each prof.buttons as b, k}<button type="button" class="btn" disabled={stateOf(n.name) !== 'running'} onclick={() => press(prof.button_pins![k], b)}>{pressed === b ? 'Pressed' : `Press its ${b} button`}</button>{/each}
-        {#if stateOf(n.name) !== 'running'}<span class="note">Its buttons work once it is running.</span>{/if}
-      </div>
-    {/if}
+    <BoardHands node={n.name} api={BB} {prof} running={stateOf(n.name) === 'running'} />
     {/if}
   {/if}
 </div>
@@ -104,5 +93,4 @@
   .fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
   .note{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
   .tog{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
-  .press{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style>

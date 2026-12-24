@@ -2,7 +2,8 @@
 // Filters dim rather than hide: a node you cannot see is a node you forget
 // is there.
 import type maplibregl from 'maplibre-gl';
-import { D, S, run } from './store.svelte';
+import { D, S, run, toast } from './store.svelte';
+import { dragged } from './hand';
 
 export type Tool = '' | 'box' | 'move' | 'measure';
 export const MT = $state({
@@ -76,16 +77,36 @@ export function startMove(e: PointerEvent, i: number) {
   e.preventDefault(); e.stopPropagation();
   const m = map, rect = m.getContainer().getBoundingClientRect();
   m.dragPan.disable();
-  const at = (ev: PointerEvent) => m.unproject([ev.clientX - rect.left, ev.clientY - rect.top]);
-  const mv = (ev: PointerEvent) => { const ll = at(ev); MT.drag = { i, lat: ll.lat, lon: ll.lng }; };
-  const up = async (ev: PointerEvent) => {
+  // Held where it was taken hold of, not by its centre, and not moved at all
+  // until the hand has: a click on a node with this tool used to shift it.
+  const n = D.nodes[i], c = m.project([n.lon, n.lat]);
+  const dx = c.x - (e.clientX - rect.left), dy = c.y - (e.clientY - rect.top);
+  let moving = false;
+  const mv = (ev: PointerEvent) => {
+    if (!moving && !dragged(e, ev)) return;
+    moving = true;
+    const ll = m.unproject([ev.clientX - rect.left + dx, ev.clientY - rect.top + dy]);
+    MT.drag = { i, lat: ll.lat, lon: ll.lng };
+  };
+  const end = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', off); window.removeEventListener('keydown', esc, true);
     m.dragPan.enable();
-    const ll = at(ev), n = D.nodes[i];
-    if (n && (Math.abs(ll.lat - n.lat) > 1e-6 || Math.abs(ll.lng - n.lon) > 1e-6)) await run('nodes.move', { node: n.name, lat: String(ll.lat), lon: String(ll.lng) });
+  };
+  const off = () => { end(); MT.drag = null; };
+  const esc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); off(); } };
+  const up = async (ev: PointerEvent) => {
+    end();
+    const to = MT.drag;
+    // Let go over a panel, the place under it cannot be seen: it goes back.
+    if (!to || !m.getContainer().parentElement!.contains(document.elementFromPoint(ev.clientX, ev.clientY))) { MT.drag = null; return; }
+    const was = { lat: String(n.lat), lon: String(n.lon) }, node = n.name;
+    const r = await run('nodes.move', { node, lat: String(to.lat), lon: String(to.lon) });
+    if (r.ok) toast(`${node} moved`, 'Undo', () => run('nodes.move', { node, ...was }));
     MT.drag = null;
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', off); window.addEventListener('keydown', esc, true);
 }
 
 // Box selection: a drag on empty map with the box tool on, or with Shift

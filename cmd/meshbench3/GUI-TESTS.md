@@ -688,3 +688,78 @@ the person". The Fix column is the one-press way out that should be there.
 | Z16 | A build with no profile here, or for another board | Refused before it starts, saying what it is for | same | Linux pass, Mac not run. Unrecognised files are refused. As X12 for the wrong board. Fixed: As X12. |  |
 | Z17 | ZephCore (MeshCore on Zephyr) from Sources: a companion over Bluetooth on five ESP32 boards and a RAK4631 | Pairs with the PIN on its screen; its messages arrive over that link | M3 Where firmware comes from | Linux pass, Mac pass. |  |
 | Z18 | An emulator older than this build wants, then Update in Resources | Says which boards it affects; one press fetches the new one, and the boards run on it | M3 Resources | Linux pass, Mac pass. |  |
+
+## AA. By hand: the breadboard
+
+Real pointer movement and real button presses, at real coordinates; nothing is clicked by asking the page to.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| AA1 | Drag a part from the shelf to a point | Lands under the pointer | guided | Linux pass, Mac pass. |  |
+| AA2 | Let a part go over the panel, the top bar or the foot | Goes back to the shelf | guided | Linux pass, Mac pass. It was added all the same. Fixed: Goes back. A click still adds it. |  |
+| AA3 | Right-click a part on the shelf | Nothing is added | none | Linux pass, Mac pass. It was added. Fixed: Only the left button takes a part. |  |
+| AA4 | Press Escape while dragging a part, or one already on the bench | Called off, and back where it was | M3 Windows | Linux pass, Mac pass. The part was dropped anyway. Fixed: Called off. |  |
+| AA5 | Reach a shelf part with Tab and press Enter | Added | guided | Linux pass, Mac pass. Nothing happened: the shelf took only a pointer. Fixed: Added. |  |
+| AA6 | Click a shelf part three times | Each in a free place | guided | Linux pass, Mac pass. |  |
+| AA7 | Zoom with the wheel at a point | 50% to 400%, the point stays under the pointer | M3 | Linux pass, Mac pass. |  |
+| AA8 | At 50% zoom, drop a part far out, then nudge it | Stays where it was put | none | Linux pass, Mac pass. It jumped back inside a fixed frame. Fixed: Kept inside what the bench shows, at any zoom. |  |
+| AA9 | Drag a part past the edge | Stops at the edge, still reachable | none | Linux pass, Mac pass. |  |
+| AA10 | Drag a part with the middle or right button | Does not move | none | Linux pass, Mac pass. The middle button moved it. Fixed: Only the left button moves it. |  |
+| AA11 | Drag two parts onto one spot | Can be pulled apart | none | Linux pass, Mac pass. |  |
+| AA12 | Draw a link by its handle; let go over nothing | Links two parts; over nothing, nothing | guided | Linux pass, Mac pass. |  |
+| AA13 | Drag a link's strength to its end and beyond | Follows, and stops at full scale | guided | Linux pass, Mac pass. |  |
+| AA14 | Open a part's menu in every corner of the bench | Whole, and a click away closes it | M3 | Linux pass, Mac pass. |  |
+| AA15 | The same in a small window | Whole | M3 | Linux pass, Mac pass. It ran past the foot of the window. Fixed: Placed by its own measured size; scrolls where it cannot fit. |  |
+| AA16 | Drag an instrument's socket to another node | Wired to it | M3 Instruments | Linux pass, Mac pass. |  |
+| AA17 | Drag the socket off into space | Taken off | M3 Instruments | Linux pass, Mac pass. |  |
+| AA18 | New bench › Empty breadboard over a full one | Offers it back | M3 Saving | Linux pass, Mac pass. The old bench went with nothing said. Fixed: Undo brings back every part, link and instrument. |  |
+| AA19 | Add three boards by clicking | None covers another | none | Linux pass, Mac pass. A board's picture was laid over the one before. Fixed: Each is given room for its picture. |  |
+| AA20 | The window reloads with an unsaved bench | Its tab and parts are still there | M3 Field and Breadboard | Linux pass, Mac pass. The tab was gone, and an "empty" new bench brought the old parts back. Fixed: The tab comes back with every part. |  |
+
+## AB. By hand: the map
+
+A shipped network, moved and clicked as a person would.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| AB1 | With Move, click a node away from its centre | Does not move | M3 | Linux pass, Mac pass. It jumped to the pointer. Fixed: A click moves nothing. |  |
+| AB2 | Move a node held by its edge | Lands under the hand; can be undone | M3 Saving | Linux pass, Mac pass. It landed off by where it was held, and a move could not be undone. Fixed: Lands where it is put, with Undo. |  |
+| AB3 | Let a node go over a panel | Goes back | none | Linux pass, Mac pass. It was moved out of sight behind the panel. Fixed: Goes back. |  |
+| AB4 | Press Escape while moving a node | Called off | M3 Windows | Linux pass, Mac pass. It was moved anyway. Fixed: Called off. |  |
+| AB5 | Turn the wheel over a node or a link | The map zooms | none | Linux pass, Mac pass. Nothing happened wherever a node or link lay. Fixed: Zooms. |  |
+| AB6 | Drag the map starting on a node | The map moves, the node is not picked | none | Linux pass, Mac pass. The map would not move. Fixed: Moves. |  |
+| AB7 | Shift-drag a box, letting go outside the map | Selects what is inside | M3 | Linux pass, Mac pass. |  |
+| AB8 | Hover each route found | Drawn on the map | M3 Routes | Linux pass, Mac pass. |  |
+| AB9 | Double-click a node, then open ground | Zooms on the ground only | none | Linux pass, Mac pass. |  |
+| AB10 | A node's menu at the edge of the map | Whole; Escape closes it | M3 | Linux pass, Mac pass. |  |
+| AB11 | Measure a distance with two clicks | Distance and bearing | M3 | Linux pass, Mac pass. |  |
+| AB12 | Scroll a panel beside the map | The panel scrolls, not the map | none | Linux pass, Mac pass. |  |
+| AB13 | Go to the bench and back while coverage is being worked out | Nothing goes wrong behind the page | none | Linux pass, Mac pass. The page kept drawing on a map that had gone, and logged an error. Fixed: The map is left alone once it has gone. |  |
+
+## AC. By hand: every control
+
+Each visible button, box and list, asked whether a pointer at its middle would reach it, at 1500 by 1000, 1100 by 700 and 900 by 600.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| AC1 | All 38 pages of Full, at three window sizes | Every control can be clicked | none | Linux pass, Mac pass. In a small window the map's buttons lay over each other; with coverage drawn, its note covered the node-kind buttons at any size; the counts under the map ran into the tabs. Fixed: Laid out by the size of the map, and the notes push the buttons up. |  |
+| AC2 | Every Settings page, at three sizes | The same | settings | Linux pass, Mac pass. |  |
+| AC3 | The breadboard and every tab of a node, at three sizes | The same, and every part in view | M3 | Linux pass, Mac pass. At 900 by 600 parts were left outside a bench that had shrunk, and the run time ran into itself. Fixed: The bench shows every part when it is made smaller. |  |
+| AC4 | Press Play 2 to 7 times quickly | The button and the run agree | none | Linux pass, Mac pass. |  |
+| AC5 | Double-click New bench, then a template | One bench, once | none | Linux pass, Mac pass. |  |
+| AC6 | Drag to select text in a dialog and let go outside it | The dialog stays, and the text | none | Linux pass, Mac pass. |  |
+| AC7 | Drag the phone off the corner of the bench | Can still be taken hold of and closed | M3 | Linux pass, Mac pass. Its bar and close button went out of reach. Fixed: Stays in reach. |  |
+| AC8 | Turn a solar panel's compass by hand | Follows, and stops when let go | M3 Instruments | Linux pass, Mac pass. |  |
+| AC9 | 440 random clicks, drags, wheels and keys on the bench and the map | Nothing falls over | none | Linux pass, Mac pass. |  |
+
+## AD. By hand: emulated boards
+
+Set up, started and used with the mouse alone.
+
+| # | Try | Expect | Docs | Result | Docs ok |
+|---|-----|--------|------|--------|---------|
+| AD1 | Heltec V3: click its PRG button | Its screen changes page | M3 The board's own screen | Linux pass, Mac pass. It was only in Overview, with no screen beside it. Device told an ESP32 board to fetch a bootloader it does not use. Fixed: Buttons sit under the live screen, and the wrong advice is gone. |  |
+| AD2 | Hold PRG, moving off the button | Held until it is let go | M3 The board's own screen | Linux pass, Mac pass. Every press was a quarter of a second, so a long press could not be made. Fixed: Held for as long as the mouse is. |  |
+| AD3 | T-Deck with a touch firmware: click a button on its screen | The firmware takes the touch | M3 The board's own screen | Linux pass, Mac not run. A click on the screen did nothing; a touch had to be typed as numbers. The live picture now and then showed as broken. Fixed: Click the picture to touch it. The picture is always whole. |  |
+| AD4 | T-Deck: click a box on its screen and type | The letters arrive | M3 The board's own screen | Linux pass, Mac not run. There was no way to type on it. Fixed: Click the screen and type. |  |
+| AD5 | RAK4631: press its button | Taken, with nothing refused | M3 The board's own screen | Linux pass, Mac not run. |  |

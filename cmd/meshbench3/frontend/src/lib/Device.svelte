@@ -40,8 +40,8 @@
       try {
         const r = await BB.Do('board.screenshot', { node: n.name }); const p = (r.value as any)?.path;
         if (r.ok && p) { shot = await B.ImageData(p); said = ''; }
-        else if (Date.now() - since > 8000) said = 'No picture from it yet';
-        else if (!r.ok) said = BV.view?.playing ? r.said : `${r.said}: press play, the board runs on the bench's clock`;
+        else if (!BV.view?.playing) said = 'Press Play to start it';
+        else if (!r.ok || Date.now() - since > 8000) said = 'Nothing drawn yet';
       } finally { busy = false; }
     };
     look();

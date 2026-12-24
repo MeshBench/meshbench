@@ -7,7 +7,7 @@
   import BoardGlyph from './BoardGlyph.svelte';
   import { EMU, images, boardLabel } from './emu.svelte';
 
-  let { down, move, up }: { down: (e: PointerEvent, k: string) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } = $props();
+  let { down, move, up, cancel, add }: { down: (e: PointerEvent, k: string) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void; cancel: () => void; add: (e: MouseEvent, k: string) => void } = $props();
   let open = $state(false), q = $state('');
   const ROLES = [['r', 'repeater'], ['c', 'companion'], ['s', 'room server']] as const;
   const featured = new Set(DEVICES.map(d => d.board));
@@ -21,7 +21,7 @@
 <h4 style="margin-top:14px">Devices</h4>
 <p class="note">Real boards, emulated, two at a time</p>
 {#each DEVICES as d}
-  <button type="button" class="part dpart" onpointerdown={e => down(e, d.id)} onpointermove={move} onpointerup={up}>
+  <button type="button" class="part dpart" onpointerdown={e => down(e, d.id)} onpointermove={move} onpointerup={up} onpointercancel={cancel} onclick={e => add(e, d.id)}>
     <BoardGlyph screen={d.screen} />
     <span><b>{d.name}</b><small>{d.what}</small></span>
   </button>
@@ -33,13 +33,13 @@
     {#each rest as p (p.board)}
       {@const r = roles(p.board)}
       <button type="button" class="part bpart" title={r.length ? `Drag onto the bench, or click to add. Published builds: ${r.join(', ')}.` : 'No published build for this board has been found yet: Settings › Firmware can check for new releases.'}
-        onpointerdown={e => down(e, BOARD_DEV + p.board)} onpointermove={move} onpointerup={up}>
+        onpointerdown={e => down(e, BOARD_DEV + p.board)} onpointermove={move} onpointerup={up} onpointercancel={cancel} onclick={e => add(e, BOARD_DEV + p.board)}>
         <span><b>{name(p.board)}</b><small>{p.vendor} · {p.mcu}{p.screen ? ` · ${p.screen} screen` : ''}</small><small class:none={!r.length}>{r.length ? r.join(' · ') : 'no build found yet'}</small></span>
       </button>
     {:else}<p class="note">No board matches.</p>{/each}
   </div>
 {/if}
-<button type="button" class="part dpart" onpointerdown={e => down(e, 'phone')} onpointermove={move} onpointerup={up}>
+<button type="button" class="part dpart" onpointerdown={e => down(e, 'phone')} onpointermove={move} onpointerup={up} onpointercancel={cancel} onclick={e => add(e, 'phone')}>
   <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" /></svg>
   <span><b>{PHONE.name}</b><small>Drop on a companion: it talks to it over Bluetooth</small></span>
 </button>

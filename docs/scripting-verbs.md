@@ -193,7 +193,7 @@ Two verbs are **not** in this table:
 | `board.reset` | *a bare string*, `node` string | `reset` | `node.device.reset()` |
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |
-| `board.touch` | `node` string, `x` number, `y` number, `down` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
+| `board.touch` | `node` string, `x` number, `y` number, `down` bool, `picture` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
 | `wifi.set` | *a bare string*, `node` string, `access` bool | `node`, `access`, `restarted` | `node.device.set_wifi_access(on)` |
 | `wifi.state` | *a bare string*, `node` string | `count`, `boards` | `node.device.wifi_state()` |
 

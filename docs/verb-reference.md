@@ -1660,7 +1660,7 @@ The boards a node can run on under emulation, each with what it shows, what can 
 
 **Takes** nothing.
 
-**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it. `missing_tools` lists the emulator tools the board needs that this machine has not got (resource.fetch with kind toolchain gets them), empty when it can run here now.
+**Answers** `boards`, `mppt_efficiency`. Each board names its `screen` and `lamps`, its `buttons` with their `button_pins` for board.press, whether it has a `touch` screen for board.touch and a `keyboard` for board.key, and `power_measured`: true where the emulator reports the processor's work, so node.power answers from the hardware. `supply` is absent where the board's documentation has not been read for it; where present it says how many `slots` its holders take, whether they are `parallel`, and whether a panel wires to it directly (`solar`, up to `solar_max_v`). `charge_efficiency` is its own charger's, and `mppt_efficiency` what an added MPPT controller manages instead. Each board's wiring says how it is put together, where its profile records it: the USB chip a host meets and its ids, how DTR and RTS reach the reset, where the firmware's Serial goes, the radio's SPI bus and pins, the PSRAM, and which emulator runs it. `missing_tools` lists the emulator tools the board needs that this machine has not got (resource.fetch with kind toolchain gets them), empty when it can run here now.
 
 **Example** - list the boards to choose from
 
@@ -1753,6 +1753,7 @@ Put a finger on the board's panel at a point, or take it off, in the panel's own
 | `x` | number | required | the column, from the panel's own left edge; refused when absent or not a number |
 | `y` | number | required | the row, from the panel's own top edge; refused when absent or not a number |
 | `down` | bool | optional | true touches, false lifts off; absent counts as a lift off |
+| `picture` | bool | optional | true reads x and y as a point on the picture board.screenshot draws, and turns it to match how the panel is mounted; absent takes them as the panel's own |
 
 **Answers** `node`, `x`, `y`, `down`
 

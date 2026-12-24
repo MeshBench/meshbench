@@ -6,18 +6,21 @@
   import { toast, openForm } from './store.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
+  import { boardLabel, type Profile } from './emu.svelte';
+  import BoardHands from './BoardHands.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import { debugAsk, debugWords } from './debugask';
 
   let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
   // How the board is put together, as its profile records it: the session's
   // answer, so the window shows what a blank board is plugged in as.
-  let wiring = $state<Record<string, string> | null>(null);
+  let prof = $state<Profile | undefined>();
+  const wiring = $derived(prof?.wiring ?? null);
   $effect(() => {
     const b = board;
-    if (!b) { wiring = null; return; }
+    if (!b) { prof = undefined; return; }
     untrack(() => api.Do('board.profiles', {}).then((r: any) => {
-      if (r.ok) wiring = ((r.value?.boards ?? []) as any[]).find(x => x.board === b)?.wiring ?? null;
+      if (r.ok) prof = ((r.value?.boards ?? []) as Profile[]).find(x => x.board === b || boardLabel(x.board) === b);
     }));
   });
   const WIRED: [string, string][] = [['usb_chip', 'USB chip'], ['usb_id', 'USB id'], ['reset', 'Reset'], ['serial', 'Serial goes to'], ['radio', 'Radio'], ['psram', 'PSRAM'], ['emulator', 'Emulated by']];
@@ -111,8 +114,7 @@
 {#if emulated}
   <section>
     <h4>Its screen</h4>
-    {#if shot}<img class="shot" src={shot} alt="{node}'s display, live" />{:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
-    <p class="row">{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></p>
+    <BoardHands {node} {api} {prof} {running} {shot} screen>{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></BoardHands>
   </section>
 {/if}
 {#if held}
@@ -168,7 +170,5 @@
   code{font-size:12px;overflow-wrap:anywhere}
   .warn{margin:0;color:var(--warn);font-size:12.5px}.note{margin:0}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font:inherit}
-  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
   dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
-  .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
 </style>

@@ -2,17 +2,17 @@
   import TestBranch from './TestBranch.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
-  import BoardShelf from './BoardShelf.svelte';
+  import BenchTray from './BenchTray.svelte';
   import { dismiss } from './dismiss';
-  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, attachPhone, buildFor, loadTemplate, emptyBoard, pairs, key } from './bench.svelte';
-  import { loadEmu, runOn, settle, images, profileOf, boardLabel } from './emu.svelte';
+  import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, pairs, key } from './bench.svelte';
+  import { loadEmu } from './emu.svelte';
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
-  import { applyBoard, drawing, keepDrawing, restoreDrawing } from './savedboards.svelte';
+  import { applyBoard, drawing, keepDrawing, restoreDrawing, startFrom } from './savedboards.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, addWidget, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay, useCapture, setWindow, fmtRun } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay, useCapture, setWindow, fmtRun } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
@@ -20,7 +20,9 @@
   import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';
+  import { addPart } from './addpart.svelte';
   import { floating } from './floating';
+  import { dragged, within } from './hand';
   import { open as openMenu, type View as MenuView } from './benchmenu.svelte';
   let readT = 0, reading = false;
 
@@ -29,7 +31,7 @@
   import { KCOL, toast, ensureReady } from './store.svelte';
 
   let svg: SVGSVGElement;
-  let drag: null | { i: number; dx: number; dy: number; moved: boolean } = null;
+  let drag: null | { i: number; dx: number; dy: number; x: number; y: number } = null;
   let wdrag: null | { id: number; dx: number; dy: number; moved: boolean; cx: number; cy: number } = null;
   // The part of the board in view. 1000 x 580 is the whole board at 100%;
   // smaller is zoomed in. Everything under the pointer is found through the
@@ -72,11 +74,19 @@
     const out = MB.nodes.some(n => n.x < vb.x || n.x > vb.x + vb.w || n.y < vb.y || n.y > vb.y + vb.h);
     if (out) fitView();
   });
+  // A bench made smaller - the window, or a panel beside it - keeps every part
+  // in view, unless somebody has zoomed in on a few of them.
+  $effect(() => {
+    const ro = new ResizeObserver(() => { if (vb.w >= BW && MB.nodes.some(n => { const q = inView(n.x, n.y, 0); return q.x !== n.x || q.y !== n.y; })) fitView(); });
+    ro.observe(svg);
+    return () => ro.disconnect();
+  });
   // phoneOn is the companion whose phone is open: a click on its phone, not a drag.
   let phoneOn = $state('');
   let ddrag: null | { i: number; phone: boolean; sx: number; sy: number; ox: number; oy: number } = null;
   let linking = $state<null | { from: number; x: number; y: number }>(null);
   let wiring = $state<null | { id: number; side: any; x: number; y: number }>(null);
+  let partFrom = { clientX: 0, clientY: 0 };
   let partDrag = $state<null | { k: string; x: number; y: number }>(null);
   let pop = $state<null | { x: number; y: number }>(null);
   let tplOpen = $state(false), testing = $state(false);
@@ -115,11 +125,22 @@
     const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(svg.getScreenCTM()!.inverse());
   }
+  // inView keeps a part where it can be seen and picked up again: inside what
+  // the bench shows now, at whatever zoom, rather than one fixed frame.
+  function inView(x: number, y: number, edge = 40) {
+    const r = svg.getBoundingClientRect(), a = pt({ clientX: r.left, clientY: r.top }), z = pt({ clientX: r.right, clientY: r.bottom });
+    return { x: within(x, a.x + edge, z.x - edge), y: within(y, a.y + edge, z.y - 1.5 * edge) };
+  }
+  // letGo calls off whatever the hand is holding and puts it back where it was.
+  function letGo() {
+    if (drag) { const n = MB.nodes[drag.i]; if (n) { n.x = drag.x; n.y = drag.y; } }
+    drag = null; wdrag = null; ddrag = null; pan = null; partDrag = null; linking = null; wiring = null;
+  }
   function down(e: PointerEvent) {
     const t = e.target as Element; const p = pt(e);
     // A link or wire started from a menu follows the pointer until this click,
     // and up() finishes it just as it finishes a drag.
-    if (e.button === 2) return;
+    if (e.button !== 0) return;
     if (linking || wiring) { svg.setPointerCapture(e.pointerId); return; }
     const h = t.closest('[data-h]') as HTMLElement | null, g = t.closest('[data-b]') as HTMLElement | null, l = t.closest('[data-bl]') as HTMLElement | null;
     const wc = t.closest('[data-wclose]') as HTMLElement | null, wg = t.closest('[data-w]') as HTMLElement | null, ws = t.closest('[data-wsock]') as HTMLElement | null;
@@ -130,7 +151,7 @@
     if (dc) { const [k, ph] = dc.dataset.devclose!.split(':'), n = MB.nodes[+k]; if (ph) n.phone = undefined; else n.devOpen = false; return; }
     if (dv) { const [k, ph] = dv.dataset.dev!.split(':'), i = +k, n = MB.nodes[i], o = ph ? n.phone! : { ox: n.ox ?? 0, oy: n.oy ?? -150 }; ddrag = { i, phone: !!ph, sx: p.x, sy: p.y, ox: o.ox, oy: o.oy }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (h) { linking = { from: +h.dataset.h!, x: p.x, y: p.y }; svg.setPointerCapture(e.pointerId); return; }
-    if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, moved: false }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
+    if (g) { const i = +g.dataset.b!; drag = { i, dx: p.x - MB.nodes[i].x, dy: p.y - MB.nodes[i].y, x: MB.nodes[i].x, y: MB.nodes[i].y }; MB.sel = i; MB.link = ''; pop = null; svg.setPointerCapture(e.pointerId); return; }
     if (l) { MB.link = l.dataset.bl!; MB.sel = -1; const r = svg.parentElement!.getBoundingClientRect(); pop = { x: e.clientX - r.left, y: e.clientY - r.top }; return; }
     MB.sel = -1; MB.link = ''; pop = null;
     // Empty board: a drag moves the view.
@@ -147,7 +168,7 @@
     const p = pt(e);
     if (wdrag) { if (Math.abs(e.clientX - wdrag.cx) + Math.abs(e.clientY - wdrag.cy) > 3) wdrag.moved = true; if (wdrag.moved) { const w = W.list.find(w => w.id === wdrag!.id)!; w.x = p.x - wdrag.dx; w.y = p.y - wdrag.dy; } return; }
     if (ddrag) { const n = MB.nodes[ddrag.i], ox = ddrag.ox + p.x - ddrag.sx, oy = ddrag.oy + p.y - ddrag.sy; if (ddrag.phone) n.phone = { ox, oy }; else { n.ox = ox; n.oy = oy; } return; }
-    if (drag) { const n = MB.nodes[drag.i]; n.x = Math.max(40, Math.min(960, p.x - drag.dx)); n.y = Math.max(40, Math.min(540, p.y - drag.dy)); drag.moved = true; }
+    if (drag) { Object.assign(MB.nodes[drag.i], inView(p.x - drag.dx, p.y - drag.dy)); }
     else if (linking) linking = { ...linking, x: p.x, y: p.y };
     else if (wiring) wiring = { ...wiring, x: p.x, y: p.y };
   }
@@ -167,59 +188,18 @@
       }
     }
   }
-  // Where a part added by a click goes: the nearest spot, out from the
-  // middle, with room around it, so a new part never lands on another.
-  function freeSpot(): { x: number; y: number } {
-    const clear = (x: number, y: number) => MB.nodes.every(n => Math.hypot(n.x - x, n.y - y) > 130);
-    for (let r = 0; r < 900; r += 40)
-      for (let a = 0; a < 360; a += r ? Math.max(15, 2400 / r) : 360) {
-        const x = 500 + r * Math.cos((a * Math.PI) / 180), y = 280 + r * 0.6 * Math.sin((a * Math.PI) / 180);
-        if (clear(x, y)) return { x, y };
-      }
-    return { x: 500 + MB.nodes.length * 30, y: 280 };
-  }
-  // clearOf moves a dropped instrument off any already standing there: three
-  // dropped on one spot were one pile that could not be read.
-  function clearOf(p: { x: number; y: number }) {
-    const taken = (q: { x: number; y: number }) => W.list.some(w => Math.abs(w.x - q.x) < 150 && Math.abs(w.y - q.y) < 90);
-    for (let i = 0; i < 24 && taken(p); i++) p = { x: p.x + (i % 4 === 3 ? -480 : 160), y: p.y + (i % 4 === 3 ? 100 : 0) };
-    return p;
-  }
-  function addPart(k: string, x?: number, y?: number, clickAdd = false) {
-    if (x === undefined || y === undefined) ({ x, y } = freeSpot());
-    if (k === 'phone') { const why = attachPhone(clickAdd ? MB.sel : nearestNode(x, y, 34)); if (why) toast(why); return; }
-    if (INSTRUMENTS.some(i => i.id === k)) {
-      // Added by a click it goes to the selected node; dropped, it is wired
-      // only if it landed on one. Never to whatever happens to be nearest.
-      const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-      const at = clearOf(on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y });
-      addWidget(k, at.x, at.y, on); return;
-    }
-    // Any board from the shelf's full list: placed in the first role it has a
-    // published build for, and its screen opened where it has one.
-    if (k.startsWith(BOARD_DEV)) {
-      const board = k.slice(BOARD_DEV.length), kind = ['r', 'c', 's'].find(r => images(board, r).length) ?? 'r';
-      const base = boardLabel(board), count = MB.nodes.filter(n => n.dev === k).length;
-      MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, build: buildFor(kind), dev: k, devOpen: !!profileOf(board)?.screen, ox: 0, oy: -150 });
-      MB.sel = MB.nodes.length - 1; runOn(MB.nodes[MB.sel], board); return;
-    }
-    const dv = DEVICES.find(d => d.id === k);
-    const kind = dv ? dv.k : k;
-    const base = dv ? dv.name.replace(/^LilyGO /, '') : PARTS.find(p => p.k === k)!.name;
-    const count = MB.nodes.filter(n => (dv ? n.dev === k : n.k === k && !n.dev)).length;
-    MB.nodes.push({ k: kind, x, y, name: count ? `${base} ${count + 1}` : base, build: buildFor(kind), dev: dv?.id, devOpen: !!dv && dv.id !== 'p1', ox: 0, oy: -150 });
-    MB.sel = MB.nodes.length - 1;
-    // A real board from the shelf is that board, emulated, not a picture of it.
-    if (dv?.board) runOn(MB.nodes[MB.sel], dv.board);
-  }
-  function partDown(e: PointerEvent, k: string) { partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
+  // A part comes off the shelf by a drag onto the bench or by a click. Let go
+  // anywhere else, or with Escape pressed on the way, it goes back.
+  function partDown(e: PointerEvent, k: string) { if (e.button !== 0) return; partFrom = e; partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
   function partMove(e: PointerEvent) { if (partDrag) partDrag = { ...partDrag, x: e.clientX, y: e.clientY }; }
   function partUp(e: PointerEvent) {
     if (!partDrag) return; const k = partDrag.k; partDrag = null;
     const r = svg.getBoundingClientRect();
-    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e); addPart(k, p.x, p.y); }
-    else addPart(k, undefined, undefined, true);
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e), q = inView(p.x, p.y); addPart(k, q.x, q.y); }
+    else if (!dragged(partFrom, e)) addPart(k, undefined, undefined, true);
   }
+  // From the keyboard a shelf button is a click with no pointer behind it.
+  function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true); }
   // The right-click menus, lent the view's own actions.
   let at = { x: 0, y: 0 };
   const menu: MenuView = {
@@ -277,13 +257,6 @@
     if (b === 'None') { delete MB.pins[MB.link]; MB.link = ''; pop = null; return; }
     MB.pins[MB.link] = { ab: L!, ba: L! };
   }
-  // cleared empties the bench, or puts a template on it, and offers what was
-  // there back: neither asks first, so either can be taken back.
-  function cleared(what: string, change: () => void) {
-    const before = MB.nodes.length || W.list.length ? drawing() : '';
-    change(); tplOpen = false;
-    if (before) toast(what, 'Undo', () => applyBoard(JSON.parse(before)));
-  }
   $effect(() => { listen(); loadEmu(); });
   // Every change to the board is sent to its session once the hand stops.
   // A reloaded page takes back the drawing the bridge kept before it syncs.
@@ -298,36 +271,9 @@
 </script>
 
 <!-- Escape closes whatever the board has open, as it closes every other dialog. -->
-<svelte:window onkeydown={e => { if (e.key === 'Escape') { phoneOn = ''; pop = null; gpop = null; tplOpen = false; linking = null; wiring = null; } }} />
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { phoneOn = ''; pop = null; gpop = null; tplOpen = false; letGo(); } }} />
 <div class="bench">
-  <aside class="tray" aria-label="Parts">
-    <h4>Parts</h4>
-    <p class="note">Drag onto the bench, or click to add</p>
-    {#each PARTS as p}
-      <button type="button" class="part" onpointerdown={e => partDown(e, p.k)} onpointermove={partMove} onpointerup={partUp}>
-        <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="13" fill="#13111D" stroke="#3a3456" />
-          {#if p.k === 'c'}<rect x="-5" y="-5" width="10" height="10" rx="2" fill={KCOL.c} />{:else if p.k === 's'}<path d="M0 -6L6 0L0 6L-6 0Z" fill={KCOL.s} />{:else if p.k === 'o'}<circle r="5" fill="none" stroke={KCOL.o} stroke-width="2" />{:else}<circle r="5.5" fill={KCOL.r} />{/if}</svg>
-        <span><b>{p.name}</b><small>{p.what}</small></span>
-      </button>
-    {/each}
-    <BoardShelf down={partDown} move={partMove} up={partUp} />
-    <h4 style="margin-top:14px">Instruments</h4>
-    <p class="note">Drop near a node to wire it up</p>
-    <div class="insts">
-      {#each INSTRUMENTS as d}
-        <button type="button" class="inst" title={d.what} onpointerdown={e => partDown(e, d.id)} onpointermove={partMove} onpointerup={partUp}>
-          <i style:background={d.wire}></i>{d.name}
-        </button>
-      {/each}
-    </div>
-    <h4 style="margin-top:14px">Links</h4>
-    <ul class="legend">
-      <li><i style="background:#8B6CFF;height:3px"></i>Strong</li>
-      <li><i style="background:#6b5bb0;height:2px"></i>OK</li>
-      <li><i style="border-top:2px dashed #4a4370"></i>Weak, loses some</li>
-    </ul>
-    <p class="note">Nodes hear only who they are linked to. Drag from a node's small handle to another node to link them, and from an instrument's socket to the node it powers or measures.</p>
-  </aside>
+  <BenchTray hands={{ down: partDown, move: partMove, up: partUp, cancel: () => (partDrag = null), add: partKey }} />
 
   <div class="canvas">
     <div class="top">
@@ -336,10 +282,10 @@
         {#if tplOpen}
           <div class="menu">
             {#each Object.entries(TEMPLATES) as [id, t]}
-              <button type="button" onclick={() => cleared(`${t.label} is on the bench`, () => { loadTemplate(id); settle(); })}><b>{t.label}</b><small>{t.what}</small></button>
+              <button type="button" onclick={() => { tplOpen = false; startFrom(id); }}><b>{t.label}</b><small>{t.what}</small></button>
             {/each}
             <button type="button" onclick={() => { testing = true; tplOpen = false; }}><b>Test a branch or PR…</b><small>Fetch somebody's MeshCore change, build it and put it on the repeaters</small></button>
-            <button type="button" onclick={() => cleared('The bench is clear', emptyBoard)}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
+            <button type="button" onclick={() => { tplOpen = false; startFrom(''); }}>{#if MB.nodes.length || W.list.length}<b>Clear the bench</b><small>Take every part and instrument off; the bench stays open</small>{:else}<b>Empty bench</b><small>Start with nothing</small>{/if}</button>
           </div>
         {/if}
       </div>
@@ -348,7 +294,7 @@
       <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>
     </div>
     <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
-      onpointerdown={down} onpointermove={move} onpointerup={up} oncontextmenu={context} onwheel={wheel}>
+      onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={letGo} oncontextmenu={context} onwheel={wheel}>
       <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f1c2e" /></pattern></defs>
       <rect x="-3000" y="-3000" width="7000" height="6580" fill="url(#dots)" />
       {#each ps as l}
@@ -485,19 +431,6 @@
 
 <style>
   .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:#07060c}
-  .tray{border-right:1px solid var(--line);background:var(--s1);padding:12px;overflow:auto}
-  .tray :global(h4){font:600 12.5px var(--body);color:var(--faint);margin:0 0 4px}
-  .tray :global(.part){display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px;margin-top:6px;touch-action:none;cursor:grab}
-  .tray :global(.part:hover){border-color:var(--crest)}
-  .tray :global(.dpart){padding:6px 8px}
-  .insts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-  .inst{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:4px 10px;font-size:12.5px;touch-action:none;cursor:grab}
-  .inst:hover{border-color:var(--crest)}
-  .inst i{width:10px;height:3px;border-radius:2px}
-  .tray :global(.part span){display:flex;flex-direction:column;line-height:1.25}.tray :global(.part b){font-weight:600;font-size:13.5px}.tray :global(.part small){color:var(--dim);font-size:11.5px}
-  .legend{list-style:none;margin:6px 0;padding:0;font-size:12.5px;color:var(--dim)}
-  .legend li{display:flex;align-items:center;gap:8px;margin:5px 0}
-  .legend i{display:inline-block;width:26px}
   .canvas{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr)}
   .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #15131f}
   .sp{flex:1}
@@ -534,7 +467,7 @@
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
-  .clockc{font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
+  .clockc{white-space:nowrap;font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
   .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
   .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
 </style>
