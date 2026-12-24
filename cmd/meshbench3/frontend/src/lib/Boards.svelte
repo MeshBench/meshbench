@@ -21,11 +21,15 @@
     releases = got; version ||= got[0] ?? '';
   }); });
 
-  $effect(() => { const v = version; if (v) B.Ask('board.matrix', { version: v }); });
-  $effect(() => poll('boards', 2000, x => { rows = (x?.rows ?? []) as Row[]; }));
+  // The answer is read as soon as it is in, and looked at again while the page
+  // is open for what a check adds.
+  const take = (x: any) => { rows = (x?.rows ?? []) as Row[]; };
+  const read = (v: string) => B.Ask('board.matrix', { version: v }).then(() => B.Part('boards')).then(take);
+  $effect(() => { if (version) read(version); });
+  $effect(() => poll('boards', 2000, take));
   // A check is a job; while one runs, every Check button waits.
   const busy = $derived((D.view?.jobs ?? []).some(j => /board|probe/i.test(j)));
-  $effect(() => { if (!busy && probing) { probing = ''; B.Ask('board.matrix', { version }); } });
+  $effect(() => { if (!busy && probing) { probing = ''; read(version); } });
   const caps = $derived([...new Set(rows.flatMap(r => (r.Cells ?? []).map(c => c.Capability)))]);
   const HEAD: Record<string, string> = { build: 'Published', boot: 'Starts', radio: 'Radio', tx: 'Sends', rx: 'Hears', flood: 'Passes on', fem: 'Amplifier', console: 'Console', power: 'After idle' };
   const MARK: Record<string, [string, string]> = { passed: ['✓', 'seen working'], failed: ['✗', 'should and did not'], 'n/a': ['–', 'has none'], untested: ['·', 'not checked yet'] };
