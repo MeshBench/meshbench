@@ -234,6 +234,8 @@ Espressif's QEMU fork at -32.
   never offered. A board put down while the list of builds is still being read
   waits for it instead of becoming an ordinary node.
 - **Half a download is no longer listed as a build.**
+- **The download notice names things plainly:** a repeater rather than
+  simple_repeater, the radio chip rather than virtual-sx1262.
 - **The board shelf tells an unread list from an empty one.** With no internet, or
   GitHub refusing, it said no board had a build; it now says the list has not
   been read, and opening it asks again.
