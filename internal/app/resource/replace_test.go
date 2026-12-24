@@ -4,7 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -44,10 +46,14 @@ func TestAReplacedToolLeavesNothingBehind(t *testing.T) {
 // A board running from the tool keeps the whole of it, and the reason names
 // the tool and the way out rather than a file and a system error.
 func TestAToolInUseIsLeftWhole(t *testing.T) {
+	refusal := error(os.ErrPermission)
+	if runtime.GOOS == "windows" {
+		refusal = syscall.Errno(32)
+	}
 	was := moveFolder
 	t.Cleanup(func() { moveFolder = was })
 	moveFolder = func(from, to string, _ time.Duration) error {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: os.ErrPermission}
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: refusal}
 	}
 	for what, act := range map[string]func(next, root string) error{
 		"replacing": func(next, root string) error { return replaceFolder("renode", next, root) },

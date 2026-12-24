@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"time"
 )
 
@@ -59,6 +60,16 @@ func removeFolder(name, root string) error {
 	return os.RemoveAll(filepath.Dir(aside))
 }
 
+// heldOpen is Windows refusing a folder because a program in it is running or
+// a file in it is open. It says so in two ways: access denied for the program,
+// and a sharing violation, its error 32, for the folder the program was
+// started in.
+func heldOpen(err error) bool {
+	var no syscall.Errno
+	return os.IsPermission(err) ||
+		runtime.GOOS == "windows" && errors.As(err, &no) && no == 32
+}
+
 // setAside moves an installed tree into a folder of its own beside it and says
 // where, or "" when there was nothing there.
 func setAside(name, root string) (string, error) {
@@ -72,7 +83,7 @@ func setAside(name, root string) (string, error) {
 	aside := filepath.Join(hold, filepath.Base(root))
 	if err := moveFolder(root, aside, time.Second); err != nil {
 		_ = os.Remove(hold)
-		if os.IsPermission(err) {
+		if heldOpen(err) {
 			return "", fmt.Errorf("%s is %w by a running board, so it was left as it is: "+
 				"stop the boards that use it, then try again", name, errToolInUse)
 		}

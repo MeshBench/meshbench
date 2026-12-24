@@ -216,6 +216,8 @@ Espressif's QEMU fork at -32.
   On Windows it was deleted file by file until one was refused, and the reason
   was a path and "Access is denied". It now stays as it was and says to stop
   the boards that use it.
+- **A Bluetooth connection lost to a board stopping or restarting says that**,
+  and to connect again, in place of "the board's air is closed".
 - **An emulated nRF52 board running a Bluetooth companion no longer restarts by
   itself after a few minutes.** A timer that fired at the moment the processor
   went to sleep was handled late, and Nordic's radio software resets the chip

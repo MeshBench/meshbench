@@ -59,7 +59,7 @@ type Air struct {
 const backlog = 64
 
 // ErrAirClosed is what reading from an Air answers once it is closed.
-var ErrAirClosed = errors.New("bluetooth: the board's air is closed")
+var ErrAirClosed = errors.New("the board stopped or restarted, which ends its Bluetooth connection: connect again once it is running")
 
 // Listen opens an Air on a free loopback port.
 func Listen() (*Air, error) {
