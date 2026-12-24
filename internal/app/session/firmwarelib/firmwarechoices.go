@@ -40,7 +40,7 @@ func registerFirmwareChoices(st *state.Store, s *session.Sim) {
 			}
 			return map[string]any{"node": name, "role": role,
 				"current": n.Firmware.Version, "board": n.Board,
-				"builds":       hostChoices(w.Library, role, n.Firmware.Version),
+				"builds":       hostChoices(w.Library, role, n.Firmware.Version, nativeRead()),
 				"board_builds": boardChoices(withOlder(w.Library, older(p)), role, n.Board, names, older(p))}, nil
 		}
 		return nil, fmt.Errorf("no node called %s", name)
@@ -49,8 +49,9 @@ func registerFirmwareChoices(st *state.Store, s *session.Sim) {
 
 // hostChoices is every build of role that runs on this computer, newest
 // release first and builds of somebody's own after them, each saying whether
-// it is here and whether it is what the node runs now.
-func hostChoices(lib []state.FirmwareRow, role, current string) []map[string]any {
+// it is here and whether it is what the node runs now. None is called the
+// newest until its publisher has been read: the newest here is not that.
+func hostChoices(lib []state.FirmwareRow, role, current string, read bool) []map[string]any {
 	var rows []state.FirmwareRow
 	for _, r := range lib {
 		if r.Board == "" && baseRole(r.Role) == role && !r.Unavailable {
@@ -69,7 +70,7 @@ func hostChoices(lib []state.FirmwareRow, role, current string) []map[string]any
 		out = append(out, map[string]any{
 			"version": r.Version, "role": r.Role, "on_disk": r.OnDisk,
 			"bytes": r.Bytes, "current": r.Version == current,
-			"release": isRelease(r.Version), "newest": i == 0 && isRelease(r.Version),
+			"release": isRelease(r.Version), "newest": read && i == 0 && isRelease(r.Version),
 		})
 	}
 	return out

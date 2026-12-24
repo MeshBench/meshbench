@@ -14,6 +14,9 @@ export type Ask =
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
+  // look has the Firmware page ask for releases as it opens: somebody pressed a
+  // button for a build that is not here.
+  look: false,
   system: '' as '' | 'sim' | 'boot' | 'map' | 'firmware' | 'ui' | 'machine' | 'resources' | 'help' | 'licences' | 'history',
 });
 

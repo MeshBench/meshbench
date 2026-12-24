@@ -75,9 +75,9 @@ func registerFirmwareShelf(st *state.Store, s *session.Sim) {
 			return nil, fmt.Errorf("nothing is published for a board called %s", device)
 		}
 		lines := shelfLines(filterOf(p).of(all), device, order)
-		rows := make([]map[string]any, 0, len(lines))
+		rows, read := make([]map[string]any, 0, len(lines)), readSources()
 		for _, l := range lines {
-			rows = append(rows, lineRow(l, names[l.source]))
+			rows = append(rows, lineRow(l, names[l.source], read[l.source]))
 		}
 		return map[string]any{"device": device, "lines": rows, "count": len(rows)}, nil
 	})
@@ -86,7 +86,7 @@ func registerFirmwareShelf(st *state.Store, s *session.Sim) {
 		if err != nil {
 			return nil, err
 		}
-		groups := fleetGroups(s.Nodes(), all, firmware.ListInstalled(firmware.DefaultCacheDir()))
+		groups := fleetGroups(s.Nodes(), all, readSources(), firmware.ListInstalled(firmware.DefaultCacheDir()))
 		return map[string]any{"groups": groups, "count": len(groups)}, nil
 	})
 }
@@ -322,12 +322,30 @@ func sourceNames() (map[string]string, map[string]int, error) {
 	return names, order, nil
 }
 
-func lineRow(l shelfLine, name string) map[string]any {
+// readSources is which sources have said what they publish: a folder always,
+// one on GitHub once it has been asked. Until then what is known of it is the
+// builds that happen to be here, and the first of those is not its newest.
+func readSources() map[string]bool {
+	read := map[string]bool{}
+	all, err := sourceStore().List()
+	if err != nil {
+		return read
+	}
+	for _, src := range all {
+		read[src.ID] = src.Kind == sources.KindFolder || !neverRead(src.ID)
+	}
+	return read
+}
+
+// nativeRead is whether the builds for this computer have been looked up.
+func nativeRead() bool { return !neverRead(sources.Native) }
+
+func lineRow(l shelfLine, name string, read bool) map[string]any {
 	n := l.newest()
 	builds := make([]map[string]any, 0, len(l.builds))
 	for i, b := range l.builds {
 		row := map[string]any{"version": b.Version, "label": b.label, "role": b.LibraryRole(), "board": boardOf(b),
-			"released": b.Released, "pre": b.Pre, "newest": i == n && l.source != ownSource, "bytes": b.Bytes, "on_disk": b.onDisk,
+			"released": b.Released, "pre": b.Pre, "newest": i == n && read, "bytes": b.Bytes, "on_disk": b.onDisk,
 			"in_use": b.inUse, "path": b.Path, "url": b.URL, "file": b.File, "sha256": b.SHA256, "runs": b.Runs, "why": b.Why}
 		if b.fetch != nil && !b.onDisk {
 			row["fetch"] = b.fetch

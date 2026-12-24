@@ -222,6 +222,10 @@ Espressif's QEMU fork at -32.
   rather than what the socket answered.
 - **The question about missing downloads stays open if a check on them fails.**
   It read a check with no answer as nothing missing, and started the run.
+- **A build is called the newest only once its publisher has been asked.** On a
+  new computer the one build there was read "The newest release" beside "Not
+  checked yet". It now says it has not been checked, and Guided's **Get another
+  release** looks for the others as it opens the page.
 - **Serving a node on a port another program has on this computer is refused
   on macOS and Windows too.** Both let two listeners share it, and an app here
   then reached the other program. A node whose firmware is not running is no

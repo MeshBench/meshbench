@@ -5,6 +5,7 @@
   // Settings.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import { F } from './files.svelte';
   import { dismiss } from './dismiss';
   import { pickBuilds } from './parts.svelte';
   import ImportBuilds from './ImportBuilds.svelte';
@@ -43,6 +44,7 @@
     if (!r.ok) toast(r.said);
     await read();
   }
+  $effect(() => { if (F.look) { F.look = false; check(); } });
   async function browse(folder: boolean) { menu = false; const p = await pickBuilds(folder); if (p.length) { tab = 'builds'; picked = p; } }
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 </script>

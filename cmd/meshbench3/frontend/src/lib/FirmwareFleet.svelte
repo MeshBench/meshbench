@@ -60,6 +60,7 @@
         {#if !g.on_disk}<i class="warn"></i>{g.fetch ? 'Not downloaded, so these cannot start' : g.version ? 'Not on this computer, and nobody publishes it' : 'These cannot start without one'}
         {:else if g.newer}<i class="new"></i>{plainVersion(g.newer.version)} is out
         {:else if g.source === 'yours'}Your own build
+        {:else if !g.checked}<i></i>Not checked for a newer one
         {:else}<i class="ok"></i>The newest release{/if}
       </span>
       <span class="act">

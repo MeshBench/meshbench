@@ -199,7 +199,7 @@
       {#if S.step === 0}
         <label class="fld">Build A<select bind:value={bA}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
         <label class="fld">Build B<select bind:value={bB}>{#each builds as b}<option value={b.value}>{b.label}</option>{/each}</select></label>
-        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p><button type="button" class="btn" onclick={() => (F.system = 'firmware')}>Get two builds</button>{:else if builds.length < 2}<p class="note">You have one repeater build. A comparison needs a second.</p><button type="button" class="btn" onclick={() => (F.system = 'firmware')}>Get another release</button>{:else if bA === bB}<p class="note">Pick two different builds: one build against itself has no difference to find.</p>{/if}
+        {#if !builds.length}<p class="note">No repeater builds in your library yet.</p><button type="button" class="btn" onclick={() => Object.assign(F, { look: true, system: 'firmware' })}>Get two builds</button>{:else if builds.length < 2}<p class="note">You have one repeater build. A comparison needs a second.</p><button type="button" class="btn" onclick={() => Object.assign(F, { look: true, system: 'firmware' })}>Get another release</button>{:else if bA === bB}<p class="note">Pick two different builds: one build against itself has no difference to find.</p>{/if}
       {:else if S.step === 1}
         <div class="ask">One flood from {comps[0] ?? 'the first node'}, 90 seconds a run, three seeds each. Each run is its own engine, so nothing else on the map changes.</div>
       {:else}
