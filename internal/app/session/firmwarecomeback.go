@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -84,7 +85,7 @@ func (s *Sim) startThose(st *state.Store, names map[string]bool) {
 	if len(down) == 0 || s.starting.Swap(true) {
 		return
 	}
-	s.startFailed, s.startedFor = "", eng
+	s.startFailed, s.startedFor = "", weak.Make(eng)
 	go func() {
 		ctx := context.Background()
 		defer askComeBack(ctx, st)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"strings"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -51,7 +52,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// status line said while fifty-six processes answered their consoles.
 		w.FirmwareRunning = n
 		w.Stats = s.nodeStats(w.Events)
-		if s.startedFor == s.eng {
+		if s.startedFor == weak.Make(s.eng) {
 			s.comeBack = false
 		}
 		if w.PendingPlay {
@@ -71,7 +72,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("firmware.failed", func(w *state.World, p any) (any, error) {
 		msg := primaryString(p, "reason")
-		if s.comeBack && s.startedFor != s.eng {
+		if s.comeBack && s.startedFor != weak.Make(s.eng) {
 			// The network it was starting has been changed. Its failure is only
 			// that, and the changed one starts next.
 			return nil, nil

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware/console"
@@ -78,8 +79,10 @@ type Sim struct {
 	// not the whole network: only those are owed a start then.
 	wasUp  map[string]bool
 	partUp bool
-	// startedFor is the engine the last whole-mesh start was for.
-	startedFor *engine.Engine
+	// startedFor is the engine the last whole-mesh start was for. Weakly: it is
+	// only compared, and an engine carries its run's whole record, which a
+	// reset has to let go of.
+	startedFor weak.Pointer[engine.Engine]
 	// removed is what the last change took out of the network, for undoing.
 	removed []scenario.Node
 	// installFn puts a loaded network in place - the world's copy, the

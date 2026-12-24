@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
@@ -34,7 +35,7 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 	// the network that was asked for; if that one has gone, so has the reason
 	// to attach to anything.
 	eng, nodes := s.eng, s.nodes
-	s.startedFor = eng
+	s.startedFor = weak.Make(eng)
 	go func() {
 		ctx := context.Background()
 		// Last of all, once the flag is down: a network changed while this was

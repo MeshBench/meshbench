@@ -204,6 +204,8 @@ Espressif's QEMU fork at -32.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Going back to the start lets go of the run before it. Its whole record stayed in memory
+  until the next Play
 - A long run needs less memory: the record of who heard what takes about 60% less, for
   the same answers
 - Run and Export on an experiment's setup page keep their size, where the note beside them
