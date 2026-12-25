@@ -6,7 +6,7 @@ require (
 	gioui.org v0.10.2
 	github.com/cogentcore/webgpu v0.23.0
 	github.com/go-ole/go-ole v1.2.6
-	github.com/godbus/dbus/v5 v5.2.2
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/klauspost/compress v1.21.0
 	github.com/ncruces/zenity v0.10.15
 	github.com/saltosystems/winrt-go v0.0.0-20261015065339-8ef619c103a3
