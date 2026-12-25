@@ -38,7 +38,7 @@
   ].filter(Boolean).join(' · ') || 'All nodes');
   const sel = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
   let wide = $state(1200); // too narrow for its words, the strip keeps the icons
-  let filtering = $state(false), routing = $state(true);
+  let filtering = $state(false), routing = $state(false);
   function everyNode() { MT.kinds = []; MT.name = ''; MT.only = -1; filtering = false; }
   const kind = (g: string) => (MT.kinds = MT.kinds.includes(g) ? MT.kinds.filter(x => x !== g) : [...MT.kinds, g]);
 

@@ -31,7 +31,7 @@
 <Prop name="Speed"><select aria-label="Speed" data-verb="sim.speed" value={String(S.speed)} onchange={e => setSpeed(+e.currentTarget.value)}>{#each SPEEDS as x}<option value={String(x)}>{x >= FASTEST ? 'As fast as it can' : `${x}x`}</option>{/each}</select></Prop>
 {#if D.view?.playing && D.view?.speed}<Prop name="Measured" tip="How fast it is running just now, against real time.">{D.view.speed.toFixed(1)}x</Prop>{/if}
 <h4>Run to a time</h4>
-<RunTo now={D.view?.now ?? 0} onBoard={false} />
+<RunTo now={S.t} onBoard={false} />
 
 <style>
   .ask{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-left:3px solid var(--warn);padding:4px 0 4px 8px}.ask span{flex:1 1 100%}

@@ -132,7 +132,7 @@ func silentCompanion(c *compSession, node string, playing bool) error {
 	}
 	return fmt.Errorf(
 		"%s has not answered anything since it was connected, so this would be "+
-			"written at a port with nothing reading it - check the Console tab for "+
+			"written at a port with nothing reading it - check its Console for "+
 			"what its firmware is doing", node)
 }
 

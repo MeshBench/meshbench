@@ -64,7 +64,7 @@
   <div class="bt">
     <p><b><i class:on={link.state === 'open' || link.state === 'updated'} class:busy={working || updating}></i>{named ? `${node}: ` : ''}{headline}</b>
       {#if link.state === 'open'}
-        <span>Paired with {link.address}. An app you connect to {node} from its Connect tab now reaches the board over this link, as a phone would.</span>
+        <span>Paired with {link.address}. An app you connect to {node} under Connect now reaches the board over this link, as a phone would.</span>
       {:else if held}
         <span>The run is paused, so {node} stands still. Press Play and it carries on.</span>
       {:else if working}
