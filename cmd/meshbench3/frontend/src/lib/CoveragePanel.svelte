@@ -56,13 +56,13 @@
 {/if}
 
 <style>
-  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;margin-bottom:10px}
-  .seg button{border:0;background:none;padding:4px 9px;border-radius:6px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:min(9px,var(--round));padding:3px;gap:2px;margin-bottom:10px}
+  .seg button{border:0;background:none;padding:4px 9px;border-radius:min(6px,var(--round));color:var(--dim);font-size:12.5px;white-space:nowrap}
   .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
   .row{display:flex;gap:8px;align-items:center}.n{color:var(--faint);font-size:12.5px;display:block}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .opt{display:flex;gap:8px;align-items:flex-start;padding:5px 0}.opt b{font-weight:600}
-  .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden;margin:8px 0 3px}.bar i{display:block;height:100%;background:var(--crest)}
+  .bar{height:6px;background:var(--s3);border-radius:min(4px,var(--round));overflow:hidden;margin:8px 0 3px}.bar i{display:block;height:100%;background:var(--crest)}
   .btn{margin:8px 6px 0 0}
   .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}.kv dt{color:var(--dim)}.kv dd{margin:0}
 </style>

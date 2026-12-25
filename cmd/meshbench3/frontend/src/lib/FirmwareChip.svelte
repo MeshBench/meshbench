@@ -7,6 +7,7 @@
   import { D, toast } from './store.svelte';
   import { F } from './files.svelte';
   import DownloadBar from './DownloadBar.svelte';
+  import { beside } from './floating';
   import { DL, dlKey, download } from './downloads.svelte';
   type Need = { role: string; nodes: number; choices: string[] | null };
   let open = $state(false), real = $state(true), needs = $state<Need[]>([]);
@@ -40,7 +41,7 @@
 </button>
 {#if open}
   <button type="button" class="scrim" aria-label="Close" onclick={() => (open = false)}></button>
-  <div class="pop" role="dialog" aria-label="What runs on the nodes">
+  <div class="pop" use:beside={null} role="dialog" aria-label="What runs on the nodes">
     <h4>What runs on the nodes</h4>
     <div class="seg" role="group" aria-label="Firmware"><button type="button" aria-pressed={real} onclick={() => setReal(true)}>Real firmware</button><button type="button" aria-pressed={!real} onclick={() => setReal(false)}>Channel only</button></div>
     <p>{real ? 'Every node runs MeshCore. Slower, but what you see is what the firmware does.' : 'Only the radio channel is simulated: fast, but nothing the firmware would decide happens.'}</p>
@@ -70,8 +71,8 @@
   .chip.warn{border-color:var(--warn);color:var(--warn)}
   .chip.warn i{background:var(--warn)}
   .scrim{position:fixed;inset:0;z-index:40;background:none;border:0}
-  .pop{position:fixed;z-index:41;right:60px;top:96px;width:340px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-  h4{font-size:15px;margin-bottom:8px}
+  .pop{position:fixed;z-index:41;width:340px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  h4{font-size:min(15px,var(--ctl));margin-bottom:8px}
   p{color:var(--dim);font-size:12.5px;margin:8px 0}
   ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
   li small{color:var(--faint);margin-left:4px}

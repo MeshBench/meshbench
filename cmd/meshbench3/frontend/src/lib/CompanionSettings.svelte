@@ -58,12 +58,12 @@
 </div>
 
 <style>
-  .set{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .set{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px}
   .hd{display:flex;justify-content:space-between;align-items:center}
   .x{border:0;background:none;color:var(--dim);font-size:18px;line-height:1}
   label{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;font-size:13px}
   label span{color:var(--dim)}label em{font-style:normal;color:var(--faint);font-size:12px}
-  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;color:var(--ink);min-width:0}
+  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;font-size:13px;color:var(--ink);min-width:0}
   .warn{margin:0;color:var(--warn);font-size:12.5px}
   .note{margin:0}
 </style>

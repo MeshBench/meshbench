@@ -41,7 +41,7 @@
 
 <style>
   .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row .n{width:3em}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .n{color:var(--faint);font-size:12.5px}
   .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}.kv dt{color:var(--dim)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
 </style>

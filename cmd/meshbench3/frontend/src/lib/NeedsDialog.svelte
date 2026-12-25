@@ -116,15 +116,15 @@
 
 <style>
   .scrim{position:fixed;inset:0;background:rgba(8,7,14,.6);display:grid;place-items:center;z-index:50}
-  .box{width:min(460px,calc(100vw - 32px));background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:18px 20px;display:grid;gap:10px}
+  .box{width:min(460px,calc(100vw - 32px));background:var(--s1);border:1px solid var(--line2);border-radius:min(14px,var(--round));padding:18px 20px;display:grid;gap:10px}
   h3{margin:0;font-size:17px}
   ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
-  li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px 10px;font-size:13px}
+  li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:8px 10px;font-size:13px}
   li .n{grid-column:1/-1}
   .sz{color:var(--dim);font-variant-numeric:tabular-nums;font-size:12.5px}
   .n{color:var(--faint);font-size:12.5px;margin:0}
   .bar{grid-column:1/-1}
   .bar:empty{display:none}
-  .q{margin:0;font-size:13.5px}
+  .q{margin:0;font-size:min(13.5px,var(--ctl))}
   .btns{display:flex;gap:6px}
 </style>

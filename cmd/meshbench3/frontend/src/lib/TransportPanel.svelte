@@ -37,8 +37,8 @@
 <p class="note">The top bar has Play, step and speed too. Play brings the firmware up before the clock moves.</p>
 
 <style>
-  .settle{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px 10px;margin:8px 0}.settle .btn{justify-self:start}
+  .settle{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:8px 10px;margin:8px 0}.settle .btn{justify-self:start}
   .row{display:flex;gap:8px;align-items:center;margin-top:10px}.n{color:var(--faint);font-size:12.5px}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 6px}
 </style>

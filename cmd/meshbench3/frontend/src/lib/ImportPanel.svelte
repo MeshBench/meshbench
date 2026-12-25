@@ -84,7 +84,7 @@
   .steps>li::marker{color:var(--dim);font-weight:600}
   .steps>li{display:flex;flex-direction:column;gap:6px}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .row input:not([type=radio]),.row select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}
+  .row input:not([type=radio]),.row select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
   .note{margin:0;color:var(--dim)}
   .sum{margin:0}.big{font-size:20px;font-weight:600}
   .why{margin:0;padding-left:16px;color:var(--dim)}

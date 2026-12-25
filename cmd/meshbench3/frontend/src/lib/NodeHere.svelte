@@ -37,7 +37,7 @@
 
 <style>
   .for{display:flex;gap:8px;align-items:center}.for span{color:var(--faint);font-size:12.5px}
-  .for select{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .for select{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .host{margin:8px -16px 0;border-top:1px solid var(--line)}
   .lnk{border:0;background:none;color:var(--crest);padding:0;text-decoration:underline;font-size:inherit}
 </style>

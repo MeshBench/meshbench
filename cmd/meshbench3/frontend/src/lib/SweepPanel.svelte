@@ -54,7 +54,7 @@
 
 <style>
   .row{display:flex;gap:6px;flex-wrap:wrap}
-  .row select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}
+  .row select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
   .note{margin:0;color:var(--dim);font-size:12.5px}
   h4{margin:4px 0 0;font-size:13px;font-weight:600}
   svg{width:100%;height:auto}

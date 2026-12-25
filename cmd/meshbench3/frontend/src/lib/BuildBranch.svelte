@@ -39,13 +39,13 @@
 </form>
 
 <style>
-  .bb{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:14px 16px}
+  .bb{display:grid;gap:10px;border:1px solid var(--line);border-radius:min(12px,var(--round));background:var(--s1);padding:14px 16px}
   p{margin:2px 0 0;color:var(--dim);font-size:13px}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .row label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
-  .row input{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:7px 10px;font-size:13.5px}
-  .tick{display:flex;gap:8px;align-items:center;font-size:13.5px}
-  .bad{border:1px solid var(--warn);border-radius:8px;padding:8px 10px}.bad p{margin:0 0 6px;color:var(--warn)}
-  pre{max-height:180px;overflow:auto;font:11.5px var(--mono);background:var(--s2);padding:6px;border-radius:6px;margin:0 0 8px;white-space:pre-wrap}
+  .row input{background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));color:var(--ink);padding:7px 10px;font-size:min(13.5px,var(--ctl))}
+  .tick{display:flex;gap:8px;align-items:center;font-size:min(13.5px,var(--ctl))}
+  .bad{border:1px solid var(--warn);border-radius:min(8px,var(--round));padding:8px 10px}.bad p{margin:0 0 6px;color:var(--warn)}
+  pre{max-height:180px;overflow:auto;font:11.5px var(--mono);background:var(--s2);padding:6px;border-radius:min(6px,var(--round));margin:0 0 8px;white-space:pre-wrap}
   .btns{align-items:center}
 </style>

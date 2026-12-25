@@ -115,7 +115,7 @@
 {/if}
 
 <style>
-  .bt{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+  .bt{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;font-size:13px}
   .bt p{margin:0;display:flex;flex-direction:column;gap:2px}
   .bt p b{display:flex;align-items:center;gap:6px}
   .bt span{color:var(--dim)}
@@ -123,7 +123,7 @@
   i.on{background:#2EBD6B}
   i.busy{background:#E8B04A}
   .row{display:flex;gap:8px;align-items:center}
-  .pin{width:7.5em;font:13px var(--mono);letter-spacing:.12em;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);color:inherit}
+  .pin{width:7.5em;font:13px var(--mono);letter-spacing:.12em;padding:5px 8px;border:1px solid var(--line);border-radius:min(6px,var(--round));background:var(--sunk);color:inherit}
   progress{width:100%;height:6px}
   .err{color:#FF5C6C}
   .btn{align-self:flex-start;flex:none}

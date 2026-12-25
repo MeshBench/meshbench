@@ -143,20 +143,20 @@
   .sys{position:fixed;inset:0 0 var(--fails,0px);z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
   nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}
   nav h2{font-size:20px;margin:0 8px 12px}
-  nav button:not(.btn){border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;color:var(--dim);font-size:14px}
+  nav button:not(.btn){border:0;background:none;text-align:left;padding:8px 10px;border-radius:min(7px,var(--round));color:var(--dim);font-size:min(14px,var(--ctl))}
   nav button[aria-current=true]{background:var(--s3);color:var(--ink)}
   .sp{flex:1}
   main{overflow:auto;padding:24px 32px;max-width:860px}
   main.wide{max-width:1180px}
   main :global(h3){font-size:22px;margin-bottom:14px}
-  main :global(h4){font-size:15px;margin:18px 0 6px}
+  main :global(h4){font-size:min(15px,var(--ctl));margin:18px 0 6px}
   .set{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
-  .set b{font-weight:600;font-size:14.5px;display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
+  .set b{font-weight:600;font-size:min(14.5px,var(--ctl));display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
   .num{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:13px}
-  input,select{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:13.5px;width:110px}
+  input,select{background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));padding:7px 9px;color:var(--ink);font-size:min(13.5px,var(--ctl));width:110px}
   select{width:auto}
-  dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px}dd{margin:0;color:var(--dim)}
-  p{color:var(--dim);font-size:13.5px}a{color:var(--crest)}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:min(13.5px,var(--ctl))}dd{margin:0;color:var(--dim)}
+  p{color:var(--dim);font-size:min(13.5px,var(--ctl))}a{color:var(--crest)}
   kbd{font:11px var(--mono);color:var(--faint)}
   .row{display:flex;gap:6px;flex-wrap:wrap}a.btn{text-decoration:none}
   .lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;cursor:pointer}

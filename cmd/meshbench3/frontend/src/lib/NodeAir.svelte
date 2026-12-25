@@ -58,7 +58,7 @@
 <style>
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
-  .wf{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;max-height:200px;object-fit:fill}
+  .wf{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:min(6px,var(--round));max-height:200px;object-fit:fill}
   .sw{display:flex;gap:8px;align-items:center;font-size:13px}
   .row{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px}
   .note{margin:0}

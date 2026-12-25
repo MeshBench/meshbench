@@ -21,7 +21,7 @@
 <button type="button" class="btn" style="margin-top:8px" onclick={openElsewhere}>Open a file…</button>
 
 <style>
-  .card{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 12px}.card b{font-weight:600}
+  .card{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px}.card b{font-weight:600}
   .n{color:var(--faint);font-size:12.5px}
   h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 2px}
   .row{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:7px 0}

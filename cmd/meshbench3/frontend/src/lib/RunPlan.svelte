@@ -118,7 +118,7 @@
   .x{border:0;background:none;color:var(--dim);font-size:16px}
   .v{width:16px;text-align:center;color:var(--faint)}.v.ok{color:var(--pass)}.v.bad{color:var(--fail)}
   .add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
-  .add select,.add input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font-size:13px;max-width:100%}
+  .add select,.add input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font-size:13px;max-width:100%}
   .add input[type=number]{width:70px}
   .dim{color:var(--dim)}.note{margin:0}
 </style>

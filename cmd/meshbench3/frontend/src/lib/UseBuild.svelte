@@ -33,9 +33,9 @@
 </div>
 
 <style>
-  .use{background:var(--s2);border-radius:10px;padding:10px 14px;margin:2px 0 10px;display:grid;gap:8px}
+  .use{background:var(--s2);border-radius:min(10px,var(--round));padding:10px 14px;margin:2px 0 10px;display:grid;gap:8px}
   .top{display:flex;justify-content:space-between;gap:12px;align-items:center}
   p{margin:0;font-size:13px;color:var(--dim)}
-  .ns{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;max-height:190px;overflow:auto;font-size:13.5px}
+  .ns{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;max-height:190px;overflow:auto;font-size:min(13.5px,var(--ctl))}
   .ns label{display:flex;gap:7px;align-items:center}small{color:var(--faint);font-size:12px}
 </style>

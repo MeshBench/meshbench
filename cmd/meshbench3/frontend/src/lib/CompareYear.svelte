@@ -62,11 +62,11 @@
       {#each years as v, k}<li><i style:background={SERIES[k]}></i><b>{v.node}</b><span>{v.draw_ma.toFixed(2)} mA · flat {v.dead_days} days · lowest {pct(v.worst_soc)} on {day(v.worst_day - 1)}</span></li>{/each}
     </ul>
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="Lowest battery charge each day of the year, one line per repeater" onpointermove={move} onpointerleave={() => (hover = null)}>
-      {#each [0, 0.5, 1] as f}<line x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="#2a2640" stroke-width="1" /><text x={L - 4} y={y(f) + 3} font-size="8" fill="#6A6480" text-anchor="end">{pct(f)}</text>{/each}
-      {#each [0, 3, 6, 9] as m}<text x={x(STARTS[m])} y={H - 4} font-size="8" fill="#6A6480">{MONTHS[m]}</text>{/each}
+      {#each [0, 0.5, 1] as f}<line x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="#2a2640" stroke-width="1" /><text x={L - 4} y={y(f) + 3} font-size="8" fill="var(--faint)" text-anchor="end">{pct(f)}</text>{/each}
+      {#each [0, 3, 6, 9] as m}<text x={x(STARTS[m])} y={H - 4} font-size="8" fill="var(--faint)">{MONTHS[m]}</text>{/each}
       {#each years as v, k}<path d={path(v.soc)} fill="none" stroke={SERIES[k]} stroke-width="2" stroke-linejoin="round" />{/each}
       {#if hover != null}
-        <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - Bm} stroke="#9A93B8" stroke-width="1" />
+        <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - Bm} stroke="var(--dim)" stroke-width="1" />
         {#each years as v, k}<circle cx={x(hover)} cy={y(v.soc[hover])} r="4" fill={SERIES[k]} stroke="#13111D" stroke-width="2" />{/each}
       {/if}
     </svg>
@@ -76,14 +76,14 @@
 </section>
 
 <style>
-  .yr { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2a2640; }
-  .hint { display: block; margin-top: 4px; color: #9A93B8; }
+  .yr { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--thumb); }
+  .hint { display: block; margin-top: 4px; color: var(--dim); }
   .verdict { margin: 10px 0 6px; color: #F2EFF9; font-weight: 600; }
   .legend { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 3px; }
   .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: #F2EFF9; }
   .legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; transform: translateY(1px); }
-  .legend span { color: #9A93B8; }
-  svg { width: 100%; display: block; background: #0b0a12; border-radius: 4px; }
+  .legend span { color: var(--dim); }
+  svg { width: 100%; display: block; background: #0b0a12; border-radius:min(4px,var(--round)); }
   .tip { margin: 4px 0 0; font-size: 11.5px; color: #C3B0FF; min-height: 1.3em; }
   .err { color: #FF5C6C; }
 </style>

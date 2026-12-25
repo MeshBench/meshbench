@@ -46,12 +46,12 @@
 
 <style>
   .find{display:flex;gap:6px}
-  .find input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13.5px}
+  .find input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
   .li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid var(--line)}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font-size:13px}
-  .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:14px}
-  .trim{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:10px;padding:8px 10px;font-size:13px}
+  .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:13px}
+  .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:min(14px,var(--ctl))}
+  .trim{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:min(10px,var(--round));padding:8px 10px;font-size:13px}
   .note{margin:0}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left;font-size:12.5px}
 </style>

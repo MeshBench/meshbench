@@ -109,10 +109,10 @@
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:6px 0 0;font-size:13px;font-weight:600}
   .chips{display:flex;flex-wrap:wrap;gap:4px}
-  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:2px 4px 2px 10px;font-size:12.5px}
   .chip button{border:0;background:none;color:var(--dim);padding:0 4px}
   .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
-  .row select,.row input:not([type=checkbox]){background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--ink);font-size:13px}
+  .row select,.row input:not([type=checkbox]){background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:4px 8px;color:var(--ink);font-size:13px}
   .row input.n{width:64px}
   .pick{display:inline-flex;gap:4px;align-items:center;font-family:var(--mono);font-size:12.5px}
   .dim,.note{color:var(--faint);font-size:12.5px;margin:0}.warn{color:var(--warn);font-size:12.5px}

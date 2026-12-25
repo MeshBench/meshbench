@@ -75,14 +75,14 @@
 </section>
 
 <style>
-  section{border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:12px 16px 6px}
-  .head{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin-bottom:10px}
+  section{border:1px solid var(--line);border-radius:min(12px,var(--round));background:var(--s1);padding:12px 16px 6px}
+  .head{display:flex;justify-content:space-between;align-items:center;min-height:min(34px,var(--row));margin-bottom:10px}
   .head h4{margin:0}
   .g{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(90px,.8fr) minmax(170px,1.6fr) 190px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-height:52px}
-  .who b{font-weight:600;font-size:14.5px}.who small{display:block;color:var(--dim);font-size:12.5px}
-  .ver{justify-self:start;border:0;background:none;padding:2px 0;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;overflow-wrap:anywhere;text-align:left}
+  .who b{font-weight:600;font-size:min(14.5px,var(--ctl))}.who small{display:block;color:var(--dim);font-size:12.5px}
+  .ver{justify-self:start;border:0;background:none;padding:2px 0;font-size:min(14px,var(--ctl));color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;overflow-wrap:anywhere;text-align:left}
   .ver:hover{text-decoration-color:var(--crest)}
-  .st{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--dim)}
+  .st{display:flex;gap:8px;align-items:center;font-size:min(13.5px,var(--ctl));color:var(--dim)}
   .st i{width:8px;height:8px;border-radius:50%;flex:none}.ok{background:var(--pass)}.new{background:var(--crest)}.warn{background:var(--warn)}
   .missing .st{color:var(--warn)}
   .act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.dl{grid-column:1/-1}

@@ -63,8 +63,8 @@
 <style>
   .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .bar label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
-  select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink)}
-  .wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px}
+  select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink)}
+  .wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:min(10px,var(--round))}
   table{border-collapse:collapse;font-size:12.5px;width:100%}
   th{position:sticky;top:0;background:var(--s1);font-weight:400;color:var(--dim);text-align:center;padding:6px 8px;border-bottom:1px solid var(--line)}
   th:first-child{text-align:left}

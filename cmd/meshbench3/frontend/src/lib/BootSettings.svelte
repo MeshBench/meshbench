@@ -65,12 +65,12 @@
 {/if}
 
 <style>
-  .lead{margin:-6px 0 6px;color:var(--dim);font-size:13.5px}.bad{color:var(--fail);font-size:13px}
+  .lead{margin:-6px 0 6px;color:var(--dim);font-size:min(13.5px,var(--ctl))}.bad{color:var(--fail);font-size:13px}
   .set{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
   .set.in{padding-left:18px}.set.col{flex-direction:column;align-items:stretch;gap:8px}
-  .set b{font-weight:600;font-size:14.5px;display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
+  .set b{font-weight:600;font-size:min(14.5px,var(--ctl));display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
   .set>.seg,.set>select,.set>.btn,.num{flex:none}
   .num{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:13px}
-  input,select,textarea{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:13.5px}
+  input,select,textarea{background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));padding:7px 9px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
   input{width:80px}textarea{font-family:var(--mono);font-size:12.5px;resize:vertical}
 </style>

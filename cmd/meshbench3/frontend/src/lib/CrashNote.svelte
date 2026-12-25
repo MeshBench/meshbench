@@ -36,7 +36,7 @@
 </div>
 
 <style>
-  .crash{display:flex;flex-direction:column;gap:8px;border:1px solid #FF5C6C66;border-radius:10px;padding:10px 12px;font-size:13px}
+  .crash{display:flex;flex-direction:column;gap:8px;border:1px solid #FF5C6C66;border-radius:min(10px,var(--round));padding:10px 12px;font-size:13px}
   .crash p{margin:0}
   .crash .head{display:flex;flex-direction:column;gap:4px}
   .crash b{display:flex;align-items:center;gap:6px}

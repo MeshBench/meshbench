@@ -102,12 +102,12 @@
 
 <style>
   .row{display:flex;gap:8px;align-items:center}
-  input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:7px 9px}
   h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 4px}
   .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
   .li b{font-weight:600;display:block}
   .others{margin-top:10px}.others summary{color:var(--dim);font-size:12.5px;cursor:pointer}
   .n{display:block;color:var(--faint);font-size:12.5px}
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:6px;margin-top:10px}
-  .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:6px;margin-top:10px}
+  .bar{height:6px;background:var(--s3);border-radius:min(4px,var(--round));overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
 </style>

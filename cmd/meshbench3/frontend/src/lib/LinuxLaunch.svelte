@@ -64,7 +64,7 @@
   .lx span{color:var(--dim)}
   .pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
   .pins label{grid-template-columns:48px 1fr}
-  input,textarea,select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:inherit;font-size:13px;min-width:0}
+  input,textarea,select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font:inherit;font-size:13px;min-width:0}
   textarea{font-family:var(--mono);font-size:11.5px}
   .hint{margin:0;color:var(--dim);font-size:11.5px}
 </style>

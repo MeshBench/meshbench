@@ -57,7 +57,7 @@
 
 <style>
   .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row .n{width:3em}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .n{display:block;color:var(--faint);font-size:12.5px}
   ol{padding-left:20px;margin:10px 0}li{margin-bottom:6px}li b{font-weight:600}
 </style>

@@ -89,19 +89,19 @@
 {/if}
 
 <style>
-  .err { color: #E5566A; font-size: 12.5px; }
+  .err { color: var(--fail); font-size: 12.5px; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 6px 0; }
-  .kv dt { color: #9A93B8; } .kv dd { margin: 0; text-align: right; }
-  details { margin: 6px 0; } summary { cursor: pointer; font-size: 12.5px; color: #9A93B8; }
+  .kv dt { color: var(--dim); } .kv dd { margin: 0; text-align: right; }
+  details { margin: 6px 0; } summary { cursor: pointer; font-size: 12.5px; color: var(--dim); }
   svg { width: 100%; height: auto; display: block; margin-top: 6px; touch-action: none; }
-  svg text { font-size: 9px; fill: #9A93B8; }
+  svg text { font-size: 9px; fill: var(--dim); }
   .grid { stroke: #2C2840; stroke-width: 1; }
-  .ground { fill: #3a3350; stroke: #6A6480; stroke-width: 1; }
+  .ground { fill: #3a3350; stroke: var(--faint); stroke-width: 1; }
   .zone { fill: rgba(139, 108, 255, .16); stroke: none; }
   .los { stroke: #8B6CFF; stroke-width: 2; fill: none; }
   .edge { stroke: #F2B705; stroke-width: 1; stroke-dasharray: 3 3; }
-  .worst { fill: #F2B705; stroke: #13111D; stroke-width: 2; } .worst.blocked { fill: #E5566A; }
-  .cross { stroke: #9A93B8; stroke-width: 1; }
+  .worst { fill: #F2B705; stroke: #13111D; stroke-width: 2; } .worst.blocked { fill: var(--fail); }
+  .cross { stroke: var(--dim); stroke-width: 1; }
   .dot { fill: #F2EFF9; stroke: #13111D; stroke-width: 2; }
-  .tip { font-size: 12px; color: #9A93B8; margin: 2px 0 6px; min-height: 2.4em; }
+  .tip { font-size: 12px; color: var(--dim); margin: 2px 0 6px; min-height: 2.4em; }
 </style>

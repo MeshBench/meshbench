@@ -44,7 +44,7 @@
 
 <style>
   .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
-  .pill{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--dim)}
+  .pill{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
   .top .note{margin:0 0 0 8px}
   /* The side panel is narrower than the table: it scrolls in its own box, with the names held still.

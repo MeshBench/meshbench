@@ -65,8 +65,8 @@
 
 <style>
   .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
-  .top input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;color:var(--ink);width:180px}
-  .pill{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--dim)}
+  .top input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 10px;font-size:13px;color:var(--ink);width:180px}
+  .pill{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}.pill b{font-weight:400;color:var(--faint)}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th{text-align:left;font-weight:400;color:var(--dim);border-bottom:1px solid var(--line)}
@@ -74,6 +74,6 @@
   th.num,td.num{text-align:right}td.num{font-family:var(--mono);font-size:12px}
   td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
   .nm{border:0;background:none;color:inherit;padding:0;font:inherit;text-align:left}
-  tbody tr{cursor:pointer}tbody tr:hover{background:var(--s2)}tr.on{background:#251d4a}
+  tbody tr{cursor:pointer}tbody tr:hover{background:var(--s2)}tr.on{background:var(--tint)}
   .warn{color:var(--warn)}.none{color:var(--faint);cursor:default}
 </style>

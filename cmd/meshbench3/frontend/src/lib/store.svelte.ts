@@ -21,7 +21,9 @@ export const D = $state({
 });
 
 export const S = $state({
-  guided: true, home: true, mode: 'build', item: 'canvas', lens: 'map' as 'map' | 'bench' | 'board',
+  guided: true, home: true, mode: 'build', item: 'canvas',
+  // Which of the two Full shows on the right: what is selected, or the tool.
+  panel: 'tool' as 'tool' | 'props', lens: 'map' as 'map' | 'bench' | 'board',
   sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
@@ -143,12 +145,6 @@ export async function act(verb: string, given: Record<string, string> = {}) {
   if (UNDO[verb]) did(verb, r);
   else toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
   return r;
-}
-
-export function goTo(mode: string, item: string) {
-  S.guided = false; S.home = false; S.flow = ''; S.mode = mode; S.item = item;
-  if (S.sel.kind !== 'node' && S.sel.kind !== 'link') S.sel = { kind: 'none' };
-  S.flash = item; setTimeout(() => { if (S.flash === item) S.flash = ''; }, 2600);
 }
 
 export function startFlow(id: string) {

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { goTo } from './goto.svelte';
   import { untrack } from 'svelte';
   import { B } from './api';
   import { pickOpen, pickSave } from './parts.svelte';
   import type { Field, Suggestion } from './api';
-  import { D, S, selectedNames, did, goTo, toast } from './store.svelte';
+  import { D, S, selectedNames, did, toast } from './store.svelte';
   import Answer from './Answer.svelte';
   import { worthShowing } from './answer';
 
@@ -137,30 +138,30 @@
 
 <style>
   .scrim{position:fixed;inset:0;z-index:40;background:rgba(5,4,10,.55)}
-  .form{position:fixed;z-index:41;top:8vh;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));max-height:84vh;display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--line2);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .form{position:fixed;z-index:41;top:8vh;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));max-height:84vh;display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--line2);border-radius:min(14px,var(--round));box-shadow:0 30px 80px rgba(0,0,0,.6)}
   .form.wide{width:min(980px,calc(100% - 32px))}
   .btns{display:flex;gap:6px;flex:none}
   header{padding:18px 20px 10px;border-bottom:1px solid var(--line)}
   header h3{font-size:20px;margin-bottom:4px}
-  header p{margin:0;color:var(--dim);font-size:13.5px}
+  header p{margin:0;color:var(--dim);font-size:min(13.5px,var(--ctl))}
   .where{margin-top:6px!important;font-size:12.5px!important;color:var(--faint)!important}
   .body{padding:12px 20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
-  .f label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;margin-bottom:4px}
+  .f label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:min(13.5px,var(--ctl));margin-bottom:4px}
   .req{color:var(--sig)}
-  .src{font-weight:400;font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--crest)}
+  .src{font-weight:400;font-size:11.5px;border:1px solid var(--line);border-radius:min(999px,var(--round));padding:0 8px;color:var(--crest)}
   .src.ex{color:var(--warn);border-color:#5a4a10}
   .inp{position:relative;display:flex;gap:6px}.choose{flex:none}
-  .inp input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:15px;min-height:40px}
+  .inp input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:9px 11px;font-size:min(15px,var(--ctl));min-height:min(40px,var(--row))}
   .inp input:focus{border-color:var(--crest);outline:none}
   .bad .inp input{border-color:var(--fail)}
   .help{margin:4px 0 0;color:var(--faint);font-size:12px;line-height:1.45}
-  .opts{position:absolute;z-index:3;top:44px;left:0;right:0;max-height:240px;overflow:auto;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
-  .opts button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px}
+  .opts{position:absolute;z-index:3;top:44px;left:0;right:0;max-height:240px;overflow:auto;background:var(--s2);border:1px solid var(--line2);border-radius:min(10px,var(--round));padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .opts button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:min(7px,var(--round))}
   .opts button:hover,.opts button.at{background:var(--s3)}
   .opts small{color:var(--faint)}
   footer{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
   .prev{flex:1;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font-size:inherit}
   .more{align-self:flex-start}
-  .refused{margin:0 20px 8px;color:var(--bad, #E5566A);font-size:12.5px}
+  .refused{margin:0 20px 8px;color:var(--bad, var(--fail));font-size:12.5px}
 </style>

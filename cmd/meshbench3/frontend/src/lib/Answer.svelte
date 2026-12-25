@@ -24,11 +24,11 @@
 
 <style>
   .ans{display:flex;flex-direction:column;gap:8px;min-width:0}
-  .said{margin:0;font-size:14px}
-  dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:13.5px}
+  .said{margin:0;font-size:min(14px,var(--ctl))}
+  dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:min(13.5px,var(--ctl))}
   dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
-  h4{margin:6px 0 0;font-size:13.5px}h4 span{color:var(--faint);font-weight:400;margin-left:4px}
-  .wrap{overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:8px}
+  h4{margin:6px 0 0;font-size:min(13.5px,var(--ctl))}h4 span{color:var(--faint);font-weight:400;margin-left:4px}
+  .wrap{overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:min(8px,var(--round))}
   table{border-collapse:collapse;font-size:12.5px;width:100%}
   th{position:sticky;top:0;background:var(--s2);text-align:left;color:var(--dim);font-weight:600;padding:6px 10px;white-space:nowrap}
   td{padding:5px 10px;border-top:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

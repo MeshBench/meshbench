@@ -65,12 +65,12 @@
 
 <style>
   summary{cursor:pointer;color:var(--dim);font-size:12.5px;width:max-content}
-  summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px;border-radius:4px}
+  summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px;border-radius:min(4px,var(--round))}
   .lead{margin:0 0 10px}.lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;text-decoration:underline}
   .grp{margin-bottom:12px}.grp>b{font-size:13px;color:var(--dim)}
   .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .row>div{flex:1;min-width:0}
-  .row b{font-weight:600;font-size:14px}.row small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+  .row b{font-weight:600;font-size:min(14px,var(--ctl))}.row small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
   .row small.do{color:var(--faint)}
   .m{width:18px;text-align:center;font-weight:700;color:var(--faint)}
   .ready .m{color:var(--pass)}.blocking .m,.blocked .m{color:var(--fail)}.waiting .m,.undecided .m{color:var(--warn)}

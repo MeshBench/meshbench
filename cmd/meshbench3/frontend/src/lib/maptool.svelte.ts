@@ -15,6 +15,9 @@ export const MT = $state({
   box: null as null | { x0: number; y0: number; x1: number; y1: number },
   drag: null as null | { i: number; lat: number; lon: number },
   routeFrom: -1, // "Routes to…": the next node clicked is the other end
+  zoom: 9, whole: 9, lat: 56, // where the camera is, and the zoom that fits every node
+  measured: null as null | { km: number; bearing: number },
+  coverage: '', // what the coverage drawn is of, empty when there is none
   centre: 0, // bumped to ease the map onto the selected node
   // What the map draws, by the names its buttons show.
   layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,
@@ -29,7 +32,21 @@ export function bounds(): [[number, number], [number, number]] {
   const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
   return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
 }
-export function fitAll() { map?.fitBounds(bounds(), { padding: 50, duration: 600 }); }
+const WHOLE = { padding: 50 };
+export const zoomNow = () => map?.getZoom() ?? 0;
+export const theMap = () => map;
+// seen keeps where the camera is for the strip under the map.
+export function seen() {
+  if (!map) return;
+  MT.zoom = map.getZoom(); MT.lat = map.getCenter().lat; MT.whole = map.cameraForBounds(bounds(), WHOLE)?.zoom ?? MT.zoom;
+}
+export function setTool(t: Tool) { MT.tool = MT.tool === t ? '' : t; if (MT.tool !== 'measure') MT.pts = []; }
+// The tools a hand on the map can hold, and the key for each.
+export const HANDS: [Exclude<Tool, ''>, string, string, string][] = [
+  ['box', 'Select by box', 'S', 'Drag a box around nodes to select them. Shift-drag does the same with any tool.'], ['move', 'Move nodes', 'M', 'Drag a node to move it. Links are measured again when you choose.'], ['measure', 'Measure a distance', 'D', 'Click two points for the distance and bearing between them.'],
+];
+
+export function fitAll() { map?.fitBounds(bounds(), { ...WHOLE, duration: 600 }); }
 
 // camera is a script's request for the map: a place, a zoom by a factor, or
 // every node. False when no map is drawn to move.

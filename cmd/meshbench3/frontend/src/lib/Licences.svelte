@@ -36,9 +36,9 @@
 {/if}
 
 <style>
-  .q{width:min(360px,100%);margin:4px 0 12px;background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:13.5px}
-  .sec{border:1px solid var(--line);border-radius:10px;background:var(--s1);margin-bottom:8px}
-  .sec>summary{display:flex;justify-content:space-between;padding:10px 14px;cursor:pointer;font-size:14px}
+  .q{width:min(360px,100%);margin:4px 0 12px;background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));padding:7px 9px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
+  .sec{border:1px solid var(--line);border-radius:min(10px,var(--round));background:var(--s1);margin-bottom:8px}
+  .sec>summary{display:flex;justify-content:space-between;padding:10px 14px;cursor:pointer;font-size:min(14px,var(--ctl))}
   .sec>summary span{color:var(--faint);font-variant-numeric:tabular-nums}
   .blurb{margin:0 14px 8px}
   ul{list-style:none;margin:0;padding:0 14px 10px;display:grid;gap:8px}
@@ -48,5 +48,5 @@
   small{color:var(--faint);font-size:12px}
   a{font-size:12px;color:var(--crest);word-break:break-all}
   .txt summary{font-size:12px;color:var(--dim);cursor:pointer}
-  pre{white-space:pre-wrap;font:11.5px/1.5 var(--mono);color:var(--dim);max-height:320px;overflow:auto;background:var(--sunk);padding:10px;border-radius:8px}
+  pre{white-space:pre-wrap;font:11.5px/1.5 var(--mono);color:var(--dim);max-height:320px;overflow:auto;background:var(--sunk);padding:10px;border-radius:min(8px,var(--round))}
 </style>

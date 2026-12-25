@@ -96,12 +96,12 @@
 {/if}
 
 <style>
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin-bottom:10px}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin-bottom:10px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .d{margin:0;color:var(--dim);font-size:13px}.n{color:var(--faint);font-size:12.5px;margin:0}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}.dot.ok{background:var(--pass)}.dot.wa{background:var(--warn)}.dot.fa{background:var(--fail)}
-  .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
+  .bar{height:6px;background:var(--s3);border-radius:min(4px,var(--round));overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
   .bar i.busy{width:30%;animation:slide 1.4s ease-in-out infinite alternate}
   @keyframes slide{from{margin-left:0}to{margin-left:70%}}
-  select{flex:1;min-width:0;max-width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1;min-width:0;max-width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
 </style>

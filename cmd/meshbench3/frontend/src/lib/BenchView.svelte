@@ -436,20 +436,20 @@
   .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #15131f}
   .sp{flex:1}
   .tpl{position:relative}
-  .menu{position:absolute;top:40px;left:0;z-index:5;width:280px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
-  .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}
+  .menu{position:absolute;top:40px;left:0;z-index:5;width:280px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:min(8px,var(--round))}
   .menu button:hover{background:var(--s3)}.menu b{font-weight:600}.menu small{color:var(--dim)}
   .canvas>svg{width:100%;height:100%;display:block;touch-action:none}
   .canvas>svg.panning{cursor:grabbing}
-  .zoomer{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:3px;z-index:3}
-  .zoomer button{border:0;background:none;color:var(--ink);min-width:30px;height:28px;border-radius:7px;font-size:15px;cursor:pointer}
+  .zoomer{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:3px;z-index:3}
+  .zoomer button{border:0;background:none;color:var(--ink);min-width:30px;height:28px;border-radius:min(7px,var(--round));font-size:min(15px,var(--ctl));cursor:pointer}
   .zoomer button:hover{background:var(--s2, #1f1c2e)}
   .zoomer .pct{font-size:12px;font-family:'JetBrains Mono',monospace;min-width:48px}
   .pop :global(h5){cursor:move}
-  .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
+  .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
   .pop h5{margin:0 0 8px;font:600 14px var(--body)}
   .bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin-bottom:8px}
-  .bands button{border:1px solid var(--line);background:var(--s2);border-radius:7px;font-size:12px;padding:6px 0}
+  .bands button{border:1px solid var(--line);background:var(--s2);border-radius:min(7px,var(--round));font-size:12px;padding:6px 0}
   .bands button[aria-pressed=true]{border-color:var(--crest)}
   .pop label{display:flex;justify-content:space-between;color:var(--dim);margin-top:4px}.pop label b{color:var(--ink);font-family:var(--mono);font-weight:400;font-size:12px}
   .pop input{width:100%;accent-color:var(--crest)}
@@ -466,9 +466,9 @@
   .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px}
   .win{display:flex;gap:10px}.win .gl{flex:1}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
-  .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:14px}
+  .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:min(14px,var(--ctl))}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
   .clockc{white-space:nowrap;font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
-  .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
-  .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+  .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
+  .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:min(999px,var(--round));padding:4px 12px;font-weight:600;font-size:13px}
 </style>

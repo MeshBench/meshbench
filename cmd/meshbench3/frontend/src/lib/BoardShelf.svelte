@@ -52,7 +52,7 @@
 
 <style>
   .more{border:0;background:none;color:var(--crest);font-size:12.5px;padding:6px 2px 2px;text-align:left;cursor:pointer}
-  .find{width:100%;margin-top:4px;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--ink);font-size:12.5px}
+  .find{width:100%;margin-top:4px;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 9px;color:var(--ink);font-size:12.5px}
   .boards{max-height:300px;overflow:auto;padding-right:2px}
   .bpart{padding:6px 9px}
   .bpart small.none{color:var(--faint)}

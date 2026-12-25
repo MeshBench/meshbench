@@ -81,11 +81,11 @@
 
 <style>
   .row{display:flex;gap:6px;flex-wrap:wrap}
-  .row input,.row select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}
+  .row input,.row select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
   .row input{flex:1;min-width:120px;font-family:var(--mono)}
   .note{margin:0;color:var(--dim);font-size:12.5px}
   h4{margin:6px 0 0;font-size:13px;font-weight:600}
-  .grp{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px}
+  .grp{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;font-size:12.5px}
   .grp.odd{border-color:var(--warn)}
   .grp code{font-family:var(--mono);white-space:pre-wrap;word-break:break-word}
   .who{color:var(--dim)}

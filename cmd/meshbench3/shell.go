@@ -51,8 +51,11 @@ type ShellState struct {
 	Layers map[string]bool `json:"layers"`
 	// The sizes dragged to, and the windows open beside the main one, which
 	// only a saved view carries: nil in one kept before there were any.
-	Sizes   map[string]float64 `json:"sizes"`
-	Windows []SideWindow       `json:"windows"`
+	Sizes map[string]float64 `json:"sizes"`
+	// Docks is where each mode's panels stand when they can be docked
+	// anywhere, as the window keeps it: nothing here reads it.
+	Docks   map[string]any `json:"docks"`
+	Windows []SideWindow   `json:"windows"`
 }
 
 // asked are the window verbs: each is passed to the window as it came.

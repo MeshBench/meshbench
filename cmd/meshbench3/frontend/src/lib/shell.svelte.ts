@@ -10,6 +10,9 @@ import { MT, camera } from './maptool.svelte';
 import { openNet, switchField, title, F, closeBoard } from './files.svelte';
 import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
 import { BS, openSavedBoard } from './savedboards.svelte';
+import { full, goTo, setMode } from './goto.svelte';
+import { arranged, closeDocked, docking, openDocked, rearrange } from './docks.svelte';
+import { toolId } from './panels.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
 type Ask = { verb: string; params: Record<string, any> | null };
@@ -26,11 +29,12 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (p.item) {
       const m = D.modes.find(x => x.groups.some(g => g.items.some(it => it.id === p.item)));
       if (!m) return `No item called ${p.item}: ${D.modes.flatMap(x => x.groups.flatMap(g => g.items.map(it => it.id))).join(', ')}.`;
-      S.guided = false; S.home = false; S.lens = 'map'; S.mode = m.id; S.item = String(p.item); S.sel = { kind: 'none' };
+      S.sel = { kind: 'none' }; goTo(m.id, String(p.item));
       return;
     }
     const v = String(p.view ?? '');
-    if (v === 'guided' || v === 'full') { S.guided = v === 'guided'; S.home = false; return; }
+    if (v === 'guided') { S.guided = true; S.home = false; return; }
+    if (v === 'full') { full(); return; }
     if (v === 'start') { S.home = true; S.guided = true; return; }
     if (v === 'map' || v === 'field') { S.lens = 'map'; S.home = false; S.flow = ''; return; }
     if (v === 'breadboard' || v === 'bench') { S.lens = 'bench'; S.home = false; S.flow = ''; return; }
@@ -39,10 +43,10 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
   // The classic app's window verbs arrive as these, translated in classic.go.
   'shell.mode': p => {
     if (!D.modes.some(m => m.id === p.mode)) return `No mode called ${p.mode}.`;
-    S.guided = false; S.home = false; S.flow = ''; S.lens = 'map'; S.mode = String(p.mode); S.item = '';
+    S.item = ''; setMode(String(p.mode));
   },
-  'shell.dock': p => { S.guided = false; S.home = false; S.lens = 'map'; S.dock = String(p.tab ?? 'Timeline'); },
-  'shell.close': () => { S.item = ''; },
+  'shell.dock': p => { S.guided = false; S.home = false; S.lens = 'map'; S.dock = String(p.tab ?? 'Timeline'); if (docking()) openDocked(S.dock); },
+  'shell.close': () => { if (docking() && toolId()) closeDocked(toolId()); S.item = ''; },
   'shell.system': p => { F.system = String(p.section ?? 'help') as any; },
   'shell.reset': () => resetLayout(),
   'shell.scale': p => { const x = Number(p.scale); if (!(x >= 0.5 && x <= 3)) return `A text size between 0.5 and 3, not ${p.scale}.`; setScale(x); },
@@ -60,6 +64,7 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (p.lens === 'bench' || p.lens === 'map') S.lens = p.lens;
     if (p.scale) setScale(Number(p.scale));
     if (p.sizes) setSizes(p.sizes);
+    if (p.docks) rearrange(p.docks);
   },
   'shell.open': p => {
     // A network by name, as File > Open does: beside any already open.
@@ -164,7 +169,7 @@ export function listenShell() {
       const bench = S.lens === 'bench';
       const node = bench ? MB.nodes[MB.sel]?.name ?? '' : (S.sel.kind === 'node' ? D.nodes[(S.sel as any).i]?.name ?? '' : '');
       B.Saw({ lens: S.home ? 'start' : S.lens, node, tab: S.ntab, nodes: bench ? MB.nodes.map(n => n.name) : [],
-        mode: S.mode, item: S.item, dock: S.dock, guided: S.guided, scale: UI.scale, sizes: { ...UI.sizes }, layers: { ...MT.layers }, windows: null });
+        mode: S.mode, item: S.item, dock: S.dock, guided: S.guided, scale: UI.scale, sizes: { ...UI.sizes }, docks: arranged(), layers: { ...MT.layers }, windows: null });
     });
   });
 }

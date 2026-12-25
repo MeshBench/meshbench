@@ -43,22 +43,22 @@
   });
 </script>
 
-<text x={x0 + 12} y={y0 + 18} font-size="11" fill="#9A93B8">mAh drawn · {last ? fmtT(last.t) + ' into the run' : 'not started'}</text>
+<text x={x0 + 12} y={y0 + 18} font-size="11" fill="var(--dim)">mAh drawn · {last ? fmtT(last.t) + ' into the run' : 'not started'}</text>
 <rect x={cx} y={cy} width={cw} height={ch} rx="4" fill="#0b0a12" />
 {#each [0.5, 1] as f}<line x1={cx} x2={cx + cw} y1={cy + ch - f * ch} y2={cy + ch - f * ch} stroke="#2a2640" stroke-width="1" />{/each}
-<text x={cx + cw - 4} y={cy + 11} font-size="9" fill="#6A6480" text-anchor="end">{mah(yMax)} mAh</text>
+<text x={cx + cw - 4} y={cy + 11} font-size="9" fill="var(--faint)" text-anchor="end">{mah(yMax)} mAh</text>
 {#if s.length > 1}
   {#each names.slice(0, SERIES.length) as n, k}
     <path d={path(n)} fill="none" stroke={SERIES[k]} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
   {/each}
 {:else}
-  <text x={cx + cw / 2} y={cy + ch / 2 + 4} font-size="11" fill="#6A6480" text-anchor="middle">{todo ? 'Not ready yet' : 'Press Play to start recording'}</text>
+  <text x={cx + cw / 2} y={cy + ch / 2 + 4} font-size="11" fill="var(--faint)" text-anchor="middle">{todo ? 'Not ready yet' : 'Press Play to start recording'}</text>
 {/if}
 {#each names as n, k}
   {@const v = last?.by[n]}
   {@const ry = cy + ch + 20 + k * 17}
   {#if k < SERIES.length}<rect x={x0 + 12} y={ry - 8} width="9" height="9" rx="2" fill={SERIES[k]} />{/if}
-  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9"><title>{n} · {builds[k]}</title>{label(n)}{#if !sameBuild}<tspan fill="#9A93B8" font-size="10"> {builds[k]}</tspan>{/if}</text>
+  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9"><title>{n} · {builds[k]}</title>{label(n)}{#if !sameBuild}<tspan fill="var(--dim)" font-size="10"> {builds[k]}</tspan>{/if}</text>
   <text x={x0 + wd - 12} y={ry} font-size="10.5" fill="#F2EFF9" font-family="JetBrains Mono" text-anchor="end">{v ? `${v.ma.toFixed(2)} mA  ${mah(v.mah)} mAh` : '—'}</text>
 {/each}
 <text x={x0 + 12} y={y0 + ht - 10} font-size="10" fill={todo ? '#F2B705' : '#C3B0FF'}>{todo ? `Next: ${todo.text.toLowerCase()}` : delta || 'Recording · click for the CSV'}</text>

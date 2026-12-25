@@ -67,7 +67,7 @@
 {#if refused}<p class="warn" role="status">{refused}</p>{/if}
 
 <style>
-  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:min(6px,var(--round));background:#000}
   .live{cursor:pointer;touch-action:none;user-select:none}.live:focus-visible,.live:focus{outline:2px solid var(--crest);outline-offset:2px}
   .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

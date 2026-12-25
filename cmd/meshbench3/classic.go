@@ -369,7 +369,7 @@ func (c *classicUI) LoadView(name string) error {
 		c.b.arrangeWindows(s.Windows)
 	}
 	return c.ask("shell.arrange", map[string]any{"mode": s.Mode, "item": s.Item, "lens": s.Lens,
-		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale, "sizes": s.Sizes})
+		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale, "sizes": s.Sizes, "docks": s.Docks})
 }
 
 func (c *classicUI) ListViews() []string {

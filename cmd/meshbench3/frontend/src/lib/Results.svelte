@@ -70,7 +70,7 @@
   td{padding:3px 6px;border-bottom:1px solid var(--line)}
   .n{text-align:right}td.n{font-family:var(--mono);font-size:12px}
   h4{margin:4px 0 0;font-size:13px;font-weight:600}
-  .say{margin:0;font-size:13.5px;border-left:3px solid var(--crest);padding-left:8px}
+  .say{margin:0;font-size:min(13.5px,var(--ctl));border-left:3px solid var(--crest);padding-left:8px}
   .care{margin:0;font-size:13px;color:var(--warn)}
   .mx{display:grid;gap:3px;align-items:center;font-size:12px}
   .mx b{font-weight:400;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

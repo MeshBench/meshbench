@@ -24,5 +24,6 @@ else if (show === 'dock' || show === 'map') {
   Object.assign(S, { guided: false, home: false, sel: { kind: 'none' }, dock: tab || 'Timeline' })
   mount(Solo, { target, props: { show, node: '' } })
 }
-else if (show && node) mount(Solo, { target, props: { show, node } })
+// A node's window looks as the main one was left.
+else if (show && node) { S.guided = localStorage.getItem('mb3.left') !== 'full'; S.home = false; mount(Solo, { target, props: { show, node } }) }
 else mount(App, { target })

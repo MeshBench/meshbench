@@ -166,7 +166,7 @@
   .lnx:not(:has(dl)){display:none}
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
-  pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}
+  pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}
   .sw{display:flex;gap:8px;align-items:center;font-size:13px}
   .row{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px;flex-wrap:wrap}
   code{font-size:12px;overflow-wrap:anywhere}

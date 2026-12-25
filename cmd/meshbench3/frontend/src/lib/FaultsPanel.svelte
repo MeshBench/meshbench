@@ -132,16 +132,16 @@
 </div>
 
 <style>
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin:10px 0 0}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin:10px 0 0}
   .card b{font-weight:600}
   .d{margin:0;color:var(--dim);font-size:13px}.why{margin:0;color:var(--warn);font-size:12.5px}
   .n{color:var(--faint);font-size:12.5px}
   .card,.row{min-width:0}
   .row{display:flex;gap:8px;align-items:center}
-  select,input{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select,input{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .mono{font-family:var(--mono);font-size:12.5px}
-  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
-  .seg button{border:0;background:none;padding:4px 9px;border-radius:6px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:min(9px,var(--round));padding:3px;gap:2px}
+  .seg button{border:0;background:none;padding:4px 9px;border-radius:min(6px,var(--round));color:var(--dim);font-size:12.5px;white-space:nowrap}
   .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
   .lnk{border:0;background:none;color:var(--crest);padding:0;text-decoration:underline;font-size:12.5px;justify-self:start}
 </style>

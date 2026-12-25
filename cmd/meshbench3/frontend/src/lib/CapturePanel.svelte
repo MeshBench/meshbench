@@ -18,9 +18,9 @@
 <p class="note">Also in the Dock: Record packets. Only what is sent while recording is kept.</p>
 
 <style>
-  .opt{display:grid;gap:2px;text-align:left;width:100%;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 12px;margin-bottom:8px;color:var(--ink)}
-  .opt:hover{border-color:#4a4370}.opt b{font-weight:600}
-  .card{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .opt{display:grid;gap:2px;text-align:left;width:100%;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px;margin-bottom:8px;color:var(--ink)}
+  .opt:hover{border-color:var(--edge)}.opt b{font-weight:600}
+  .card{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px;margin-bottom:8px}
   .card .btn{justify-self:start}
   .n{color:var(--faint);font-size:12.5px;overflow-wrap:anywhere}
   .rec{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fail);margin-right:6px}

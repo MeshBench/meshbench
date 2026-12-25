@@ -71,11 +71,11 @@
 </div>
 
 <style>
-  .blank{display:flex;flex-direction:column;gap:10px;font-size:13.5px;max-width:720px}
+  .blank{display:flex;flex-direction:column;gap:10px;font-size:min(13.5px,var(--ctl));max-width:720px}
   .dim{color:var(--dim);margin:0}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
   label{display:flex;gap:8px;align-items:center}
-  select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font-size:13px}
+  select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font-size:13px}
   ol{display:flex;flex-direction:column;gap:14px;margin:0;padding-left:20px}
   li{line-height:1.5}li::marker{color:var(--dim)}li :global(> div),li .row{margin-top:8px}
   a{color:var(--accent)}

@@ -43,5 +43,5 @@
 <style>
   .shape{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim);min-width:0}
-  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:34px;color:var(--ink);font-size:13.5px;min-width:0;width:100%}
+  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;min-height:min(34px,var(--row));color:var(--ink);font-size:min(13.5px,var(--ctl));min-width:0;width:100%}
 </style>
