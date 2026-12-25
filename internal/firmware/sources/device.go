@@ -36,8 +36,10 @@ var aliases = map[string]string{
 	"heltecwirelesstrackerv2": "heltec_tracker_v2",
 	"lilygot3s3":              "LilyGo_T3S3_sx1262",
 	// ZephCore builds its T-Beam for the v1.2 with an SX1262.
-	"ttgotbeam":    "Tbeam_SX1262",
-	"xiaoesp32s3":  "Xiao_S3",
+	"ttgotbeam": "Tbeam_SX1262",
+	// Its XIAO S3 build drives the Wio-SX1262 kit's radio, which is on other
+	// pins than the plain board's.
+	"xiaoesp32s3":  "Xiao_S3_WIO",
 	"xiaonrf52840": "Xiao_nrf52",
 }
 

@@ -60,6 +60,10 @@ cmd/meshbench3/   the Wails shell for the redesigned interface, its own module,
 internal/diag/      opt-in diagnostic logging, chosen by domain (MESHBENCH_LOG)
   plain/              why a network request failed, in the words of somebody
                       waiting on it, once for every download there is
+  firewall/           whether Windows Firewall is keeping a phone out, and
+                      the one rule that lets it in; nothing elsewhere
+  console/            where a windowed program prints on Windows: the terminal
+                      it was run from, or a log when there is none
 
 internal/rf/        radio physics — knows nothing of nodes, networks or the app
   geo/                great-circle distance and bearing, once
@@ -108,6 +112,7 @@ internal/firmware/  running real firmware against the radio, native or emulated;
                         link layer, L2CAP, ATT, GATT and passkey pairing, over
                         an nRF52's loopback air or an ESP32's HCI
   console/            the operator's terminal onto a running node
+  unpack/             opening the archives things are published in
   sources/            where firmware comes from - MeshCore's releases, the
                       forks, web-flasher manifests, a folder of builds - read
                       into builds that know their device and whether they run here

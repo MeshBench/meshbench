@@ -26,6 +26,10 @@ import (
 // Nodes is the scenario as it stands.
 func (s *Sim) Nodes() []scenario.Node { return s.nodes }
 
+// Network numbers the network that is open, a new number for each one opened.
+// Read it on the store's goroutine.
+func (s *Sim) Network() int { return s.network }
+
 // Engine is the running engine, or nil before one is built.
 func (s *Sim) Engine() *engine.Engine { return s.eng }
 

@@ -236,5 +236,5 @@ MeshCore itself is not linked into the binary. It is built separately in
 `MeshBench/meshcore-native` and downloaded at runtime, which is what freed the
 licence choice; do not reintroduce a direct dependency on it without an ADR.
 
-The Nordic SoftDevice is not ours and cannot be redistributed. Anyone running
-published nRF52 firmware supplies their own copy.
+The Nordic SoftDevice is not ours and is not redistributed. Published
+nRF52 firmware needs it, and Resources fetches it from Nordic's own site.

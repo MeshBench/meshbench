@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
@@ -11,6 +11,11 @@ describe('firmware words', () => {
     assert.equal(variantWord('bridge_espnow'), 'ESP-NOW bridge');
     assert.equal(variantWord('observer'), 'Observer');
     assert.equal(variantWord(''), '');
+  });
+  it('names a build without its folder', () => {
+    assert.equal(buildWords('simple_repeater', 'v1.19.0'), 'Repeater v1.19.0');
+    assert.equal(buildWords('companion_radio_usb', 'v1.19.0'), 'USB companion v1.19.0');
+    assert.equal(buildWords('simple_room_server', 'room-server-v1.19.0'), 'Room server v1.19.0');
   });
   it('drops the role from a tag and nothing else', () => {
     assert.equal(plainVersion('repeater-v1.19.0'), 'v1.19.0');
@@ -33,5 +38,21 @@ describe('firmware words', () => {
   it('writes a board as its maker does', () => {
     const said = ['Heltec_t114', 'Xiao_nrf52', 'heltec_tracker_v2', 'LilyGo_TBeam_1W', 'LilyGo_T3S3_sx1262', 'RAK_3112', 'Heltec_WSL3', 'Ebyte_EoRa-S3'].map(boardWords);
     assert.deepEqual(said, ['Heltec T114', 'XIAO nRF52840', 'Heltec Tracker V2', 'LilyGO T-Beam 1W', 'LilyGO T3S3 SX1262', 'RAK 3112', 'Heltec WSL3', 'Ebyte EoRa-S3']);
+  });
+  it('does not take a build a node asks for as the published list', () => {
+    const pinned = { on_disk: false, checking: true };
+    assert.equal(listArrived([{ on_disk: true }, pinned]), false);
+    assert.equal(listArrived([{ on_disk: true }, pinned, { on_disk: false }]), true);
+  });
+  it('does not take a build whose list could not be read for the list', () => {
+    assert.equal(listArrived([{ on_disk: true }, { on_disk: false, catalogue_down: true }]), false);
+  });
+  it('offers a build of the role whatever it is called', () => {
+    const rows = [{ role: 'simple_repeater', version: 'repeater-v1.9.0' }, { role: 'simple_repeater', version: 'repeater-v1.19.0' }, { role: 'simple_repeater', version: 'my-fix' }, { role: 'companion_radio', version: 'companion-v1.19.0' }, { role: 'simple_repeater', version: 'gone', unavailable: true }];
+    assert.deepEqual(hostBuilds(rows, 'r'), ['repeater-v1.19.0', 'repeater-v1.9.0', 'my-fix']);
+  });
+  it('compares only builds that are on this computer', () => {
+    const rows = [{ role: 'simple_repeater', version: 'wanted', on_disk: false }, { role: 'simple_repeater', version: 'mine', on_disk: true, board: '' }, { role: 'simple_repeater', version: 'v1.19.0', on_disk: true, board: 'Heltec_v3' }, { role: 'companion_radio', version: 'c', on_disk: true }];
+    assert.deepEqual(comparable(rows), ['mine']);
   });
 });

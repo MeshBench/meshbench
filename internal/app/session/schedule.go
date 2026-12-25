@@ -8,8 +8,11 @@ package session
 
 import (
 	"fmt"
+	"strings"
 
+	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerSchedule(st *state.Store, s *Sim) {
@@ -18,7 +21,8 @@ func registerSchedule(st *state.Store, s *Sim) {
 		if node == "" {
 			return nil, fmt.Errorf("schedule.add needs a node")
 		}
-		if _, ok := findNode(w.Nodes, node); !ok {
+		to, ok := findNode(w.Nodes, node)
+		if !ok {
 			return nil, noSuchNode(node)
 		}
 		snd := state.Send{Node: node}
@@ -29,7 +33,18 @@ func registerSchedule(st *state.Store, s *Sim) {
 			snd.EveryMs = uint32(v)
 		}
 		if c, ok := namedField(p, "command"); ok {
-			snd.Command = c
+			snd.Command = strings.TrimSpace(c)
+		}
+		// Refused here rather than at the moment it is due: a send that can
+		// say nothing used to be taken, and failed on every repeat in a line
+		// at the foot of the window.
+		if snd.Command == "" {
+			return nil, badParams("schedule.add needs the command %s is to run, such as advert", node)
+		}
+		if fixture.SpeaksCompanion(scenario.Kind(to.Kind)) {
+			if _, ok := companionCommand(snd.Command); !ok {
+				return nil, badParams("%s is a companion, and %q is not one of its commands: try advert, or public followed by a message", node, snd.Command)
+			}
 		}
 		w.Sends = append(w.Sends, snd)
 		w.Say(fmt.Sprintf("%s sends at %.1f s", node, float64(snd.AtMs)/1000))

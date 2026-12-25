@@ -4,8 +4,8 @@
 // The curated half - the forks, the bundled native pieces, what is downloaded
 // at runtime, the data attributions - lives in docs/licences.json with its
 // texts checked in under docs/licences/, so generation needs no network. The
-// Go half is discovered from the build graph of ./cmd/meshbench: every
-// linked module's licence file is read from the module cache and classified,
+// Go half is discovered from the build graph of both programs on every system
+// they ship for: every linked module's licence file is read from the module cache and classified,
 // and a module whose licence cannot be named fails the run - that is the
 // enforcement, not a warning.
 //
@@ -196,24 +196,56 @@ func readCurated(root string) (curated, error) {
 	return c, nil
 }
 
-// goLibraries walks the build graph of ./cmd/meshbench (the superset: both
-// workbenches) and reads each linked module's licence from the module cache.
+// shipped are the systems the application is built for. Some modules are linked
+// on one of them only, and the page has to name those too.
+var shipped = []string{"linux", "windows", "darwin"}
+
+// programs are what is shipped. The second has a go.mod of its own, and is
+// listed with -e because its page may not have been built yet.
+var programs = []struct {
+	dir  string
+	args []string
+}{
+	{".", []string{"./cmd/meshbench"}},
+	{"cmd/meshbench3", []string{"-e", "-tags", "gtk3", "."}},
+}
+
+// ourOwn is this repository, which the second program links as a module.
+const ourOwn = "github.com/MeshBench/meshbench"
+
+// linkedModules lists what the programs link on any system, as lines of path,
+// version and directory.
+func linkedModules(root string) ([]string, error) {
+	const each = `{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}	{{.Module.Version}}	{{.Module.Dir}}{{end}}{{end}}`
+	var lines []string
+	for _, p := range programs {
+		for _, system := range shipped {
+			cmd := exec.Command("go", append([]string{"list", "-deps", "-f", each}, p.args...)...)
+			cmd.Dir = filepath.Join(root, p.dir)
+			cmd.Env = append(os.Environ(), "GOOS="+system, "GOARCH=amd64", "CGO_ENABLED=1")
+			cmd.Stderr = os.Stderr
+			out, err := cmd.Output()
+			if err != nil {
+				return nil, fmt.Errorf("go list in %s for %s: %w", p.dir, system, err)
+			}
+			lines = append(lines, strings.Split(strings.TrimSpace(string(out)), "\n")...)
+		}
+	}
+	return lines, nil
+}
+
+// goLibraries reads each linked module's licence from the module cache.
 func goLibraries(root string, notes map[string]string) ([]Entry, error) {
-	cmd := exec.Command("go", "list", "-deps",
-		"-f", `{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}	{{.Module.Version}}	{{.Module.Dir}}{{end}}{{end}}`,
-		"./cmd/meshbench")
-	cmd.Dir = root
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
+	lines, err := linkedModules(root)
 	if err != nil {
-		return nil, fmt.Errorf("go list: %w", err)
+		return nil, err
 	}
 	seen := map[string]bool{}
 	var entries []Entry
 	var unknown []string
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for _, line := range lines {
 		parts := strings.Split(line, "\t")
-		if len(parts) != 3 || seen[parts[0]] {
+		if len(parts) != 3 || parts[0] == ourOwn || seen[parts[0]] {
 			continue
 		}
 		seen[parts[0]] = true

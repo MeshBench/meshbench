@@ -18,25 +18,42 @@ import (
 var winrt struct {
 	sync.Mutex
 	offered bool
-	tx      bluetooth.Characteristic
+	rx, tx  bluetooth.Characteristic
 }
 
 func airOpen(string) error {
 	winrt.Lock()
 	defer winrt.Unlock()
+	a := bluetooth.DefaultAdapter
+	if err := a.Enable(); err != nil && !alreadyStarted(err) {
+		return fmt.Errorf("this computer's Bluetooth is off or missing: %w", err)
+	}
+	// Asked every time: Bluetooth switched off since the service was offered
+	// carries nothing, and nothing says so.
+	if err := radioReady(); err != nil {
+		return err
+	}
 	if winrt.offered {
 		return nil
 	}
-	a := bluetooth.DefaultAdapter
-	if err := a.Enable(); err != nil {
-		return fmt.Errorf("this computer's Bluetooth is off or missing: %w", err)
+	if err := a.AddService(uartService()); err != nil {
+		return fmt.Errorf("this computer's Bluetooth would not take the companion service: %w", err)
 	}
-	err := a.AddService(&bluetooth.Service{
+	winrt.offered = true
+	return nil
+}
+
+// uartService is the service a companion speaks over, as the library takes it.
+func uartService() *bluetooth.Service {
+	return &bluetooth.Service{
 		UUID: mustUUID(serviceUUID),
 		Characteristics: []bluetooth.CharacteristicConfig{
 			{
-				UUID:  mustUUID(rxUUID),
-				Flags: bluetooth.CharacteristicWritePermission | bluetooth.CharacteristicWriteWithoutResponsePermission,
+				// The library passes on what a phone writes only for a
+				// characteristic it was given somewhere to keep.
+				Handle: &winrt.rx,
+				UUID:   mustUUID(rxUUID),
+				Flags:  bluetooth.CharacteristicWritePermission | bluetooth.CharacteristicWriteWithoutResponsePermission,
 				WriteEvent: func(_ bluetooth.Connection, _ int, v []byte) {
 					// The library says nothing of subscriptions; a phone
 					// app's first act is a write, so that stands in.
@@ -50,12 +67,7 @@ func airOpen(string) error {
 				Flags:  bluetooth.CharacteristicNotifyPermission,
 			},
 		},
-	})
-	if err != nil {
-		return fmt.Errorf("this computer's Bluetooth would not take the companion service: %w", err)
 	}
-	winrt.offered = true
-	return nil
 }
 
 func airNotify(frame []byte) error {

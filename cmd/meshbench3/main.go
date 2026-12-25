@@ -10,7 +10,9 @@ import (
 	"embed"
 	"flag"
 	"fmt"
+	"github.com/MeshBench/meshbench/internal/diag/console"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/packaging/icons"
 	"log"
 	"os"
 	"os/signal"
@@ -35,7 +37,15 @@ func init() {
 	application.RegisterEvent[ShellAsk]("shell")
 }
 
+// darkTitleBar is what Windows draws above the page, which has no light
+// colours to match a light one.
+var darkTitleBar = application.WindowsWindow{Theme: application.Dark}
+
 func main() {
+	// Windows starts a windowed program with nowhere to print, so -version said
+	// nothing in a terminal and a crash from the Start menu left no trace.
+	console.Adopt()
+	console.RecordCrashes()
 	view := flag.String("view", "", "open on guided, full, a Full area (build, run, explain, compare, connect, system) or breadboard; the old workbench's view names are taken too")
 	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
 	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
@@ -67,6 +77,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "MeshBench",
 		Description: "MeshBench 3",
+		Icon:        icons.PNG,
 		Services:    []application.Service{application.NewService(b), application.NewService(bb)},
 		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
@@ -85,6 +96,7 @@ func main() {
 		MinHeight:        600,
 		BackgroundColour: application.NewRGB(11, 10, 18),
 		URL:              "/",
+		Windows:          darkTitleBar,
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if b.quitting.Load() {

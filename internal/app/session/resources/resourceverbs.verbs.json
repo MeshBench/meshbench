@@ -12,7 +12,7 @@
       {
         "name": "kind",
         "type": "string",
-        "what": "which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it"
+        "what": "which provider owns it - softdevice, toolchain, driver, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it"
       },
       {
         "name": "version",

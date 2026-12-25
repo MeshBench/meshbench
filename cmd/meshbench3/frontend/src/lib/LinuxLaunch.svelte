@@ -4,7 +4,7 @@
   // it starts from a preset; nothing is saved until Save.
   type Launch = { args: string; env: string; spidev: string; gpiochip: string; dio1: number; busy: number; nss: number; reset: number };
   type Preset = { name: string; launch: Launch };
-  const TIP = "Run this as an unmodified program built for a Linux board with an SX1262 on spidev. MeshBench answers its radio and clock through virtual-sx1262's preload library. Linux computers only for now.";
+  const TIP = "Run this as an unmodified program built for a Linux board with an SX1262 on spidev. MeshBench answers its radio and clock through virtual-sx1262's preload library. On Windows and macOS it runs in a small Linux virtual machine.";
   let { launch, presets, placeholders, onsave, term = 'Linux', label = 'Linux program', tip = TIP, base = null }: {
     launch: Launch | null; presets: Preset[]; placeholders: string[];
     onsave: (l: Launch | false) => void;

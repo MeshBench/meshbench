@@ -70,7 +70,8 @@ func registerFirmwareLibrary(st *state.Store, s *session.Sim) {
 		var order []string
 		counts := map[string]int{}
 		for _, n := range s.Nodes() {
-			if !n.Kind.RunsFirmware() {
+			// A blank board has nothing on it until a flasher writes it.
+			if !n.Kind.RunsFirmware() || n.Firmware.Blank {
 				continue
 			}
 			role := session.NodeRole(n)

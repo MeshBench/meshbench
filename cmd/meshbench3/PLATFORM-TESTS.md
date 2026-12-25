@@ -12,7 +12,7 @@ happen. Tick it per platform, with the build it was tried on.
 | 4 | Phone app, Contacts: Advert (flood) on two companions, then a direct message from one to the other | The message reaches the other phone and is marked "delivered ✓" | | | |
 | 5 | Field: Connect tab, "Phone, over Bluetooth" | Refused with a reason on macOS and Windows (the bridge needs BlueZ); a real phone sees MSIM-<name> on Linux | | | |
 | 6 | Pull the network cable, start MeshBench, open Firmware | Board images listed from the last list kept on disk, not an empty library | | | |
-| 7 | System > This machine: download QEMU and Renode where missing | Each downloads with a progress bar and its row turns ticked | yes | | |
+| 7 | System > This computer: download QEMU and Renode where missing | Each downloads with a progress bar and its row turns ticked | yes | | |
 | 8 | Breadboard pop-ups (instrument settings, templates): press Escape | Each closes | yes | | |
 | 9 | File > Save on a Breadboard | Saves; opens again from New bench | yes | | |
 | 10 | Windows beside the main one: pop out the inspector, then "Stay above" | The window stays above the main one; Escape closes pop-ups in it | | | |
@@ -72,7 +72,7 @@ happen. Tick it per platform, with the build it was tried on.
 | 64 | Then stop and start that repeater | The box reads **Lost when R3 restarted** with the lines; **Add to its start-up script** appends them and `region save` to the script, and the next start types them | yes, 2026-12-19, browser build | | |
 | 65 | Field: **Change build** on a node with unsaved region lines | The dialog says the node restarts, that an open app link reconnects, and how many settings will be lost, with **Save first** | | | |
 | 66 | `firmware.build` on a MeshCore checkout that does not compile here | The job stays in the list marked failed with the reason; `firmware.build_result` gives the compiler's last lines and the log file; the clients' `build` raises rather than returning nothing | by unit test with a failing build script, 2026-12-19 | | |
-| 67 | Breadboard, a node, Runs on: A real board, emulated, on a machine missing Renode | Each nRF52 board reads "Needs Renode first" under its name; picking one says what to download and links to This machine | browser build with MESHBENCH_RENODE pointed at nothing, 2026-12-19 | | |
+| 67 | Breadboard, a node, Runs on: A real board, emulated, on a machine missing Renode | Each nRF52 board reads "Needs Renode first" under its name; picking one says what to download and links to This computer | browser build with MESHBENCH_RENODE pointed at nothing, 2026-12-19 | | |
 | 68 | `firmware.set` / `node.set_firmware` with `v1.9.0` where the cache holds `repeater-v1.9.0`, and the other way round | Both names find the same build | unit test plus the cached Heltec V3 v1.9.0 image, 2026-12-19 | | |
 | 69 | Field, a node, Change build, Show older releases | Every published release of each emulated board, newest first, from the catalogue as last read | `firmware.choices older:true` by unit test, 2026-12-19 | | |
 | 70 | A build from the checkout (`make server` or `bin/meshbench3`), a RAK4631 repeater on v1.9.0 and v1.19.0, playing | Each boots and prints its Repeater ID: the support files are found in the checkout's tools/renode. Without them the start is refused with where they were looked for, rather than hanging | browser build plus the live Renode console test on v1.9.0, 2026-12-19 | | |

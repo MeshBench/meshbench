@@ -11,6 +11,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
 // runDev is the firmware development loop as one command.
@@ -46,8 +47,9 @@ func runDev(ctx context.Context, args []string) error {
 		// The same call the firmware.build verb makes, so a build started
 		// here and a build started by a script are one thing rather than two
 		// that agree today.
+		zig, _ := emulated.FindTool("zig") // none is Build's to refuse, once it knows it needs one
 		built, err := firmware.Build(ctx, firmware.BuildOptions{
-			Source: src, Role: *role, Label: *name, Log: os.Stderr,
+			Source: src, Role: *role, Label: *name, Log: os.Stderr, Zig: zig,
 		})
 		if err != nil {
 			return err

@@ -1,12 +1,14 @@
 package session
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"sort"
 	"strconv"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/mesh/companion"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
@@ -83,8 +85,11 @@ func (s *Sim) serveTCP(name string, asked int) (*engine.CompanionLink, string, e
 		// A port somebody named is that port or a refusal: another in its
 		// place is an address their client was not told about.
 		link, err := s.eng.ServeCompanionTCP(name, fmt.Sprintf("0.0.0.0:%d", asked))
-		if err != nil {
+		if errors.Is(err, companion.ErrPortTaken) {
 			return nil, "", fmt.Errorf("port %d is not free on this computer: choose another, or leave it out to have one picked", asked)
+		}
+		if err != nil {
+			return nil, "", err
 		}
 		return link, "", nil
 	}
@@ -240,43 +245,6 @@ func (s *Sim) endpointFor(name string, l *engine.CompanionLink) state.Endpoint {
 	addrs := s.servedAddrs[name]
 	s.servedMu.Unlock()
 	return endpointView(name, l, addrs)
-}
-
-// reachableAddrs turns a bound address into the ones another machine can
-// use: this computer's own addresses, with the port that was bound.
-//
-// Loopback last rather than dropped: on a machine with no network it is the
-// only answer there is, and a client on this computer can always use it.
-func reachableAddrs(bound string) []string {
-	_, port, err := net.SplitHostPort(bound)
-	if err != nil {
-		return nil
-	}
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, i := range ifaces {
-		if i.Flags&net.FlagUp == 0 {
-			continue
-		}
-		addrs, err := i.Addrs()
-		if err != nil {
-			continue
-		}
-		for _, a := range addrs {
-			ip, ok := a.(*net.IPNet)
-			// IPv4 only: a link-local IPv6 address carries a zone that most
-			// clients will not accept typed in, and every one of these is
-			// meant to be typed in.
-			if !ok || ip.IP.To4() == nil || ip.IP.IsLoopback() {
-				continue
-			}
-			out = append(out, net.JoinHostPort(ip.IP.String(), port))
-		}
-	}
-	return append(out, net.JoinHostPort("127.0.0.1", port))
 }
 
 // endpoints is what is currently served, with whether anything is attached.

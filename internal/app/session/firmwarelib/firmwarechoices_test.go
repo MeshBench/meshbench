@@ -17,7 +17,7 @@ func TestChoicesAreThisRolesHostBuildsNewestFirst(t *testing.T) {
 		{Role: "simple_repeater", Version: "v1.19.0", Board: "Heltec_v3"},
 		{Role: "companion_radio", Version: "companion-v1.19.0"},
 	}
-	got := hostChoices(lib, "simple_repeater", "repeater-v1.17.1")
+	got := hostChoices(lib, "simple_repeater", "repeater-v1.17.1", true)
 	want := []string{"repeater-v1.19.0", "repeater-v1.17.1", "repeater-v1.9.0", "main"}
 	if len(got) != len(want) {
 		t.Fatalf("got %d builds, want %v", len(got), want)

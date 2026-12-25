@@ -19,9 +19,16 @@
       "plugging",
       "failed",
       "command",
-      "cannot"
+      "cannot",
+      "needs_driver",
+      "asks",
+      "port",
+      "label",
+      "waiting",
+      "driver_page",
+      "unplugged"
     ],
-    "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.",
+    "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client. Attached, port and label are the serial port the operating system gave it and how its lists name it; waiting says why there is no port yet, with driver_page where a maker's driver is needed. unplugged is the blank board with its cable out, which usb.plug puts back.",
     "example": {
       "params": "Companion A",
       "what": "see whether the companion is plugged in"
@@ -42,7 +49,7 @@
       "node",
       "plugging"
     ],
-    "answers": "Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
+    "answers": "Runs the attach command from usb.state, behind the system's own password prompt on Linux, where attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
     "example": {
       "params": "Companion A",
       "what": "plug the companion in, then open it from a browser's Web Serial"
@@ -54,10 +61,18 @@
   },
   "usb.blank.boards": {
     "what": "list the boards that can be powered up blank for a flasher",
-    "returns": [
-      "boards"
+    "params": [
+      {
+        "name": "board",
+        "type": "string",
+        "what": "a board to answer needs for"
+      }
     ],
-    "answers": "The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.",
+    "returns": [
+      "boards",
+      "needs"
+    ],
+    "answers": "needs is there when board is given: what that board has to have downloaded first, each with the verb and params that fetch it, as run.needs answers, and empty when nothing is missing. boards is the ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.",
     "example": {
       "what": "see which boards can be flashed from blank",
       "params": {}

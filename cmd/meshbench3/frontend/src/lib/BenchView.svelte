@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaf } from './paths';
   import TestBranch from './TestBranch.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
@@ -411,7 +412,7 @@
     {@const gw = W.list.find(w => w.id === gpop!.id)}
     <div class="pop gpop" use:floating style:left="{Math.max(8, Math.min(gpop.x - 140, 700))}px" style:top="{gpop.y > 330 ? Math.max(8, gpop.y - 380) : gpop.y + 14}px">
       <h5>Traffic generator</h5>
-      <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? g.file.split('/').pop() : 'None chosen'}</span><button type="button" class="btn" onclick={async () => { const p = await pickOpen('A recorded day of frames', '*.csv'); if (p) useCapture(g, p); }}>Choose a CSV…</button></div></div>
+      <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? leaf(g.file) : 'None chosen'}</span><button type="button" class="btn" onclick={async () => { const p = await pickOpen('A recorded day of frames', '*.csv'); if (p) useCapture(g, p); }}>Choose a CSV…</button></div></div>
       <CoreScopeDay picked={p => useCapture(g, p)} />
       <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
       {#if g.file}

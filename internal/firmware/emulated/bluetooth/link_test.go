@@ -2,6 +2,7 @@ package bluetooth
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"net"
@@ -105,7 +106,7 @@ func TestALinkCarriesAnATTRequestAndItsAnswer(t *testing.T) {
 			board.send(connectionAccess, reply)
 		}
 	}()
-	c, err := air.Dial(5 * time.Second)
+	c, err := air.Dial(lasting(t, 5*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +170,7 @@ func TestALinkAcknowledgesTheBoardHangingUp(t *testing.T) {
 			terminated = true
 		}
 	}()
-	c, err := air.Dial(5 * time.Second)
+	c, err := air.Dial(lasting(t, 5*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +226,7 @@ func TestALateAdvertDoesNotEndALink(t *testing.T) {
 			board.send(AdvertisingAccess, advert)
 		}
 	}()
-	c, err := air.Dial(5 * time.Second)
+	c, err := air.Dial(lasting(t, 5*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,4 +244,12 @@ func TestALateAdvertDoesNotEndALink(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the board advertising again did not end the link")
 	}
+}
+
+// lasting is a context for a dial that should not take longer than wait.
+func lasting(t *testing.T, wait time.Duration) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	t.Cleanup(cancel)
+	return ctx
 }

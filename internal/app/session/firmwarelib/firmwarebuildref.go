@@ -108,10 +108,48 @@ func fetchRef(st *state.Store, id string, r gitRef) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: "fetching " + r.what})
+	if repo, ok := r.github(); ok {
+		err := firmware.FetchGitHub(ctx, repo, r.ref(), r.dir)
+		_, noGit := exec.LookPath("git")
+		switch {
+		case err == nil:
+			return r.dir, nil
+		// Git may hold a login for a private repository, so where there is
+		// one it is asked before this gives up.
+		case !errors.Is(err, firmware.ErrNoSuchSource) || noGit != nil:
+			reason := "could not fetch " + r.what + ": " + err.Error()
+			if errors.Is(err, firmware.ErrNoSuchSource) {
+				reason = "nothing on GitHub at " + repo + " called " + r.what + ". Check both names; a private repository looks the same from here"
+			}
+			buildStopped(ctx, st, id, map[string]any{"role": "", "source": r.dir, "repo": r.url, "reason": reason, "tail": []string{}, "log": ""})
+			return "", err
+		}
+	}
+	return gitFetch(ctx, st, id, r)
+}
+
+// github is the owner/name a ref is fetched from, where that is GitHub.
+func (r gitRef) github() (string, bool) {
+	repo, ok := strings.CutPrefix(r.url, "https://github.com/")
+	repo = strings.TrimSuffix(strings.TrimSuffix(repo, "/"), ".git")
+	return repo, ok && githubRepo.MatchString(repo)
+}
+
+// ref is the refspec as GitHub's archives name it.
+func (r gitRef) ref() string {
+	if strings.HasPrefix(r.refspec, "pull/") {
+		return "refs/" + r.refspec
+	}
+	return r.refspec
+}
+
+// gitFetch is the same with git: a folder on this computer, another site, or
+// a repository only a login can see.
+func gitFetch(ctx context.Context, st *state.Store, id string, r gitRef) (string, error) {
 	var out bytes.Buffer
 	run := func(args ...string) error {
 		//nolint:gosec // G204: git itself, and a ref starting with "-" is refused before here
-		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd := firmware.HideConsole(exec.CommandContext(ctx, "git", args...))
 		cmd.Dir, cmd.Stdout, cmd.Stderr = r.dir, &out, &out
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		return cmd.Run()
@@ -129,8 +167,7 @@ func fetchRef(st *state.Store, id string, r gitRef) (string, error) {
 	if err != nil {
 		reason := whyNoFetch(r, out.String(), err)
 		tail := strings.Split(strings.TrimSpace(out.String()), "\n")
-		_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: reason, Finished: true, Failed: true})
-		_, _ = st.Do(ctx, "firmware.build_failed", map[string]any{"role": "", "source": r.dir, "repo": r.url, "reason": reason, "tail": tail, "log": ""})
+		buildStopped(ctx, st, id, map[string]any{"role": "", "source": r.dir, "repo": r.url, "reason": reason, "tail": tail, "log": ""})
 		return "", err
 	}
 	return r.dir, nil
@@ -144,7 +181,7 @@ func whyNoFetch(r gitRef, said string, err error) string {
 	low := strings.ToLower(said)
 	switch {
 	case errors.Is(err, exec.ErrNotFound):
-		return "building from a branch needs git, which this computer has not got"
+		return "fetching from " + from + " needs git, which this computer has not got; a repository on GitHub does not"
 	case strings.Contains(low, "couldn't find remote ref"):
 		if strings.HasPrefix(r.refspec, "pull/") {
 			return from + " has no " + r.what

@@ -32,6 +32,8 @@ func TestALibraryRowNamesItsPublisherOrIsYours(t *testing.T) {
 	}{
 		{state.FirmwareRow{Role: "simple_repeater", Version: "repeater-v1.17.1", OnDisk: true}, false, sources.Native, ""},
 		{state.FirmwareRow{Role: "simple_repeater", Version: "main", OnDisk: true}, false, ownSource, ""},
+		// Nobody's own: it is not here, and there to download.
+		{state.FirmwareRow{Role: "simple_repeater", Version: "main"}, true, sources.Native, ""},
 		{state.FirmwareRow{Role: "companion_radio_ble", Version: "v1.19.0", Board: "Heltec_v3"}, true, sources.Official, "ble"},
 		{state.FirmwareRow{Role: "companion_radio_usb", Version: "mt1", Board: "Heltec_v3", OnDisk: true}, false, ownSource, "usb"},
 	} {
@@ -62,7 +64,7 @@ func TestTheFleetSaysWhichNodesAreBehind(t *testing.T) {
 		{Role: "simple_repeater", Version: "repeater-v1.19.0", Board: "Heltec_v3"},
 	}
 	got := map[string]map[string]any{}
-	for _, g := range fleetGroups(nodes, all, installed) {
+	for _, g := range fleetGroups(nodes, all, map[string]bool{sources.Native: true}, installed) {
 		got[g["version"].(string)] = g
 	}
 	behind := got["repeater-v1.17.1"]
@@ -130,5 +132,22 @@ func TestAReleasesUpdateFileIsNotListedBesideItsWholeImage(t *testing.T) {
 	got := wholeOnly([]shelfBuild{mk("v2", sources.RunsEmulated), mk("v2", sources.RunsFlashOnly), mk("v1", sources.RunsFlashOnly)})
 	if len(got) != 2 || got[0].Runs != sources.RunsEmulated || got[1].Version != "v1" {
 		t.Errorf("left %+v", got)
+	}
+}
+
+// On a computer that has asked nobody, the only build here is not the newest
+// one there is, whatever is asked: the shelf, the network or a node's choices.
+func TestNothingIsTheNewestBeforeItsPublisherIsRead(t *testing.T) {
+	b := shelfBuild{Build: sources.Build{Source: sources.Native, Version: "repeater-v1.17.1"}, label: "repeater-v1.17.1", device: hostDevice}
+	l := shelfLine{source: sources.Native, role: "simple_repeater", builds: []shelfBuild{b}}
+	for _, read := range []bool{false, true} {
+		row := lineRow(l, "MeshCore", read)["builds"].([]map[string]any)[0]
+		if row["newest"] != read {
+			t.Errorf("publisher read %v, and the shelf says newest %v", read, row["newest"])
+		}
+		lib := []state.FirmwareRow{{Version: "repeater-v1.17.1", Role: "simple_repeater", OnDisk: true}}
+		if got := hostChoices(lib, "simple_repeater", "", read)[0]["newest"]; got != read {
+			t.Errorf("publisher read %v, and the choices say newest %v", read, got)
+		}
 	}
 }

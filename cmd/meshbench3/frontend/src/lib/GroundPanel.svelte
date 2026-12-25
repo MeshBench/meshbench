@@ -2,6 +2,7 @@
   // What the answers stand on: the ground under the network, and whether
   // buildings are priced in. It opens with the verdict, because bare earth is
   // the most optimistic answer the model has and nothing else says so.
+  import { leaf } from './paths';
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { poll } from './parts.svelte';
@@ -36,7 +37,7 @@
   $effect(() => { if (nodes) look(); });
 
   const mb = (b: number) => (b < 1 << 20 ? 'under 1 MB' : `about ${Math.round(b / (1 << 20))} MB`);
-  const name = (dir: string) => dir.split('/').filter(Boolean).pop() ?? dir;
+  const name = (dir: string) => leaf(dir);
   // The verdict is the session's own, from the tiles the links actually
   // cross. The estimate is the whole study area with its margin, which only
   // coverage maps and nodes not placed yet will reach into.

@@ -11,8 +11,10 @@
   import NodeAir from './NodeAir.svelte';
   import NodeApps from './NodeApps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
+  import LanAccess from './LanAccess.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import PowerYear from './PowerYear.svelte';
+  import { WINDOWS } from './system';
   import UsbPlug from './UsbPlug.svelte';
   import BoardBluetooth from './BoardBluetooth.svelte';
   import BoardWiFi from './BoardWiFi.svelte';
@@ -31,6 +33,9 @@
   const mute = $derived(n.k === 'o' || n.k === 'e');
   const api = $derived(bench ? BB : B);
   const comp = $derived((bench ? BV.comps : D.comps).find(c => c.node === n.name));
+  // A part is on the drawing a moment before its session has it, and a panel
+  // that asked in between was refused and never asked again.
+  const there = $derived(!bench || !!BV.view?.nodes?.some(x => x.name === n.name));
   let consoleLines = $state.raw<string[]>([]);
   // Slots a node holds but never named are empty, and listing eight of them
   // hides the one that matters; only named ones are offered, by slot.
@@ -134,7 +139,7 @@
     {@render unsaved()}
     {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {mute ? 'It runs no firmware of its own.' : n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>
-    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name })}>Start {n.name}</button></p>{/if}
+    {#if n.state === 'stopped'}<p class="plain" role="status">{n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} <button type="button" class="btn" onclick={() => doit('node.start', { node: n.name, wait: 'false' })}>Start {n.name}</button></p>{/if}
     {#if holds}
       <form class="send" onsubmit={send}>
         <div class="row"><select bind:value={to} aria-label="Channel">{#each chans.length ? chans : [{ i: 0, c: 'Public' }] as x}<option value={String(x.i)}>{x.c}</option>{/each}</select></div>
@@ -145,7 +150,7 @@
         {#if last}<p class="result">{last}</p>{/if}
       </form>
     {/if}
-    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}{#if n.state === 'running' && n.k !== 'c' && n.k !== 'o'} <button type="button" class="lnk" title="Ask the node which regions it holds now, for one changed at its console" onclick={() => doit('node.regions', { node: n.name })}>Ask it</button>{/if}</dd></dl>
+    <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}{#if n.state === 'running' && n.k !== 'c' && n.k !== 'o'} <button type="button" class="lnk" title="Ask the node which regions it holds now, for one changed at its console" onclick={() => doit('node.regions', { node: n.name })}>Ask it</button>{/if}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
       {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
@@ -211,15 +216,16 @@
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>{comp?.serving?.startsWith('ble ') ? `In the app's device list as ${comp.serving.slice(4)}` : "Advertised on this computer's own Bluetooth"}</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving?.startsWith('tcp ') ? comp.serving.slice(4) : 'A TCP port on this machine'}</span></button>
       <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
-      <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>
+      {#if !WINDOWS}<button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>{/if}
     </div>
+    {#if comp?.serving?.startsWith('tcp ')}<LanAccess {api} />{/if}
     <BoardBluetooth node={n.name} {api} />
     <BoardWiFi node={n.name} {api} />
     <UsbPlug node={n.name} {api} />
   {:else if S.ntab === 'Device'}
     <div class="dev" class:bare={n.emulated}>{#if !n.emulated}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
     {#if !n.emulated}<p class="note">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
-    <NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />
+    {#if there}<NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />{:else}<p class="note">Being put on the bench…</p>{/if}
   {:else}
     <div class="vlist">{#if !solo}<button type="button" onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}

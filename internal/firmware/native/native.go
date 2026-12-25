@@ -58,7 +58,9 @@ type Native struct {
 
 	// Log receives the node's stderr. Nil discards it. The firmware's own
 	// diagnostics are the only window into a native node, so a scenario that
-	// misbehaves is much easier to explain with this attached.
+	// misbehaves is much easier to explain with this attached. One that can be
+	// closed is, once the process has gone and before Exited says so: left open,
+	// Windows refuses to delete the file, and the node's storage with it.
 	Log io.Writer
 
 	mu  sync.Mutex
@@ -177,11 +179,6 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 	if err != nil {
 		return err
 	}
-	// The same attributes the emulated backend gives its children: a
-	// parent-death signal where the platform has one, and no console window
-	// on Windows, where every node is a console program and a national
-	// network would otherwise open several hundred of them.
-	cmd.SysProcAttr = firmware.ChildProcAttr()
 	if n.WorkDir != "" {
 		lock, lerr := firmware.LockWorkDir(n.WorkDir)
 		if lerr != nil {
@@ -198,11 +195,6 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 		n.workLock = lock
 		cmd.Dir = n.WorkDir
 	}
-	// The kernel kills the child if this process dies — any way it dies. The
-	// graceful path still closes the bridge and waits; this is for the paths
-	// that never reach it, which left three hundred orphans running after a
-	// killed workbench.
-	cmd.SysProcAttr = firmware.ChildProcAttr()
 	// The tail always gets a copy, whether or not the caller gave this node a
 	// log: the engine's own log is a file that may never be opened, and a
 	// child that dies before anyone reads anything back still leaves the one
@@ -215,7 +207,10 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 		cmd.Stderr = tail
 	}
 
-	if err := cmd.Start(); err != nil {
+	// The child dies with this process, any way it dies. The graceful path
+	// still closes the bridge and waits; this is for the paths that never
+	// reach it, which left three hundred orphans after a killed workbench.
+	if err := firmware.StartChild(cmd); err != nil {
 		return fmt.Errorf("firmware: launch %s: %w", path, err)
 	}
 	n.cmd = cmd
@@ -235,6 +230,7 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 			n.exitCode = cmd.ProcessState.ExitCode()
 		}
 		n.mu.Unlock()
+		firmware.CloseLog(n.Log)
 		close(exited)
 	}()
 	return nil

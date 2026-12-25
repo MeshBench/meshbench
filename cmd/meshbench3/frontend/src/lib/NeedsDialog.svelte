@@ -8,6 +8,7 @@
   import { boardLabel } from './emu.svelte';
   import { B } from './api';
   import { DL, fetchFor } from './downloads.svelte';
+  import { buildWords } from './fwwords';
   import { plainRow } from './plainrows';
   import DownloadBar from './DownloadBar.svelte';
 
@@ -39,8 +40,11 @@
   const allUpdate = $derived(NEEDS.rows.length > 0 && NEEDS.rows.every(n => n.update));
   function without() { NEEDS.skipped = [...NEEDS.skipped, ...NEEDS.rows.map(n => n.name)]; finish(true); }
   const label = (n: Need) => allow(n) ? `${boardLabel(n.name)} has not been checked here` : n.kind === 'softdevice' ? `Nordic SoftDevice ${n.name} v${n.version}`
-    : n.kind === 'emulator' ? (n.update ? `${plainRow(n.name).title}: newer copy` : `The ${n.name} emulator`)
-    : `${n.name.replace(/_/g, ' ')} ${n.version ?? ''}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
+    : n.kind === 'bootloader' ? `The ${boardLabel(n.name)} bootloader`
+    : n.kind === 'emulator' ? `${plainRow(n.name).title}${n.update ? ': newer copy' : ''}`
+    : `${buildWords(n.name, n.version ?? '')}${n.board ? ` for ${boardLabel(n.board)}` : ' for this computer'}`;
+  // What an emulator is for is said as This computer says it.
+  const reason = (n: Need) => { const line = n.kind === 'emulator' && !n.update ? plainRow(n.name).line.replace(/\.$/, '') : ''; return line || n.why[0].toUpperCase() + n.why.slice(1); };
   // What an update costs to download is not what the copy here takes up.
   const size = (n: Need) => { if (n.update) return ''; const b = sizes[`${n.name}|${n.version ?? ''}`] ?? Object.entries(sizes).find(([k]) => k.startsWith(n.name + '|') && !n.version)?.[1]; return b ? (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`) : ''; };
   // A Breadboard's session knows its nodes as Board-<name>; people know the name.
@@ -96,7 +100,7 @@
       <ul>
         {#each NEEDS.rows as n (key(n))}
           <li><b>{label(n)}</b>{#if size(n)}<span class="sz">{size(n)}</span>{/if}
-            <span class="n">{n.why[0].toUpperCase() + n.why.slice(1)}{allow(n) || n.update ? `. For ${who(n)}.` : `; ${who(n)} ${n.nodes.length === 1 ? 'waits' : 'wait'} on it.`}</span>
+            <span class="n">{reason(n)}{allow(n) || n.update ? `. For ${who(n)}.` : `; ${who(n)} ${n.nodes.length === 1 ? 'waits' : 'wait'} on it.`}</span>
             <span class="bar"><DownloadBar k={key(n)} /></span></li>
         {/each}
       </ul>

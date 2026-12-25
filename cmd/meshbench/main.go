@@ -22,6 +22,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/update"
 	"github.com/MeshBench/meshbench/internal/app/version"
+	"github.com/MeshBench/meshbench/internal/diag/console"
 	"github.com/MeshBench/meshbench/internal/rf/terrain"
 )
 
@@ -29,20 +30,20 @@ import (
 //
 // A release binary linked for the GUI subsystem has no standard handles, so
 // the usual write to stderr reaches nobody and the process appears to vanish.
-// adoptConsole gives it the terminal's handles when there is a terminal;
-// reportFatal writes the message down when there is not, and the exit names
+// Adopt gives it the terminal's handles when there is a terminal;
+// ReportFatal writes the message down when there is not, and the exit names
 // the file so the next person is not left guessing.
 func fatal(code int, msg string) {
 	fmt.Fprintln(os.Stderr, msg)
-	if path := reportFatal(msg); path != "" {
+	if path := console.ReportFatal(msg); path != "" {
 		fmt.Fprintln(os.Stderr, "written to", path)
 	}
 	os.Exit(code)
 }
 
 func main() {
-	adoptConsole()
-	recordCrashes()
+	console.Adopt()
+	console.RecordCrashes()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

@@ -4,6 +4,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/mesh/energy"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // hardwareAfterMs is how much engine time the hardware ledger needs before it
@@ -18,9 +19,7 @@ func hardwareDraw(s *session.Sim, name string, wr *wiring) (energy.Draw, string,
 	if !ok {
 		return energy.Draw{}, "", false
 	}
-	if wr.hwBase == nil || restarted(*wr.hwBase, now) {
-		wr.hwBase = &now
-	}
+	wr.began(now)
 	m := since(*wr.hwBase, now)
 	wr.hwSpanMs = m.SpanMs
 	if m.SpanMs < hardwareAfterMs {
@@ -34,6 +33,24 @@ func hardwareDraw(s *session.Sim, name string, wr *wiring) (energy.Draw, string,
 		boardUA = b.SleepUA
 	}
 	return m.Price(mcu, priced, boardUA), mcu.Name, true
+}
+
+// began keeps the first report of a run, which every later one is measured from.
+func (wr *wiring) began(now session.HardwareSample) {
+	if wr.hwBase == nil || restarted(*wr.hwBase, now) {
+		wr.hwBase = &now
+	}
+}
+
+// noteFirstReports catches every emulated board's first report as it is made.
+// Left until somebody opened the node's power, the average began at that
+// moment and said nothing about the run before it.
+func noteFirstReports(wired map[string]*wiring, nodes []scenario.Node, sample func(string) (session.HardwareSample, bool)) {
+	for _, n := range nodes {
+		if now, ok := sample(n.Name); ok {
+			wiringOf(wired, n.Name).began(now)
+		}
+	}
 }
 
 // restarted is whether now is a new run of the hardware rather than later in

@@ -48,7 +48,11 @@ const keepMatrices = 24
 // that carries a key that cannot say whether its losses were priced with
 // buildings in them, and a bare-earth key matches it either way, so every one
 // of them has to fail to load rather than be trusted.
-const matrixVersion = 3
+//
+// Four because a node moved on the map did not change the key, so a file
+// written before that can hold the links of a layout somebody dragged a node
+// into, filed as the layout it was dragged out of.
+const matrixVersion = 4
 
 // versionedMatrix is the file's whole content. Decoding an unversioned or
 // older file fails or mismatches, which is exactly the point.

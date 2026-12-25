@@ -95,3 +95,27 @@ var errClosed = &closedErr{}
 type closedErr struct{}
 
 func (*closedErr) Error() string { return "closed" }
+
+type closeCount struct {
+	bytes.Buffer
+	closed int
+}
+
+func (c *closeCount) Close() error { c.closed++; return nil }
+
+// A stopped node lets go of its file once, and what it says while it is dying
+// still reaches whoever is looking.
+func TestAClosedSinkLetsGoOfTheFile(t *testing.T) {
+	var file closeCount
+	var tee bytes.Buffer
+	s := NewConsoleSink(&file)
+	s.SetTee(&tee)
+	s.Close()
+	s.Close()
+	if file.closed != 1 {
+		t.Errorf("closed %d times, want once", file.closed)
+	}
+	if _, err := s.Write([]byte("last words")); err != nil || tee.String() != "last words" || file.Len() != 0 {
+		t.Errorf("after closing: %v, tee %q, file %q", err, tee.String(), file.String())
+	}
+}

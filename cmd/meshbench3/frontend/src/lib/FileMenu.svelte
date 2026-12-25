@@ -6,6 +6,7 @@
   import { D, S } from './store.svelte';
   import { MB } from './bench.svelte';
   import { F, fieldOpen, title, mine, listProjects, openNet, save, saveRun, closeFront, quit } from './files.svelte';
+  import { chord } from './keys';
   let { onnew }: { onnew: () => void } = $props();
   const onBoard = $derived(S.lens === 'bench');
   const front = $derived(onBoard ? MB.name : fieldOpen() ? title(D.project) : '');
@@ -20,12 +21,12 @@
 {#if F.menu}
   <button type="button" class="scrim" aria-label="Close menu" onclick={() => (F.menu = false)}></button>
   <div class="menu" role="menu" aria-label="File">
-    <button type="button" role="menuitem" onclick={() => pick(onnew)}>New bench<kbd>Ctrl N</kbd></button>
-    <button type="button" role="menuitem" onclick={() => pick(() => (F.open = true))}>Open…<kbd>Ctrl O</kbd></button>
+    <button type="button" role="menuitem" onclick={() => pick(onnew)}>New bench<kbd>{chord('N')}</kbd></button>
+    <button type="button" role="menuitem" onclick={() => pick(() => (F.open = true))}>Open…<kbd>{chord('O')}</kbd></button>
     {#if front}
       <h5>{front}</h5>
-      <button type="button" role="menuitem" title={onBoard ? 'Keeps the parts, their builds, every link and instrument; it opens again from New bench or Open' : ''} onclick={() => save()}>Save<kbd>Ctrl S</kbd></button>
-      <button type="button" role="menuitem" onclick={() => save(true)}>Save as…<kbd>Ctrl Shift S</kbd></button>
+      <button type="button" role="menuitem" title={onBoard ? 'Keeps the parts, their builds, every link and instrument; it opens again from New bench or Open' : ''} onclick={() => save()}>Save<kbd>{chord('S')}</kbd></button>
+      <button type="button" role="menuitem" onclick={() => save(true)}>Save as…<kbd>{chord('S', true)}</kbd></button>
       <button type="button" role="menuitem" disabled={onBoard} title={onBoard ? "A breadboard's numbers are in its data recorder: Save CSV there" : ''} onclick={saveRun}>Save this run's numbers</button>
     {/if}
     {#if F.mine.length}
@@ -33,9 +34,9 @@
       {#each F.mine.slice(0, 4) as p}<button type="button" role="menuitem" onclick={() => openNet(mine(p))}>{title(p)}</button>{/each}
     {/if}
     <hr />
-    {#if front}<button type="button" role="menuitem" onclick={closeFront}>Close this bench<kbd>Ctrl W</kbd></button>{/if}
+    {#if front}<button type="button" role="menuitem" onclick={closeFront}>Close this bench<kbd>{chord('W')}</kbd></button>{/if}
     <button type="button" role="menuitem" onclick={() => pick(() => (F.system = 'sim'))}>Settings</button>
-    <button type="button" role="menuitem" onclick={quit}>Quit<kbd>Ctrl Q</kbd></button>
+    <button type="button" role="menuitem" onclick={quit}>Quit<kbd>{chord('Q')}</kbd></button>
   </div>
 {/if}
 </span>

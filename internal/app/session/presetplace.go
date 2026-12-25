@@ -60,6 +60,7 @@ const placedTxDBm = 22
 // the store, which asking the store again would wait on for ever.
 func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	name, _ := stringField(p, "name")
+	name = strings.TrimSpace(name) // a space nobody can see is a different name
 	kind, _ := namedField(p, "kind")
 	if err := usableName(name); err != nil {
 		return nil, err
@@ -161,7 +162,8 @@ func firmwareOfNeighbours(nodes []scenario.Node, kind scenario.Kind) scenario.Fi
 			continue
 		}
 		ref := n.Firmware
-		ref.Board = "" // the host build; the operator can emulate later
+		ref.Board = ""  // the host build; the operator can emulate later
+		ref.Linux = nil // one node's own wiring, for its own radio hat
 		counts[ref]++
 	}
 	var best scenario.FirmwareRef

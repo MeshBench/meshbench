@@ -44,6 +44,7 @@ func (w SideWindow) sized() SideWindow {
 // newSide opens one, and remembers what it shows for a saved arrangement.
 func (b *Bridge) newSide(w SideWindow) {
 	o := application.WebviewWindowOptions{
+		Windows:          darkTitleBar,
 		Name:             w.Name,
 		Title:            w.Title,
 		Width:            w.Width,

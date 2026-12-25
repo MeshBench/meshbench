@@ -3,6 +3,7 @@ package session
 import (
 	"testing"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -27,5 +28,15 @@ func TestFirmwareOfNeighboursJoinsTheMesh(t *testing.T) {
 	}
 	if got := firmwareOfNeighbours(nil, scenario.SimpleRepeater); got.Version != "" {
 		t.Fatalf("an empty mesh invented firmware %+v", got)
+	}
+}
+
+// A node's own Linux wiring is for the radio that node sits on, and a node
+// placed beside it is another radio.
+func TestAPlacedNodeDoesNotTakeANeighboursOwnWiring(t *testing.T) {
+	nodes := []scenario.Node{{Name: "A", Kind: scenario.SimpleRepeater, Firmware: scenario.FirmwareRef{
+		Version: "mine", Linux: &firmware.LinuxLaunch{Args: "--port 1"}}}}
+	if got := firmwareOfNeighbours(nodes, scenario.SimpleRepeater); got.Version != "mine" || got.Linux != nil {
+		t.Errorf("a placed node takes %+v, want the build without the wiring", got)
 	}
 }

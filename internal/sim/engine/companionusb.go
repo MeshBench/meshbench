@@ -24,6 +24,15 @@ func (u usbLink) Close() error {
 	return nil
 }
 
+// USB is the device a USB link presents to its host, and nil for the other
+// kinds of link.
+func (c *CompanionLink) USB() *usbip.Device {
+	if u, ok := c.closer.(usbLink); ok {
+		return u.dev
+	}
+	return nil
+}
+
 // reattach claims the node's serial again for the device, after its firmware
 // has been started again: a board reset is a new process behind the same
 // cable, and the claim was on the old one.

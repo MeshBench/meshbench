@@ -2,7 +2,7 @@
 // board's published image under emulation. The boards come from the session's
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
-import { boardWords } from './fwwords';
+import { boardWords, listArrived } from './fwwords';
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
@@ -17,16 +17,22 @@ export type Profile = {
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];
 };
-export type Row = { role: string; version: string; board: string; on_disk: boolean };
+export type Row = { role: string; version: string; board: string; on_disk: boolean; checking?: boolean; unavailable?: boolean; catalogue_down?: boolean };
 
-export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[] });
+export const EMU = $state({ profiles: [] as Profile[], mppt: 0.95, lib: [] as Row[], host: [] as Row[] });
 
 const roleWord: Record<string, string> = { r: 'repeater', c: 'companion', s: 'room' };
 
 export async function loadEmu() {
+  await loadProfiles();
+  await loadLibrary();
+}
+
+// loadProfiles reads every board and which of its tools are missing here, which
+// a download changes.
+export async function loadProfiles() {
   const p = await BB.Do('board.profiles', {});
   if (p.ok) { const v = p.value as any; EMU.profiles = v.boards ?? []; EMU.mppt = v.mppt_efficiency ?? 0.95; }
-  await loadLibrary();
 }
 
 // loadLibrary reads the session's library. The first read starts the fetch of
@@ -34,9 +40,9 @@ export async function loadEmu() {
 // published build shows up it asks again, for half a minute at most.
 export async function loadLibrary(tries = 8) {
   const r = await BB.Do('firmware.library', {});
-  if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); hostDefaults(all.filter(b => !b.board)); }
+  if (r.ok) { const all: Row[] = (r.value as any).builds ?? []; EMU.lib = all.filter(b => b.board); EMU.host = all.filter(b => !b.board); hostDefaults(EMU.host); }
   settle(tries <= 1);
-  if (tries > 1 && !EMU.lib.some(x => !x.on_disk)) setTimeout(() => loadLibrary(tries - 1), 4000);
+  if (tries > 1 && !listArrived(EMU.lib)) setTimeout(() => loadLibrary(tries - 1), 4000);
 }
 
 // hostDefaults picks, for each kind, the newest official meshcore-native
@@ -64,7 +70,7 @@ const asking = new Set<string>();
 let looked = false;
 export function settle(last = false) {
   looked ||= last;
-  const listed = looked || EMU.lib.some(x => !x.on_disk);
+  const listed = looked || listArrived(EMU.lib);
   for (const n of MB.nodes) {
     if (!n.board || n.bbuild) { asking.delete(n.name); continue; }
     const v = onDisk(n.board, n.k)[0]?.version;
@@ -101,6 +107,17 @@ export const boardLabel = (board?: string) => DEVICES.find(d => d.board === boar
 // needs without taking an ordinary machine down.
 export const MAX_BOARDS = 2;
 
+// pick asks the session which build a board would run, waiting while it is
+// still reading what is published: a board dropped in the first seconds has
+// not been refused one. A read gives up by itself, within twenty seconds.
+async function pick(board: string, role: string, wanted: () => boolean) {
+  for (;;) {
+    const r = await BB.Do('firmware.pick', { board, role });
+    if (r.ok || r.code !== 'conflict' || !wanted()) return r;
+    await new Promise(done => setTimeout(done, 1000));
+  }
+}
+
 export function runOn(n: BNode, board: string) {
   const others = MB.nodes.filter(o => o !== n && o.board);
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
@@ -109,7 +126,7 @@ export function runOn(n: BNode, board: string) {
   // Which build it runs is the session's choice, the same one a script gets.
   // Not on disk: offer it, so the node runs on the board it shows; declined,
   // it stays on this computer rather than showing a board it is not running on.
-  BB.Do('firmware.pick', { board, role: roleWord[n.k] ?? '' }).then(r => {
+  pick(board, roleWord[n.k] ?? '', () => n.board === board).then(r => {
     if (n.board !== board) return;
     const v = r.value as { role: string; version: string; on_disk: boolean; fetch?: { verb: string; params: Record<string, unknown> } } | undefined;
     if (!r.ok || !v) { n.board = undefined; n.dev = undefined; toast(`${r.said} - ${n.name} stays on this computer.`); return; }

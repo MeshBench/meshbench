@@ -125,19 +125,28 @@ func (s *Sim) runCompanionLine(node, line string) error {
 	if len(fields) == 0 {
 		return fmt.Errorf("no command")
 	}
-	head, args := fields[0], fields[1:]
 	if _, ok := s.comps[node]; !ok {
 		if err := s.connectCompanion(node); err != nil {
 			return err
 		}
 	}
+	c, ok := companionCommand(line)
+	if !ok {
+		return fmt.Errorf("no command %q for a companion", fields[0])
+	}
+	_, err := c.run(s, node, fields[1:])
+	return err
+}
+
+// companionCommand is the command a line begins with, by either of its names.
+func companionCommand(line string) (cliCommand, bool) {
+	head, _, _ := strings.Cut(strings.TrimSpace(line), " ")
 	for _, c := range meshcliCommands {
-		if head == c.name || (c.short != "" && head == c.short) {
-			_, err := c.run(s, node, args)
-			return err
+		if head != "" && (head == c.name || head == c.short) {
+			return c, true
 		}
 	}
-	return fmt.Errorf("no command %q for a companion", head)
+	return cliCommand{}, false
 }
 
 // resetSendClock forgets what has been said, for a run starting over.

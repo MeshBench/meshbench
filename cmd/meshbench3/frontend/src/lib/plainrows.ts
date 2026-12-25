@@ -1,4 +1,4 @@
-// What each thing on This machine is for, in a line a newcomer can act on. The
+// What each thing on This computer is for, in a line a newcomer can act on. The
 // session's own account, which names the parts and the folders, stays behind
 // "More": this is wording, so it lives with the page.
 type Plain = { title: string; line: string };
@@ -11,6 +11,8 @@ const PLAIN: Record<string, Plain> = {
   'terrain heights': { title: 'Hills and valleys', line: 'The ground between nodes. Without it every link looks better than it is.' },
   'virtual-sx1262': { title: 'Radio chip', line: 'The radio inside every emulated board.' },
   'qemu-system-xtensa': { title: 'ESP32 boards', line: 'Runs Heltec, LilyGo and other ESP32 boards.' },
+  'usbip-win2': { title: 'USB driver', line: 'Lets Windows see a virtual board as if it were plugged in.' },
+  zig: { title: 'Build tools', line: 'Build a MeshCore branch or pull request to try it here. The first build downloads them.' },
   renode: { title: 'nRF52 boards', line: 'Runs RAK4631, T114 and other nRF52 boards.' },
   'qemu-system-x86_64': { title: 'Linux boards: the emulator', line: 'Only needed for firmware that runs on a Raspberry Pi or similar.' },
   'linux-vm': { title: 'Linux boards: the system', line: 'Only needed for firmware that runs on a Raspberry Pi or similar.' },

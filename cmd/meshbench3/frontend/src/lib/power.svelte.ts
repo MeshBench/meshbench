@@ -68,18 +68,23 @@ function stale(i: number, v: Power): boolean {
 // bench supply and never runs flat; with only a panel it runs on the sun.
 const wired = (i: number) => { const s = supply(i); return !!(s.batt || s.solar || s.usb); };
 
+// placed is whether the session has node i yet: a part is on the drawing a
+// moment before it, and asking about one too soon was refused out loud.
+const placed = (i: number) => !!BV.view?.nodes?.some(n => n.name === MB.nodes[i].name);
+
 // push tells the session what powers every node whose wiring changed. A node
 // with nothing wired is on the bench supply, and the session is told so, so a
 // script sees the same bench the window does.
 export async function push() {
   for (let i = 0; i < MB.nodes.length; i++) {
+    if (!placed(i)) continue;
     const p = wired(i) ? params(i) : { node: MB.nodes[i].name, capacity_mah: '0', panel_w: '0', usb: 'bench' };
     const k = JSON.stringify(p);
     if (sent[p.node] === k) continue;
     sent[p.node] = k;
     const r = await BB.Do('node.power', p);
     P.said[p.node] = r.ok ? '' : r.said;
-    // A node not placed yet is refused; ask again on the next push.
+    // Refused, it is asked again on the next push.
     if (!r.ok) delete sent[p.node];
   }
 }
@@ -95,6 +100,7 @@ export async function read() {
       delete P.by[name]; delete avgMa[name]; flat[name] = false;
       continue;
     }
+    if (!placed(i)) continue;
     const r = await BB.Do('node.power', { node: name });
     if (!r.ok) { P.said[name] = r.said; continue; }
     const v = r.value as Power;

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware/console"
@@ -74,8 +75,16 @@ type Sim struct {
 	// comeBack says a change took running firmware down and it is owed a
 	// start: see firmwarecomeback.go.
 	comeBack bool
-	// startedFor is the engine the last whole-mesh start was for.
-	startedFor *engine.Engine
+	// wasUp is the nodes that change took down, and partUp that they were
+	// not the whole network: only those are owed a start then.
+	wasUp  map[string]bool
+	partUp bool
+	// partsWait is PartsWait's.
+	partsWait bool
+	// startedFor is the engine the last whole-mesh start was for. Weakly: it is
+	// only compared, and an engine carries its run's whole record, which a
+	// reset has to let go of.
+	startedFor weak.Pointer[engine.Engine]
 	// removed is what the last change took out of the network, for undoing.
 	removed []scenario.Node
 	// installFn puts a loaded network in place - the world's copy, the
@@ -248,7 +257,9 @@ type Sim struct {
 	cpu       *cpuSampler
 	history   *nodeHistory
 	marks     scoreMarks
-	states    map[string]string
+	// network counts the networks opened, so work that outlives one can tell.
+	network int
+	states  map[string]string
 	// servedMu guards served and servedAddrs together, since a listener and
 	// its reachable addresses are one fact told across two maps. Close runs
 	// from a goroutine that is not the store's, so without this a verb
@@ -353,7 +364,8 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 	if s.eng != nil && fp == s.geomFP {
 		carried = s.eng.LinkCacheSnapshot()
 	}
-	if carried == nil {
+	fromDisk := carried == nil
+	if fromDisk {
 		// Nothing in this process, but perhaps on disk: a matrix measured in
 		// a previous launch for this exact geometry is this geometry's
 		// matrix, and reading it is a file open instead of a warm.
@@ -386,6 +398,10 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 			// of it lands on this primed cache, but the thing that gets to
 			// say every pair has actually been measured.
 			s.eng.RestoreLinkCache(carried)
+			if fromDisk {
+				// Ground that was missing when it was written may be here now.
+				s.eng.ForgetMissingGround()
+			}
 		}
 	}()
 	if s.eng != nil {

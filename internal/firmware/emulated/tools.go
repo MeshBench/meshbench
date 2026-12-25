@@ -10,7 +10,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/renode"
 )
 
@@ -69,7 +71,7 @@ func lookupTool(name string) (string, error) {
 	if p, ok := findIn(ToolsDir(), candidates); ok {
 		return p, nil
 	}
-	if p, err := exec.LookPath(name); err == nil {
+	if p, err := exec.LookPath(name); err == nil && !tool.pinned {
 		return p, nil
 	}
 	return "", tool.missing(name)
@@ -163,6 +165,9 @@ type emulatorTool struct {
 	// it is, so the chip model is libvirtualsx1262.so, .dylib or .dll and the
 	// name here has to stay the one a person and the catalogue both use.
 	files []string
+	// pinned is a tool only this release's own copy of will do, so one found
+	// on PATH is somebody else's version of it.
+	pinned bool
 }
 
 // missing is the error a boot fails with, and the only place that says how to
@@ -199,14 +204,44 @@ func findIn(dir string, candidates []string) (string, bool) {
 			subdirs = append(subdirs, filepath.Base(m))
 		}
 	}
+	// The chip model unpacks into a folder named for the platform, and on
+	// Windows no link leads into it.
+	if matches, err := filepath.Glob(filepath.Join(dir, radioLibName+"-*", "lib")); err == nil {
+		for _, m := range matches {
+			subdirs = append(subdirs, filepath.Join(filepath.Base(filepath.Dir(m)), "lib"))
+		}
+	}
+	// The compiler's folder carries its version.
+	if matches, err := filepath.Glob(filepath.Join(dir, firmware.BuildToolsDir, "zig-*")); err == nil {
+		for _, m := range matches {
+			subdirs = append(subdirs, filepath.Join(firmware.BuildToolsDir, filepath.Base(m)))
+		}
+	}
 	for _, sub := range subdirs {
 		for _, cand := range candidates {
-			if p := filepath.Join(dir, sub, cand); fileExists(p) {
+			if p := filepath.Join(dir, sub, cand); fileExists(p) && whole(p) {
 				return p, true
 			}
 		}
 	}
 	return "", false
+}
+
+// whole is whether an unpacked Renode has its own files beside it. A download
+// that stopped half way left the program and not the chip descriptions, was
+// taken for installed, and every nRF52 board waited out its start on it. A
+// Renode somebody put here themselves is theirs, and is not judged.
+func whole(p string) bool {
+	real, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return false
+	}
+	dir := filepath.Dir(real)
+	unpacked, _ := filepath.Match("renode*-portable", filepath.Base(dir))
+	if !unpacked && !strings.HasSuffix(dir, filepath.Join("Renode.app", "Contents", "MacOS")) {
+		return true
+	}
+	return fileExists(filepath.Join(dir, "platforms", "cpus", "nrf52840.repl"))
 }
 
 func fileExists(p string) bool {
@@ -234,8 +269,8 @@ var radioLibFiles = func() []string {
 	}
 }()
 
-// emulatorTools is the three things an emulated node needs on this machine, and
-// what a person is owed when one of them is absent.
+// emulatorTools is what an emulated node needs on this machine, with the
+// compiler a source build needs, and what a person is owed when one is absent.
 var emulatorTools = map[string]emulatorTool{
 	radioLibName: {
 		env:   EnvRadioLib,
@@ -264,6 +299,12 @@ var emulatorTools = map[string]emulatorTool{
 		need:  "a build for a Linux board cannot start on this computer without it",
 		ours: "It is put together on this computer from Ubuntu's own packages " +
 			"when it is fetched",
+	},
+	"zig": {
+		env:    "MESHBENCH_ZIG",
+		need:   "a branch or pull request cannot be built without it",
+		pinned: true,
+		ours:   "It is Zig, whose compiler carries everything a build needs",
 	},
 	"renode": {
 		env:  renode.EnvRenode,

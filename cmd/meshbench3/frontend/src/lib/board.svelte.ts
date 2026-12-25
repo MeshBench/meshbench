@@ -5,6 +5,7 @@ import { Events } from '@wailsio/runtime';
 import { BB } from './api';
 import { ensureReady, fresh } from './store.svelte';
 import { warned } from './messages.svelte';
+import { untilTaken } from './resend';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
@@ -49,10 +50,12 @@ export function crashOf(name: string) { return BV.view?.nodes?.find(n => n.name 
 // shape is what the session needs to know about the board; when it changes,
 // the board is synced.
 export function shape() {
-  // A node on a board whose image is not on disk yet runs here until it is.
-  const nodes = MB.nodes.filter(n => kindOf[n.k]).map(n => {
+  // A node moved to a board whose image is not on disk yet runs here until it
+  // is; one put down as that board waits for it, never having run as anything.
+  const nodes = MB.nodes.filter(n => kindOf[n.k] && !(n.board && !n.bbuild && !BV.view?.nodes?.some(v => v.name === n.name))).map(n => {
     const emu = !!(n.board && n.bbuild);
-    return { name: n.name, kind: n.k, build: n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k), board: emu ? n.board : '' };
+    const build = n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k);
+    return { name: n.name, kind: n.k, build, board: emu ? n.board : '', ...(!emu && n.linux?.build === build ? { linux: n.linux!.launch } : {}) };
   });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
   // A wired generator feeds its repeaters from one feeder node, there from
@@ -79,9 +82,13 @@ export function sync() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     BV.syncing = true;
-    const r = await BB.Sync(s.nodes, s.links);
+    const r = await untilTaken(() => BB.Sync(s.nodes, s.links), () => pending === k);
+    // A newer drawing is on its way, and what it is told replaces this.
+    if (pending !== k) return;
     BV.syncing = false;
     BV.said = r.said;
+    // Forgotten, or the same drawing would never be sent again.
+    if (!r.ok) pending = '';
   }, 700);
 }
 

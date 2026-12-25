@@ -1,6 +1,7 @@
 <script lang="ts">
   // Every receiver's view of every frame, kept in a file for Wireshark or
   // watched live in it. The Dock's Record packets menu does the same.
+  import { leaf } from './paths';
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { packetsLive, packetsToFile } from './packets.svelte';
@@ -9,7 +10,7 @@
 </script>
 
 {#if D.view?.capture}
-  <div class="card"><b><i class="rec"></i>Recording to {D.view.capture.split('/').pop()}</b><span class="n">{D.view.capture}</span><button type="button" class="btn" onclick={stop}>Stop</button></div>
+  <div class="card"><b><i class="rec"></i>Recording to {leaf(D.view.capture)}</b><span class="n">{D.view.capture}</span><button type="button" class="btn" onclick={stop}>Stop</button></div>
 {:else}
   <button type="button" class="opt" onclick={packetsToFile}><b>Record to a file</b><span class="n">A pcapng file, one entry per receiver per frame, with how strong it was. Opens in Wireshark later.</span></button>
   <button type="button" class="opt" onclick={packetsLive}><b>Watch live in Wireshark</b><span class="n">Opens Wireshark with MeshBench's dissector, so each field is named as it arrives.</span></button>

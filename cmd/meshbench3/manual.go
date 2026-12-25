@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/resource"
+	inwords "github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // ManualCopy says whether the manual is on this computer, and since when.
@@ -32,9 +33,15 @@ func (b *Bridge) FetchManual() Result {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	if err := resource.DefaultManual().Fetch(ctx, nil); err != nil {
-		return Result{Said: err.Error()}
+		return notKept(err)
 	}
 	return Result{OK: true, Said: "The manual is on this computer; Help opens it from here now"}
+}
+
+// notKept says why the manual could not be copied, in the words every other
+// download uses.
+func notKept(err error) Result {
+	return Result{Said: "The manual was not copied: " + inwords.Why(err)}
 }
 
 var manualPage = regexp.MustCompile(`^[a-z0-9-]+$`)

@@ -163,6 +163,13 @@ func recordChecksum(bin string, body []byte) error {
 	return os.WriteFile(checksumSidecarPath(bin), []byte(hex.EncodeToString(sum[:])+"\n"), 0o644)
 }
 
+// downloaded reports whether a cached build came from a release, rather than
+// from an import or a build made here: a digest is recorded only for the first.
+func downloaded(bin string) bool {
+	_, err := os.Stat(checksumSidecarPath(bin))
+	return err == nil
+}
+
 // checksumOK reports whether a cached binary still has the bytes it was
 // written with.
 //
@@ -217,7 +224,7 @@ func Resolve(ctx context.Context, explicit, role, version, cacheDir string) (str
 	c := sharedCatalogue(cacheDir)
 	path, err := c.Ensure(ctx, role, version)
 	if err != nil {
-		return "", fmt.Errorf("%w\n\nBuild one with meshcore-native's build.sh, or set %s to your own",
+		return "", fmt.Errorf("%w\n\nThe Firmware page can build one from its branch, or set %s to your own",
 			err, EnvNativeBinary)
 	}
 	return path, nil

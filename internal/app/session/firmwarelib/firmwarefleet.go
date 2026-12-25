@@ -27,7 +27,7 @@ func (g fleetGroup) installedIn(installed []firmware.Installed) bool {
 
 // fleetGroups is what the open network's nodes run, each group with whether
 // its build is here and the newer release from whoever published it.
-func fleetGroups(nodes []scenario.Node, all []shelfBuild, installed []firmware.Installed) []map[string]any {
+func fleetGroups(nodes []scenario.Node, all []shelfBuild, read map[string]bool, installed []firmware.Installed) []map[string]any {
 	var groups []*fleetGroup
 	by := map[string]*fleetGroup{}
 	for _, n := range nodes {
@@ -48,7 +48,7 @@ func fleetGroups(nodes []scenario.Node, all []shelfBuild, installed []firmware.I
 		have := g.installedIn(installed)
 		row := map[string]any{"role": g.role, "board": g.board, "version": g.version, "nodes": g.nodes, "on_disk": have}
 		if cur, newer, ok := lineOf(all, *g); ok {
-			row["source"] = cur.Source
+			row["source"], row["checked"] = cur.Source, read[cur.Source]
 			if cur.fetch != nil && !have {
 				row["fetch"] = cur.fetch
 			}

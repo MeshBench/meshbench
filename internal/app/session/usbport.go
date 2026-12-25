@@ -5,14 +5,18 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
 // usbHub is the session's one USB/IP server, started the first time a node
@@ -71,34 +75,41 @@ func usbAddr(addr string) (server, busid string) {
 type attach struct {
 	run   func() ([]byte, error) // plugs it in, asking for a password
 	shown string                 // the same thing to run by hand, where there is one
+	asks  bool                   // whether the system asks for an administrator first
 }
 
-// attachHere is how this computer plugs a device in, as the administrator that
-// needs, or why it cannot.
+// errNoUSBDriver is Windows without the driver that would see a node. It is
+// told apart from the rest because it is the one MeshBench can fetch.
+var errNoUSBDriver = errors.New("Windows needs a USB driver before it can see a board, and this computer does not have it yet") //nolint:staticcheck // the system's name starts the sentence
+
+// attachHere is how this computer plugs a device in, or why it cannot. Linux
+// needs an administrator for it; Windows' driver takes it from anybody.
 func attachHere(server, busid string) (attach, error) {
 	args := []string{"attach", "-r", "127.0.0.1", "-b", busid}
 	if i := strings.LastIndex(server, ":"); i >= 0 && server[i+1:] != "3240" {
 		args = append([]string{"--tcp-port", server[i+1:]}, args...)
 	}
 	usbipCmd := "usbip " + strings.Join(args, " ")
-	_, noTool := exec.LookPath("usbip")
+	tool, haveTool := usbip.Tool()
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exec.LookPath("pkexec"); err != nil {
 			return attach{}, fmt.Errorf("plugging in needs the system's password prompt (pkexec), which this computer does not have")
 		}
-		a := attach{run: func() ([]byte, error) { return attachLinux(server, busid, "pkexec") }}
-		if noTool == nil {
+		a := attach{asks: true, run: func() ([]byte, error) { return attachLinux(server, busid, "pkexec") }}
+		if haveTool {
 			a.shown = "sudo sh -c 'modprobe vhci-hcd && " + usbipCmd + "'"
 		}
 		return a, nil
 	case "windows":
-		if noTool != nil {
-			return attach{}, fmt.Errorf("Windows needs a USB/IP driver to see a node as a USB device, and this computer has none: usbip-win2 is the signed one") //nolint:staticcheck // the system's name starts the sentence
+		if !haveTool {
+			return attach{}, errNoUSBDriver
 		}
-		cmd := "Start-Process usbip -Verb RunAs -Wait -ArgumentList '" + strings.Join(args, " ") + "'"
-		return attach{shown: usbipCmd, run: func() ([]byte, error) {
-			return exec.Command("powershell", "-NoProfile", "-Command", cmd).CombinedOutput() //nolint:gosec,noctx // usbip by name, with the port this session served; it waits for the person at the prompt
+		// Once: a device that has gone is reported, not waited for in the
+		// driver long after the board was put away.
+		args = append(args, "--once")
+		return attach{shown: `& "` + tool + `" ` + strings.Join(args, " "), run: func() ([]byte, error) {
+			return firmware.HideConsole(exec.Command(tool, args...)).CombinedOutput() //nolint:gosec,noctx // the driver's own command, with the port this session served
 		}}, nil
 	}
 	return attach{}, fmt.Errorf("a Mac has no way to see a node as a USB device")
@@ -118,50 +129,84 @@ func attachLinux(server, busid string, as ...string) ([]byte, error) {
 	}
 	defer func() { _ = f.Close() }()
 	argv := append(as, "sh", "-c", usbip.AttachScript(devid, speed))
-	cmd := exec.Command(argv[0], argv[1:]...) //nolint:gosec,noctx // pkexec by name, and a script of our own; it waits for the person at the prompt
+	cmd := firmware.HideConsole(exec.Command(argv[0], argv[1:]...)) //nolint:gosec,noctx // pkexec by name, and a script of our own; it waits for the person at the prompt
 	cmd.Stdin = f
 	return cmd.CombinedOutput()
 }
 
 // usbTarget is a node the session offers as a USB device, by name.
-func (s *Sim) usbTarget(name string) (addr string, attached func() bool, ok bool) {
-	if l, ok := s.servedLink(name); ok && l.Kind == "usb" {
-		return l.Addr, l.Attached, true
+func (s *Sim) usbTarget(name string) (*engine.CompanionLink, bool) {
+	l, ok := s.servedLink(name)
+	return l, ok && l.Kind == "usb"
+}
+
+// cpDriver is where Silicon Labs keeps the CP2102's Windows driver. The other
+// chips a board here presents use the serial driver Windows comes with.
+const cpDriver = "https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers"
+
+// hostSees says what the operating system made of an attached device: the
+// port to pick, or what stands in the way of there being one.
+func hostSees(d *usbip.Device) map[string]any {
+	at := d.OnHost()
+	switch {
+	case at.Port != "":
+		return map[string]any{"port": at.Port, "label": at.Label}
+	case at.NoDriver && d.Chip == usbip.CP210x:
+		return map[string]any{"waiting": "Windows has no driver for this board's USB chip, a CP2102, yet. Online, it may find one by itself within a few minutes. Otherwise install the one its maker offers, as for a real board", "driver_page": cpDriver}
+	case at.NoDriver:
+		return map[string]any{"waiting": "Windows is still setting this board up"}
+	case at.Stopped:
+		return map[string]any{"waiting": "Windows has a driver for this board and it has not started. If this stays, unplug the board and plug it in again"}
 	}
-	return "", nil, false
+	return map[string]any{}
 }
 
 func registerUSBVerbs(st *state.Store, s *Sim) {
 	st.Handle("usb.state", func(_ *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		addr, attached, ok := s.usbTarget(name)
+		l, ok := s.usbTarget(name)
 		if !ok {
-			return map[string]any{"node": name, "served": false}, nil
+			return map[string]any{"node": name, "served": false, "unplugged": s.isBlankBoard(name)}, nil
 		}
-		server, busid := usbAddr(addr)
+		server, busid := usbAddr(l.Addr)
 		h := s.usb()
 		h.mu.Lock()
 		plugging, failed := h.plugging[name], h.failed[name]
 		h.mu.Unlock()
 		out := map[string]any{"node": name, "served": true, "server": server, "busid": busid,
-			"attached": attached(), "plugging": plugging, "failed": failed}
+			"attached": l.Attached(), "plugging": plugging, "failed": failed}
+		if l.Attached() {
+			maps.Copy(out, hostSees(l.USB()))
+		}
 		if a, err := attachHere(server, busid); err != nil {
-			out["cannot"] = err.Error()
-		} else if a.shown != "" {
-			out["command"] = a.shown
+			out["cannot"], out["needs_driver"] = err.Error(), errors.Is(err, errNoUSBDriver)
+		} else {
+			out["asks"] = a.asks
+			if a.shown != "" {
+				out["command"] = a.shown
+			}
 		}
 		return out, nil
 	})
 	st.Handle("usb.plug", func(w *state.World, p any) (any, error) {
 		name, _ := stringField(p, "node")
-		addr, attached, ok := s.usbTarget(name)
+		l, ok := s.usbTarget(name)
+		if !ok && s.isBlankBoard(name) {
+			// Unplugged before: the board is still powered, so the cable
+			// goes back in.
+			if err := s.serveBlank(st, name); err != nil {
+				return nil, err
+			}
+			w.Endpoints = s.endpoints()
+			l, ok = s.usbTarget(name)
+		}
 		if !ok {
 			return nil, fmt.Errorf("%s is not served over USB: serve it with bench.serve kind=usb first", name)
 		}
-		if attached() {
+		if l.Attached() {
 			return nil, fmt.Errorf("%s is already plugged in", name)
 		}
-		how, err := attachHere(usbAddr(addr))
+		how, err := attachHere(usbAddr(l.Addr))
 		if err != nil {
 			return nil, err
 		}
@@ -180,7 +225,11 @@ func registerUSBVerbs(st *state.Store, s *Sim) {
 			}
 			_, _ = st.Do(context.Background(), "usb.plugged", map[string]any{"node": name, "failed": why})
 		}()
-		w.Say(name + ": plugging in; the system asks for an administrator's password")
+		said := ": plugging in"
+		if how.asks {
+			said += "; the system asks for an administrator's password"
+		}
+		w.Say(name + said)
 		return map[string]any{"node": name, "plugging": true}, nil
 	})
 	st.HandleInternal("usb.plugged", func(w *state.World, p any) (any, error) {

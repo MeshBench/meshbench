@@ -125,6 +125,9 @@ func toolchainGroup(rows []state.ResourceRow, found map[string]string) state.Set
 // that is Linux already: they were rows marked as trouble that nothing there
 // would ever ask for.
 func neededHere(name string) bool {
+	if name == "zig" {
+		return false // for building from source: no node waits on it
+	}
 	return linuxvm.Wanted() || (name != "linux-vm" && name != "qemu-system-x86_64")
 }
 

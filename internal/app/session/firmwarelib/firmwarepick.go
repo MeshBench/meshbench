@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -50,6 +51,36 @@ func pickImage(rows []state.FirmwareRow, board, role string) (state.FirmwareRow,
 	return state.FirmwareRow{}, false
 }
 
+// spokenRole is a role as a person says it: "simple_room_server" is MeshCore's
+// name for a folder.
+func spokenRole(role string) string {
+	switch {
+	case role == "simple_repeater":
+		return "repeater"
+	case strings.HasPrefix(role, "companion"):
+		return "companion"
+	case role == "simple_room_server":
+		return "room server"
+	}
+	return role
+}
+
+// nothingToPick says why there is no build to offer. That is three different
+// answers, each with its own code, and only one of them is that MeshCore has
+// not published the build.
+func nothingToPick(c *catalogue, board, role string) error {
+	name, role := strings.ReplaceAll(board, "_", " "), spokenRole(role)
+	switch {
+	case c.published == nil || c.fetching:
+		return control.WithCode(control.Conflict,
+			fmt.Errorf("still asking what is published for %s; try again in a few seconds", name))
+	case c.boardsDown:
+		return control.WithCode(control.Unavailable,
+			fmt.Errorf("the list of published board images could not be fetched (GitHub refused or did not answer), so no %s build for %s is known; it is asked again in two minutes", role, name))
+	}
+	return control.WithCode(control.NotFound, fmt.Errorf("no published %s build for %s yet", role, name))
+}
+
 // registerFirmwarePick answers which build a node should run on a board, so
 // the window offers what the session would choose rather than a rule of its
 // own.
@@ -64,18 +95,8 @@ func registerFirmwarePick(st *state.Store, s *session.Sim) {
 		fillLibrary(s, w)
 		r, ok := pickImage(w.Library, board, role)
 		if !ok {
-			// Nothing to pick is three different answers, and only one of
-			// them is that MeshCore has not published the build.
-			name := strings.ReplaceAll(board, "_", " ")
-			c := catalogueOf(s)
 			startPublishedFetch(s, st)
-			switch {
-			case c.published == nil || c.fetching:
-				return nil, fmt.Errorf("still asking what is published for %s; try again in a few seconds", name)
-			case c.boardsDown:
-				return nil, fmt.Errorf("the list of published board images could not be fetched (GitHub refused or did not answer), so no %s build for %s is known; it is asked again in two minutes", role, name)
-			}
-			return nil, fmt.Errorf("no published %s build for %s yet", role, name)
+			return nil, nothingToPick(catalogueOf(s), board, role)
 		}
 		out := map[string]any{"board": board, "role": r.Role, "version": r.Version, "on_disk": r.OnDisk}
 		if !r.OnDisk {

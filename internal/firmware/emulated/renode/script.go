@@ -5,6 +5,7 @@ package renode
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // EnvRenode overrides the Renode executable, as EnvQEMU does for the other
@@ -243,3 +244,8 @@ inputs: Miscellaneous.MeshBenchInputs @ sysbus 0x%X
 	}
 	return s
 }
+
+// Path is a file's path as a Renode command takes it after its @. A space ends
+// the path unless it is escaped, and the folder of somebody whose account is
+// "Jane Smith" has one.
+func Path(p string) string { return strings.ReplaceAll(p, " ", `\ `) }

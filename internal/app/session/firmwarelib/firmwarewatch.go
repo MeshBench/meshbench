@@ -134,7 +134,7 @@ func boardOrHost(b string) string {
 }
 
 // replaceBuild writes the new build beside the old and renames it over it.
-// A rename rather than a write in place, because a node may be running the
+// Swapped in rather than written in place, because a node may be running the
 // old file: a program being executed cannot be opened for writing on Linux,
 // and an emulator part way through reading an image would read half of each.
 func replaceBuild(src, dst string, f emulated.FileFacts, executable bool) error {
@@ -149,7 +149,7 @@ func replaceBuild(src, dst string, f emulated.FileFacts, executable bool) error 
 		err = os.Chmod(tmp, 0o755) //nolint:gosec // a build for this machine has to be executable
 	}
 	if err == nil {
-		err = os.Rename(tmp, dst)
+		err = firmware.SwapIn(tmp, dst)
 	}
 	if err != nil {
 		_ = os.Remove(tmp)

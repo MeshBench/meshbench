@@ -3,6 +3,7 @@ package usbip
 import (
 	"encoding/binary"
 	"sync"
+	"sync/atomic"
 	"unicode/utf16"
 )
 
@@ -19,11 +20,14 @@ type Device struct {
 	Product  string
 	Serial   string
 	// Chip is the USB serial chip presented: empty for a CDC-ACM device -
-	// the chip's own USB port - or CP210x for the bridge some boards carry.
+	// the chip's own USB port - or CP210x or CH9102 for the bridge some boards
+	// carry.
 	Chip string
 
 	// ToNode carries what the host sent. Required.
 	ToNode func([]byte) error
+	// FromNode sees what the node says on its way to the host. May be nil.
+	FromNode func([]byte)
 	// Lines and Baud report the host's control lines and line coding; either
 	// may be nil.
 	Lines func(dtr, rts bool)
@@ -35,12 +39,25 @@ type Device struct {
 	// dtr and rts are the lines as a CP210x host last set them: it changes
 	// them one at a time under a mask, where CDC sends both every time.
 	dtr, rts bool
-	wake     chan struct{}
-	closed   bool
+	// set is what a CP210x was last told, by request, to be read back.
+	set    map[byte][]byte
+	wake   chan struct{}
+	closed bool
+	muted  atomic.Bool
 }
+
+// Mute has the device's port carry nothing either way, as while the chip
+// behind it is held in reset. The port itself stays plugged in.
+func (d *Device) Mute(on bool) { d.muted.Store(on) }
 
 // Write is the node's serial output, held until the host reads it.
 func (d *Device) Write(p []byte) (int, error) {
+	if d.muted.Load() {
+		return len(p), nil
+	}
+	if d.FromNode != nil {
+		d.FromNode(p)
+	}
 	d.mu.Lock()
 	// Bounded like a UART's buffer: a host that never reads must not grow
 	// this for ever. The oldest output goes first, as it would on a cable.
@@ -137,6 +154,9 @@ func (d *Device) control(setup [8]byte, data []byte) (reply []byte, ok bool) {
 			return nil, false
 		}
 		return clip(r)
+	}
+	if d.Chip == CH9102 && reqType&0x60 == 0x40 {
+		return clip(d.ch9102Control(reqType, req, value, length))
 	}
 	switch {
 	case reqType == 0x80 && req == 6: // GET_DESCRIPTOR

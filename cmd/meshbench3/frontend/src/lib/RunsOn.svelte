@@ -10,7 +10,7 @@
   import DownloadBar from './DownloadBar.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import { F } from './files.svelte';
-  import { EMU, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
+  import { EMU, loadProfiles, loadLibrary, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
 
   let { n, builds }: { n: BNode; builds: string[] } = $props();
   const prof = $derived(profileOf(n.board));
@@ -21,6 +21,10 @@
   let picking = $state(false);
   const onBoard = $derived(!!n.board || picking);
 
+  // Read again as each download lands: a board that needed Renode said so for
+  // the rest of the session after Renode had arrived.
+  const landed = $derived(Object.values(DL).filter(d => d.finished && !d.failed).length);
+  $effect(() => { void landed; void loadProfiles(); loadLibrary(); });
   // The emulator tools by the names somebody would recognise.
   const TOOL: Record<string, string> = { 'virtual-sx1262': 'the radio chip model', 'qemu-system-xtensa': 'QEMU', renode: 'Renode' };
   const needs = (p: { missing_tools?: string[] }) => (p.missing_tools ?? []).map(t => TOOL[t] ?? t);
@@ -40,12 +44,12 @@
 
   {#if !onBoard}
     <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
-    {#if n.build}<NodeLinux node={n.name} build={n.build} />{/if}
+    {#if n.build}<NodeLinux node={n.name} build={n.build} api={BB} own={n.linux?.build === n.build ? n.linux.launch : null} onset={l => (n.linux = l ? { build: n.build!, launch: l } : undefined)} />{/if}
     {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>
     {#if !n.board}<p class="note">Pick the board to emulate. Nothing changes until you do.</p>{/if}
-    {#if n.board && needs(EMU.profiles.find(p => p.board === n.board) ?? {}).length}<p class="note need-row">{boardLabel(n.board)} needs {and(needs(EMU.profiles.find(p => p.board === n.board) ?? {}))} on this computer before it can start. <button type="button" class="lnk" onclick={() => (F.system = 'machine')}>Download in This machine</button></p>{/if}
+    {#if n.board && needs(EMU.profiles.find(p => p.board === n.board) ?? {}).length}<p class="note need-row">{boardLabel(n.board)} needs {and(needs(EMU.profiles.find(p => p.board === n.board) ?? {}))} on this computer before it can start. <button type="button" class="lnk" onclick={() => (F.system = 'machine')}>Download in This computer</button></p>{/if}
     <div class="boards">
       {#each boardsFor(n.k) as p}
         <button type="button" class="bd" aria-pressed={n.board === p.board} onclick={() => { picking = false; runOn(n, p.board); }}>
@@ -85,10 +89,10 @@
   .top{display:flex;align-items:center;gap:8px}.top b{font-weight:600;font-size:14px}.top small{margin-left:auto;color:var(--dim);font-size:12px}
   .say{font-size:12.5px;color:var(--dim);line-height:1.45}
   .boards{display:flex;flex-direction:column;gap:5px;max-height:232px;overflow:auto}
-  .bd{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--ink);text-align:left;min-height:44px}
+  .bd{display:flex;flex:none;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--ink);text-align:left;min-height:44px}
   .bd[aria-pressed=true]{border-color:var(--crest);background:var(--s3)}
-  .nm{display:flex;flex-direction:column;min-width:0}.nm b{font-weight:600;font-size:13px}.nm small{color:var(--dim);font-size:12px}
-  .pw{margin-left:auto;font-size:11.5px;color:var(--dim);white-space:nowrap}.pw.ok{color:var(--pass)}
+  .nm{display:flex;flex:1;flex-direction:column;min-width:0}.nm b{font-weight:600;font-size:13px}.nm small{color:var(--dim);font-size:12px}
+  .pw{flex:none;font-size:11.5px;color:var(--dim);white-space:nowrap}.pw.ok{color:var(--pass)}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
   .fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
   .note{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}

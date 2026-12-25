@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaf } from './lib/paths';
   import { bestCase } from './lib/bestcase';
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
@@ -28,6 +29,7 @@
   import ContextMenu from './lib/ContextMenu.svelte';
   import Splitter from './lib/Splitter.svelte';
   import { share } from './lib/across.svelte';
+  import { chord } from './lib/keys';
 
   let chooser = $state(false);
   $effect(() => { if (chooser) listBoards(); });
@@ -57,6 +59,8 @@
     const st = await BF.Start();
     // A page that reloaded still has the bench it was showing.
     await restoreDrawing(); if (MB.nodes.length) F.board = true;
+    // A Breadboard left on its own is what there is to show: the map had nothing to draw, and said it was opening.
+    if (F.board && !fieldOpen()) { S.lens = 'bench'; S.flow = ''; S.home = false; }
     let v = (st.view || startAs()).toLowerCase();
     v = VIEWS[v] ?? v;
     if (v === 'breadboard') openBoard('');
@@ -225,7 +229,7 @@
     {:else}<span title={said}>{said}</span>{/if}
     {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => openItem('run', 'jobs')}>{j}</button>{/each}
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => openItem('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
-    {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {D.view.capture.split('/').pop()}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
+    {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {leaf(D.view.capture)}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
     <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
@@ -267,7 +271,7 @@
 {#if help}
   <div class="help" role="dialog" aria-label="Shortcuts">
     <h3>Getting around</h3>
-    <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
+    <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
     <div class="row"><button type="button" class="btn" onclick={() => { help = false; F.system = 'help'; }}>More help</button><button type="button" class="btn" onclick={() => (help = false)}>Close</button></div>
   </div>
 {/if}

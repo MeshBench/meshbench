@@ -13,6 +13,7 @@ import (
 func init() {
 	session.RegisterDomain(registerResources)
 	session.RegisterDomain(registerSetup)
+	session.RegisterDomain(registerInstall)
 	session.RegisterSetupRebuild(rebuildSetup)
 }
 

@@ -147,7 +147,7 @@ machine LoadPlatformDescription @%[1]s/gpiolatch.repl
 
 %[5]s
 %[9]s%[11]s Connect
-%[8]s%[7]s%[10]s`, SupportDir(), firmware.SafeNodeName(e.NodeName), e.Platform, repl, flash,
+%[8]s%[7]s%[10]s`, renode.Path(SupportDir()), firmware.SafeNodeName(e.NodeName), renode.Path(e.Platform), renode.Path(repl), flash,
 		renode.UnregisterStockSPI(), renode.RenodeTrace(),
 		renode.ConsoleTerminal(conPort, e.ConsoleOnUSB), idle, e.renodeStart(), renode.RadioPath)
 	if err := os.WriteFile(script, []byte(body), 0o644); err != nil {
@@ -187,6 +187,8 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	if err != nil {
 		return err
 	}
+	// Renode has its own hold on it from the moment it starts.
+	defer func() { _ = log.Close() }()
 	// Renode's monitor reads commands from standard input, and a monitor at
 	// end of file quits. With nothing on stdin it ran the script, reached the
 	// end and shut the machine down about four hundred milliseconds later -
@@ -196,15 +198,14 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	if err != nil {
 		return err
 	}
-	e.qemu = exec.CommandContext(ctx, renodeBin,
-		"--disable-xwt", "--console", "-e", "include @"+script)
-	e.qemu.Stdin = stdin
-	e.qemu.Env = e.radioEnv
-	e.qemu.Stdout, e.qemu.Stderr = log, log
-	e.qemu.SysProcAttr = firmware.ChildProcAttr()
-	if err := e.qemu.Start(); err != nil {
+	cmd := exec.CommandContext(ctx, renodeBin,
+		"--disable-xwt", "--console", "-e", "include @"+renode.Path(script))
+	cmd.Stdin = stdin
+	cmd.Env = e.radioEnv
+	cmd.Stdout, cmd.Stderr = log, log
+	if e.qemu, err = startProcess(cmd); err != nil {
 		_, _ = hold.Close(), stdin.Close()
-		return fmt.Errorf("firmware: starting the emulator: %w", err)
+		return err
 	}
 	_ = stdin.Close()
 	e.renodeStdin = hold
@@ -229,10 +230,13 @@ func (e *EmulatedNode) openRenodeLogs(conPort int) (*os.File, error) {
 	}
 	conLog, err := os.Create(filepath.Join(e.Dir, consoleLogName))
 	if err != nil {
+		_ = log.Close()
 		return nil, err
 	}
 	if conPort != 0 {
 		e.console = firmware.NewConsoleSink(conLog)
+	} else {
+		_ = conLog.Close()
 	}
 	return log, nil
 }

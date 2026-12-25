@@ -203,6 +203,7 @@ func Register(st *state.Store, s *Sim) {
 			s.dropCompanion(name)
 		}
 		s.publishCompanions(w)
+		s.leaveResults(w)
 		runReplaced(s, w)
 		// The term the build settled on, now rather than at the first tick:
 		// a network opened and not yet run showed 0 dB in Validate and Live
@@ -339,6 +340,9 @@ func Register(st *state.Store, s *Sim) {
 	st.Handle("links.recompute", func(w *state.World, _ any) (any, error) {
 		// Also the verb a node move calls when the drag ends, so dragging a
 		// node across a country does not recompute every frame of the drag.
+		if s.eng != nil {
+			s.eng.ForgetMissingGround()
+		}
 		s.warm(st, len(w.Nodes))
 		return map[string]any{"warming": true}, nil
 	})
@@ -371,6 +375,7 @@ func Register(st *state.Store, s *Sim) {
 
 	registerBenchVerbs(st, s)
 	registerUSBVerbs(st, s)
+	registerFirewall(st)
 	registerUSBBlankVerbs(st, s)
 	registerRadioVerbs(st, s)
 	registerReplayVerbs(st, s)

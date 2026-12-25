@@ -17,8 +17,10 @@
     const k = await B.Ask('sim.kind', {}); real = (k.value as any)?.real ?? true;
     const n = await B.Ask('firmware.needed', {}); needs = ((n.value as any)?.roles ?? []) as Need[];
   }
-  let lastCount = -1;
-  $effect(() => { const c = D.nodes.length + (D.view?.closed ? 0 : 1); if (c !== lastCount) { lastCount = c; refresh(); } });
+  // Asked again when the network changes and when nodes start or stop: a build
+  // fetched by a script or another window shows first as nodes running it.
+  let seen = '';
+  $effect(() => { const now = `${D.nodes.length} ${D.view?.closed} ${running}`; if (now !== seen) { seen = now; refresh(); } });
   async function setReal(v: boolean) { const r = await B.Ask('sim.kind', { real: v }); toast(r.said); await refresh(); }
   // wanted is the build a role's nodes are pinned to, read off the nodes.
   function wanted(role: string) { return D.nodes.find(n => n.version?.startsWith(role) && n.state !== 'running')?.version ?? ''; }

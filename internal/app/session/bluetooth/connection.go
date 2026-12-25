@@ -21,10 +21,10 @@ const (
 	stateClosed     = "closed"
 )
 
-// advertWait is how long a connect waits for the board to advertise. A board
-// advertises within a second of booting, but an emulated one boots at its
-// own pace, and the first connect is often asked for straight after Play.
-const advertWait = 2 * time.Minute
+// advertWait is how long a connect waits for the board to advertise, in the
+// run's time. A board advertises soon after booting, and the first connect is
+// often asked for straight after Play.
+const advertWait = time.Minute
 
 // connection is the workbench's Bluetooth link to one board.
 type connection struct {
@@ -49,6 +49,13 @@ func (c *connection) set(state, why string) {
 	c.mu.Lock()
 	c.state, c.why = state, why
 	c.mu.Unlock()
+}
+
+// closed says whether somebody has disconnected it.
+func (c *connection) closed() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.state == stateClosed
 }
 
 // active says whether the connection is still trying or still up.
@@ -131,7 +138,9 @@ func (c *connection) run(air ble.Radio, pin uint32, havePIN bool, say func(strin
 
 // dial waits for the board to advertise and connects to it.
 func (c *connection) dial(air ble.Radio) (*ble.Central, error) {
-	central, err := air.Dial(advertWait)
+	ctx, stop := patience(c.eng, advertWait, c.closed)
+	defer stop()
+	central, err := air.Dial(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -146,6 +155,9 @@ func (c *connection) dial(air ble.Radio) (*ble.Central, error) {
 func (c *connection) fail(central *ble.Central, err error, say func(string)) {
 	if central != nil {
 		central.Link.Close()
+	}
+	if c.closed() {
+		return
 	}
 	c.set(stateFailed, err.Error())
 	say(fmt.Sprintf("%s: Bluetooth: %v", c.node, err))

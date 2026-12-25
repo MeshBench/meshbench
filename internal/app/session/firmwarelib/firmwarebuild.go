@@ -20,6 +20,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
@@ -70,6 +71,12 @@ func registerFirmwareBuild(st *state.Store, s *session.Sim) {
 // that was never started.
 func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	ctx := context.Background()
+	zig, err := buildTools(ctx, st, id)
+	if err != nil {
+		buildStopped(ctx, st, id, map[string]any{"role": "", "source": src, "tail": []string{}, "log": "",
+			"reason": "the build tools did not download: " + plain.Why(err)})
+		return
+	}
 	what := "building MeshCore from " + src
 	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: what, Total: len(roles)})
 
@@ -88,20 +95,19 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	// Which meshcore-native does the building matters as much as which
 	// MeshCore: an old copy fails on new MeshCore code with errors that look
 	// like MeshCore's, so the log names it.
-	script, _ := firmware.FindBuildScript()
+	by := zig
+	if script := firmware.FindBuildScript(); script != "" {
+		by = filepath.Dir(script)
+	}
 	built := map[string]any{}
 	for i, role := range roles {
-		_, _ = fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, filepath.Dir(script))
+		_, _ = fmt.Fprintf(sink, "== %s from %s, built by %s\n", role, src, by)
 		out, err := firmware.Build(ctx, firmware.BuildOptions{
-			Source: src, Role: role, Label: label, Log: sink,
+			Source: src, Role: role, Label: label, Log: sink, Zig: zig,
 		})
 		if err != nil {
-			reason := buildWhy(err, tail.lines())
-			_, _ = st.Do(ctx, "job.progress", state.Job{ID: id,
-				What: "build failed - " + reason, Done: i, Total: len(roles),
-				Finished: true, Failed: true})
-			_, _ = st.Do(ctx, "firmware.build_failed", map[string]any{
-				"role": role, "source": src, "reason": reason,
+			buildStopped(ctx, st, id, map[string]any{
+				"role": role, "source": src, "reason": buildWhy(err, tail.lines()),
 				"tail": tail.lines(), "log": logPath})
 			return
 		}
@@ -118,6 +124,13 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 	// The library last, so a caller that waits on the job and then reads it
 	// sees what was just built rather than what was there before.
 	_, _ = st.Do(ctx, "firmware.library", nil)
+}
+
+// buildStopped ends the build's job as failed and records why.
+func buildStopped(ctx context.Context, st *state.Store, id string, why map[string]any) {
+	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id,
+		What: fmt.Sprintf("build failed - %s", why["reason"]), Finished: true, Failed: true})
+	_, _ = st.Do(ctx, "firmware.build_failed", why)
 }
 
 // buildTailLines is how much of the toolchain's output comes back with a

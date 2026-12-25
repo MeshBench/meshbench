@@ -95,9 +95,26 @@ func Find(nameOrPath string) (string, bool, error) {
 			return cand, true, nil
 		}
 	}
+	// 4. One of the person's own, by the name it was saved under. Last, so a
+	//    script that names a shipped one gets it on every machine.
+	if dir, err := ProjectsDir(); err == nil && filepath.Base(nameOrPath) == nameOrPath {
+		p := filepath.Join(dir, strings.TrimSuffix(nameOrPath, ".json")+".json")
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p, false, nil
+		}
+	}
 	return "", false, fmt.Errorf(
-		"there is no network file at %q. The ones that come with MeshBench are %s", nameOrPath,
+		"there is no network file at %q, and none of yours is called that. The ones that come with MeshBench are %s", nameOrPath,
 		strings.Join(Embedded(), ", "))
+}
+
+// ProjectsDir is where a person's own networks are saved by name.
+func ProjectsDir() (string, error) {
+	cfg, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cfg, "meshbench", "projects"), nil
 }
 
 // candidates is the file names a given name might mean.

@@ -1,4 +1,4 @@
-package main
+package console
 
 import (
 	"fmt"
@@ -19,7 +19,7 @@ import (
 // is whenever somebody ran this from a terminal, we adopt the handles it did
 // not give us and the output appears where they expected it. If there is not,
 // which is the Start menu and Explorer, everything written to stderr goes to a
-// file instead - a refusal because reportFatal puts it there, and a panic
+// file instead - a refusal because ReportFatal puts it there, and a panic
 // because the error handle itself points at it.
 
 var (
@@ -37,7 +37,7 @@ const (
 )
 
 // errorGoesSomewhere says a person can read what is written to stderr, so
-// recordCrashes has nothing to do. Set by adoptConsole, which runs first.
+// RecordCrashes has nothing to do. Set by Adopt, which runs first.
 var errorGoesSomewhere bool
 
 // crashLog is the file stderr was pointed at, when there was no console to
@@ -77,9 +77,9 @@ func stdHandleMissing(which uintptr) bool {
 	return t == fileTypeUnknown
 }
 
-// adoptConsole gives the standard handles the console that started this
+// Adopt gives the standard handles the console that started this
 // process, for the ones that have nothing behind them.
-func adoptConsole() {
+func Adopt() {
 	// Asked before attaching, and that order is the point: AttachConsole
 	// installs console handles of its own, so afterwards there is no way to
 	// tell what the parent actually gave us - and what the parent gave us is
@@ -115,15 +115,15 @@ func adoptConsole() {
 	}
 }
 
-// recordCrashes points the process's error handle at the log, so a panic says
+// RecordCrashes points the process's error handle at the log, so a panic says
 // where it happened instead of vanishing.
 //
 // This is the failure the rest of this file could not reach. A refusal travels
-// through reportFatal, but the runtime prints a panic straight to the handle
+// through ReportFatal, but the runtime prints a panic straight to the handle
 // Windows reports for stderr and then exits, never through os.Stderr - so from
 // the Start menu, with no console and no handle, a crash leaves nothing
 // anywhere and the application has "started and disappeared".
-func recordCrashes() {
+func RecordCrashes() {
 	if errorGoesSomewhere {
 		return
 	}
@@ -139,7 +139,7 @@ func recordCrashes() {
 	// dies, because dying is when the write this exists for happens.
 	fmt.Fprintf(f, "%s  %s started with no console; anything below this "+
 		"line is what it wrote to stderr\n",
-		time.Now().Format(time.RFC3339), invoked())
+		time.Now().Format(time.RFC3339), filepath.Base(os.Args[0]))
 	os.Stderr = f
 	procSetStdHandle.Call(stdErrorHandle, f.Fd())
 	errorGoesSomewhere, crashLog = true, path
@@ -158,11 +158,11 @@ func errorLogPath() (string, error) {
 	return filepath.Join(dir, "meshbench-error.log"), nil
 }
 
-// reportFatal writes somewhere a person can find when there is no console.
+// ReportFatal writes somewhere a person can find when there is no console.
 //
 // Returns the path so the caller can name it, because a log nobody is told
 // about is the same silence one step removed.
-func reportFatal(msg string) string {
+func ReportFatal(msg string) string {
 	// Nothing to add when stderr already lands in the log: the message is
 	// in it by the time this is called, so writing it again would say it
 	// twice and then announce the path of the file being read.

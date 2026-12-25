@@ -228,8 +228,5 @@ func (t *Toolchain) writeLinuxVM(rel toolRelease, kernel []byte, image map[strin
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(final); err != nil {
-		return err
-	}
-	return os.Rename(tmp, final)
+	return replaceFolder("the Linux machine", tmp, final)
 }

@@ -16,11 +16,13 @@
   let link = $state<Link | null>(null);
   let pin = $state('');
   let busy = $state(false);
+  let paused = $state(false);
 
   async function read() {
     const r = await api.Do('bluetooth.state', { node });
     if (!r.ok) return;
-    const v = r.value as { connections: Link[] };
+    const v = r.value as { connections: Link[]; paused: boolean };
+    paused = v.paused;
     link = v.connections.find(c => c.node === node) ?? null;
   }
   $effect(() => { node; read(); const t = setInterval(read, 1500); return () => clearInterval(t); });
@@ -48,6 +50,7 @@
 
   const working = $derived(link?.state === 'connecting' || link?.state === 'pairing');
   const updating = $derived(link?.state === 'updating');
+  const held = $derived(paused && (working || updating));
   const headline = $derived(({
     open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…',
     updating: 'Updating over Bluetooth…', updated: 'Updated over Bluetooth',
@@ -62,6 +65,8 @@
     <p><b><i class:on={link.state === 'open' || link.state === 'updated'} class:busy={working || updating}></i>{named ? `${node}: ` : ''}{headline}</b>
       {#if link.state === 'open'}
         <span>Paired with {link.address}. An app you connect to {node} from its Connect tab now reaches the board over this link, as a phone would.</span>
+      {:else if held}
+        <span>The run is paused, so {node} stands still. Press Play and it carries on.</span>
       {:else if working}
         <span>The board has to advertise, accept the connection and check the PIN. On an emulated board that takes a few seconds.</span>
       {:else if updating}
@@ -77,7 +82,10 @@
     {#if updating}<progress max={link.total} value={link.sent}></progress>{/if}
     {#if link.state === 'failed' && link.why}<p class="err">{link.why}</p>{/if}
     {#if link.state === 'open' || working || updating}
-      <button type="button" class="btn" onclick={disconnect}>{updating ? 'Stop the update' : 'Disconnect'}</button>
+      <div class="row">
+        {#if held}<button type="button" class="btn pri" onclick={async () => { const r = await api.Do('sim.play', {}); if (!r.ok) toast(r.said); await read(); }}>Play</button>{/if}
+        <button type="button" class="btn" onclick={disconnect}>{updating ? 'Stop the update' : 'Disconnect'}</button>
+      </div>
     {:else}
       {#if link.companion}
         <div class="row">

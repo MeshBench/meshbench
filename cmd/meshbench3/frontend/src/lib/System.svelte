@@ -13,6 +13,7 @@
   import BootSettings from './BootSettings.svelte';
   import { BV } from './board.svelte';
   import { pickFolder } from './parts.svelte';
+  import { chord } from './keys';
   const SECTIONS = [['sim', 'Simulation'], ['boot', 'Boot settings'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['resources', 'Resources'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
@@ -116,7 +117,7 @@
       <Machine />
     {:else if F.system === 'help'}
       <h3>Help</h3>
-      <dl><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>Ctrl O</kbd> <kbd>Ctrl S</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>Ctrl W</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
+      <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>{chord('O')}</kbd> <kbd>{chord('S')}</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>{chord('W')}</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
       <h4>What this run assumes</h4>
       <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
       <h4>The manual</h4>

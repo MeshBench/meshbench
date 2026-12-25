@@ -45,7 +45,7 @@ var goals = []Goal{
 		[]string{"Click the line between them", "Read the verdict", "Open the numbers if you want them"},
 		[]string{"no link", "can't hear", "deaf", "blocked", "signal", "snr", "budget"}},
 	{"compare", "Is my firmware change better?", "Compare two builds",
-		[]string{"Pick the two builds", "Pick a test", "Run and read the verdict"},
+		[]string{"Pick the two builds", "See what will be run", "Read the verdict"},
 		[]string{"a/b", "ab test", "experiment", "firmware", "fork", "better", "regression"}},
 	{"mini", "Try an idea quickly", "On a breadboard, no map",
 		[]string{"Pick a template or drop nodes", "Drag them together, click links to set strength", "Send and watch"},
@@ -157,8 +157,11 @@ var modes = []Mode{
 	{"connect", "Connect", "Plug real things in", []Group{
 		{"Real clients and tools", []Item{
 			{"endpoint", "Connect an app", "Serve a node over TCP, BLE or serial so a real app can attach.",
-				[]string{"bench.serve", "bench.drop", "bench.refresh", "companion.connect", "companion.disconnect", "companion.configure", "companion.refresh", "companion.state", "companion.read", "companion.add_channel"},
-				[]string{"phone", "app", "ble", "bluetooth", "tcp", "serial", "usb", "channel"}, nil, false},
+				[]string{"bench.serve", "bench.drop", "bench.refresh", "companion.connect", "companion.disconnect", "companion.configure", "companion.refresh", "companion.state", "companion.read", "companion.add_channel", "firewall.state", "firewall.allow"},
+				[]string{"phone", "app", "ble", "bluetooth", "tcp", "serial", "usb", "channel", "firewall"}, nil, false},
+			{"blank", "Plug in a blank board", "A board out of the box, plugged into this computer over USB, for a web flasher to write.",
+				[]string{"usb.blank", "usb.blank.boards", "usb.blank.state", "usb.blank.finish", "usb.plug", "usb.state"},
+				[]string{"flash a board", "web flasher", "flasher", "flash", "blank", "virtual usb", "usb driver", "usb", "com port", "serial port", "plug in"}, nil, false},
 			{"network", "Network", "Each board's Bluetooth and Wi-Fi: the workbench reaches them as a phone would.",
 				[]string{"bluetooth.connect", "bluetooth.state", "bluetooth.disconnect", "bluetooth.update", "wifi.state"},
 				[]string{"bluetooth", "pair", "pin", "network", "wireless", "ble", "nrf", "dfu", "ota", "update"}, nil, false},

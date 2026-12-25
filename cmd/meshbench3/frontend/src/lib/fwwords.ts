@@ -6,7 +6,7 @@ export type Fetch = { verb: string; params: Record<string, string> };
 export type Build = { version: string; label: string; role: string; board: string; released: string; pre: boolean; newest: boolean; bytes: number; on_disk: boolean; in_use: number; path: string; url: string; file: string; sha256: string; runs: string; why: string; fetch?: Fetch };
 export type Line = { source: string; source_name: string; role: string; variant: string; device: string; builds: Build[] };
 export type Device = { device: string; runs_here: boolean; builds: number; on_disk: number; in_use: number };
-export type Group = { role: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
+export type Group = { role: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; checked?: boolean; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
 
 export const HOST = 'this computer';
 
@@ -32,6 +32,14 @@ export function variantWord(v: string): string {
 // plainVersion drops the role a release for this computer has in its tag.
 export const plainVersion = (v: string) => v.replace(/^(repeater|companion|room-server)-(?=v\d)/, '');
 
+// buildWords is a build as a person says it: companion_radio_usb v1.19.0 is
+// "USB companion v1.19.0".
+export function buildWords(role: string, version: string): string {
+  const [, base, extra] = /^(simple_repeater|companion_radio|simple_room_server)(?:_(.+))?$/.exec(role) ?? [, role, ''];
+  const word = roleWord(base!);
+  return `${extra ? `${variantWord(extra)} ${word.toLowerCase()}` : word} ${plainVersion(version)}`.trim();
+}
+
 export const size = (n: number) => (!n ? '' : n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 export const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -47,3 +55,22 @@ export function matches(q: string, l: Line, b: Build, board: string): boolean {
   const said = `${board} ${l.device} ${l.source_name} ${roleWord(l.role)} ${l.variant} ${variantWord(l.variant)} ${b.version} ${b.label}`.toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => said.includes(w));
 }
+
+// listArrived says the published list has landed in the library. A build some
+// node asks for is listed before that too, not on disk and marked as still
+// being checked or as one whose list could not be read, so its being there says
+// nothing about the rest.
+export const listArrived = (rows: { on_disk: boolean; checking?: boolean; catalogue_down?: boolean }[]) => rows.some(r => !r.on_disk && !r.checking && !r.catalogue_down);
+
+// hostBuilds is every build of a node's role made for this computer, newest
+// release first. By the role and never by the name: a branch built here is
+// called whatever its author called it.
+const HOST_ROLE: Record<string, string> = { r: 'simple_repeater', c: 'companion_radio', s: 'simple_room_server' };
+export const hostBuilds = (rows: { role: string; version: string; unavailable?: boolean }[], k: string) =>
+  [...new Set(rows.filter(r => r.role === HOST_ROLE[k] && !r.unavailable).map(r => r.version))].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+// comparable is every repeater build an experiment can run: made for this
+// computer, and on it. The library also lists builds a network asks for that
+// nobody has downloaded.
+export const comparable = (rows: { role: string; version: string; board?: string; on_disk: boolean }[]) =>
+  rows.filter(r => r.role === 'simple_repeater' && !r.board && r.on_disk).map(r => r.version);

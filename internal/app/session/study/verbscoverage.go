@@ -67,6 +67,10 @@ func registerCoverageVerbs(st *state.Store, s *session.Sim) {
 		if !ok {
 			return nil, session.WrongCallback("coverage.set")
 		}
+		if cov != nil && cov.Network != s.Network() {
+			w.Say("coverage from " + cov.Node + " was left out: another network has been opened since")
+			return nil, nil
+		}
 		w.Coverage = cov
 		if cov == nil {
 			return nil, nil

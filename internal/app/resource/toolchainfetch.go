@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 // Fetch downloads one tool, verifies it, unpacks it and leaves it under the
@@ -87,23 +89,10 @@ func (t *Toolchain) install(rel toolRelease, a toolAsset, tmp string) error {
 		}
 		return t.verify(link, rel, a)
 	}
-	// Replaced whole. An unpack over a half-written tree from an interrupted
-	// fetch is how a tool ends up with one file from each of two releases.
-	root := filepath.Join(t.Dir, a.Root)
-	if err := os.RemoveAll(root); err != nil {
-		return err
-	}
-	dest := t.Dir
-	if a.Into != "" {
-		dest = filepath.Join(t.Dir, a.Into)
-	}
-	if err := extractArchive(tmp, dest, a.Kind); err != nil {
+	if err := t.unpack(rel, a, tmp); err != nil {
 		return err
 	}
 	inner := filepath.Join(t.Dir, filepath.FromSlash(a.Binary))
-	if !fileExists(inner) {
-		return fmt.Errorf("resource: %s unpacked without %s in it", rel.Name, a.Binary)
-	}
 	// A link rather than a copy, because both emulators resolve their own path
 	// to find what sits beside them: QEMU's ROM images are in share/ next to
 	// its bin/, and Renode's runtime walks its own directory. A bare copy of
@@ -124,6 +113,25 @@ func (t *Toolchain) install(rel toolRelease, a toolAsset, tmp string) error {
 		}
 	}
 	return t.verify(inner, rel, a)
+}
+
+// unpack puts an archive's tree in place whole or not at all. It is unpacked
+// to one side and moved in once complete: a tree that stopped half way, by a
+// failure or by the window closing, holds the emulator's program without the
+// files it needs, and a lookup would take that for an installation.
+func (t *Toolchain) unpack(rel toolRelease, a toolAsset, archive string) error {
+	side, err := os.MkdirTemp(t.Dir, ".unpacking-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(side) }()
+	if err := unpack.Archive(archive, filepath.Join(side, a.Into), a.Kind, a.Skip); err != nil {
+		return err
+	}
+	if !fileExists(filepath.Join(side, filepath.FromSlash(a.Binary))) {
+		return fmt.Errorf("resource: %s unpacked without %s in it", rel.Name, a.Binary)
+	}
+	return replaceFolder(rel.Name, filepath.Join(side, a.Root), filepath.Join(t.Dir, a.Root))
 }
 
 // verify is the last check, and it deliberately runs after the file is in

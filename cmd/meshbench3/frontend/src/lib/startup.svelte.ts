@@ -7,6 +7,7 @@ import { BB } from './api';
 import { MB, type BNode } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
 import { fail } from './messages.svelte';
+import { NEEDS, offer, runNeeds } from './store.svelte';
 
 // A reply that says a line was not taken. MeshCore answers a good setting
 // with OK and a bad one with an error, unknown command or a usage line.
@@ -52,21 +53,37 @@ let busy = false;
 // down is when each node was first seen not running, so a firmware that a
 // rebuild cut short is started again rather than left off for good.
 const down: Record<string, number> = {};
+// A board put on a bench already playing starts without Play being pressed, so
+// what it still needs is offered here, once: "Not now" leaves it as it is
+// until the next Play, which asks for itself.
+const offered = new Set<string>();
+async function waitsOn(name: string): Promise<boolean> {
+  if (!BV.view?.playing) return false;
+  const mine = async () => (await runNeeds(BB)).filter(r => !r.update && r.nodes.some(x => x === name || x === `Board-${name}`));
+  const rows = await mine();
+  if (rows.length && !offered.has(name) && !NEEDS.open) {
+    offered.add(name);
+    void offer(BB, rows, mine, 'Download', `${name} starts as soon as everything has landed.`);
+  }
+  return rows.length > 0;
+}
 async function keepUp() {
   const t = performance.now();
   for (const n of MB.nodes) {
     const s = stateOf(n.name);
+    // A board still choosing its image is asked about there, and
     // 'stopped' is down on purpose - by hand, or out of power - and the
     // session starts it again itself once it has power.
-    if (s === 'running' || s === 'stopped' || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
+    if (s === 'running' || s === 'starting' || s === 'stopped' || (n.board && !n.bbuild) || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
     down[n.name] ??= t;
+    if (await waitsOn(n.name)) continue;
     if (t - down[n.name] < 15000) continue;
     down[n.name] = t;
-    const r = await BB.Do('node.start', { node: n.name });
+    const r = await BB.Do('node.start', { node: n.name, wait: 'false' });
     // A start already under way is not a failure: the next look tries again.
     // Nor is a node the session says is running while the view still lagged.
     // Nor is a build still to be downloaded: Play asks about that one.
-    if (!r.ok && !/while the firmware is starting|is already running|not downloaded yet/.test(r.said)) fail(`${n.name} would not start: ${r.said}`);
+    if (!r.ok && !/while the firmware is starting|is already (running|starting)|not downloaded yet/.test(r.said)) fail(`${n.name} would not start: ${r.said}`);
   }
 }
 

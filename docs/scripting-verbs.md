@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**289**<!--verbdoc:public--> public verbs a script can call and
-**50**<!--verbdoc:internal--> internal callbacks it cannot, **339**<!--verbdoc:total-->
+**292**<!--verbdoc:public--> public verbs a script can call and
+**52**<!--verbdoc:internal--> internal callbacks it cannot, **344**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **289**<!--verbdoc:public--> public verbs, plus **50**<!--verbdoc:internal-->
-  the workbench keeps to itself, **339**<!--verbdoc:total--> registered in
+- **292**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
+  the workbench keeps to itself, **344**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -153,7 +153,8 @@ Two verbs are **not** in this table:
 | `node.set_board` | *a bare string*, `node` string, `board` string | `node`, `board` | `node.board = ...` |
 | `node.set_firmware` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.firmware = build` |
 | `node.set_firmware_only` | `node` string, `version` string, `board` string, `role` string | `node`, `version`, `board`, `role` | `node.set_firmware(build, apply=False)` |
-| `node.start` | *a bare string*, `node` string | `started` | `node.start()` |
+| `node.start` | *a bare string*, `node` string, `wait` bool | `started`, `starting` | `node.start()` |
+| `node.start_done` | — | — | *none* — a node started behind reporting back once it is up, or is not |
 | `node.stop` | *a bare string*, `node` string | `stopped` | `node.stop()` |
 | `node.truerf` | *a bare string*, `node` string, `on` bool | `node`, `true_rf` | `node.true_rf = bool` |
 | `node.window` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `tab`, `console` | `wb.window(node, tab=None)` |
@@ -182,7 +183,7 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
 | `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
-| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections` | `node.device.bluetooth_state()` |
+| `bluetooth.state` | *a bare string*, `node` string | `count`, `connections`, `paused` | `node.device.bluetooth_state()` |
 | `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
 | `board.matrix` | *a bare string*, `version` string | `version`, `boards` | `wb.boards.matrix(version)` - *planned*, no client defines `wb.boards` yet; call the verb |
@@ -319,13 +320,13 @@ Two verbs are **not** in this table:
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
 | `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
-| `usb.blank.boards` | — | `boards` | `wb.firmware.blank_boards()` |
+| `usb.blank.boards` | `board` string | `boards`, `needs` | `wb.firmware.blank_boards()` |
 | `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
 | `usb.blank.reset` | — | — | *none* — a blank board's control lines restarting it, through the store |
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
 | `usb.plugged` | — | — | *none* — the attach command reporting back once the system's prompt has been answered |
-| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot` | `node.usb()` |
+| `usb.state` | *a bare string*, `node` string | `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`, `port`, `label`, `waiting`, `driver_page`, `unplugged` | `node.usb()` |
 
 ### Events, packets and capture
 
@@ -414,7 +415,7 @@ Two verbs are **not** in this table:
 | `experiment.seeds` | `seeds` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.seeds = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.senders` | `senders` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.senders = [...]` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.start` | — | `running`, `runs`, `reproducible`, `not_reproducible_why` | `wb.experiment.start()` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
+| `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `not_reproducible_why`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed` | `wb.call("sweep.results")` |
@@ -466,6 +467,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `firewall.allow` | — | `asking` | `wb.allow_firewall()` |
+| `firewall.asked` | — | — | *none* — the permission question reporting back once Windows has been answered |
+| `firewall.state` | — | `asks`, `allowed`, `blocked` | `wb.firewall()` |
 | `gpu.set` | *a bare string*, `on` bool | `enabled`, `present`, `device`, `backend`, `why`, `last_warm` | `wb.gpu.enabled = bool` - *planned*, no client defines `wb.gpu` yet; call the verb |
 | `gpu.state` | — | `enabled`, `present`, `device`, `backend`, `why`, `last_warm` | `wb.gpu` |
 | `job.cancel` | *a bare string*, `id` string | `stopping` | `wb.jobs[id].cancel()` |
@@ -474,6 +478,7 @@ Two verbs are **not** in this table:
 | `job.progress` | — | — | *none* — a worker reporting progress; read wb.jobs instead |
 | `resource.fetch` | *a bare string*, `name` string, `kind` string, `version` string | `fetching`, `version`, `job` | `wb.resources.fetch(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.fetched` | *a bare string*, `name` string, `version` string | `name` | *none* — the downloader reporting it finished |
+| `resource.install` | *a bare string*, `name` string | `opened` | `wb.resources.install(name)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence` | *a bare string*, `name` string, `kind` string, `version` string | `name`, `version`, `text` | `wb.resources.licence(kind, name, version)` - *planned*, no client defines `wb.resources` yet; call the verb |
 | `resource.licence.hide` | — | `hidden` | *none* — closing a box only a window has |
 | `resource.list` | — | `rows`, `resources` | `wb.resources` |

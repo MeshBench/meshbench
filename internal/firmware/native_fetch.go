@@ -175,8 +175,13 @@ func (c *NativeCatalogue) Fetch(ctx context.Context, img NativeImage) (string, e
 		return "", fmt.Errorf("firmware: cache directory: %w", err)
 	}
 	// Executable, because unlike a .uf2 this is a program this machine runs.
-	if err := os.WriteFile(dest, body, 0o755); err != nil {
+	// Written beside it and swapped in, because the one before may be running.
+	if err := os.WriteFile(dest+".new", body, 0o755); err != nil {
 		return "", fmt.Errorf("firmware: write %s: %w", dest, err)
+	}
+	if err := SwapIn(dest+".new", dest); err != nil {
+		_ = os.Remove(dest + ".new")
+		return "", err
 	}
 	// Recorded so a later cache hit, from either this path or fetchDirect, has
 	// something on-disk corruption is checked against without keeping the
@@ -209,9 +214,10 @@ func (c *NativeCatalogue) Ensure(ctx context.Context, role, version string) (str
 	// downloaded and verified is the answer, with no network involved at all.
 	// Branches move, so main and dev do ask the network — but fall back to the
 	// cached copy rather than failing, because a slightly stale dev build beats
-	// a node that cannot start.
-	tagged := version != "main" && version != "dev"
-	if p, ok := c.cachedBinary(role, version); ok && tagged {
+	// a node that cannot start. A copy nothing downloaded is somebody's own
+	// build of their own dev, which the published one is not a newer copy of.
+	moves := version == "main" || version == "dev"
+	if p, ok := c.cachedBinary(role, version); ok && (!moves || !downloaded(p)) {
 		return p, nil
 	}
 

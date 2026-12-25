@@ -58,9 +58,11 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 
 	conns.registerUpdate(st, s.LiveEngine, say)
 
-	st.Handle("bluetooth.state", func(_ *state.World, p any) (any, error) {
+	st.Handle("bluetooth.state", func(w *state.World, p any) (any, error) {
 		name, _ := session.StringField(p, "node")
-		return conns.boards(s.LiveEngine(), name), nil
+		out := conns.boards(s.LiveEngine(), name)
+		out["paused"] = !w.Playing
+		return out, nil
 	})
 
 	st.Handle("bluetooth.disconnect", func(w *state.World, p any) (any, error) {

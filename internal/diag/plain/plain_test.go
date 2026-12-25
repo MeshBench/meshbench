@@ -24,6 +24,8 @@ func TestANetworkFailureIsSaidInPlainWords(t *testing.T) {
 		want   string
 	}{
 		{get("https://api.github.com/repos", dns), false, "this computer could not reach GitHub; is it offline?"},
+		{get("https://nsscprodmedia.blob.core.windows.net/prod/x.zip", dns), false,
+			"this computer could not reach Nordic's download site; is it offline?"},
 		{get("https://mesh.example.org/api", dns), true, "there is no site at mesh.example.org; check the address"},
 		{get("https://mesh.example.org/api", &net.OpError{Op: "dial", Err: errors.New("refused")}), true,
 			"this computer could not reach mesh.example.org; is it offline?"},

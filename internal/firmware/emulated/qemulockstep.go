@@ -4,9 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
-	"sync"
-	"time"
 )
 
 // qemuInsnShift is the virtual time an instruction takes under -icount, as a
@@ -43,8 +40,13 @@ func qemuShift() int {
 // the block to end there: at most a microsecond out against a millisecond
 // step, and MeshCore's loop polls the timer and the radio's pins on every
 // pass, so it is a quarter of the time the board takes.
-func qemuLockstep(ctx context.Context, env *[]string, bin string) []string {
-	if os.Getenv(EnvRenodeLockstep) != "1" {
+//
+// A board held in its ROM bootloader runs free. It has no radio up, so there is
+// nothing to keep in step, and it is answering a flasher that keeps this
+// computer's time: held, an original ESP32's ROM takes over three seconds to
+// start, and a flasher gives up on one that is silent for half a second.
+func qemuLockstep(ctx context.Context, env *[]string, bin string, bootloader bool) []string {
+	if bootloader || os.Getenv(EnvRenodeLockstep) != "1" {
 		return nil
 	}
 	*env = append(*env, "MESHBENCH_RADIO_LOCKSTEP=1")
@@ -53,26 +55,4 @@ func qemuLockstep(ctx context.Context, env *[]string, bin string) []string {
 		opt += ",exact-io=off"
 	}
 	return []string{"-icount", opt}
-}
-
-var (
-	takesMu sync.Mutex
-	takes   = map[string]bool{}
-)
-
-// qemuTakes reports whether a QEMU accepts an option, by giving it the option
-// and -version: an option it does not know is refused before it prints the
-// version. Asked once a binary, because the answer is the build's.
-func qemuTakes(ctx context.Context, bin string, opt ...string) bool {
-	key := fmt.Sprint(bin, opt)
-	takesMu.Lock()
-	defer takesMu.Unlock()
-	if ok, asked := takes[key]; asked {
-		return ok
-	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	err := exec.CommandContext(ctx, bin, append(opt, "-version")...).Run() //nolint:gosec // our own emulator, with fixed options
-	takes[key] = err == nil
-	return err == nil
 }

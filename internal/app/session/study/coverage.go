@@ -6,13 +6,12 @@
 package study
 
 import (
-	"context"
 	"image"
 	"image/color"
 
-	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/environ"
+	"github.com/MeshBench/meshbench/internal/rf/propagation"
 	"github.com/MeshBench/meshbench/internal/study/coverage"
 	"github.com/MeshBench/meshbench/internal/study/linkbudget"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
@@ -21,7 +20,7 @@ import (
 // rasterOnBox is one node's raster over a caller-chosen box and grid - the
 // shape the network-wide questions need, because rasters can only be combined
 // when every node answered over the same ground.
-func rasterOnBox(s *session.Sim, _ context.Context, n scenario.Node,
+func rasterOnBox(ground propagation.Terrain, excessLossDB float64, n scenario.Node,
 	south, north, west, east float64, w, h int, built *environ.PathIndex) (*coverage.Raster, error) {
 	r := &coverage.Raster{
 		South: south, North: north, West: west, East: east,
@@ -42,7 +41,7 @@ func rasterOnBox(s *session.Sim, _ context.Context, n scenario.Node,
 	opts := coverage.Options{
 		RemoteHeightAGLm: 1.5, RemoteTxPowerDBm: 20, RemoteGainDBi: 0,
 		RemoteSensitivityDBm: linkbudget.SensitivityDBm(n), ProfileStepM: 120,
-		ExcessLossDB: s.ExcessLossDB(),
+		ExcessLossDB: excessLossDB,
 	}
 	if built != nil {
 		sc := &environ.PathScratch{}
@@ -50,7 +49,7 @@ func rasterOnBox(s *session.Sim, _ context.Context, n scenario.Node,
 			return built.PathLossDB(sc, fixed.Lat, fixed.Lon, txAslM, lat, lon, rxAslM, distM, r.FreqMHz)
 		}
 	}
-	if err := coverage.Compute(fixed, s.Terrain(), r, opts); err != nil {
+	if err := coverage.Compute(fixed, ground, r, opts); err != nil {
 		return nil, err
 	}
 	return r, nil

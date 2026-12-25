@@ -100,3 +100,24 @@ func TestOpeningANetworkEndsTheExperimentOnTheLast(t *testing.T) {
 		t.Errorf("stopped %v, running %v, %d results, senders %v", stopped, e.running, len(e.results), e.Senders)
 	}
 }
+
+// Known while the matrix is being set up, which is when it can still be
+// changed, and gone again once the node is back on an ordinary build.
+func TestTheStateSaysBeforeAStartThatTheArmsCannotBeCompared(t *testing.T) {
+	st, s := aNetwork(t)
+	why := func() string {
+		t.Helper()
+		got, err := st.Do(t.Context(), "experiment.state", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.(map[string]any)["not_reproducible_why"].(string)
+	}
+	if got := why(); got != "" {
+		t.Errorf("two ordinary builds were called incomparable: %s", got)
+	}
+	s.Nodes()[0].Firmware.Board = "RAK_4631"
+	if got := why(); !strings.Contains(got, "West Lomond") {
+		t.Errorf("the board in an emulator is not named: %q", got)
+	}
+}

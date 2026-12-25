@@ -23,7 +23,7 @@ func registerCompanionDM(st *state.Store, s *Sim) {
 		if err != nil {
 			return nil, err
 		}
-		if err := silentCompanion(c, node); err != nil {
+		if err := silentCompanion(c, node, w.Playing); err != nil {
 			return nil, err
 		}
 		to, key, err := s.contactKey(node, who, 6)

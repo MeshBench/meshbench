@@ -346,6 +346,17 @@ class Workbench:
         """What can be restored, by name."""
         return (self.call("session.checkpoints") or {}).get("checkpoints", [])
 
+    def firewall(self) -> dict[str, Any]:
+        """Whether this computer's firewall lets other devices reach the
+        workbench: ``asks``, and the kinds of network ``allowed`` and
+        ``blocked``."""
+        return self.call("firewall.state") or {}
+
+    def allow_firewall(self) -> None:
+        """Have Windows ask to let other devices reach the workbench. Answers
+        before the question does: read ``firewall()`` for what came of it."""
+        self.call("firewall.allow")
+
     def snapshot(self) -> dict[str, Any]:
         """The whole session as the socket summarises it."""
         return self.call("session.snapshot") or {}

@@ -25,9 +25,23 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -30.
+Espressif's QEMU fork at -33.
 
 ### Added
+- **Testing a branch or pull request needs nothing installed.** The first build
+  downloads the build tools, one compiler with everything in it, and a branch on
+  GitHub is fetched without git. It used to need git, bash, a compiler and a
+  checkout of the build sources, which no installer brings. **Build tools** in
+  Resources removes them again
+- **Get USB driver**: on Windows, plugging in a virtual board offers the signed
+  driver it needs, fetches it and opens its installer. After that a board plugs
+  in without an administrator
+- **Let phones in**: where Windows Firewall is keeping phones out, a node's
+  Connect tab says so and puts it right after one permission prompt.
+  `firewall.state` and `firewall.allow` do the same from a script
+- A blank board offers everything it needs as one download, and **Start another
+  board** begins the next while the last keeps running
+- The scoreboard sorts by any column
 - A running board's screen can be touched and typed on: in a node's Device tab,
   click the picture to touch a board with a touch panel, and type where it has a
   keyboard. Its buttons sit underneath and are held for as long as the mouse
@@ -171,9 +185,10 @@ Espressif's QEMU fork at -30.
   physical state, a SetRxDutyCycle that sleeps, and GetRssiInst reporting the
   air now rather than the last frame heard. Its Linux library loads on glibc
   2.36 and later, which covers Ubuntu 24.04 and Debian 12.
-- **QEMU v9.2.2-meshbench-sx1262-30**: lockstep under `-icount`, the power
+- **QEMU v9.2.2-meshbench-sx1262-33**: lockstep under `-icount`, the power
   record, a classic ESP32 that comes back from a software reset, the ESP32-S3's
-  USB OTG port, and the second analogue converter of both chips.
+  USB OTG port, the second analogue converter of both chips, Wi-Fi on Windows,
+  and a serial port that web flashers' newer stubs start on.
 - **The board checks have a Console column**: a command typed at the board is
   answered, or the check fails and says why. The columns are in plain words.
 - **An emulated nRF52's SPI devices follow the pins they are wired to.** The
@@ -189,6 +204,116 @@ Espressif's QEMU fork at -30.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A node dragged on the map no longer spoils the network it came from.** The
+  links measured from the new place were kept on disk as the links of the
+  layout before the move, so opening that network again, in any later session,
+  ran it on them: a repeater with a clear 29 dB path could be out of reach.
+  Measurements kept by earlier builds are measured again, once.
+- **Terrain downloaded after a network was measured counts.** A pair refused
+  because its ground had not arrived stayed refused, through Recompute and
+  through switching downloads on.
+- **Updating or removing an emulator a board is running from leaves it whole.**
+  On Windows it was deleted file by file until one was refused, and the reason
+  was a path and "Access is denied". It now stays as it was and says to stop
+  the boards that use it.
+- **Comparing two builds from Guided no longer says "Pick a test"** where there
+  is nothing to pick: the step shows what will be run.
+- **Keeping a copy of the manual with no network says the computer is offline**
+  rather than what the socket answered.
+- **The question about missing downloads stays open if a check on them fails.**
+  It read a check with no answer as nothing missing, and started the run.
+- **A build is called the newest only once its publisher has been asked.** On a
+  new computer the one build there was read "The newest release" beside "Not
+  checked yet". It now says it has not been checked, and Guided's **Get another
+  release** looks for the others as it opens the page.
+- **Builds of MeshCore's branches that are there to download are listed under
+  MeshCore.** Somebody with no build of their own was shown "Your own builds".
+- **A board put on a playing bench in a fresh install starts by itself.** The bench
+  offers its image, then its emulator and radio stack, and starts it, while the
+  parts already running carry on. The clock used to stop, and the emulator was
+  never offered. A board put down while the list of builds is still being read
+  waits for it instead of becoming an ordinary node.
+- **Connecting to a board in a paused run says the run is paused**, with Play
+  beside it, rather than waiting without a word or blaming the firmware.
+- **An emulator a board is running on cannot be removed from under it on Windows.**
+  It was moved aside, half deleted, and answered with the name of a library. It is
+  left whole, and the answer says to stop the boards that use it.
+- **ZephCore's ESP32 boards start on Windows.** The emulator worked out the
+  board's slow clock in 32 bits there, a dozen times too short, and firmware that
+  waits by it waited for ever.
+- **ZephCore on a XIAO ESP32-S3 can use its radio.** Its build is for the
+  Wio-SX1262 kit and was offered for the plain XIAO S3, whose radio is wired to
+  other pins: it started, and neither sent nor heard a message.
+- **A slow computer gets to use a board's Bluetooth.** Connecting waited by the
+  clock on the wall, so a computer that emulates a board at an eighth of its pace
+  gave up before the board's radio was up. It waits in the board's own time.
+- **A network opens with nothing left over from the last one.** The clock, the
+  timeline, the scoreboard and coverage stayed on screen until play was pressed.
+- **An nRF52 build whose first wait is one tick starts.** The emulated clock
+  gave no ticks until the first long sleep, so such a build stopped for good
+  before it had said anything.
+- **Half a download is no longer listed as a build.**
+- **The download notice names things plainly:** a repeater rather than
+  simple_repeater, the radio chip rather than virtual-sx1262.
+- **The board shelf tells an unread list from an empty one.** With no internet, or
+  GitHub refusing, it said no board had a build; it now says the list has not
+  been read, and opening it asks again.
+- **Licences names everything that ships.** Wails, MapLibre, Svelte, OpenFreeMap
+  and the libraries used only on Windows or macOS were missing from the list.
+- **A phone connected over Bluetooth to MeshBench on Windows is heard.** It could
+  find a node and connect, but nothing it sent reached the node.
+- **Bluetooth switched off in Windows no longer closes MeshBench.** Offering a
+  node to a phone then crashed it. It says Bluetooth is off, how to turn it on,
+  and that Wi-Fi works instead; and it asks each time, so Bluetooth switched
+  off later is noticed too.
+- **Serving a node on a port another program has on this computer is refused
+  on macOS and Windows too.** Both let two listeners share it, and an app here
+  then reached the other program. A node whose firmware is not running is no
+  longer reported as a port that is not free.
+- **A node already running in another MeshBench window is said to be**, with
+  what to do about it, in place of the path of its folder.
+- **A Bluetooth connection lost to a board stopping or restarting says that**,
+  and to connect again, in place of "the board's air is closed".
+- **An emulated nRF52 board running a Bluetooth companion no longer restarts by
+  itself after a few minutes.** A timer that fired at the moment the processor
+  went to sleep was handled late, and Nordic's radio software resets the chip
+  when that happens to it. Needs the new Renode, offered under Resources.
+- A board's power is averaged from when it started, not from when its power was first looked at
+- A comparison offers only builds that are on this computer. On a new installation it said
+  there was one, where there were none, and offered no way to get two
+- Going back to the start lets go of the run before it. Its whole record stayed in memory
+  until the next Play
+- A long run needs less memory: the record of who heard what takes about 60% less, for
+  the same answers
+- Run and Export on an experiment's setup page keep their size, where the note beside them
+  squashed one and pushed the other off the panel
+- The licences page says that the Nordic SoftDevice is downloaded on request, where it
+  said MeshBench never does, and credits Zig
+- `project.open` and `-fixture` open a network of your own by the name it was saved
+  under, as they do a shipped one
+- Changing the build of a running board no longer reports it as having stopped
+  answering, and the new build is no longer left out of the run when that happened
+- A node on the Breadboard has its own Linux wiring, kept with a saved board; the
+  control was looking for the node on the Field map and never appeared
+- A node placed on the map takes its neighbours' build and no longer one
+  neighbour's own Linux wiring with it
+- A node on the Breadboard offers a build of your own whatever it is called; only
+  ones with "repeater" or "companion" in the name were listed
+- The Breadboard offers every board there is a build for: where a node was set to
+  a build not on disk, it stopped looking before the published list had arrived
+- Set up says before an experiment is run when an emulated board means its runs
+  could not be compared, and names the board (`experiment.state` answers it too)
+- Offering a second node over this computer's Bluetooth names the node that has
+  it, where on Windows it gave the computer's own name
+- Every window carries the MeshBench icon and, on Windows, a dark title bar
+- A board whose emulator was closed from outside is no longer explained by
+  whatever routine line the emulator had logged last
+- On Windows the window prints to the terminal it was started from, so
+  `meshbench3 -version` answers, and a crash started from the Start menu is
+  written to `meshbench-error.log` in MeshBench's cache folder
+- A build of your own called `dev` or `main` is the one that runs. MeshBench
+  looked for the published build of that name first, and ran it or stopped there
+- Testing a branch says how many nodes are running on it only once they are
 - `node.regions` reads what a repeater answers. It never recognised the answer
   as a console writes it, and blamed the firmware
 - A reset no longer leaves every node said to be running
@@ -445,14 +570,65 @@ Espressif's QEMU fork at -30.
 - **A board that keeps restarting without printing why is said to**, on its
   Overview and in `nodes.stats`. It used to read as running.
 
+- **On Windows, starting MeshBench or a node opens no terminal window.** The
+  emulators, the firmware and the tools behind them each opened one.
+- **Emulated boards start on Windows.** An ESP32 board with Wi-Fi stopped at
+  once, Renode could not be unpacked, and a half-unpacked one counted as
+  installed, so an nRF52 board waited out its start on it. A tool is now put in
+  place whole or not at all, and a failed emulator says why.
+- **Virtual USB on Windows works with each chip's own driver**: the CP2102 on a
+  Heltec V3 and the CH9102 on a T-Beam as well as a board's own port. The panel
+  names the COM port the browser lists, and a board can be unplugged and plugged
+  back in. A blank T-Beam answers a web flasher and can be kept.
+- **Emulators end with MeshBench, however it ends**, on Windows and macOS as on
+  Linux. One that crashed left them running.
+- **Changing the network during a coverage study no longer stops MeshBench**, and
+  a study that fails ends rather than staying at the last percentage.
+- **A network that was partly running brings back what was up after a change.** It
+  paused instead, and every node had to be started again.
+- **A build that is running can be taken again on Windows.** Windows does not
+  replace a running program, so Auto-reload never did anything there and said
+  nothing. A watched build that still cannot be taken is now said.
+- **A phone is given the address it can reach.** On a computer with a VPN the
+  Connect tab showed the VPN's, and over Wi-Fi it could show `[::]`.
+- **A board dropped on a bench that is playing offers what it is missing**, and
+  starts by itself once that has landed. It failed with a line of internal names.
+- **A board that is slow to start no longer stops the clock and the window.**
+  `node.start` takes `wait`: false answers at once, and a start that fails is
+  a warning.
+- A start that fails gives its reason alone: "this board runs on SoftDevice
+  s140 v6.1.1, which has not been fetched", without the names of the parts it
+  came through
+- `schedule.add` refuses a send with no command, and a word a companion has no
+  command for. Both were taken, and failed each time they came round
+- A board put on the bench shows its card and boot settings at once. It took
+  being picked twice, and a message said there was no such node
+- Opening MeshBench on a Breadboard alone shows it, rather than an empty map that
+  said it was opening the network
+- **Emulated boards start for an account whose name has a space or an accent in
+  it.** A space stopped every nRF52 board, on any system, and on Windows an
+  accent or another script stopped the ESP32 boards and the Linux VM as well
+- On Windows a chip model fetched from Resources is used. It was never found, so
+  only the copy that came with the installer worked
+- On a Mac the menus and the search box name shortcuts with ⌘, as the keys are
+  there. They said Ctrl
+- The boards' list stops saying **Needs Renode first** once Renode is there, and
+  the line is no longer cut off
+
 ### Known limits
-- Virtual USB and the computer's Bluetooth advertising are tested on Linux;
-  the Windows runs, and the phone side of Bluetooth advertising, are still
-  open in `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP
-  device.
+- The phone side of Bluetooth advertising is still open in
+  `cmd/meshbench3/PLATFORM-TESTS.md`. macOS cannot attach a USB/IP device.
+- An emulated board runs on one processor core. On a laptop an ESP32-S3 in step
+  can reach a tenth of real speed, and an update over Bluetooth to an nRF52
+  board then takes about 20 minutes.
 
 ### Fixed
 
+- On Windows, a new bench made straight after another could be left with one
+  of its parts in the run and all of them drawn, and Play then named the rest
+  as missing. A stopped node's logs stayed open, so a part of the same name
+  could not have its old storage cleared. They are closed as the node stops,
+  and a drawing the run refuses part-way is sent again.
 - **A native node is started on its own radio.** It was started on the run's
   settings while the engine timed its transmissions by the node's, so a node
   set apart from the run gave up on each send before the engine said it had

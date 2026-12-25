@@ -13,7 +13,15 @@ const CP210x = "cp210x"
 
 // The CP210x requests a host sends, from Silicon Labs' AN571.
 const (
+	cpSetLineCtl  = 0x03
+	cpGetLineCtl  = 0x04
 	cpSetMHS      = 0x07
+	cpGetChars    = 0x0E
+	cpGetProps    = 0x0F
+	cpSetFlow     = 0x13
+	cpGetFlow     = 0x14
+	cpSetChars    = 0x19
+	cpGetBaudrate = 0x1D
 	cpSetBaudrate = 0x1E
 	cpVendor      = 0xFF
 	cpGetPartnum  = 0x370B
@@ -35,8 +43,42 @@ var cp210xConfig = []byte{
 	7, 5, 0x01, 0x02, 64, 0, 0,
 }
 
-// cp210xControl answers the bridge's vendor requests. Reads the bridge would
-// answer with its state - comm status, line control, flow - read as zeros,
+// cp210xProps is GET_PROPS: what the bridge says it can do, laid out as
+// Windows' own COMMPROP. The Windows driver reads it before anything else and
+// checks the speed it is about to set against the maximum here, so a bridge
+// that answers zeros never starts.
+func cp210xProps() []byte {
+	const (
+		maxBaud = 921600
+		name    = "CP2102"
+	)
+	b := make([]byte, 60, 60+2*len(name)+2)
+	binary.LittleEndian.PutUint16(b[2:], 0x0100) // version
+	binary.LittleEndian.PutUint32(b[4:], 1)      // a serial service
+	binary.LittleEndian.PutUint32(b[12:], 640)   // transmit queue
+	binary.LittleEndian.PutUint32(b[16:], 576)   // receive queue
+	binary.LittleEndian.PutUint32(b[20:], maxBaud)
+	binary.LittleEndian.PutUint32(b[24:], 1)          // RS-232
+	binary.LittleEndian.PutUint32(b[28:], 0x3F)       // the lines, parity check, XON and XOFF
+	binary.LittleEndian.PutUint32(b[32:], 0x7F)       // every parameter settable
+	binary.LittleEndian.PutUint32(b[36:], 0x1007FFFF) // the usual speeds, and any other
+	binary.LittleEndian.PutUint16(b[40:], 0x000F)     // 5 to 8 data bits
+	binary.LittleEndian.PutUint16(b[42:], 0x1F07)     // each stop bit and parity
+	for _, c := range name + "\x00" {
+		b = binary.LittleEndian.AppendUint16(b, uint16(c))
+	}
+	binary.LittleEndian.PutUint16(b, uint16(len(b)))
+	return b
+}
+
+// cp210xReads pairs each request that reads a setting with the one that sets
+// it: the bridge gives back what it was last told.
+var cp210xReads = map[byte]byte{
+	cpGetLineCtl: cpSetLineCtl, cpGetFlow: cpSetFlow, cpGetChars: cpSetChars, cpGetBaudrate: cpSetBaudrate,
+}
+
+// cp210xControl answers the bridge's vendor requests. Settings read back
+// as they were set, and what is left - comm status, modem status - as zeros,
 // which is a quiet line with nothing pending; the part number reads as a
 // CP2102, which is what the driver asks to tell the family apart.
 func (d *Device) cp210xControl(reqType, req byte, value uint16, length int, data []byte) ([]byte, bool) {
@@ -45,11 +87,27 @@ func (d *Device) cp210xControl(reqType, req byte, value uint16, length int, data
 	}
 	if reqType&0x80 != 0 {
 		out := make([]byte, length)
-		if req == cpVendor && value == cpGetPartnum && length > 0 {
+		switch {
+		case req == cpVendor && value == cpGetPartnum && length > 0:
 			out[0] = cpPartCP2102
+		case req == cpGetProps:
+			// Shorter than the host allows for, as a real one is.
+			return out[:copy(out, cp210xProps())], true
+		case cp210xReads[req] != 0:
+			d.mu.Lock()
+			copy(out, d.set[cp210xReads[req]])
+			d.mu.Unlock()
 		}
 		return out, true
 	}
+	d.mu.Lock()
+	if d.set == nil {
+		d.set = map[byte][]byte{}
+	}
+	if d.set[req] = append([]byte(nil), data...); req == cpSetLineCtl {
+		d.set[req] = binary.LittleEndian.AppendUint16(nil, value)
+	}
+	d.mu.Unlock()
 	switch req {
 	case cpSetMHS:
 		d.mu.Lock()

@@ -51,7 +51,9 @@ func TestADroppedNodeCarriesWhatTheEmulatorSaid(t *testing.T) {
 	const abort = "qemu-system-xtensa: Attempt to set property 'apb_freq' on " +
 		"anonymous device (type 'esp_soc.uart') after it was realized"
 	e := &Engine{}
-	e.markFirmwareDown("Abernethy Repeater", withLog(t, "Adding SPI flash device\n"+abort+"\n"),
+	fw := withLog(t, "Adding SPI flash device\n"+abort+"\n")
+	e.Add(scenario.Node{Name: "Abernethy Repeater"}, fw)
+	e.markFirmwareDown("Abernethy Repeater", fw,
 		"the tick could not be sent to it: bridge closed")
 
 	failures := e.FirmwareFailures()
@@ -119,13 +121,46 @@ func TestAVeryLongLastLineIsCapped(t *testing.T) {
 func TestADroppedNodeStopsCountingAsRunning(t *testing.T) {
 	e := &Engine{}
 	e.Add(scenario.Node{Name: "alive"}, &firmware.Node{})
-	e.Add(scenario.Node{Name: "dead"}, &firmware.Node{})
+	dead := &firmware.Node{}
+	e.Add(scenario.Node{Name: "dead"}, dead)
 	if got := e.FirmwareCount(); got != 2 {
 		t.Fatalf("two nodes with firmware counted as %d", got)
 	}
 
-	e.markFirmwareDown("dead", nil, "the tick could not be sent to it")
+	e.markFirmwareDown("dead", dead, "the tick could not be sent to it")
 	if got := e.FirmwareCount(); got != 1 {
 		t.Errorf("a dropped node still counts as running: %d of 2", got)
+	}
+}
+
+// An emulator closed from outside leaves only what it writes in ordinary
+// running, and none of that is why the board stopped.
+func TestRoutineLinesAreNotGivenAsTheReason(t *testing.T) {
+	ordinary := "Adding SPI flash device\n" +
+		"[08:22:52.9258] [WARNING] twi0: Unhandled write to offset 0x524 (Txd+0x8), value 0x1980000.\n"
+	if got := emulatorReason(withLog(t, ordinary)); got != "" {
+		t.Errorf("ordinary running was quoted as the reason: %q", got)
+	}
+	const fault = "[08:22:51.0000] [ERROR] cpu: PC does not lay in memory or PC and SP are equal to zero."
+	if got := emulatorReason(withLog(t, fault+"\n"+ordinary)); !strings.Contains(got, "PC does not lay in memory") {
+		t.Errorf("the fault under the ordinary lines was lost: %q", got)
+	}
+}
+
+// A build changed on a running board: the tick already sent to the old one
+// comes back closed, after the new one has taken its place.
+func TestATickToTheBuildBeforeDoesNotFailTheNewOne(t *testing.T) {
+	e := &Engine{}
+	before, after := &firmware.Node{}, &firmware.Node{}
+	n := e.Add(scenario.Node{Name: "Board"}, before)
+	for what, now := range map[string]*firmware.Node{"stopped": nil, "changed": after} {
+		n.Firmware = now
+		e.markFirmwareDown("Board", before, whyDown("", firmware.ErrClosed))
+		if got := e.FirmwareFailures(); len(got) != 0 {
+			t.Errorf("a node %s on purpose was reported as failed: %s", what, got[0].Why)
+		}
+		if _, down := e.StoppedAnswering("Board"); down {
+			t.Errorf("a node %s on purpose was marked down, so its next build is never ticked", what)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package firmwarelib
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"time"
 
@@ -69,5 +70,9 @@ func look(st *state.Store, b map[string]any, last map[string]seen) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	_, _ = st.Do(ctx, "firmware.reload", map[string]any{"version": b["version"], "role": b["role"], "board": b["board"]})
+	// Nobody pressed anything, so a build that could not be taken is said here
+	// or not at all, and the bench carries on with the old one.
+	if _, err := st.Do(ctx, "firmware.reload", map[string]any{"version": b["version"], "role": b["role"], "board": b["board"]}); err != nil {
+		_, _ = st.Do(ctx, "warnings.raise", map[string]any{"text": fmt.Sprintf("%v changed on disk and was not taken again, so its nodes are still on the old one: %v", b["version"], err)})
+	}
 }

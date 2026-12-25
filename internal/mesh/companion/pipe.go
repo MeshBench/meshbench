@@ -2,7 +2,6 @@ package companion
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"os"
@@ -213,9 +212,12 @@ type TCPLink struct {
 
 // ListenTCP starts a TCP server for one node's serial port.
 func ListenTCP(addr string, s Serial) (*TCPLink, error) {
+	if err := freeHere(addr); err != nil {
+		return nil, err
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		return nil, fmt.Errorf("companion: listen: %w", err)
+		return nil, listenError(err)
 	}
 	l := &TCPLink{ln: ln, pipe: NewPipe(s)}
 	go func() {

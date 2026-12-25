@@ -1,5 +1,6 @@
 // Open, save, close and quit: the File menu's half of the window. Each bench
 // is a session of its own; closing one stops every node on it.
+import { leaf } from './paths';
 import { Dialogs } from '@wailsio/runtime';
 import { B, BB } from './api';
 import { D, S, forgetFollowed, toast } from './store.svelte';
@@ -13,6 +14,9 @@ export type Ask =
 export const F = $state({
   menu: false, open: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
+  // look has the Firmware page ask for releases as it opens: somebody pressed a
+  // button for a build that is not here.
+  look: false,
   system: '' as '' | 'sim' | 'boot' | 'map' | 'firmware' | 'ui' | 'machine' | 'resources' | 'help' | 'licences' | 'history',
 });
 
@@ -29,7 +33,7 @@ export const fieldOpen = () => !!D.view && !D.view.closed;
 // title is a network's name as people say it: fixture-fife-strict reads as
 // Fife strict.
 export function title(p: string) {
-  const b = (p || 'Untitled').split('/').pop()!.replace(/\.json$/, '').replace(/^fixture-/, '').replace(/-/g, ' ');
+  const b = leaf(p || 'Untitled').replace(/\.json$/, '').replace(/^fixture-/, '').replace(/-/g, ' ');
   return b[0].toUpperCase() + b.slice(1);
 }
 

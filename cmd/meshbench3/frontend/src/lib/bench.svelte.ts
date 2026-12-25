@@ -1,7 +1,9 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string };
+export type BNode = { k: string; x: number; y: number; name: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string;
+  // The node's own Linux wiring, and the build it was given for.
+  linux?: { build: string; launch: any } };
 // One frame at a node, from node.heard.
 export type Heard = { at_ms: number; from: string; snr_db: number; decoded: boolean; why: string };
 export type BLink = { ab: number; ba: number; deaf?: boolean };

@@ -25,6 +25,7 @@ func (e *Engine) SetNodePosition(idx int, lat, lon float64) {
 	if idx < 0 || idx >= len(e.nodes) {
 		return
 	}
+	e.moves.Add(1)
 	// The ground under it goes with the position, inside changeSpec: a new
 	// altitude is a new look angle to every far end.
 	e.nodes[idx].changeSpec(func(s *scenario.Node) {

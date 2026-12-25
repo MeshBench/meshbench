@@ -9,7 +9,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/resource"
@@ -23,7 +22,10 @@ import (
 )
 
 // blankBoard is the board that was powered up blank, by node and hardware.
-type blankBoard struct{ name, board string }
+type blankBoard struct {
+	name, board string
+	loading     loading
+}
 
 // appOffset is where an ESP32 application sits after its bootloader and
 // partition table.
@@ -42,8 +44,8 @@ func blankUSB(b hw.Board, name string) *usbip.Device {
 		}, b.Name))}
 	_, vid, pid, _ := usbIdentity(b)
 	d.VID, d.PID = vid, pid
-	if b.QEMU != nil && b.QEMU.USBBridge == "CP2102" {
-		d.Chip = usbip.CP210x
+	if b.QEMU != nil {
+		d.Chip = map[string]string{"CP2102": usbip.CP210x, "CH9102": usbip.CH9102}[b.QEMU.USBBridge]
 	}
 	return d
 }
@@ -71,72 +73,85 @@ func canBlank(b hw.Board) error {
 	return nil
 }
 
-// resetLines is how DTR and RTS reach an ESP32's EN and GPIO0, as a flasher
-// drives them. The S3's own USB Serial/JTAG decodes them so, and a bridge
-// board's pair of transistors wires them so: RTS high with DTR low holds the
-// chip in reset, and DTR high with RTS low holds GPIO0 low.
-//
-// The chip starts again once the reset is let go, but not at that instant:
-// EN rises through an RC, and GPIO0 is read when it gets there. esptool's
-// classic reset passes through both lines high on its way from holding the
-// reset to holding GPIO0 - which lets EN go - and on a board the GPIO0 it
-// reads is the one a few milliseconds later. So the chip is started after
-// enSettle, into its bootloader if GPIO0 was held low by then. The S3's own
-// USB Serial/JTAG also remembers being asked for the bootloader before the
-// reset; a bridge's transistors remember nothing, so on a bridge board a
-// line glitch while a port is being opened chooses nothing.
-type resetLines struct {
-	mu                 sync.Mutex
-	dtr, rts, held, dl bool
-	pending, bridge    bool
-	restart            func(download bool)
-	settle             time.Duration
+// isBlankBoard says whether a node is the board powered up empty.
+func (s *Sim) isBlankBoard(name string) bool {
+	h := s.usb()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.blank != nil && h.blank.name == name && s.hasNode(name)
 }
 
-// enSettle is how long EN takes to rise after the reset is let go.
-const enSettle = 30 * time.Millisecond
+// boardName is the board's name, and nothing for no blank board.
+func (b *blankBoard) boardName() string {
+	if b == nil {
+		return ""
+	}
+	return b.board
+}
 
-func (r *resetLines) set(dtr, rts bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.dtr, r.rts = dtr, rts
-	if dtr && !rts && !r.bridge {
-		r.dl = true
+// blankNamed is the blank board of this name, or nil.
+func (s *Sim) blankNamed(name string) *blankBoard {
+	h := s.usb()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.blank == nil || h.blank.name != name {
+		return nil
 	}
-	hold := rts && !dtr
-	release := r.held && !hold
-	r.held = hold
-	if !release || r.pending {
-		return
+	return h.blank
+}
+
+// serveBlank puts the blank board on its USB cable: its chip's own ids, and
+// control lines that reset it as a flasher expects.
+func (s *Sim) serveBlank(st *state.Store, name string) error {
+	h := s.usb()
+	h.mu.Lock()
+	blank := h.blank
+	board := blank.board
+	h.mu.Unlock()
+	b, err := hw.BoardByName(board)
+	if err != nil {
+		return err
 	}
-	r.pending = true
-	settle := r.settle
-	if settle == 0 {
-		settle = enSettle
+	srv, err := s.usb().server()
+	if err != nil {
+		return err
 	}
-	time.AfterFunc(settle, func() {
-		r.mu.Lock()
-		r.pending = false
-		if r.held {
-			r.mu.Unlock()
-			return
-		}
-		dl := r.dl || (r.dtr && !r.rts)
-		r.dl = false
-		r.mu.Unlock()
-		r.restart(dl)
-	})
+	dev := blankUSB(b, name)
+	restart := func(download bool) {
+		_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
+	}
+	if b.QEMU != nil {
+		dev.FromNode = blank.loading.heard
+		dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart, mute: dev.Mute}).set
+	} else {
+		t := &touch{send: func() { s.touchUSB(name, restart) }}
+		dev.Lines, dev.Baud = t.lines, t.baud
+	}
+	link, err := s.eng.ServeUSB(name, srv, dev)
+	if err != nil {
+		return err
+	}
+	s.setServedLink(name, link, nil)
+	return nil
 }
 
 func registerUSBBlankVerbs(st *state.Store, s *Sim) {
-	st.Handle("usb.blank.boards", func(_ *state.World, _ any) (any, error) {
+	st.Handle("usb.blank.boards", func(_ *state.World, p any) (any, error) {
 		var out []string
 		for _, b := range hw.Boards() {
 			if canBlank(b) == nil && s.mayEmulate(b) == nil {
 				out = append(out, b.Name)
 			}
 		}
-		return map[string]any{"boards": out}, nil
+		answer := map[string]any{"boards": out}
+		if name, ok := stringField(p, "board"); ok {
+			b, err := hw.BoardByName(name)
+			if err != nil {
+				return nil, err
+			}
+			answer["needs"] = blankNeeds(b)
+		}
+		return answer, nil
 	})
 	st.Handle("usb.blank", func(w *state.World, p any) (any, error) {
 		bn, _ := stringField(p, "board")
@@ -148,6 +163,9 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			return nil, err
 		}
 		if err := s.mayEmulate(b); err != nil {
+			return nil, err
+		}
+		if err := blankMissing(b); err != nil {
 			return nil, err
 		}
 		if s.eng == nil || len(s.nodes) == 0 {
@@ -179,29 +197,13 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 			s.unplace(w, name)
 			return nil, err
 		}
-		srv, err := s.usb().server()
-		if err != nil {
-			return nil, err
-		}
-		dev := blankUSB(b, name)
-		restart := func(download bool) {
-			_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
-		}
-		if b.QEMU != nil {
-			dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart}).set
-		} else {
-			t := &touch{send: func() { s.touchUSB(name, restart) }}
-			dev.Lines, dev.Baud = t.lines, t.baud
-		}
-		link, err := s.eng.ServeUSB(name, srv, dev)
-		if err != nil {
-			return nil, err
-		}
-		s.setServedLink(name, link, nil)
 		h := s.usb()
 		h.mu.Lock()
 		h.blank = &blankBoard{name: name, board: b.Name}
 		h.mu.Unlock()
+		if err := s.serveBlank(st, name); err != nil {
+			return nil, err
+		}
 		w.Endpoints = s.endpoints()
 		// A board on a cable is powered, and its chip runs on the mesh's
 		// clock: paused, the bootloader would never answer the flasher.
@@ -215,6 +217,10 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if s.eng == nil {
 			return nil, nil
 		}
+		blank := s.blankNamed(name)
+		if download && blank != nil && blank.loading.still(time.Now()) {
+			return nil, nil
+		}
 		s.eng.SetBootloader(name, download)
 		_ = s.stopNode(name)
 		if err := s.startNode(context.Background(), name, s.seed); err != nil {
@@ -223,6 +229,11 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		}
 		if l, ok := s.servedLink(name); ok {
 			l.Reattach()
+		}
+		// An nRF52's bootloader answers in another protocol, and starts what it
+		// was given without a reset, so each of its resets is a real one.
+		if bd, err := hw.BoardByName(blank.boardName()); err == nil && bd.QEMU != nil {
+			blank.loading.started(download, time.Now())
 		}
 		if download {
 			w.Say(name + " reset into its bootloader")
@@ -263,17 +274,35 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if b == nil {
 			return nil, fmt.Errorf("no blank board is powered up")
 		}
-		dir := firmware.NodeWorkDir(b.name)
-		read := flashedESP32
-		if bd, err := hw.BoardByName(b.board); err == nil && bd.Renode != nil {
-			read = flashedNRF52
-		}
-		f, why, err := read(dir)
+		f, why, err := flashedOnto(b.name, b.board)
 		if err != nil || why != "" {
 			return map[string]any{"kept": false, "why": why}, err
 		}
 		return keepFlashed(st, w, b, f, firmware.CanonicalRole(role), version)
 	})
+}
+
+// flashedOnto is what a blank board holds now, or why it holds nothing yet.
+func flashedOnto(name, board string) (flashed, string, error) {
+	read := flashedESP32
+	if bd, err := hw.BoardByName(board); err == nil && bd.Renode != nil {
+		read = flashedNRF52
+	}
+	return read(firmware.NodeWorkDir(name))
+}
+
+// holdUnflashed puts every blank board nobody has flashed back in its
+// bootloader for its next start. A new engine knows nothing of the last one's,
+// and a chip started from erased flash only crashes and tries again for ever.
+func (s *Sim) holdUnflashed() {
+	for _, n := range s.nodes {
+		if !n.Firmware.Blank {
+			continue
+		}
+		if _, why, err := flashedOnto(n.Name, n.Firmware.Board); err != nil || why != "" {
+			s.eng.SetBootloader(n.Name, true)
+		}
+	}
 }
 
 // mayEmulate refuses a board the engine would refuse to start, in its words,

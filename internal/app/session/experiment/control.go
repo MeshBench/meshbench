@@ -64,6 +64,8 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		out["running"] = e.running
 		out["done"] = len(e.results)
 		out["status"] = e.status
+		// While it can still be changed, and not only once an hour is spent.
+		out["not_reproducible_why"] = scenario.NotReproducible(s.Nodes())
 		if left, ok := e.leftSeconds(time.Now()); ok {
 			out["left_s"] = left
 		}

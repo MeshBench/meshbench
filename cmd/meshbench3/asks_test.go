@@ -11,6 +11,7 @@ import (
 // with a sentence no panel shows: the table it was for just stays empty.
 func TestEveryVerbThePageAsksIsAllowed(t *testing.T) {
 	ask := regexp.MustCompile(`\bB[BF]?\.Ask\('([a-z_.]+)'`)
+	wraps := regexp.MustCompile(`=> B\.Ask\([a-z]+, [a-z]+\) }`)
 	seen := 0
 	err := filepath.WalkDir("frontend/src", func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -19,6 +20,9 @@ func TestEveryVerbThePageAsksIsAllowed(t *testing.T) {
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return err
+		}
+		if wraps.Match(src) {
+			t.Errorf("%s passes B.Ask on for any verb: a button given it is refused, so pass B and its Do", path)
 		}
 		for _, m := range ask.FindAllSubmatch(src, -1) {
 			seen++

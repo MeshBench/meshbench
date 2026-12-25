@@ -21,12 +21,12 @@ package resource
 // downloads have to be the same build, or a bug reproduces on one machine and
 // not the other.
 const (
-	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-30/"
-	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261217-a4d3ba3/"
+	qemuBase   = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-33/"
+	renodeBase = "https://github.com/MeshBench/renode/releases/download/meshbench-20261224-ad65a61/"
 	chipBase   = "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.1/"
 	// The Linux VM's emulator, a release of its own: it carries the x86_64
 	// builds alone, so the ESP32 emulator above stays where it is.
-	qemuX86Base = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-24/"
+	qemuX86Base = "https://github.com/MeshBench/qemu/releases/download/v9.2.2-meshbench-sx1262-32/"
 )
 
 // qemuArm64LinuxIsUntried is the one platform the fork builds and this does not
@@ -85,7 +85,7 @@ var toolReleases = []toolRelease{{
 	},
 }, {
 	Name:    "qemu-system-xtensa",
-	Version: "v9.2.2-meshbench-sx1262-30",
+	Version: "v9.2.2-meshbench-sx1262-33",
 	MCU:     "ESP32",
 	Why: "the emulator for the ESP32 family, carrying our SX1262 device, its " +
 		"DIO1 line and the GPIO implementation upstream has not got, and the " +
@@ -94,21 +94,21 @@ var toolReleases = []toolRelease{{
 	Terms: qemuTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_30-x86_64-linux-gnu.tar.xz",
-			SHA256: "2b58164f885350dcbd9c1363cfbd0d7aa32c0e1ccdcbed93afbf404583a7c07d",
-			Bytes:  17265612, Kind: tarXZ, Magic: elfAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_33-x86_64-linux-gnu.tar.xz",
+			SHA256: "77497e7f0c89157565f0a2fa137e5f0f0346005c1412be560b57c0b126def253",
+			Bytes:  17275932, Kind: tarXZ, Magic: elfAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 		"windows/amd64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_30-x86_64-w64-mingw32.tar.xz",
-			SHA256: "4886bd4a9510ab7567a6d9b74e00f5766ec491a9cacf64ef9c19627e63ef5125",
-			Bytes:  17746920, Kind: tarXZ, Magic: peAMD64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_33-x86_64-w64-mingw32.tar.xz",
+			SHA256: "9d8c9742f2bfc5ac4910b0ba3f3fb54ab5fe527bbd4f7084c7ed98f439bb8102",
+			Bytes:  17949396, Kind: tarXZ, Magic: peAMD64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa.exe",
 		},
 		"darwin/arm64": {
-			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_30-aarch64-apple-darwin.tar.xz",
-			SHA256: "f782577f77e78ecc0073de7641d04237d83c252878c9458eec6b61c0e656cf46",
-			Bytes:  5109220, Kind: tarXZ, Magic: machARM64,
+			URL:    qemuBase + "qemu-xtensa-softmmu-v9.2.2_meshbench_sx1262_33-aarch64-apple-darwin.tar.xz",
+			SHA256: "8e594046d51dd1e098ffd1982fc69e4261f6fd6f7f5f6eb81ff1ff4b825b0558",
+			Bytes:  5134560, Kind: tarXZ, Magic: machARM64,
 			Root: "qemu", Binary: "qemu/bin/qemu-system-xtensa",
 		},
 	},
@@ -117,18 +117,19 @@ var toolReleases = []toolRelease{{
 	},
 }, {
 	Name:    "renode",
-	Version: "meshbench-20261217-a4d3ba3",
+	Version: "meshbench-20261224-ad65a61",
 	MCU:     "nRF52",
 	Why: "the emulator for the nRF52 boards, carrying the SEVONPEND fix without " +
 		"which the firmware sleeps for ever with its wake condition already true, " +
 		"and the GPIO fix without which a Bluetooth companion boots into its " +
-		"rescue console",
+		"rescue console, and the wake-up fix without which its Bluetooth " +
+		"restarts it after a few minutes",
 	Terms: renodeTerms,
 	Assets: map[string]toolAsset{
 		"linux/amd64": {
 			URL:    renodeBase + "renode-1.16.1.linux-portable-meshbench.tar.gz",
-			SHA256: "882f029bb7744ecfd6bcc6da1e4417e4fbcafe387e236902e0a4c9162f14fec5",
-			Bytes:  62307735, Kind: tarGzip, Magic: elfAMD64,
+			SHA256: "bd5deb2b0859b81306b76c59de8bafee37b31571fcc3ade382c978d9e3436649",
+			Bytes:  62352486, Kind: tarGzip, Magic: elfAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode",
 		},
 		// The one app bundle in the catalogue, and the reason its Root and
@@ -142,8 +143,8 @@ var toolReleases = []toolRelease{{
 		// this is offered rather than asserted, and the bring-up is still owed.
 		"darwin/arm64": {
 			URL:    renodeBase + "renode-meshbench-macos-arm64-portable.tar.gz",
-			SHA256: "fbca568e1d8f754ccfe09e09e7b3a055e67261e404dfdc71c43b5dbec785e552",
-			Bytes:  56567268, Kind: tarGzip, Magic: machARM64,
+			SHA256: "290573ef6147e42691f7709e8bb0cda4581eb12f3c09a0f47a7a4af3b06c5d2c",
+			Bytes:  56568117, Kind: tarGzip, Magic: machARM64,
 			Root: "Renode.app", Binary: "Renode.app/Contents/MacOS/renode",
 		},
 		// The one zip in the catalogue. Renode publishes its Windows build that
@@ -151,8 +152,8 @@ var toolReleases = []toolRelease{{
 		// Windows fetch impossible.
 		"windows/amd64": {
 			URL:    renodeBase + "meshbench-renode-1.16.1.windows-portable.zip",
-			SHA256: "4e3405e21335297cef84110baff13e72f8985c99ceb341b5fe1347be20cc303e",
-			Bytes:  104733916, Kind: zipArchive, Magic: peAMD64,
+			SHA256: "f6ae7ffd3b0510de5978fd286de4064d0922f05132cf496602b6c6b2af532bdd",
+			Bytes:  104735177, Kind: zipArchive, Magic: peAMD64,
 			Root: "renode_1.16.1-portable", Binary: "renode_1.16.1-portable/renode.exe",
 		},
 	},
@@ -198,22 +199,22 @@ var linuxVMAsset = toolAsset{
 // qemuX86Release is the emulator the Linux VM runs in.
 var qemuX86Release = toolRelease{
 	Name:    "qemu-system-x86_64",
-	Version: "v9.2.2-meshbench-sx1262-24",
+	Version: "v9.2.2-meshbench-sx1262-32",
 	MCU:     LinuxVMNeed,
 	Why: "the emulator the Linux VM runs in, our QEMU fork's x86_64 build; on " +
 		"Windows it uses the Windows hypervisor where it is turned on",
 	Terms: qemuTerms,
 	Assets: map[string]toolAsset{
 		"windows/amd64": {
-			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_24-x86_64-w64-mingw32.tar.xz",
-			SHA256: "b81b9d3a17c4f216a5fa70b2722442709fd44eb82cdc58182800666dea139129",
-			Bytes:  19072836, Kind: tarXZ, Magic: peAMD64, Into: "qemu-x86_64",
+			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_32-x86_64-w64-mingw32.tar.xz",
+			SHA256: "d1c13cf13ce736fe024d0d367a041f4b0e999f63bf59dca7caa215b5ff1f366d",
+			Bytes:  19303880, Kind: tarXZ, Magic: peAMD64, Into: "qemu-x86_64",
 			Root: "qemu-x86_64", Binary: "qemu-x86_64/qemu/bin/qemu-system-x86_64.exe",
 		},
 		"darwin/arm64": {
-			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_24-aarch64-apple-darwin.tar.xz",
-			SHA256: "5c3dbabf363aead7b2e820caf1a5285508fa6ca92fbcc171eb621d0ae365a515",
-			Bytes:  4686560, Kind: tarXZ, Magic: machARM64, Into: "qemu-x86_64",
+			URL:    qemuX86Base + "qemu-x86_64-softmmu-v9.2.2_meshbench_sx1262_32-aarch64-apple-darwin.tar.xz",
+			SHA256: "0152c67f74ac12ce0218556d34451d6f30d0fa90b54f4ba9894380b1fad459e4",
+			Bytes:  4682756, Kind: tarXZ, Magic: machARM64, Into: "qemu-x86_64",
 			Root: "qemu-x86_64", Binary: "qemu-x86_64/qemu/bin/qemu-system-x86_64",
 		},
 	},
@@ -224,7 +225,7 @@ var qemuX86Release = toolRelease{
 	},
 }
 
-func init() { toolReleases = append(toolReleases, qemuX86Release, linuxVMRelease) }
+func init() { toolReleases = append(toolReleases, qemuX86Release, linuxVMRelease, zigRelease) }
 
 // The terms each tool arrives under, readable before the download rather than
 // after it. The full texts are in the application's own Licences window and in

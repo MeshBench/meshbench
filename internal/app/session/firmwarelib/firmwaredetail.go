@@ -9,7 +9,9 @@ package firmwarelib
 
 import (
 	"debug/elf"
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -304,6 +306,9 @@ func checkSymbols(path string) error {
 		return nil
 	}
 	f, err := elf.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("there is no file at %s", path)
+	}
 	if err != nil {
 		return fmt.Errorf("%s is not an ELF file, so it carries no symbols: %w", path, err)
 	}

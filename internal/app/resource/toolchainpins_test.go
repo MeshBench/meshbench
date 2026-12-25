@@ -90,8 +90,9 @@ var pinPrefix = map[string]string{
 
 // onDemandOnly are tools no release bundle carries, so there is no bundle for
 // the pins to agree with. The Linux VM's image is put together on the
-// computer that needs it, from Ubuntu's packages, rather than redistributed.
-var onDemandOnly = map[string]bool{"linux-vm": true}
+// computer that needs it, from Ubuntu's packages, rather than redistributed;
+// the compiler is for building from source, which most people never do.
+var onDemandOnly = map[string]bool{"linux-vm": true, "zig": true}
 
 // pinPlatform is the pins' spelling of a Go platform key.
 func pinPlatform(goPlatform string) string {

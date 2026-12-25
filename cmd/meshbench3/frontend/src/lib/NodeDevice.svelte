@@ -2,6 +2,7 @@
   // The parts of a node that are about the device rather than the mesh: the
   // card in its slot, what it is told when it boots, and the debugger. Each
   // is asked of the node when the tab opens, not assumed.
+  import { leaf } from './paths';
   import { untrack } from 'svelte';
   import { toast } from './store.svelte';
   import { F } from './files.svelte';
@@ -106,7 +107,7 @@
   <section>
     <h4>Card in the slot</h4>
     <label class="sw"><input type="checkbox" checked={card.fitted} onchange={e => setCard({ fitted: String((e.currentTarget as HTMLInputElement).checked) })} /> Card fitted</label>
-    {#if card.fitted}<p class="row"><code>{card.file.split('/').pop()}</code>{card.bytes ? ` · ${kb(card.bytes)}` : ''}<button type="button" class="btn ghost" onclick={() => setCard({ wipe: 'true' })}>Wipe</button></p>{/if}
+    {#if card.fitted}<p class="row"><code>{leaf(card.file)}</code>{card.bytes ? ` · ${kb(card.bytes)}` : ''}<button type="button" class="btn ghost" onclick={() => setCard({ wipe: 'true' })}>Wipe</button></p>{/if}
     {#if card.required_by_firmware && !card.fitted}<p class="warn">This build needs a card to start.</p>{/if}
   </section>
 {:else if card}
@@ -145,7 +146,7 @@
     <p class="note">From the board's profile, read off the vendor's documentation.</p>
   </section>
 {/if}
-{#if !emulated}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
+{#if !emulated && api === B}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
 <section>
   <h4>What it is told at boot</h4>
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}

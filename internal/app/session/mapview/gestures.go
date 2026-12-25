@@ -101,13 +101,10 @@ func registerMapGestures(st *state.Store, s *session.Sim) {
 		}
 		for i := range w.Nodes {
 			if w.Nodes[i].Name == name {
-				w.Nodes[i].Lat, w.Nodes[i].Lon = lat, lon
 				// The physics moves with the marker: cached losses for this
 				// node are forgotten, so an attached SDR client hears the
 				// new position on the next window.
-				if s.Engine() != nil {
-					s.Engine().SetNodePosition(i, lat, lon)
-				}
+				s.MoveNode(w, i, lat, lon)
 				// Both spellings in the reply too, so a caller reading either
 				// one back gets the node it moved.
 				return map[string]any{

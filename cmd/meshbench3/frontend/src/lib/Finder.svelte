@@ -3,6 +3,7 @@
   import type { Hit } from './api';
   import { D, S, look, goTo, openForm, startFlow } from './store.svelte';
   import { MT } from './maptool.svelte';
+  import { chord } from './keys';
 
   let input: HTMLInputElement;
   let hits = $state<Hit[]>([]);
@@ -63,7 +64,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
     <input bind:this={input} bind:value={S.query} placeholder="What do you want to do?" aria-label="Search everything"
       onfocus={() => (S.finder = true)} onkeydown={key} />
-    <kbd>Ctrl K</kbd>
+    <kbd>{chord('K')}</kbd>
   </label>
   {#if S.finder}
     <div class="drop" role="listbox">

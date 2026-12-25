@@ -114,7 +114,7 @@ func listNative(cacheDir string) []Installed {
 			// once a build had any: notes were read from a settings file's own
 			// settings, and so never came back.
 			if f.IsDir() || !strings.HasPrefix(f.Name(), "meshcore-") ||
-				isChecksumFile(f.Name()) || isSettingsFile(f.Name()) {
+				isChecksumFile(f.Name()) || isSettingsFile(f.Name()) || unfinished(f.Name()) {
 				continue
 			}
 			role := roleFromBinary(f.Name())
@@ -146,7 +146,7 @@ func listBoard(cacheDir string) []Installed {
 		for _, f := range files {
 			// A build's settings sit beside it under its own name. Listed,
 			// they would appear as builds whose role is the whole filename.
-			if f.IsDir() || isSettingsFile(f.Name()) {
+			if f.IsDir() || isSettingsFile(f.Name()) || unfinished(f.Name()) {
 				continue
 			}
 			role, version := roleVersionFromImage(f.Name())
@@ -159,6 +159,13 @@ func listBoard(cacheDir string) []Installed {
 		}
 	}
 	return out
+}
+
+// unfinished is a file still being written, or left by a download that was cut
+// short. Listed, half an image was a build that could be chosen, under a
+// version ending in .bin that nothing publishes.
+func unfinished(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".part") || strings.HasSuffix(name, ".new")
 }
 
 func sizeOf(p string) int64 {
@@ -239,7 +246,11 @@ func Remove(cacheDir string, in Installed) error {
 	if !strings.HasPrefix(p, root+string(os.PathSeparator)) {
 		return fmt.Errorf("firmware: refusing to delete %s, which is outside the cache", p)
 	}
+	sweepAside(filepath.Dir(p))
 	if err := os.Remove(p); err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			return fmt.Errorf("firmware: %s is in use, or not yours to delete: stop the nodes running it, then try again: %w", filepath.Base(p), err)
+		}
 		return err
 	}
 	// And whatever was decided about it, which means nothing once the build
@@ -303,6 +314,11 @@ func Import(cacheDir, src, version, role, board string) (Installed, error) {
 	if err := copyFile(src, dst, native); err != nil {
 		return Installed{}, err
 	}
+	// The digest of a download this replaced describes a file that has gone,
+	// and would have the new one refused as damaged.
+	if err := os.Remove(checksumSidecarPath(dst)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Installed{}, err
+	}
 	return Installed{
 		Native: native, Version: version, Role: role, Board: board,
 		Path: dst, Bytes: sizeOf(dst),
@@ -357,11 +373,7 @@ func copyFile(src, dst string, executable bool) error {
 	if err := os.Chmod(out.Name(), mode); err != nil {
 		return err
 	}
-	if err := os.Rename(out.Name(), dst); err != nil {
-		// Windows alone: it will not replace a program that is running.
-		return fmt.Errorf("firmware: %s is in use, so stop the nodes running it first: %w", filepath.Base(dst), err)
-	}
-	return nil
+	return SwapIn(out.Name(), dst)
 }
 
 // sameFile reports whether src and dst name the identical file, by identity

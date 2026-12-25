@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"strings"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -51,7 +52,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// status line said while fifty-six processes answered their consoles.
 		w.FirmwareRunning = n
 		w.Stats = s.nodeStats(w.Events)
-		if s.startedFor == s.eng {
+		if s.startedFor == weak.Make(s.eng) {
 			s.comeBack = false
 		}
 		if w.PendingPlay {
@@ -71,7 +72,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("firmware.failed", func(w *state.World, p any) (any, error) {
 		msg := primaryString(p, "reason")
-		if s.comeBack && s.startedFor != s.eng {
+		if s.comeBack && s.startedFor != weak.Make(s.eng) {
 			// The network it was starting has been changed. Its failure is only
 			// that, and the changed one starts next.
 			return nil, nil
@@ -137,12 +138,26 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.Handle("node.start", func(w *state.World, p any) (any, error) {
 		name := primaryString(p, "node")
+		if wait, given := boolField(p, "wait"); given && !wait {
+			return s.startBehind(st, w, name)
+		}
 		if err := s.startNode(context.Background(), name, w.Seed); err != nil {
 			return nil, err
 		}
 		w.Stats = s.nodeStats(w.Events)
 		w.Say("started " + name)
 		return map[string]any{"started": name}, nil
+	})
+
+	st.HandleInternal("node.start_done", func(w *state.World, p any) (any, error) {
+		w.Stats = s.nodeStats(w.Events)
+		name, _ := stringField(p, "node")
+		if why, _ := namedField(p, "failed"); why != "" {
+			w.Warn(name + " did not start: " + why)
+			return nil, nil
+		}
+		w.Say("started " + name)
+		return nil, nil
 	})
 
 	st.Handle("node.set_firmware", func(w *state.World, p any) (any, error) {

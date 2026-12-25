@@ -22,21 +22,23 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/firmware/unpack"
 )
 
 // ToolchainKind is its row group.
 const ToolchainKind Kind = "toolchain"
 
 // archiveKind is how an asset arrives.
-type archiveKind string
+type archiveKind = unpack.Kind
 
 const (
 	plainFile archiveKind = ""
-	tarGzip   archiveKind = "tar.gz"
-	tarXZ     archiveKind = "tar.xz"
+	tarGzip   archiveKind = unpack.TarGzip
+	tarXZ     archiveKind = unpack.TarXZ
 	// zipArchive is how Renode publishes its Windows build, and the reason a
 	// Windows fetch needed more than a PE header check.
-	zipArchive archiveKind = "zip"
+	zipArchive archiveKind = unpack.Zip
 	// assembled is a tool put together here from several published parts,
 	// rather than one download: the Linux VM's image.
 	assembled archiveKind = "assembled"
@@ -64,6 +66,9 @@ type toolAsset struct {
 	// level another tool's archive already uses: both QEMU builds unpack to
 	// qemu/, and installing one must not replace the other.
 	Into string
+	// Skip names what to leave out when unpacking, for an archive that carries
+	// much this computer has no use for.
+	Skip func(name string) bool
 	// Magic is what the executable must begin with once unpacked, so a build
 	// for the wrong platform is refused here rather than by the kernel three
 	// screens later.
@@ -258,17 +263,22 @@ func (t *Toolchain) Remove(_ context.Context, row Row) error {
 		if r.Name != row.Name {
 			continue
 		}
-		if err := os.Remove(t.releaseNote(r)); err != nil && !os.IsNotExist(err) {
-			return err
+		// The tree first: it is the part a running board can hold, and a refusal
+		// has to leave the link and the note that belong to it.
+		a, ok := r.asset()
+		if ok && a.Kind == assembled {
+			if err := removeFolder(r.Name, t.installedAt(r)); err != nil {
+				return err
+			}
+		} else if ok && a.Root != "" {
+			if err := removeFolder(r.Name, filepath.Join(t.Dir, a.Root)); err != nil {
+				return err
+			}
 		}
-		if a, ok := r.asset(); ok && a.Kind == assembled {
-			return os.RemoveAll(t.installedAt(r))
-		}
-		if err := os.Remove(t.installedAt(r)); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if a, ok := r.asset(); ok && a.Root != "" {
-			return os.RemoveAll(filepath.Join(t.Dir, a.Root))
+		for _, path := range []string{t.releaseNote(r), t.installedAt(r)} {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				return err
+			}
 		}
 		return nil
 	}

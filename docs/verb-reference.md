@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 339 verbs: 289 a script may call and
-50 the workbench calls on itself, which the socket refuses. Of those,
-339 say what they are for and 0 do not yet; the ones that
+The store registers 344 verbs: 292 a script may call and
+52 the workbench calls on itself, which the socket refuses. Of those,
+344 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -377,7 +377,7 @@ Load a fixture and put the camera on what it holds, on the open rather than at t
 
 | parameter | type | | what |
 |---|---|---|---|
-| `path` | string | required, primary | the fixture's path; one that will not load is refused and the session keeps whatever it already had |
+| `path` | string | required, primary | the fixture's path, or the name of a shipped network or of one saved with project.save; one that will not load is refused and the session keeps whatever it already had |
 
 **Answers** `opened`, `nodes`, `links`. `links` is zero on every open, because the matrix is cleared here and re-measured as the job `links`: a path loss over real terrain is minutes of work, so the map draws proximity links until it finishes. A run that was going is stopped first and the status line says so: the clock steps whichever engine is live, and this replaces it and stops the firmware processes behind it, so a script that opens a network mid-run plays again itself once it is ready. Nothing else moves the camera on an open, so a script that wants to be somewhere else says so afterwards with map.centre.
 
@@ -990,8 +990,9 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet |
+| `wait` | bool | optional | false answers at once and starts it behind, for an emulated board that takes many seconds; true, the default, answers once it is up |
 
-**Answers** `started`. `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
+**Answers** `started`, `starting`. With wait false, `starting` is the node, nodes.stats says starting until it is up, and a start that fails is a warning rather than an answer. Otherwise `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.
 
 **Example** - put a stopped node back on the air
 
@@ -1002,6 +1003,18 @@ Bring a stopped node's firmware back up through the whole-mesh attach; nodes sto
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.start()`
+
+### `node.start_done`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record the end of a start asked for with wait false.
+
+**Takes** nothing.
+
+**Answers** Handed the node and why it failed, if it did. It answers nothing: a failure is a warning, a success the status line.
+
+**Client** none: a node started behind reporting back once it is up, or is not
 
 ### `node.stop`
 
@@ -1510,7 +1523,7 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 |---|---|---|---|
 | `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.
+**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.
 
 **Example** - see which boards can be connected over Bluetooth, and how each is
 
@@ -1800,7 +1813,7 @@ List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what ea
 |---|---|---|---|
 | `node` | string | optional, primary | one board only; absent lists them all |
 
-**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.
+**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.
 
 **Example** - see every board's Wi-Fi
 
@@ -2462,7 +2475,7 @@ List the builds one node could change to: its role's builds for this computer, n
 | `node` | string | required, primary | the node, by name; refused when absent, when no node has that name, or when the node runs no firmware |
 | `older` | bool | optional | every release of each board, newest first, rather than only the newest; from the catalogue as last read, so it answers at once |
 
-**Answers** `node`, `role`, `current`, `board`, `builds`, `board_builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.
+**Answers** `node`, `role`, `current`, `board`, `builds`, `board_builds`. `builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release, once its publisher has been read with `firmware.sources.check`; before that no build is called the newest). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.
 
 **Example** - see what West Lomond could run instead
 
@@ -2601,7 +2614,7 @@ Say what the open network's nodes run, one group per application, board and buil
 
 **Takes** nothing.
 
-**Answers** `groups`, `count`. Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.
+**Answers** `groups`, `count`. Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `checked` is whether that publisher has been read, with `firmware.sources.check`: until it has, no `newer` means only that nobody has looked. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.
 
 **Example** - see whether any node is behind the newest release
 
@@ -2750,7 +2763,7 @@ Say which build a node of a role should run on an emulated board: the newest alr
 | `board` | string | required | the board profile, like Heltec_v3 |
 | `role` | string | required | the role, or a word of it: repeater, companion, room |
 
-**Answers** `board`, `role`, `version`, `on_disk`, `fetch`. fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.
+**Answers** `board`, `role`, `version`, `on_disk`, `fetch`. fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused as not_found; conflict says the published list is still being read, a few seconds after starting, and unavailable that it could not be. Nothing is downloaded by asking.
 
 **Example** - see what a Heltec V3 repeater would run
 
@@ -3838,9 +3851,13 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 List the boards that can be powered up blank for a flasher.
 
-**Takes** nothing.
+**Takes**
 
-**Answers** `boards`. The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
+| parameter | type | | what |
+|---|---|---|---|
+| `board` | string | optional | a board to answer needs for |
+
+**Answers** `boards`, `needs`. needs is there when board is given: what that board has to have downloaded first, each with the verb and params that fetch it, as run.needs answers, and empty when nothing is missing. boards is the ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.
 
 **Example** - see which boards can be flashed from blank
 
@@ -3915,7 +3932,7 @@ Plug a node served over USB into this computer, as a USB serial device the opera
 |---|---|---|---|
 | `node` | string | required, primary | the node served with bench.serve kind=usb |
 
-**Answers** `node`, `plugging`. Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.
+**Answers** `node`, `plugging`. Runs the attach command from usb.state, behind the system's own password prompt on Linux, where attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.
 
 **Example** - plug the companion in, then open it from a browser's Web Serial
 
@@ -3949,7 +3966,7 @@ Say whether a node is served as a USB device, whether this computer has it attac
 |---|---|---|---|
 | `node` | string | required, primary | the node served with bench.serve kind=usb |
 
-**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.
+**Answers** `node`, `served`, `server`, `busid`, `attached`, `plugging`, `failed`, `command`, `cannot`, `needs_driver`, `asks`, `port`, `label`, `waiting`, `driver_page`, `unplugged`. A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client. Attached, port and label are the serial port the operating system gave it and how its lists name it; waiting says why there is no port yet, with driver_page where a maker's driver is needed. unplugged is the blank board with its cable out, which usb.plug puts back.
 
 **Example** - see whether the companion is plugged in
 
@@ -5215,7 +5232,7 @@ Ask the runner where it has got to without disturbing it, which is what a script
 
 **Takes** nothing.
 
-**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `log`, `left_s`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.
+**Answers** `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `not_reproducible_why`, `log`, `left_s`. Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, `not_reproducible_why` as it would be answered at the start, empty while the arms can be compared, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.
 
 **Example** - poll a sweep in progress
 
@@ -5773,14 +5790,14 @@ Have a node originate traffic on its own at a stated moment of simulated time, s
 | `node` | string | required, primary | the node that sends; absent is refused, and so is a name no node in this network carries |
 | `at_ms` | number | optional | the simulated instant of the first send; absent is zero, which is the start of the run |
 | `every_ms` | number | optional | repeat interval in simulated milliseconds; absent or zero sends once |
-| `command` | string | optional | what the node is told to do, in its own console's words; has to be named rather than passed bare, and absent leaves it empty |
+| `command` | string | required | what the node is told to do, in its own console's words: advert, or for a companion public followed by a message; absent is refused, and so is a word a companion has no command for |
 
 **Answers** `sends`. `sends` is how many the schedule now holds, not the one just added.
 
 **Example** - one flood thirty seconds into the run
 
 ```json
-{"id":1,"method":"schedule.add","params":{"at_ms":30000,"node":"West Lomond"}}
+{"id":1,"method":"schedule.add","params":{"at_ms":30000,"command":"advert","node":"West Lomond"}}
 ```
 
 **Client** `wb.schedule.add(node, command, at=, every=)`
@@ -5870,6 +5887,54 @@ Not made by the test suite: this call needs more than the two-node headless sess
 Planned, not written: no client defines `wb.tests` yet - a script's own checks, kept with the session and written beside a capture. Call the verb itself in the meantime.
 
 ## Machine resources
+
+### `firewall.allow`
+
+Ask Windows to let other devices reach this program.
+
+**Takes** nothing.
+
+**Answers** `asking`. Windows shows its own question, for an administrator to answer, and the verb answers before that is done: firewall.state says what came of it. Yes replaces every inbound rule this program has with one that allows it on every kind of network. No changes nothing. Refused on Linux and macOS, where there is no such rule to change.
+
+**Example** - let a phone in after Cancel was pressed on the firewall's question
+
+```json
+{"id":1,"method":"firewall.allow","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.allow_firewall()`
+
+### `firewall.asked`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record the answer to the question firewall.allow raised.
+
+**Takes** nothing.
+
+**Answers** Handed what went wrong, if anything did. It answers nothing; the outcome goes to the status line.
+
+**Client** none: the permission question reporting back once Windows has been answered
+
+### `firewall.state`
+
+Say whether this computer's firewall lets other devices reach this program.
+
+**Takes** nothing.
+
+**Answers** `asks`, `allowed`, `blocked`. asks is true on Windows, whose firewall decides program by program, and false elsewhere, where the rest says nothing. allowed and blocked are the kinds of network a rule names for this program: domain, private and public. Both empty is a Windows that has not been answered yet. A phone given the address from bench.serve cannot connect over a kind of network that is blocked, or that is in neither list.
+
+**Example** - find out why a phone cannot connect over Wi-Fi
+
+```json
+{"id":1,"method":"firewall.state","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firewall()`
 
 ### `gpu.set`
 
@@ -5984,7 +6049,7 @@ Download one runtime resource as a job that can be stopped, which is how a headl
 | parameter | type | | what |
 |---|---|---|---|
 | `name` | string | required, primary | the row's name as resource.list gives it; absent is refused, and so is a name the chosen provider does not hold |
-| `kind` | string | optional | which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
+| `kind` | string | optional | which provider owns it - softdevice, toolchain, driver, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it |
 | `version` | string | optional | the release to fetch, named rather than bare; the row's own version overrides it wherever the row carries one |
 
 **Answers** `fetching`, `version`, `job`. It answers as soon as the download is started, not when it has arrived. Progress is the job `resource:<name> <version>`, which the reply's `job` names, `job.list` shows and `job.cancel` stops; a failure finishes that job as failed with the reason in its `what`, and is said aloud as well. A resource that fills itself as the map is used is refused: there is nothing to ask for out of context.
@@ -6017,6 +6082,30 @@ Take a finished download back onto the store's goroutine: say once that it is ca
 **Answers** `name`
 
 **Client** none: the downloader reporting it finished
+
+### `resource.install`
+
+Open the installer of a downloaded driver, for the person at the computer to agree to.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `name` | string | required, primary | the driver, usbip-win2 |
+
+**Answers** `opened`. Answers once the installer's window has been asked for, not once it has finished: Windows asks for permission first, and usb.state stops saying needs_driver when the driver is in. Refused on Linux and macOS, before resource.fetch kind=driver has downloaded it, and once it is installed.
+
+**Example** - install the driver Windows plugs a virtual board in with
+
+```json
+{"id":1,"method":"resource.install","params":"usbip-win2"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.resources.install(name)`
+
+Planned, not written: no client defines `wb.resources` yet - what has been downloaded, and its licence. Call the verb itself in the meantime.
 
 ### `resource.licence`
 

@@ -3,13 +3,14 @@
   // times each is repeated, then run it. Everything shown is read back from
   // experiment.state, so what is listed here is what will run, not what was
   // typed; each control is one experiment verb.
+  import { comparable } from './fwwords';
   import { B } from './api';
   import { D, openForm, toast } from './store.svelte';
   import { F } from './files.svelte';
   import { poll, pickSave } from './parts.svelte';
 
   type St = { arm_labels: string[]; seed_list: number[]; sender_list: string[]; runs: number; done: number; running: boolean; status: string;
-    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string; left_s?: number };
+    run_for_ms: number; send_at_ms: number; spread_ms: number; bytes: number; scope: string; left_s?: number; not_reproducible_why: string };
   const mins = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
   type Vary = { Name: string; Label: string; Defaults: string };
   let st = $state<St | null>(null);
@@ -19,7 +20,7 @@
   $effect(() => poll('experiment', 4000, v => { vary = v?.vary ?? []; }));
   // Every native repeater build on disk: an experiment's cells run native,
   // so a build made for one board is not one an arm can use.
-  $effect(() => { B.Ask('firmware.library', {}).then(r => { builds = ((r.value as any)?.builds ?? []).filter((b: any) => b.role === 'simple_repeater' && !b.board).map((b: any) => b.version as string); }); });
+  $effect(() => { B.Ask('firmware.library', {}).then(r => { builds = comparable((r.value as any)?.builds ?? []); }); });
   async function read() {
     const r = await B.Ask('experiment.state', {});
     if (r.ok) { const v = r.value as St; st = { ...v, arm_labels: v.arm_labels ?? [], seed_list: v.seed_list ?? [], sender_list: v.sender_list ?? [] }; }
@@ -95,6 +96,7 @@
   <button type="button" class="btn" onclick={saveTiming}>Use these</button>
   {#if st && st.send_at_ms >= st.run_for_ms}<p class="warn">Each run stops at {st.run_for_ms / 1000} s, before the message is sent at {st.send_at_ms / 1000} s, so nothing would be sent.</p>{/if}
 
+  {#if st?.not_reproducible_why}<p class="warn">These runs could not be compared: {st.not_reproducible_why}. Put its build back on This computer to compare.</p>{/if}
   <div class="go">
     {#if st?.running}<span>Running {st.done} of {st.runs}{st.status ? `: ${st.status}` : ''}{st.left_s != null ? ` · about ${mins(st.left_s)} left` : ''}</span><button type="button" class="btn" onclick={() => go('experiment.stop')}>Stop</button>
     {:else}<button type="button" class="btn pri" disabled={!st?.arm_labels.length || !st?.sender_list.length} onclick={() => go('experiment.start')}>Run {st?.runs ?? 0} runs</button>{/if}
@@ -115,5 +117,6 @@
   .pick{display:inline-flex;gap:4px;align-items:center;font-family:var(--mono);font-size:12.5px}
   .dim,.note{color:var(--faint);font-size:12.5px;margin:0}.warn{color:var(--warn);font-size:12.5px}
   summary{cursor:pointer;color:var(--dim);font-size:13px}
-  .go{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+  .go{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+  .go .btn{flex:none}.go .dim{order:1;flex-basis:100%}
 </style>

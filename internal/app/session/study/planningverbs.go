@@ -14,13 +14,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
-	"github.com/MeshBench/meshbench/internal/rf/environ"
 	"github.com/MeshBench/meshbench/internal/study/coverage"
 )
 
@@ -55,10 +55,6 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		id := "coverage-" + mode
 		w.StartJob(state.Job{
 			ID: id, What: "coverage: " + mode, Total: len(w.Nodes)})
-		names := make([]string, 0, len(w.Nodes))
-		for _, n := range w.Nodes {
-			names = append(names, n.Name)
-		}
 		// One shared grid for every node: rasters over per-node boxes do not
 		// share ground, and Combine rightly refuses them - which is why this
 		// job could never finish on a spread-out network before.
@@ -66,41 +62,11 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		if boxErr != nil {
 			return nil, boxErr
 		}
-		env := s.Environment()
-		byName := make(map[string]int, len(s.Nodes()))
-		for i := range s.Nodes() {
-			byName[s.Nodes()[i].Name] = i
-		}
-		go func() {
-			// One index over every building the rays could cross, for the job.
-			var built *environ.PathIndex
-			if env != nil {
-				built = environ.NewPathIndex(env, s.TerrainCached(), south-0.05, west-0.05, north+0.05, east+0.05)
-			}
-			rasters := make([]*coverage.Raster, 0, len(names))
-			for i, name := range names {
-				ni, ok := byName[name]
-				if !ok {
-					continue
-				}
-				r, err := rasterOnBox(s, context.Background(), s.Nodes()[ni],
-					south, north, west, east, gw, gh, built)
-				if err == nil && r != nil {
-					rasters = append(rasters, r)
-				}
-				if i%10 == 0 {
-					_, _ = st.Do(context.Background(), "job.progress", state.Job{
-						ID: id, What: "coverage: " + mode, Done: i, Total: len(names)})
-				}
-			}
-			combined, err := coverage.Combine(rasters)
-			if err != nil {
-				_, _ = st.Do(context.Background(), "coverage.failed", err.Error())
-				return
-			}
-			_, _ = st.Do(context.Background(), "coverage.combined",
-				map[string]any{"mode": mode, "combined": combined})
-		}()
+		// Its own copy of the network: minutes later this one may have been
+		// edited, or another opened in its place.
+		go runCoverage(st, coverageJob{mode: mode, nodes: slices.Clone(s.Nodes()), env: s.Environment(),
+			ground: s.Terrain(), cached: s.TerrainCached(), excessLossDB: s.ExcessLossDB(),
+			south: south, north: north, west: west, east: east, w: gw, h: gh})
 		return map[string]any{"mode": mode, "nodes": len(w.Nodes), "started": true,
 			"ground": under.Map()}, nil
 	})
@@ -110,7 +76,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		if name == "" {
 			return nil, fmt.Errorf("project.save needs a name")
 		}
-		dir, err := projectsDir()
+		dir, err := fixture.ProjectsDir()
 		if err != nil {
 			return nil, err
 		}
@@ -159,7 +125,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 	// it: a copy would look like the user's own file, and a later release
 	// could then only correct it by overwriting an edit.
 	st.Handle("project.list", func(_ *state.World, _ any) (any, error) {
-		dir, err := projectsDir()
+		dir, err := fixture.ProjectsDir()
 		if err != nil {
 			return nil, err
 		}
@@ -238,14 +204,6 @@ func usableAsProjectName(name string) bool {
 		return false
 	}
 	return name == filepath.Base(name)
-}
-
-func projectsDir() (string, error) {
-	cfg, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(cfg, "meshbench", "projects"), nil
 }
 
 // notWritten is why a folder would not take a file, in words.

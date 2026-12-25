@@ -2,6 +2,9 @@ package session
 
 import (
 	"context"
+	"errors"
+	"slices"
+	"weak"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -23,8 +26,19 @@ import (
 // firmware. It never clears the note: a second change made while the first is
 // still coming back finds an engine with nothing running yet.
 func (s *Sim) noteFirmwareUp() {
-	if s.eng != nil && (s.eng.FirmwareCount() > 0 || s.starting.Load()) {
-		s.comeBack = true
+	if s.eng == nil {
+		return
+	}
+	up, whole := s.eng.RunningNames(), s.starting.Load()
+	if len(up) == 0 && !whole {
+		return
+	}
+	if !s.comeBack {
+		s.wasUp, s.partUp = map[string]bool{}, !whole && len(up) < s.firmwareNodeCount()
+	}
+	s.comeBack = true
+	for _, name := range up {
+		s.wasUp[name] = true
 	}
 }
 
@@ -39,7 +53,17 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 		s.comeBack = false
 		return
 	}
-	if err := s.firmwareStartBlocker(); err != nil {
+	s.holdUnflashed()
+	err := s.firmwareStartBlocker()
+	if err != nil && (s.partUp || s.partsWait) && !slices.ContainsFunc(s.missingBuilds(), func(m missingBuild) bool { return s.wasUp[m.Node] }) {
+		// It was running without those nodes before the change, so it does
+		// again: one board flashed on a mesh whose builds are not here, or a
+		// part just put on a bench.
+		s.comeBack = false
+		s.startThose(st, s.wasUp)
+		return
+	}
+	if err != nil {
 		// A build the changed network wants and this machine has not got. The
 		// clock must not run on over nodes that are not there.
 		s.comeBack, w.Playing = false, false
@@ -48,6 +72,42 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 	}
 	w.Say("the network changed, so its firmware is starting again and the run goes back to the beginning")
 	s.startFirmware(st, w.Seed)
+}
+
+// PartsWait has a node added with no build here wait for it by itself, while
+// the rest run on. For a bench, which is built a part at a time and offers
+// what each needs; over a network, a clock running past a node that is not
+// there would give an answer about some other network. Called before the
+// session is given anything.
+func (s *Sim) PartsWait() { s.partsWait = true }
+
+// startThose starts the named nodes that are still in the network and down.
+func (s *Sim) startThose(st *state.Store, names map[string]bool) {
+	eng, seed := s.eng, s.seed
+	var down []string
+	for _, n := range s.nodes {
+		if names[n.Name] && !slices.Contains(eng.RunningNames(), n.Name) {
+			down = append(down, n.Name)
+		}
+	}
+	if len(down) == 0 || s.starting.Swap(true) {
+		return
+	}
+	s.startFailed, s.startedFor = "", weak.Make(eng)
+	go func() {
+		ctx := context.Background()
+		defer askComeBack(ctx, st)
+		defer s.starting.Store(false)
+		var errs []error
+		for _, name := range down {
+			errs = append(errs, eng.AttachOne(ctx, seed, name))
+		}
+		if err := errors.Join(errs...); err != nil {
+			_, _ = st.Do(ctx, "firmware.failed", err.Error())
+			return
+		}
+		_, _ = st.Do(ctx, "firmware.started", nil)
+	}()
 }
 
 // registerComeBack is the note's one verb: the end of a start asks again,

@@ -3,6 +3,7 @@ package firmwarelib
 import (
 	"testing"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
 
@@ -38,5 +39,20 @@ func TestPickPassesOverTheBluetoothCompanion(t *testing.T) {
 	}
 	if _, ok := pickImage(rows[:1], "LilyGo_TDeck", "companion"); ok {
 		t.Error("picked a Bluetooth companion when it was the only one")
+	}
+}
+
+// The window waits for a list still being read, and says so for the other two.
+func TestNothingToPickSaysWhichKindOfNothing(t *testing.T) {
+	read := []publishedBuild{}
+	for want, c := range map[control.Code]*catalogue{
+		control.Conflict:    {published: read, fetching: true},
+		control.Unavailable: {published: read, boardsDown: true},
+		control.NotFound:    {published: read},
+	} {
+		err := nothingToPick(c, "RAK_4631", "simple_repeater")
+		if got := control.CodeOf(err); got != want {
+			t.Errorf("%q is %s, want %s", err, got, want)
+		}
 	}
 }

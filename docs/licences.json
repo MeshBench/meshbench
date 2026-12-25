@@ -110,6 +110,33 @@
       ]
     },
     {
+      "name": "MapLibre GL JS",
+      "detail": "Draws the map.",
+      "licence": "BSD-3-Clause",
+      "link": "https://github.com/maplibre/maplibre-gl-js",
+      "text_files": [
+        "maplibre-gl-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "Svelte",
+      "detail": "What the window's page is written in; its runtime is part of the page.",
+      "licence": "MIT",
+      "link": "https://github.com/sveltejs/svelte",
+      "text_files": [
+        "svelte-LICENSE.md"
+      ]
+    },
+    {
+      "name": "@wailsio/runtime",
+      "detail": "The page's half of Wails, which joins the window to the application.",
+      "licence": "MIT",
+      "link": "https://github.com/wailsapp/wails",
+      "text_files": [
+        "wails-LICENSE.txt"
+      ]
+    },
+    {
       "name": "wireshark-meshcore (Wireshark dissector)",
       "detail": "Vendored verbatim in tools/dissector/meshcore_dissector.lua. Decodes the MeshCore protocol itself for 'watch it live in Wireshark' and saved captures; MeshBench's own meshbench.lua is the metadata layer beside it and calls into this one for the frame body. A standalone script Wireshark loads at runtime, not linked into the binary, so it sits alongside MeshBench's own GPL-3.0-or-later rather than combining with it.",
       "licence": "GPL-2.0-only",
@@ -138,10 +165,17 @@
     },
     {
       "name": "Nordic SoftDevice",
-      "detail": "Not ours and cannot be redistributed. Anyone running published nRF52 firmware supplies their own copy; MeshBench never downloads or ships it.",
+      "detail": "Not ours and not redistributed. Published nRF52 firmware needs it to start; it is fetched from Nordic's own site when asked for in Resources, and its licence is kept beside it.",
       "licence": "Nordic licence agreement",
       "link": "https://www.nordicsemi.com",
-      "text": "The SoftDevice is distributed by Nordic Semiconductor under its own licence agreement and is deliberately absent from MeshBench bundles and downloads."
+      "text": "The SoftDevice is distributed by Nordic Semiconductor under its own licence agreement. No MeshBench bundle or release carries a copy: it comes from Nordic, to this computer, on request."
+    },
+    {
+      "name": "Zig",
+      "detail": "The compiler that tests a branch or pull request, fetched from its own site as Build tools in Resources. It carries LLVM and Clang, and the headers and libraries of the systems it builds for. Run as a separate process, never linked.",
+      "licence": "MIT; Apache-2.0 with LLVM exceptions; each library's own",
+      "link": "https://ziglang.org",
+      "text": "Downloaded on demand from ziglang.org, with every licence inside the download. MeshBench bundles none of it."
     }
   ],
   "data": [
@@ -151,6 +185,13 @@
       "licence": "ODbL 1.0",
       "link": "https://www.openstreetmap.org/copyright",
       "text": "Map data (c) OpenStreetMap contributors, available under the Open Database Licence. Tiles rendered from this data carry their provider's terms."
+    },
+    {
+      "name": "OpenFreeMap",
+      "detail": "Roads, water and place names on the map, in the OpenMapTiles schema.",
+      "licence": "attribution required",
+      "link": "https://openfreemap.org",
+      "text": "OpenFreeMap (c) OpenMapTiles. Data from OpenStreetMap."
     },
     {
       "name": "CARTO basemaps",

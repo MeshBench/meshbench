@@ -144,7 +144,9 @@ type dfuLink struct {
 // service, pairing first where the service asks for it. A board without a
 // screen pairs with no PIN.
 func (c *connection) dfuOn(air *ble.Air, wait time.Duration, secure bool) (dfuLink, error) {
-	central, err := air.Dial(wait)
+	ctx, stop := patience(c.eng, wait, c.closed)
+	defer stop()
+	central, err := air.Dial(ctx)
 	if err != nil {
 		return dfuLink{}, err
 	}

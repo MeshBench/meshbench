@@ -219,9 +219,10 @@
       ],
       "returns": [
         "count",
-        "connections"
+        "connections",
+        "paused"
       ],
-      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.",
+      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.",
       "example": {
         "params": {},
         "what": "see which boards can be connected over Bluetooth, and how each is",
@@ -1986,10 +1987,11 @@
         "running",
         "done",
         "status",
+        "not_reproducible_why",
         "log",
         "left_s"
       ],
-      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.",
+      "answers": "Everything experiment.define answers with, plus `running`, `done` as the number of cells finished, `status` naming the cell in flight, `not_reproducible_why` as it would be answered at the start, empty while the arms can be compared, and `log`, the last twelve lines, which is absent until something has been logged. `left_s` is how many seconds the cells still to run will take at the pace of the ones that have, and is absent until one has finished.",
       "example": {
         "params": {},
         "what": "poll a sweep in progress",
@@ -2100,6 +2102,34 @@
         "params": {},
         "what": "stop following the live traffic",
         "runnable": true
+      }
+    },
+    "firewall.allow": {
+      "what": "ask Windows to let other devices reach this program",
+      "returns": [
+        "asking"
+      ],
+      "answers": "Windows shows its own question, for an administrator to answer, and the verb answers before that is done: firewall.state says what came of it. Yes replaces every inbound rule this program has with one that allows it on every kind of network. No changes nothing. Refused on Linux and macOS, where there is no such rule to change.",
+      "example": {
+        "params": {},
+        "what": "let a phone in after Cancel was pressed on the firewall's question"
+      }
+    },
+    "firewall.asked": {
+      "what": "record the answer to the question firewall.allow raised",
+      "answers": "Handed what went wrong, if anything did. It answers nothing; the outcome goes to the status line."
+    },
+    "firewall.state": {
+      "what": "say whether this computer's firewall lets other devices reach this program",
+      "returns": [
+        "asks",
+        "allowed",
+        "blocked"
+      ],
+      "answers": "asks is true on Windows, whose firewall decides program by program, and false elsewhere, where the rest says nothing. allowed and blocked are the kinds of network a rule names for this program: domain, private and public. Both empty is a Windows that has not been answered yet. A phone given the address from bench.serve cannot connect over a kind of network that is blocked, or that is in neither list.",
+      "example": {
+        "params": {},
+        "what": "find out why a phone cannot connect over Wi-Fi"
       }
     },
     "firmware.build": {
@@ -2285,7 +2315,7 @@
         "builds",
         "board_builds"
       ],
-      "answers": "`builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.",
+      "answers": "`builds` has a row per build: `version`, `role`, `on_disk`, `bytes`, `current` (what the node runs now), `release` (a published tag rather than a branch or a label of somebody's own) and `newest` (the first release, once its publisher has been read with `firmware.sources.check`; before that no build is called the newest). A build not on disk is fetched with `firmware.download` before `node.set_firmware` pins it; asking downloads nothing. `board_builds` has a row per board known to boot under emulation that publishes a build of the role, the newest for each: `board`, `version`, `role`, `on_disk`, `bytes` and `own`, true for the board the node says it is (first, matched however its name was spelled on import). Pinning one runs the node in an emulator, which is slower and not reproducible from its seed.",
       "example": {
         "params": {
           "node": "West Lomond"
@@ -2461,7 +2491,7 @@
         "groups",
         "count"
       ],
-      "answers": "Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.",
+      "answers": "Each group has `role`, `board` (empty for a build for this computer), `version`, `nodes` by name, `on_disk` and, where the build is known, the `source` that publishes it (`yours` for one of somebody's own); `fetch` is the verb and params that download a build that is missing. `checked` is whether that publisher has been read, with `firmware.sources.check`: until it has, no `newer` means only that nobody has looked. `newer`, only where the publisher has a later release, has `version`, `role`, `released`, `bytes`, `on_disk` and its own `fetch`. A build of somebody's own is never behind anything. To move a group, fetch the newer build and pin it with firmware.set, naming the group's `nodes`.",
       "example": {
         "params": {},
         "what": "see whether any node is behind the newest release"
@@ -2662,7 +2692,7 @@
         "on_disk",
         "fetch"
       ],
-      "answers": "fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused, and nothing is downloaded by asking.",
+      "answers": "fetch, only when the build is not on disk, is the verb and params that download it. A board with no published build for the role is refused as not_found; conflict says the published list is still being read, a few seconds after starting, and unavailable that it could not be. Nothing is downloaded by asking.",
       "example": {
         "params": {
           "board": "Heltec_v3",
@@ -4690,16 +4720,26 @@
           "required": true,
           "primary": true,
           "what": "which node starts; a name this network has not got is refused, and so is a node that is already running, or one whose build for this computer is not downloaded yet"
+        },
+        {
+          "name": "wait",
+          "type": "bool",
+          "what": "false answers at once and starts it behind, for an emulated board that takes many seconds; true, the default, answers once it is up"
         }
       ],
       "returns": [
-        "started"
+        "started",
+        "starting"
       ],
-      "answers": "`started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.",
+      "answers": "With wait false, `starting` is the node, nodes.stats says starting until it is up, and a start that fails is a warning rather than an answer. Otherwise `started` is the node that was asked for, not everything that came up: the attach behind it also starts any node that crashed or never came up, and skips those already running or stopped on purpose.",
       "example": {
         "params": "West Lomond",
         "what": "put a stopped node back on the air"
       }
+    },
+    "node.start_done": {
+      "what": "record the end of a start asked for with wait false",
+      "answers": "Handed the node and why it failed, if it did. It answers nothing: a failure is a warning, a success the status line."
     },
     "node.stop": {
       "what": "take one node's firmware down while leaving the node in the scenario, so it reports its final counters on the way out - which are usually the only evidence about a node that was misbehaving. It stays down, radio off, through play and firmware.start until node.start asks for it",
@@ -5619,7 +5659,7 @@
           "type": "string",
           "required": true,
           "primary": true,
-          "what": "the fixture's path; one that will not load is refused and the session keeps whatever it already had"
+          "what": "the fixture's path, or the name of a shipped network or of one saved with project.save; one that will not load is refused and the session keeps whatever it already had"
         }
       ],
       "returns": [
@@ -6039,7 +6079,7 @@
         {
           "name": "kind",
           "type": "string",
-          "what": "which provider owns it - softdevice, toolchain, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it"
+          "what": "which provider owns it - softdevice, toolchain, driver, terrain, basemap or buildings - named rather than bare; absent means softdevice, so a row of another kind is not found without it"
         },
         {
           "name": "version",
@@ -6079,6 +6119,26 @@
       "returns": [
         "name"
       ]
+    },
+    "resource.install": {
+      "what": "open the installer of a downloaded driver, for the person at the computer to agree to",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the driver, usbip-win2"
+        }
+      ],
+      "returns": [
+        "opened"
+      ],
+      "answers": "Answers once the installer's window has been asked for, not once it has finished: Windows asks for permission first, and usb.state stops saying needs_driver when the driver is in. Refused on Linux and macOS, before resource.fetch kind=driver has downloaded it, and once it is installed.",
+      "example": {
+        "params": "usbip-win2",
+        "what": "install the driver Windows plugs a virtual board in with"
+      }
     },
     "resource.licence": {
       "what": "read the terms a cached resource arrived under, and leave them open in the snapshot for the interface to show",
@@ -6348,7 +6408,8 @@
         {
           "name": "command",
           "type": "string",
-          "what": "what the node is told to do, in its own console's words; has to be named rather than passed bare, and absent leaves it empty"
+          "required": true,
+          "what": "what the node is told to do, in its own console's words: advert, or for a companion public followed by a message; absent is refused, and so is a word a companion has no command for"
         }
       ],
       "returns": [
@@ -6358,6 +6419,7 @@
       "example": {
         "params": {
           "at_ms": 30000,
+          "command": "advert",
           "node": "West Lomond"
         },
         "what": "one flood thirty seconds into the run",
@@ -7393,10 +7455,18 @@
     },
     "usb.blank.boards": {
       "what": "list the boards that can be powered up blank for a flasher",
-      "returns": [
-        "boards"
+      "params": [
+        {
+          "name": "board",
+          "type": "string",
+          "what": "a board to answer needs for"
+        }
       ],
-      "answers": "The ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.",
+      "returns": [
+        "boards",
+        "needs"
+      ],
+      "answers": "needs is there when board is given: what that board has to have downloaded first, each with the verb and params that fetch it, as run.needs answers, and empty when nothing is missing. boards is the ESP32 boards whose USB serial chip is known, and the nRF52 boards whose bootloader MeshBench fetches (the RAK4631, the Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1). An ESP32 is listed when it is an S3 whose socket is its own USB port, presented under Espressif's ids, or a board whose profile records its bridge - a CP2102 (the Heltec V3 and Wireless Stick Lite V3) or a CH9102 (the T-Beam) - presented as that chip. Others are left out until their profile says which chip they carry.",
       "example": {
         "params": {},
         "what": "see which boards can be flashed from blank"
@@ -7467,7 +7537,7 @@
         "node",
         "plugging"
       ],
-      "answers": "Runs the attach command from usb.state behind the system's own password prompt, because attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
+      "answers": "Runs the attach command from usb.state, behind the system's own password prompt on Linux, where attaching a USB device needs an administrator, and answers once it is running rather than once it is done: usb.state says when the device is attached, or why it was not. Refused for a node not served over USB, one already plugged in, and on a computer with no USB/IP client. Unplugging needs no prompt: bench.drop withdraws the device and the operating system lets the port go.",
       "example": {
         "params": "Companion A",
         "what": "plug the companion in, then open it from a browser's Web Serial"
@@ -7497,9 +7567,16 @@
         "plugging",
         "failed",
         "command",
-        "cannot"
+        "cannot",
+        "needs_driver",
+        "asks",
+        "port",
+        "label",
+        "waiting",
+        "driver_page",
+        "unplugged"
       ],
-      "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, run as an administrator, or why this computer cannot: Linux needs the usbip command, Windows needs usbip-win2, and macOS has no USB/IP client.",
+      "answers": "A node not served over USB answers served false and nothing else. Served, it gives the USB/IP server on this computer's loopback and the bus id, whether a host has imported it, and either the command that attaches it here, with whether the system asks for an administrator first, or why this computer cannot. needs_driver is a Windows computer without usbip-win2, which resource.fetch kind=driver downloads and resource.install opens; macOS has no USB/IP client. Attached, port and label are the serial port the operating system gave it and how its lists name it; waiting says why there is no port yet, with driver_page where a maker's driver is needed. unplugged is the blank board with its cable out, which usb.plug puts back.",
       "example": {
         "params": "Companion A",
         "what": "see whether the companion is plugged in"
@@ -7765,7 +7842,7 @@
         "count",
         "boards"
       ],
-      "answers": "One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) or refused (`why` says what the bench's access point refused). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.",
+      "answers": "One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.",
       "example": {
         "params": {},
         "what": "see every board's Wi-Fi"
