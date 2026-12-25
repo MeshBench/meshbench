@@ -43,7 +43,7 @@
 
 <section class="yr">
   <h4>A year at this node</h4>
-  <p class="plain">Sun and battery through a whole year, at the share of time this run measured it transmitting.</p>
+  <p class="plain tell">Sun and battery through a whole year, at the share of time this run measured it transmitting.</p>
   {#if !year}
     <button type="button" class="btn" disabled={busy} onclick={() => run()}>{busy ? 'Getting its sunshine…' : 'Run the year'}</button>
   {/if}
@@ -63,7 +63,7 @@
       {#if hover != null}<line x1={x(hover)} x2={x(hover)} y1={T} y2={H - Bm} class="cross" /><circle cx={x(hover)} cy={y(year.daily_min_soc[hover])} r="4" class="dot" />{/if}
     </svg>
     <p class="tip" aria-live="polite">{hover != null ? `${day(hover)}: lowest ${pct(year.daily_min_soc[hover])}` : 'Lowest charge each day. Point at the line for a day.'}</p>
-    <p class="plain">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: the measured year for this place could not be fetched.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
+    <p class="plain tell">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: the measured year for this place could not be fetched.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
     <button type="button" class="lk" onclick={() => run()}>Run it again</button>
   {/if}
 </section>

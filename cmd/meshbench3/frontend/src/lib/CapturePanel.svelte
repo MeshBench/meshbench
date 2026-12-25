@@ -4,24 +4,24 @@
   import { leaf } from './paths';
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import Act from './Act.svelte';
+  import Prop from './Prop.svelte';
   import { packetsLive, packetsToFile } from './packets.svelte';
 
   async function stop() { const r = await B.Do('capture.stop', {}); toast(r.said); }
 </script>
 
 {#if D.view?.capture}
-  <div class="card"><b><i class="rec"></i>Recording to {leaf(D.view.capture)}</b><span class="n">{D.view.capture}</span><button type="button" class="btn" onclick={stop}>Stop</button></div>
+  <Prop name="Recording to" tip={D.view.capture}><i class="rec"></i>{leaf(D.view.capture)}</Prop>
+  <div class="btns"><Act icon="stop" word="Stop" pri tip="Ends the recording and closes the file." verb="capture.stop" onclick={stop} /></div>
 {:else}
-  <button type="button" class="opt" onclick={packetsToFile}><b>Record to a file</b><span class="n">A pcapng file, one entry per receiver per frame, with how strong it was. Opens in Wireshark later.</span></button>
-  <button type="button" class="opt" onclick={packetsLive}><b>Watch live in Wireshark</b><span class="n">Opens Wireshark with MeshBench's dissector, so each field is named as it arrives.</span></button>
+  <p class="n" role="status">Not recording</p>
+  <div class="btns">
+    <Act icon="capture" word="Record…" long="Record to a file" tip="A pcapng file, one entry per receiver per frame, with how strong it was. Only what is sent while recording is kept. Opens in Wireshark." verb="capture.start" onclick={packetsToFile} />
+    <Act icon="look" word="Watch" long="Watch live in Wireshark" tip="Opens Wireshark with MeshBench's dissector, so each field is named as it arrives." onclick={packetsLive} />
+  </div>
 {/if}
-<p class="note">Also in the Dock: Record packets. Only what is sent while recording is kept.</p>
 
 <style>
-  .opt{display:grid;gap:2px;text-align:left;width:100%;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px;margin-bottom:8px;color:var(--ink)}
-  .opt:hover{border-color:var(--edge)}.opt b{font-weight:600}
-  .card{display:grid;gap:6px;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px;margin-bottom:8px}
-  .card .btn{justify-self:start}
-  .n{color:var(--faint);font-size:12.5px;overflow-wrap:anywhere}
-  .rec{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fail);margin-right:6px}
+  .n{margin:0;color:var(--faint);font-size:12.5px}.rec{width:8px;height:8px;border-radius:50%;background:var(--fail)}
 </style>

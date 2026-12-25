@@ -30,7 +30,7 @@
 
 <div class="top">
   {#each WINS as [s, label]}<button type="button" class="pill" aria-pressed={win === s} onclick={() => (win = s)}>{label}</button>{/each}
-  <span class="note">Duty is the share of the time spent sending; the limit here is {limit}%.</span>
+  <span class="note" title="Duty is the share of the time a node spends sending.">Duty limit {limit}%</span>
 </div>
 {#if rows.length}
   <div class="wide"><table aria-label="Scoreboard">
@@ -40,7 +40,7 @@
         <td class="num" class:warn={!!r.duty} title={r.duty ? (r.duty === 'over' ? 'Over' : 'Near') + ' the limit' : ''}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` ${r.duty}` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
     {/each}</tbody>
   </table></div>
-{:else}<p class="note">Nobody has sent anything{win ? ' in this window' : ' yet'}. Press Play.</p>{/if}
+{:else}<p class="note">Nobody has sent anything{win ? ' in this window' : ' yet'}</p>{/if}
 
 <style>
   .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}

@@ -11,7 +11,9 @@
   import BoardSupply from './BoardSupply.svelte';
   import { EMU, profileOf, boardLabel } from './emu.svelte';
   import PanelAim from './PanelAim.svelte';
+  import NodeProps from './NodeProps.svelte';
   import NodeTabs from './NodeTabs.svelte';
+  import RunsOnRow from './RunsOnRow.svelte';
   import Act from './Act.svelte';
   import { hostBuilds } from './fwwords';
   import { BV, stateOf, crashOf, unsavedOf, lostOf, send as boardSend } from './board.svelte';
@@ -24,19 +26,21 @@
 {#if MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
   {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
-  <header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{n.k === 'o' ? 'Listening' : stateOf(n.name) || 'Not started'}</span>{#if n.k !== 'o'}<span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span>{/if}<span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>
-  <NodeTabs bench n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), why: BV.view?.nodes?.find(x => x.name === n.name)?.stopped_why, unsaved: unsavedOf(n.name), lost: lostOf(n.name), emulated: !!(n.board && n.bbuild), crash: crashOf(n.name) }}
+  {@const Shown = S.guided ? NodeTabs : NodeProps}
+  {#if S.guided}<header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{n.k === 'o' ? 'Listening' : stateOf(n.name) || 'Not started'}</span>{#if n.k !== 'o'}<span class="chip">{n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span>{/if}<span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>{/if}
+  <Shown bench bind:named={n.name} n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), why: BV.view?.nodes?.find(x => x.name === n.name)?.stopped_why, unsaved: unsavedOf(n.name), lost: lostOf(n.name), emulated: !!(n.board && n.bbuild), crash: crashOf(n.name) }}
     onstartup={ls => { const have = new Set((n.script ?? '').split('\n').map(l => l.trim())); const add = [...ls.filter(l => !have.has(l)), ...(have.has('region save') ? [] : ['region save'])]; n.script = [(n.script ?? '').trimEnd(), ...add].filter(Boolean).join('\n'); toast(`${add.length} ${add.length === 1 ? 'line' : 'lines'} added to ${n.name}'s start-up script`); }}
     onsend={(text, ch) => boardSend(n.name, text, ch)}>
-    <div class="setup">
+    {#if !S.guided}{#if n.k !== 'o'}<RunsOnRow {n} builds={buildsFor(n.k)} /><StartupScript {n} />{/if}
+    {:else}<div class="setup">
       <label class="fld">Name<input bind:value={n.name} /></label>
       {#if n.k !== 'o'}<RunsOn {n} builds={buildsFor(n.k)} /><StartupScript {n} />{/if}
-    </div>
+    </div>{/if}
     {#snippet power()}
       {@const sp = supply(MB.sel)}
       {@const prof = profileOf(n.board)}
       <div class="psup">
-        <h4>Powered by</h4>
+        {#if S.guided}<h4>Powered by</h4>{/if}
         <div class="srcs">
           {#if prof?.supply}<BoardSupply {n} i={MB.sel} {prof} />{:else}
           <div class="src" class:on={!!sp.batt}>
@@ -68,10 +72,10 @@
           {#if sp.solar}<div class="aimwrap"><PanelAim bind:facing={sp.solar.cfg.facing} bind:tilt={sp.solar.cfg.tilt} lat={(PLACES.find(x => x[0] === sp.solar!.cfg.area) ?? PLACES[0])[1]} /></div>{/if}
         </div>
         <PowerDraw p={P.by[n.name]} />
-        <p class="note">{!sp.batt && !sp.usb && !sp.solar ? 'Nothing wired, so it runs on the bench supply and never goes flat.' : sp.usb ? 'On USB: it never goes flat.' : `Battery only${sp.solar ? ' plus sun' : ''}: it can run flat, and then its firmware stops until the battery is back to 20%. Run time ${fmtHour(W.hour)} UTC.`} Click a part on the breadboard for all its settings.</p>
+        <p class="note tell">{!sp.batt && !sp.usb && !sp.solar ? 'Nothing wired, so it runs on the bench supply and never goes flat.' : sp.usb ? 'On USB: it never goes flat.' : `Battery only${sp.solar ? ' plus sun' : ''}: it can run flat, and then its firmware stops until the battery is back to 20%. Run time ${fmtHour(W.hour)} UTC.`} Click a part on the breadboard for all its settings.</p>
       </div>
     {/snippet}
-  </NodeTabs>
+  </Shown>
   <div class="pad"><div class="btns"><Act icon="remove" word="Remove" long="Remove from the breadboard" onclick={() => removeNode(MB.sel)} /></div></div>
 {/if}
 
@@ -82,7 +86,7 @@
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
-  .fld input,.cmd{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font-size:min(14px,var(--ctl));min-height:min(38px,var(--row));color:var(--ink)}
+  .fld input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font-size:min(14px,var(--ctl));min-height:min(38px,var(--row));color:var(--ink)}
   .psup{display:flex;flex-direction:column;gap:6px}
   .psup h4{font:600 13px var(--body);color:var(--dim);margin:0}
   .srcs{display:flex;flex-direction:column;gap:6px}

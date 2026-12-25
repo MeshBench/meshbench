@@ -4,6 +4,8 @@
   import { db as one } from './decibels';
   import { D, S, band } from './store.svelte';
   import LinkWhy from './LinkWhy.svelte';
+  import Act from './Act.svelte';
+  import Prop from './Prop.svelte';
 
   const names = $derived(D.nodes.map(n => n.name));
   let a = $state(''), b = $state('');
@@ -25,23 +27,20 @@
 </script>
 
 {#if names.length < 2}
-  <p class="dim">A link needs two nodes.</p>
+  <p class="dim">Needs two nodes</p>
 {:else}
-  <label class="row"><span class="n">From</span><select bind:value={a}>{#each names as n}<option>{n}</option>{/each}</select></label>
-  <label class="row"><span class="n">To</span><select bind:value={b}>{#each others as n}<option>{n}</option>{/each}</select></label>
+  <Prop name="From"><select bind:value={a} aria-label="From">{#each names as n}<option>{n}</option>{/each}</select></Prop>
+  <Prop name="To"><select bind:value={b} aria-label="To" title="The nodes the first one hears come first, strongest first.">{#each others as n}<option>{n}</option>{/each}</select></Prop>
   {#if l}
-    <dl class="kv"><dt>Distance</dt><dd>{l[2].toFixed(1)} km</dd><dt>{b} hears {a}</dt><dd>{db(ab)}</dd><dt>{a} hears {b}</dt><dd>{db(ba)}</dd><dt>Overall</dt><dd>{band(l[3])}</dd></dl>
-    <p class="note">Spare signal above what the far end needs to decode; below 0 it can't. A best case: bare earth unless the ground is downloaded, no multipath.</p>
-    <button type="button" class="btn" onclick={() => (S.sel = { kind: 'link', i: li })}>The full budget and terrain cut</button>
+    <dl class="kv" title="Spare signal above what the far end needs to decode; below 0 it can't. A best case: bare earth unless the ground is downloaded, no multipath."><dt>Distance</dt><dd>{l[2].toFixed(1)} km</dd><dt>{b} hears {a}</dt><dd>{db(ab)}</dd><dt>{a} hears {b}</dt><dd>{db(ba)}</dd><dt>Overall</dt><dd>{band(l[3])}</dd></dl>
+    <div class="btns"><Act icon="linkb" word="Budget" long="The full budget and terrain cut" tip="Every term each way, and the ground between them." onclick={() => { S.sel = { kind: 'link', i: li }; S.panel = 'props'; }} /></div>
   {:else}
-    <p class="dim">These two don't hear each other at all. The budget says why: how far short each direction falls, what costs it, and the ground between them.</p>
+    <p class="dim" role="status">They don't hear each other</p>
     <LinkWhy {a} {b} />
   {/if}
 {/if}
 
 <style>
-  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row .n{width:3em}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
-  .n{color:var(--faint);font-size:12.5px}
+  .dim{margin:0}
   .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}.kv dt{color:var(--dim)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
 </style>

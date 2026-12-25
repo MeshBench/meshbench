@@ -53,7 +53,7 @@
   {/each}
   {#if now.path_hash === '1'}<p class="warn">One byte tells only 256 repeaters apart, so on a mesh of any size two will share one and a path can name the wrong repeater. Two bytes is the safer choice.</p>{/if}
   {#if radio}<p class="warn">A radio change leaves this node unable to hear neighbours still on the old settings.</p>{/if}
-  <p class="note">Only what you change is sent, over the companion link, as the app would.</p>
+  <p class="note tell">Only what you change is sent, over the companion link, as the app would.</p>
   <button type="button" class="btn pri" disabled={!changed.length || busy} onclick={send}>{changed.length ? `Send ${changed.length} ${changed.length === 1 ? 'change' : 'changes'}` : 'Nothing changed'}</button>
 </div>
 

@@ -62,7 +62,7 @@
   });
 </script>
 
-{#if !why}<button type="button" class="btn" disabled={working} onclick={work}>{working ? 'Working it out…' : 'Why: the full budget and the ground'}</button>{/if}
+{#if !why}<button type="button" class="btn" disabled={working} onclick={work}>{working ? 'Working it out…' : 'Work out why'}</button>{/if}
 {#if said}<p class="err" role="alert">{said}</p>{/if}
 {#if why}
   <p class="plain">{why.verdict}</p>
@@ -85,7 +85,7 @@
     {#if why.cut.edges.length}<p class="note">{why.cut.edges.length === 1 ? 'One obstruction' : `${why.cut.edges.length} obstructions`} (the upright lines): {why.cut.edges.map(e => `${(e.dist_m / 1000).toFixed(1)} km, ${e.loss_db.toFixed(1)} dB`).join('; ')}. Each is its own share of the loss, not added up.</p>{/if}
   {/if}
   {#each why.directions ?? [] as d}<details><summary>{d.from} to {d.to}, term by term</summary><dl class="kv">{#each d.terms as t}<dt>{t.name}</dt><dd>{db(t.db)}</dd>{/each}</dl></details>{/each}
-  <p class="note">Spare signal above what the far end needs to decode; below 0 it can't. Worked out on {why.assumed}, a best case.</p>
+  <p class="note tell">Spare signal above what the far end needs to decode; below 0 it can't. Worked out on {why.assumed}, a best case.</p>
 {/if}
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import maplibregl from 'maplibre-gl';
   // Everything about how the map is drawn, in one strip along its foot, so
   // nothing but the network is on the map.
   import { D, S, run, toast } from './store.svelte';
@@ -48,6 +49,15 @@
     try { const r = await BB.WriteImage(to, await picture(m, [...layersOf().querySelectorAll(':scope > svg')] as SVGSVGElement[])); toast(r.ok ? `Saved the map to ${to}` : r.said); }
     catch (e) { toast(`The picture was not saved: ${(e as Error).message ?? e}`); }
   }
+  // Whose map it is, as the map itself knows it, kept in the strip.
+  let credit = $state<HTMLElement | null>(null);
+  $effect(() => {
+    const m = MT.up ? theMap() : null;
+    if (!m || !credit) return;
+    const c = new maplibregl.AttributionControl({ compact: true });
+    credit.append(c.onAdd(m));
+    return () => c.onRemove();
+  });
   const fast = $derived(D.view?.rfMode === 'calculated');
 </script>
 
@@ -79,6 +89,7 @@
     {#if routing}<div class="pop routes" role="region" aria-label="Routes"><RouteList /></div>{/if}
   {/if}
   <span class="say grow" role="status"><MapSays /></span>
+  <span class="credit" bind:this={credit}></span>
   <button type="button" class="stripm" title={fast ? 'Fast physics: each link is worked out from its budget. Click for the full chain, which demodulates every packet and catches collisions.' : 'Full chain: every packet is demodulated, so collisions are caught. Click for fast physics, which works each link out from its budget.'} data-verb="rf.toggle" onclick={() => run('rf.toggle')}><Icon name="fast" size={14} /> {fast ? 'Fast physics' : 'Full chain'}</button>
   <button type="button" class="i" aria-label="Save a picture of the map" title="Save a picture of the map as it is now" onclick={snapshot}><Icon name="snap" size={15} /></button>
   {#if !solo}<button type="button" class="i" aria-label="Open the map in its own window" title="Open the map in a window of its own" onclick={async () => toast((await B.OpenMap()).said)}><Icon name="pop" size={14} /></button>{/if}
@@ -96,7 +107,9 @@
   .say{display:inline-flex;align-items:center;gap:8px;overflow:hidden}.grow{flex:1;padding:0 6px;color:var(--ink)}
   .chip button{border:0;background:none;color:var(--dim);padding:0}
   .cut{max-width:200px;overflow:hidden;text-overflow:ellipsis}
-  .popw{display:contents}
+  .popw{display:contents}.strip :global(.mb){flex:none}
+  .credit{overflow:hidden;flex:0 1 auto;color:var(--faint)}.credit :global(.maplibregl-ctrl){margin:0;background:none;padding:0;min-height:0;position:static;display:flex;align-items:center;font:10.5px var(--body);color:var(--faint);overflow:hidden}
+  .credit :global(.maplibregl-ctrl-attrib-button){position:static;order:2;flex:none;background-size:16px;width:18px;height:18px;opacity:.6}.credit :global(.maplibregl-ctrl-attrib-inner){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.credit :global(a){color:inherit}
   .pop{position:fixed;z-index:42;display:flex;flex-direction:column;gap:7px;width:250px;padding:10px;background:var(--s2);border:1px solid var(--line2);border-radius:3px;box-shadow:0 12px 34px rgba(0,0,0,.55);color:var(--ink);white-space:normal}
   .pop label{display:flex;gap:8px;align-items:center;font-size:13px}
   .pop input:not([type=checkbox]){background:var(--sunk);border:1px solid var(--line)}

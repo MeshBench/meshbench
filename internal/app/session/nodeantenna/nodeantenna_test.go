@@ -230,3 +230,16 @@ func TestTheSnapshotFollowsTheAntenna(t *testing.T) {
 			"so it is not aimed where the node says it is", north, east)
 	}
 }
+
+// A yagi given only a gain answered a beamwidth of nought, which is what is
+// stored when nobody said, while the pattern was worked out with 50 degrees.
+func TestAYagiAnswersTheBeamItIsWorkedOutWith(t *testing.T) {
+	st, ctx := newSim(t)
+	got(t, st, ctx, "nodes.antenna", map[string]any{
+		"names": []string{"Mast"}, "pattern": "yagi", "gain_dbi_peak": 10.0,
+	})
+	a := got(t, st, ctx, "node.antenna", "Mast")
+	if a["beamwidth_deg"] != 50.0 || a["front_to_back_db"] != 20.0 {
+		t.Errorf("answered a beam of %v degrees and %v dB front to back, wanted 50 and 20", a["beamwidth_deg"], a["front_to_back_db"])
+	}
+}

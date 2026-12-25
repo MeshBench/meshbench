@@ -5,6 +5,7 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { poll, pickOpen } from './parts.svelte';
+  import Act from './Act.svelte';
 
   let areas = $state<string[]>([]);
   let margin = $state(30);
@@ -41,8 +42,8 @@
     <div class="trim"><span><b>{out} {out === 1 ? 'node is' : 'nodes are'}</b> outside, more than {margin} km from the line.</span>
       <button type="button" class="btn" onclick={prune}>Remove {out === 1 ? 'it' : 'them'}, keep {margin} km around</button></div>
   {:else}<p class="note">Every node is inside, or within {margin} km of the line.</p>{/if}
-{:else}<p class="note">No study area yet: every node is simulated wherever it is.</p>{/if}
-<button type="button" class="lnk" onclick={file}>Use a GeoJSON file instead</button>
+{:else}<p class="note" title="With none, every node is simulated wherever it is.">No study area</p>{/if}
+<div class="btns"><Act icon="project" word="From file…" long="Use a GeoJSON file" tip="An outline from a GeoJSON file on this computer." verb="boundary.load" onclick={file} /></div>
 
 <style>
   .find{display:flex;gap:6px}
@@ -53,5 +54,4 @@
   .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:min(14px,var(--ctl))}
   .trim{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:min(10px,var(--round));padding:8px 10px;font-size:13px}
   .note{margin:0}
-  .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left;font-size:12.5px}
 </style>

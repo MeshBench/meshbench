@@ -47,15 +47,15 @@
     <select bind:value={node} aria-label="Which node" disabled={!names.length}>{#each names as n}<option>{n}</option>{/each}</select>
     <button type="button" class="btn" disabled={!node} onclick={own}>Open</button>
   </div>
-  <p class="n">A node's tabs, live, in a window you can move to a second screen.</p>
+  <p class="n tell">A node's tabs, live, in a window you can move to a second screen.</p>
   <div class="row"><button type="button" class="btn" onclick={async () => toast((await B.OpenMap()).said)}>Open the map</button><button type="button" class="btn" onclick={async () => toast((await B.OpenDock(S.dock)).said)}>Open {S.dock}</button></div>
-  <p class="n">The ⧉ on the map, on each tab under it and on every panel does the same.</p>
+  <p class="n tell">The ⧉ on the map, on each tab under it and on every panel does the same.</p>
   <button type="button" class="link" onclick={gather}>Bring every window forward</button>
 </section>
 
 <section>
   <h4>Arrangements</h4>
-  <p class="n">Keeps what is open, how wide and tall each part is, the text size, and the windows beside this one with where they stand. A Wayland desktop places windows itself, so there they come back at their size only.</p>
+  <p class="n tell">Keeps what is open, how wide and tall each part is, the text size, and the windows beside this one with where they stand. A Wayland desktop places windows itself, so there they come back at their size only.</p>
   <form class="row" onsubmit={e => { e.preventDefault(); save(); }}>
     <input bind:value={vname} placeholder="A name, like Debugging" aria-label="Name for this arrangement" />
     <button type="submit" class="btn" disabled={!vname.trim()}>Keep</button>
@@ -72,7 +72,7 @@
     <button type="button" class="btn" onclick={exportLog}>Save the log for a bug report…</button>
     <button type="button" class="btn" onclick={folder}>Open the log folder</button>
   </div>
-  <p class="n">Everything this run has said, not just the last lines on screen.</p>
+  <p class="n tell">Everything this run has said, not just the last lines on screen.</p>
 </section>
 
 <style>

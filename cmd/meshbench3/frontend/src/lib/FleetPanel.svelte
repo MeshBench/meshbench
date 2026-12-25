@@ -5,6 +5,7 @@
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { poll } from './parts.svelte';
+  import Act from './Act.svelte';
 
   type Reply = { Node: string; Reply: string };
   let command = $state('ver');
@@ -57,18 +58,15 @@
     {#each Object.entries(KINDS) as [k, label]}<option value={k}>{label}</option>{/each}
     {#each D.nodes as n}<option value={n.name}>{n.name}</option>{/each}
   </select>
-  <button type="submit" class="btn pri" disabled={sending || !command.trim()}>Send</button>
+  <button type="submit" class="btn pri" data-verb="fleet.send" title="Typed at each node's console exactly as you would type it at one. Only nodes running firmware answer." disabled={sending || !command.trim()}>Send</button>
 </form>
-<p class="note">Typed at each node's console exactly as you would type it at one. Only nodes running firmware answer.</p>
-<h4>Regions on every node</h4>
+<h4>Regions</h4>
 <form class="row" onsubmit={setRegions}>
   <input bind:value={regions} aria-label="Regions every node holds" />
-  <button type="submit" class="btn" disabled={!regions.trim()}>Give every node these</button>
+  <button type="submit" class="btn" data-verb="nodes.regions" title="Gives every node these regions, in place of what each holds. A running node is told straight away." disabled={!regions.trim()}>Set on all</button>
 </form>
-<p class="note">A running node is told its regions straight away.</p>
 <h4>Floods with no region</h4>
-<div class="row"><button type="button" class="btn ghost" onclick={() => anyFlood(true)}>Every node relays them</button><button type="button" class="btn ghost" onclick={() => anyFlood(false)}>Every node refuses them</button></div>
-<p class="note">Only a flood sent with no region is affected; one sent under a region is relayed by the nodes that hold it. Takes effect as each node next starts.</p>
+<div class="btns"><Act icon="ok" word="Relay" long="Every node relays them" tip="Every node passes on a flood sent with no region. One sent under a region is not affected. Takes effect as each node next starts." verb="nodes.allow_flood" onclick={() => anyFlood(true)} /><Act icon="close" word="Refuse" long="Every node refuses them" tip="No node passes on a flood sent with no region. Takes effect as each node next starts." verb="nodes.allow_flood" onclick={() => anyFlood(false)} /></div>
 {#if last}
   <h4>“{last}”: {replies.length} {replies.length === 1 ? 'answer' : 'answers'}{groups.length > 1 ? `, ${groups.length} different` : ''}</h4>
   {#each groups as [reply, nodes]}
@@ -83,7 +81,6 @@
   .row{display:flex;gap:6px;flex-wrap:wrap}
   .row input,.row select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
   .row input{flex:1;min-width:120px;font-family:var(--mono)}
-  .note{margin:0;color:var(--dim);font-size:12.5px}
   h4{margin:6px 0 0;font-size:13px;font-weight:600}
   .grp{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;font-size:12.5px}
   .grp.odd{border-color:var(--warn)}

@@ -102,11 +102,11 @@
 
 <style>
   .aim{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  figure{margin:0;background:#15131f;border:1px solid #2a2540;border-radius:min(10px,var(--round));padding:8px 8px 6px;display:flex;flex-direction:column;align-items:center}
+  figure{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:8px 8px 6px;display:flex;flex-direction:column;align-items:center}
   svg{width:100%;max-width:150px;touch-action:none;cursor:grab;border-radius:min(8px,var(--round));outline:none}
   svg:focus-visible{box-shadow:0 0 0 2px #8B6CFF}
   svg.dragging{cursor:grabbing}
-  .face{fill:#0d0c14;stroke:#3a3456;stroke-width:1}
+  .face{fill:var(--bg);stroke:var(--line2);stroke-width:1}
   .tick{stroke:#3a3456;stroke-width:1}
   .tick.long{stroke:var(--dim);stroke-width:1.4}
   .pt{font:600 9px Inter,system-ui,sans-serif;fill:var(--dim);text-anchor:middle}
@@ -127,7 +127,7 @@
   .grip{fill:#F2EFF9;stroke:#8B6CFF;stroke-width:2}
   figcaption{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--dim)}
   figcaption label{display:flex;align-items:center;gap:2px;color:#F2EFF9}
-  figcaption input{width:46px;background:#0d0c14;border:1px solid #3a3456;border-radius:min(6px,var(--round));color:#F2EFF9;font:12px 'JetBrains Mono',monospace;padding:3px 4px;text-align:right}
-  figcaption b{color:#F2EFF9;font-weight:600}
+  figcaption input{width:46px;background:var(--bg);border:1px solid var(--line2);border-radius:min(6px,var(--round));color:var(--ink);font:12px 'JetBrains Mono',monospace;padding:3px 4px;text-align:right}
+  figcaption b{color:var(--ink);font-weight:600}
   .hint{margin:6px 0 0;font-size:11.5px;color:var(--dim);line-height:1.4}
 </style>

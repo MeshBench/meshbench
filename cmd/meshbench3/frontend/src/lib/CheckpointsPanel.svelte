@@ -67,20 +67,19 @@
 </script>
 
 {#if !D.nodes.length}
-  <p class="dim">There is nothing to keep yet: open or build a network first.</p>
+  <p class="dim">No network open</p>
 {:else}
   <form class="row" onsubmit={keep}>
     <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" />
-    <button type="submit" class="btn pri">Keep this moment</button>
+    <button type="submit" class="btn pri" data-verb="session.checkpoint" title="Keeps every node, every setting and the clock, on this computer. Saving the network itself is File, Save.">Keep</button>
   </form>
-  <p class="note">Keeps every node, every setting and the clock, on this computer. Saving the network itself is File › Save.</p>
 {/if}
 
 {#if going}
   <div class="card">
     <b>Going back to “{going}”</b>
     <div class="bar"><i style:width="{pct}%"></i></div>
-    <span class="n">Replaying from the start{D.view?.speed ? ` at ${D.view.speed.toFixed(0)}x` : ''}{left ? `: about ${left < 60 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}. The firmware lives through those minutes again to be where it was.</span>
+    <span class="n" title="The firmware lives through those minutes again to be where it was.">Replaying from the start{D.view?.speed ? ` at ${D.view.speed.toFixed(0)}x` : ''}{left ? `: about ${left < 60 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}</span>
   </div>
 {/if}
 
@@ -88,12 +87,12 @@
 {#snippet item(c: Row)}
     <div class="li">
       <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}{c.project && !c.here ? ` · ${title(c.project)}` : ''}</span></div>
-      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open it'}</button>
+      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
     </div>
 {/snippet}
 {#if mine.length}
   {#each mine as c (c.file)}{@render item(c)}{/each}
-{:else}<p class="dim">Nothing kept from this network yet. A moment kept here can be gone back to after a change that went wrong.</p>{/if}
+{:else}<p class="dim">Nothing kept yet</p>{/if}
 {#if others.length}
   <details class="others"><summary>From other networks, or kept before that was recorded ({others.length})</summary>
     {#each others as c (c.file)}{@render item(c)}{/each}

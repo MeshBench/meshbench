@@ -44,5 +44,5 @@
 {#key D.project}
   {#if P}{#if id === 'feed'}<P feed />{:else}<P />{/if}
   {:else if SYS[id]}<SystemHere {...SYS[id]} />
-  {:else if ON_NODE[id]}<NodeHere {...ON_NODE[id]} />{/if}
+  {:else if ON_NODE[id]}<NodeHere {...ON_NODE[id]} item={id} />{/if}
 {/key}

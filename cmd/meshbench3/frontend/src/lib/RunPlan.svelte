@@ -5,6 +5,7 @@
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { poll } from './parts.svelte';
+  import Act from './Act.svelte';
 
   type Send = { Node: string; AtMs: number; EveryMs: number; Command: string };
   type Assert = { Kind: string; Node: string; AtLeast: number; AtMost: number; MaxPct: number };
@@ -83,14 +84,14 @@
   <h4>Happens</h4>
   {#each sends as s, k}
     <div class="li"><code>{clock(s.AtMs)}</code><span><b>{s.Node}</b> {said(s.Command)} {often(s.EveryMs)}</span><button type="button" class="x" aria-label="Remove this" onclick={() => removeSend(k)}>×</button></div>
-  {:else}<p class="note">Nothing happens on its own yet.</p>{/each}
+  {:else}<p class="note">Nothing scheduled</p>{/each}
   <div class="add">
     <select bind:value={node} aria-label="Who">{#each D.nodes as n}<option>{n.name}</option>{/each}</select>
     <select bind:value={what} aria-label="Does what"><option value="advert">sends an advert</option>{#if holds}<option value="say">says on Public…</option>{/if}</select>
     {#if what === 'say' && holds}<input bind:value={text} aria-label="What it says" />{/if}
     <label>at <input type="number" min="0" bind:value={at} aria-label="At, seconds" /> s</label>
     <select bind:value={every} aria-label="How often"><option value="0">once</option><option value="60">every minute</option><option value="300">every 5 min</option><option value="600">every 10 min</option></select>
-    <button type="button" class="btn" onclick={addSend}>+ Something happens</button>
+    <button type="button" class="btn" onclick={addSend} data-verb="schedule.add" title="Adds it to what happens by itself during the run.">Add</button>
   </div>
 </section>
 <section>
@@ -98,16 +99,16 @@
   {#each asserts as a, k}
     {@const v = verdicts[k]}
     <div class="li"><span class="v" class:ok={v?.pass} class:bad={v && !v.pass}>{v ? (v.pass ? '✓' : '✗') : '·'}</span><span>{claim(a)}</span>{#if v}<em>{v.got}</em>{/if}</div>
-  {:else}<p class="note">No pass condition yet: the run cannot fail.</p>{/each}
+  {:else}<p class="note">No conditions, so the run cannot fail</p>{/each}
   <div class="add">
     <select value={kind} onchange={e => pick((e.currentTarget as HTMLSelectElement).value)} aria-label="Condition">{#each Object.entries(KINDS) as [k, x]}<option value={k}>{x.label}</option>{/each}</select>
     {#if K.who !== null}<select bind:value={who} aria-label="Of whom"><option value="">{K.who}</option>{#each D.nodes as n}<option>{n.name}</option>{/each}</select>{/if}
     {#if K.dir === 'either'}<select bind:value={most} aria-label="At least or at most"><option value={false}>at least</option><option value={true}>at most</option></select>{:else}<span class="dim">{K.dir === 'most' ? 'at most' : 'at least'}</span>{/if}
     <input type="number" min="0" bind:value={count} aria-label="How many" /><span class="dim">{K.unit}</span>
-    <button type="button" class="btn" onclick={addAssert}>+ Pass condition</button>
+    <button type="button" class="btn" onclick={addAssert} data-verb="assert.add" title="A condition this build cannot measure fails rather than passing quietly.">Add</button>
   </div>
-  {#if asserts.length}<button type="button" class="btn pri" onclick={check}>Check now</button>{/if}
-  <p class="note">A condition this build cannot measure fails rather than passing quietly.</p>
+  {#if asserts.length}<div class="btns"><Act icon="ok" word="Check" pri tip="Checks every condition against the run so far." verb="assert.check" onclick={check} /></div>{/if}
+  <p class="note tell">A condition this build cannot measure fails rather than passing quietly.</p>
 </section>
 
 <style>

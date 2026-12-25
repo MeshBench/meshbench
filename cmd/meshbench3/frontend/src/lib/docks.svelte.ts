@@ -19,6 +19,7 @@ function put(l: Layout) { DK.raw = { ...DK.raw, [S.mode]: l }; localStorage.setI
 export const arranged = () => $state.snapshot(DK.raw);
 export function rearrange(raw: unknown) { DK.raw = raw && typeof raw === 'object' ? { ...raw } : {}; localStorage.setItem('mb3.docks', JSON.stringify(DK.raw)); }
 
+export const inFront = (id: string) => (['left', 'right', 'bottom'] as const).some(z => layout()[z].some(g => g.on === id));
 export const openDocked = (id: string) => { if (id) put(open(layout(), id)); };
 export const closeDocked = (id: string) => put(close(layout(), id));
 export const dropped = (id: string, d: Drop) => put(move(layout(), id, d));

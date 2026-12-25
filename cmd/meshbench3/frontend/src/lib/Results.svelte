@@ -40,7 +40,7 @@
       <tbody>{#each arms as a}<tr><td>{a.Arm}</td><td class="n">{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td class="n">{a.Delivered?.toFixed?.(1) ?? '-'}</td><td class="n">{a.TX?.toFixed?.(0) ?? '-'}</td><td class="n">{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
     {#if D.view?.exp?.verdict}<p class="say">{D.view.exp.verdict}</p>{/if}
     {#if D.view?.exp?.warning}<p class="care">Before you trust this: {D.view.exp.warning}</p>{/if}
-  {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet. Set one up, or compare two builds from the start screen.'}</p>{/if}
+  {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet'}</p>{/if}
   {#if mx && mx.seeds.length > 1 && all.length}
     <h4>{mx.metric}, for each arm against each seed</h4>
     {#if mx.by_seed}<p class="say">{mx.by_seed}</p>{/if}
@@ -51,16 +51,16 @@
         {#each mx.arms as a, k}{@const v = cell(k, s)}<i class:none={v == null} style:background={shade(v)} title="{a.arm}, seed {sd}: {fmt(v)}"></i>{/each}
       {/each}
     </div>
-    <div class="key"><span>{fmt(lo)}</span>{#each RAMP as c}<i style:background={c}></i>{/each}<span>{fmt(hi)}</span><span class="note">Brighter is more. Hover a cell for its number. A column brighter all the way down is a real difference; a mottled one is the seed.</span></div>
+    <div class="key"><span>{fmt(lo)}</span>{#each RAMP as c}<i style:background={c}></i>{/each}<span>{fmt(hi)}</span><span class="note tell">Brighter is more. Hover a cell for its number. A column brighter all the way down is a real difference; a mottled one is the seed.</span></div>
   {/if}
 {:else}
   {#each runs as r (r.name + r.at)}
     <label class="run"><input type="checkbox" checked={picked.includes(r.name + r.at)} onchange={() => tick(r.name + r.at)} /><span><b>{r.name}</b><small>{when(r.at)} · seed {r.seed}{r.build ? ` · ${r.build}` : ''}</small></span><em>{r.metrics?.delivered ?? '-'} delivered</em></label>
-  {:else}<p class="note">No runs saved yet. File menu, Save this run's numbers, keeps one here.</p>{/each}
+  {:else}<p class="note" title="File, Save this run's numbers, keeps one here.">No runs saved yet</p>{/each}
   {#if side.length === 2}
     <table><thead><tr><th></th>{#each side as r}<th class="n">{r.name}</th>{/each}</tr></thead>
       <tbody>{#each keys as k}<tr><td>{k}</td>{#each side as r}<td class="n">{r.metrics?.[k] ?? '-'}</td>{/each}</tr>{/each}</tbody></table>
-  {:else if runs.length > 1}<p class="note">Tick two to put them side by side.</p>{/if}
+  {:else if runs.length > 1}<p class="note tell">Tick two to put them side by side.</p>{/if}
 {/if}
 
 <style>

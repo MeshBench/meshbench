@@ -39,13 +39,13 @@
           </li>
         {/each}
       </ul>
-      <p class="how">
+      <p class="how tell">
         Measured from the emulated hardware: how long the radio spent in each state and how much the processor
         worked{p.draw.mcu ? ` (${p.draw.mcu})` : ''}, at datasheet currents. Radio on its
         {p.draw.regulator === 'dcdc' ? 'DC-DC' : 'LDO'} regulator.{p.draw.cpu_priced ? '' : ' This processor has no datasheet figures here yet, so it is left out.'}
       </p>
     {:else}
-      <p class="how">
+      <p class="how tell">
         Estimated from time on air with a typical board's currents. An emulated nRF52 board measures it from its own
         hardware after half a minute of running.
       </p>

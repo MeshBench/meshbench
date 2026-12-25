@@ -141,7 +141,7 @@
   function nodeMenu(e: MouseEvent, i: number) {
     e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
     S.ctx = { x: e.clientX, y: e.clientY, items: [
-      { label: 'Send a message from here', act: () => { S.ntab = 'Overview'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
+      { label: 'Send a message from here', act: () => { S.ntab = S.guided ? 'Overview' : 'Messages'; S.panel = 'props'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
       { label: 'Coverage from here', verb: 'coverage.compute' },
       { label: 'Link to another node…', act: () => { S.flow = 'link'; S.step = 0; S.guided = true; } },
       { label: 'Show only who hears it', act: () => { MT.only = i; } },
@@ -296,7 +296,7 @@
   .wrap{position:absolute;inset:0;container:map / size}
   /* Full keeps everything but the network off it, in the strip along its foot. */
   .wrap.over{bottom:30px}
-  .wrap.over :global(.maplibregl-ctrl-scale),.wrap.over :global(.maplibregl-ctrl-group){display:none}
+  .wrap.over .map :global(.maplibregl-ctrl-attrib),.wrap.over :global(.maplibregl-ctrl-scale),.wrap.over :global(.maplibregl-ctrl-group){display:none}
   .map{position:absolute;inset:0;background:#0B0A12}
   .map.aim :global(canvas){cursor:crosshair}
   .ov{position:absolute;inset:0;pointer-events:none}

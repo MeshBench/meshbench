@@ -61,7 +61,7 @@
     {:else}<tr><td colspan="6" class="none">No node matches.</td></tr>{/each}
   </tbody>
 </table>
-<p class="note">Click a row to select it on the map; shift-click for several, then act on them all. Last heard is in simulated time.</p>
+<p class="note tell">Click a row to select it on the map; shift-click for several, then act on them all. Last heard is in simulated time.</p>
 
 <style>
   .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}

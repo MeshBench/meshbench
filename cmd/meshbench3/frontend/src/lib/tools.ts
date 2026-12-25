@@ -7,7 +7,7 @@ export type NodeTool = { tab: string; only?: 'any' | 'running' | 'companion' | '
 export const ON_NODE: Record<string, NodeTool> = {
   wf: { tab: 'Radio' }, sdr: { tab: 'Radio' }, endpoint: { tab: 'Connect' },
   debug: { tab: 'Device', only: 'emulated' }, board: { tab: 'Device', only: 'emulated' }, consoles: { tab: 'Console', only: 'running' },
-  send: { tab: 'Overview' }, energy: { tab: 'Power' }, hw: { tab: 'Device', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Overview', many: true },
+  send: { tab: 'Messages', only: 'companion' }, energy: { tab: 'Power' }, hw: { tab: 'Antenna', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Firmware', many: true },
 };
 export type SysTool = { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' };
 export const SYS: Record<string, SysTool> = {

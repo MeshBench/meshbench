@@ -15,6 +15,7 @@ export const MT = $state({
   box: null as null | { x0: number; y0: number; x1: number; y1: number },
   drag: null as null | { i: number; lat: number; lon: number },
   routeFrom: -1, // "Routes to…": the next node clicked is the other end
+  up: false, // whether there is a map to ask
   zoom: 9, whole: 9, lat: 56, // where the camera is, and the zoom that fits every node
   measured: null as null | { km: number; bearing: number },
   coverage: '', // what the coverage drawn is of, empty when there is none
@@ -24,7 +25,7 @@ export const MT = $state({
 });
 
 let map: maplibregl.Map | null = null;
-export function setMap(m: maplibregl.Map | null) { map = m; }
+export function setMap(m: maplibregl.Map | null) { map = m; MT.up = !!m; }
 
 // bounds is every node, or Scotland when there are none to fit.
 export function bounds(): [[number, number], [number, number]] {

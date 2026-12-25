@@ -51,7 +51,7 @@
   <label class="sw"><input type="checkbox" checked={!!sdr} onchange={e => serve((e.currentTarget as HTMLInputElement).checked)} /> Serve as rtl_tcp</label>
   {#if sdr}
     <p class="row"><code>{sdr.Addr}</code><button type="button" class="btn ghost" onclick={() => navigator.clipboard?.writeText(sdr.Addr)}>Copy</button>{sdr.Attached ? ' · a client is listening' : ''}</p>
-    <p class="note">Point SDR++ or GQRX at it. Rendering continues while it is on, so turn it off when done.</p>
+    <p class="note tell">Point SDR++ or GQRX at it. Rendering continues while it is on, so turn it off when done.</p>
   {/if}
 </section>
 

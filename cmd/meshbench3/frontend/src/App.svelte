@@ -244,16 +244,15 @@
      the Breadboard and New bench after every Field. */
   .docs > :global(:first-child){order:-1}
   .docs .bench{order:1000}.docs .newdoc{order:1001}.docs .sp{order:1002}
-  .docs img{margin:0 8px 4px 4px}
   .doc{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;border:1px solid transparent;border-bottom:0;background:none;padding:6px 30px 6px 12px;border-radius:9px 9px 0 0;color:var(--dim);position:relative;min-width:150px}
   .doc b{font-weight:600;font-size:13px}.doc small{font-size:11px;color:var(--faint)}
   .doc[aria-pressed=true]{background:var(--s1);border-color:var(--line);color:var(--ink);margin-bottom:-1px}
-  .doc.bench[aria-pressed=true]{background:#07060c}
+  .doc.bench[aria-pressed=true]{background:var(--sunk)}
   .newdoc{display:inline-flex;align-items:center;gap:6px;margin:0 2px 5px 6px;border:1px dashed var(--line2);background:none;color:var(--ink);border-radius:min(8px,var(--round));padding:5px 12px;font-size:13px;font-weight:600}
   .newdoc:hover{border-style:solid;border-color:var(--crest);background:var(--s2)}
   .scrim2{position:fixed;inset:0;z-index:44;background:rgba(5,4,10,.55)}
-  .F.chooser{position:fixed;z-index:45;top:70px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));max-height:calc(100vh - 100px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:min(16px,var(--round));padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-  .F.chooser h3{font-size:22px;margin-bottom:14px}
+  .chooser{position:fixed;z-index:45;top:70px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));max-height:calc(100vh - 100px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:min(16px,var(--round));padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .chooser h3{font-size:22px;margin-bottom:14px}
   .kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .kind{border:1px solid var(--line);border-radius:min(12px,var(--round));padding:12px;background:var(--s2);display:flex;flex-direction:column;gap:6px}
   .kind svg{width:100%;height:auto;border-radius:min(8px,var(--round))}
@@ -279,7 +278,6 @@
   .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s1);border-bottom:1px solid var(--line);flex-wrap:wrap}
   .ib{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;background:none;border-radius:min(8px,var(--round));font-weight:600}
   .ib:hover{border-color:var(--line);background:var(--s2)}
-  .ib svg{width:18px;height:18px}
   /* The map keeps its least width in a window made smaller since the edge
      was dragged, so the panel gives way before it does. */
   .body{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-height:0}

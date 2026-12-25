@@ -14,6 +14,10 @@
   import { BV } from './board.svelte';
   import { pickFolder } from './parts.svelte';
   import { chord } from './keys';
+  import { L, THEMES, ACCENTS, setTheme, setAccent } from './look.svelte';
+  import { docking, resetDocks, setDocking } from './docks.svelte';
+  import { watch } from './info.svelte';
+  import InfoBox from './InfoBox.svelte';
   const SECTIONS = [['sim', 'Simulation'], ['boot', 'Boot settings'], ['map', 'Map and ground'], ['firmware', 'Firmware'], ['resources', 'Resources'], ['ui', 'Interface'], ['machine', 'This computer'], ['help', 'Help'], ['licences', 'Licences'], ['history', 'History']] as const;
   let v = $state<Record<string, any>>({});
   async function read() {
@@ -34,7 +38,7 @@
   let sure = $state(false);
   const up = $derived([...D.nodes, ...(BV.view?.nodes ?? [])].filter(n => n.state === 'running').length);
   async function wipe() { sure = false; await set('firmware.wipe', {}); }
-  function resetBoth() { resetLayout(); toast('The dock and the panel are back as they start'); }
+  function resetBoth() { resetLayout(); resetDocks(true); toast('Every panel is back where it starts'); }
   async function gather() { toast((await B.Gather()).said); }
   async function dockAll() { toast((await B.DockAll()).said); }
   // The session's preference, ui.keep_above, so a script sees the same one.
@@ -60,54 +64,61 @@
     <h2>Settings</h2>
     {#each SECTIONS as [id, name]}<button type="button" aria-current={F.system === id} onclick={() => (F.system = id)}>{name}</button>{/each}
     <span class="sp"></span>
-    <button type="button" class="btn" onclick={() => (F.system = '')}>Back to the bench <kbd>Esc</kbd></button>
+    {#if S.guided}<button type="button" class="btn" onclick={() => (F.system = '')}>Back to the bench <kbd>Esc</kbd></button>{/if}
   </nav>
-  <main class:wide={F.system === 'firmware' || F.system === 'resources'}>
+  <div class="side">
+  <main class:wide={F.system === 'firmware' || F.system === 'resources'} use:watch>
     {#if F.system === 'sim'}
       <h3>Simulation</h3>
-      <div class="set"><div><b>Reception physics</b><small>Fast works out each link from its budget; the full chain demodulates every packet, which is slower and catches collisions.</small></div>
+      <div class="set"><div><b>Reception physics</b><small class="tell">Fast works out each link from its budget; the full chain demodulates every packet, which is slower and catches collisions.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.mode === 'calculated'} onclick={() => set('rf.mode', { mode: 'calculated' })}>Fast</button><button type="button" aria-pressed={v.mode === 'waveform'} onclick={() => set('rf.mode', { mode: 'waveform' })}>Full chain</button></div></div>
-      <div class="set"><div><b>Excess loss</b><small>A flat loss on every path for the clutter and bodies the bare-earth model leaves out. Calibrating against a real network sets it.</small></div>
+      <div class="set"><div><b>Excess loss</b><small class="tell">A flat loss on every path for the clutter and bodies the bare-earth model leaves out. Calibrating against a real network sets it.</small></div>
         <span class="num"><input type="number" step="0.5" aria-label="Excess loss in dB" value={v.loss ?? ''} onchange={e => set('rf.excess_loss', { db: Number(e.currentTarget.value) })} /> dB</span></div>
-      <div class="set"><div><b>Seed</b><small>Same seed, same network, same result. Change it to see whether a difference is real or one draw.</small></div>
+      <div class="set"><div><b>Seed</b><small class="tell">Same seed, same network, same result. Change it to see whether a difference is real or one draw.</small></div>
         <span class="num"><input type="number" aria-label="Seed" value={v.seed ?? ''} onchange={e => set('sim.seed', { seed: Number(e.currentTarget.value) })} /></span></div>
-      <div class="set"><div><b>Emulated board timing</b><small>In step holds each emulated board to the run's clock, so its timers, the traffic it hears and its measured power all agree; the run goes as fast as the slowest board. Free running never waits for a board: quicker, but its timing and power can't be trusted. Boards pick this up when they next start.</small></div>
+      <div class="set"><div><b>Emulated board timing</b><small class="tell">In step holds each emulated board to the run's clock, so its timers, the traffic it hears and its measured power all agree; the run goes as fast as the slowest board. Free running never waits for a board: quicker, but its timing and power can't be trusted. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.lockstep === true} onclick={() => set('emu.lockstep', { on: true })}>In step</button><button type="button" aria-pressed={v.lockstep === false} onclick={() => set('emu.lockstep', { on: false })}>Free running</button></div></div>
-      <div class="set"><div><b>ESP32 clock</b><small>Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
+      <div class="set"><div><b>ESP32 clock</b><small class="tell">Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.half === false} onclick={() => set('emu.esp32_half_speed', { on: false })}>Full speed</button><button type="button" aria-pressed={v.half === true} onclick={() => set('emu.esp32_half_speed', { on: true })}>Half speed</button></div></div>
-      <div class="set"><div><b>Realism</b><small>Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
+      <div class="set"><div><b>Realism</b><small class="tell">Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
         <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
-      <div class="set"><div><b>Boards nobody has seen start</b><small>Some board descriptions have never been watched booting. A mistake in one looks like a node out of range, so they are held back until you allow them. The choice is kept for next time.</small></div>
+      <div class="set"><div><b>Boards nobody has seen start</b><small class="tell">Some board descriptions have never been watched booting. A mistake in one looks like a node out of range, so they are held back until you allow them. The choice is kept for next time.</small></div>
         <div class="seg" role="group" aria-label="Boards nobody has seen start"><button type="button" aria-pressed={v.untried === false} onclick={() => set('sim.unverified_wiring', { on: false })}>Hold back</button><button type="button" aria-pressed={v.untried === true} onclick={() => set('sim.unverified_wiring', { on: true })}>Let them run</button></div></div>
-      <div class="set"><div><b>What nodes remember</b><small>{up ? `Nodes keep their settings between runs. ${up} ${up === 1 ? 'is' : 'are'} running: stop ${up === 1 ? 'it' : 'them'} first to wipe.` : sure ? 'Every network and breadboard on this computer: names, keys, contacts, passwords and storage cards. This cannot be undone.' : 'Nodes keep their settings between runs, as hardware does. Wiping starts every node from new.'}</small></div>
+      <div class="set"><div><b>What nodes remember</b><small class={up || sure ? 'live' : 'tell'}>{up ? `Nodes keep their settings between runs. ${up} ${up === 1 ? 'is' : 'are'} running: stop ${up === 1 ? 'it' : 'them'} first to wipe.` : sure ? 'Every network and breadboard on this computer: names, keys, contacts, passwords and storage cards. This cannot be undone.' : 'Nodes keep their settings between runs, as hardware does. Wiping starts every node from new.'}</small></div>
         {#if sure && !up}<div class="btns"><button type="button" class="btn" onclick={() => (sure = false)}>Cancel</button><button type="button" class="btn pri" onclick={wipe}>Wipe them all</button></div>{:else}<button type="button" class="btn" disabled={!!up} onclick={() => (sure = true)}>Wipe every node…</button>{/if}</div>
     {:else if F.system === 'boot'}
       <BootSettings />
     {:else if F.system === 'map'}
       <h3>Map and ground</h3>
-      <div class="set"><div><b>Terrain downloads</b><small>Elevation tiles from public data. Without them every link is over flat ground.</small></div>
+      <div class="set"><div><b>Terrain downloads</b><small class="tell">Elevation tiles from public data. Without them every link is over flat ground.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.downloads === true} onclick={() => set('terrain.allow', { on: true })}>Allowed</button><button type="button" aria-pressed={v.downloads === false} onclick={() => set('terrain.allow', { on: false })}>Flat ground only</button></div></div>
-      <div class="set"><div><b>Where terrain is kept</b><small>{v.dir ?? ''}{moving ? ' (moving now)' : ''}. It is kept for good and grows, so it can live on another disk; the tiles you have go with it.</small></div>
+      <div class="set"><div><b>Where terrain is kept</b>{#if v.dir}<small class="live">{v.dir}{moving ? ' (moving now)' : ''}</small>{/if}<small class="tell">It is kept for good and grows, so it can live on another disk; the tiles you have go with it.</small></div>
         <button type="button" class="btn" disabled={moving} onclick={moveTerrain}>{moving ? 'Moving…' : 'Move it…'}</button></div>
-      <div class="set"><div><b>Terrain memory</b><small>How much memory decoded tiles may use before the oldest are let go.</small></div>
+      <div class="set"><div><b>Terrain memory</b><small class="tell">How much memory decoded tiles may use before the oldest are let go.</small></div>
         <span class="num"><input type="number" min="1" aria-label="Terrain memory in GB" value={v.gb ?? ''} onchange={e => set('terrain.cache', { gb: Number(e.currentTarget.value) })} /> GB</span></div>
-      <div class="set"><div><b>Buildings</b><small>Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>
+      <div class="set"><div><b>Buildings</b><small class="tell">Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>
         <button type="button" class="btn" onclick={() => set('environ.fetch', {})}>Fetch buildings</button></div>
-      <div class="set"><div><b>Coverage detail</b><small>Cells across a coverage map. Twice the detail takes four times as long.</small></div>
+      <div class="set"><div><b>Coverage detail</b><small class="tell">Cells across a coverage map. Twice the detail takes four times as long.</small></div>
         <select aria-label="Coverage detail" value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each [120, 240, 480, 960] as c}<option value={String(c)}>{c} cells</option>{/each}</select></div>
-      <div class="set"><div><b>Measure links on</b><small>{v.gpu?.present ? `${v.gpu.device}. Both give the same answer; the GPU is quicker.` : 'No usable GPU here, so the processor measures links. Same answer, more slowly.'}</small></div>
+      <div class="set"><div><b>Measure links on</b><small class={v.gpu?.present ? 'tell' : 'live'}>{v.gpu?.present ? `${v.gpu.device}. Both give the same answer; the GPU is quicker.` : 'No usable GPU here, so the processor measures links. Same answer, more slowly.'}</small></div>
         <div class="seg" role="group"><button type="button" disabled={!v.gpu?.present} aria-pressed={v.gpu?.enabled === true} onclick={() => set('gpu.set', { on: true })}>GPU</button><button type="button" aria-pressed={v.gpu?.enabled === false} onclick={() => set('gpu.set', { on: false })}>Processor</button></div></div>
     {:else if F.system === 'ui'}
       <h3>Interface</h3>
-      <div class="set"><div><b>Size</b><small>How large everything is drawn. A dense screen wants more.</small></div>
+      <div class="set"><div><b>Size</b><small class="tell">How large everything is drawn. A dense screen wants more.</small></div>
         <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={UI.scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
-      <div class="set"><div><b>Start in</b><small>Guided starts from a goal in plain words; Full shows every area and tool.</small></div>
+      <div class="set"><div><b>Theme</b><small class="tell">The colours of the window. Standard is flat grey in Full and MeshBench's own in Guided; any other is worn by both. The map and the logo keep their colours.</small></div>
+        <div class="themes" role="group" aria-label="Theme">{#each THEMES as [id, l]}<button type="button" aria-pressed={L.theme === id} onclick={() => setTheme(id)}><i class={S.guided || id !== 'standard' ? '' : 'full'} data-theme={id}></i>{l}</button>{/each}</div></div>
+      <div class="set"><div><b>Accent colour</b><small class="tell">The colour of a value you can change, and of what is chosen.</small></div>
+        <div class="themes" role="group" aria-label="Accent colour">{#each ACCENTS as [id, l, c]}<button type="button" aria-pressed={L.accent === id} onclick={() => setAccent(id)}>{#if c}<i style:background={c} style:width="14px"></i>{/if}{l}</button>{/each}</div></div>
+      <div class="set"><div><b>Start in</b><small class="tell">Guided starts from a goal in plain words; Full has every tool, for somebody who knows what they want.</small></div>
         <div class="seg" role="group">{#each [['left', 'As I left it'], ['guided', 'Guided'], ['full', 'Full']] as [id, l]}<button type="button" aria-pressed={startAs === id} onclick={() => setStart(id)}>{l}</button>{/each}</div></div>
-      <div class="set"><div><b>Layout</b><small>Put the dock and the node panel back as they start.</small></div>
+      <div class="set"><div><b>Dock panels anywhere</b><small class="tell">In Full, drag a panel by its tab to an edge of the window, or into another group. Each mode keeps its own arrangement. Off, panels stay where they are.</small></div>
+        <div class="seg" role="group" aria-label="Dock panels anywhere"><button type="button" aria-pressed={!docking()} onclick={() => setDocking(false)}>Off</button><button type="button" aria-pressed={docking()} onclick={() => setDocking(true)}>On</button></div></div>
+      <div class="set"><div><b>Layout</b><small class="tell">Put every panel back where it starts, at the size it starts.</small></div>
         <button type="button" class="btn" onclick={resetBoth}>Reset layout</button></div>
-      <div class="set"><div><b>Windows</b><small>Bring every MeshBench window forward, or close the ones opened beside this one: what they showed is still here.</small></div>
+      <div class="set"><div><b>Windows</b><small class="tell">Bring every MeshBench window forward, or close the ones opened beside this one: what they showed is still here.</small></div>
         <div class="btns"><button type="button" class="btn" onclick={gather}>Gather windows</button><button type="button" class="btn" onclick={dockAll}>Close the extra windows</button></div></div>
-      <div class="set"><div><b>Windows beside the main one</b><small>A node or a panel in its own window can stay above the main window, so it does not vanish behind the map.</small></div>
+      <div class="set"><div><b>Windows beside the main one</b><small class="tell">A node or a panel in its own window can stay above the main window, so it does not vanish behind the map.</small></div>
         <div class="seg" role="group" aria-label="Windows beside the main one"><button type="button" aria-pressed={above} onclick={() => setAbove(true)}>Stay above</button><button type="button" aria-pressed={!above} onclick={() => setAbove(false)}>Stack as usual</button></div></div>
     {:else if F.system === 'firmware'}
       <Firmware />
@@ -135,6 +146,8 @@
       <History />
     {/if}
   </main>
+  {#if !S.guided}<div class="foot"><InfoBox /><div class="done"><button type="button" class="btn pri" title="Every change is already kept" onclick={() => (F.system = '')}>Done</button></div></div>{/if}
+  </div>
 </div>
 {/if}
 
@@ -146,13 +159,13 @@
   nav button:not(.btn){border:0;background:none;text-align:left;padding:8px 10px;border-radius:min(7px,var(--round));color:var(--dim);font-size:min(14px,var(--ctl))}
   nav button[aria-current=true]{background:var(--s3);color:var(--ink)}
   .sp{flex:1}
-  main{overflow:auto;padding:24px 32px;max-width:860px}
+  .side{display:flex;flex-direction:column;min-height:0}.foot{flex:none;border-top:1px solid var(--line)}.done{display:flex;justify-content:flex-end;padding:9px 16px;background:var(--s1);border-top:1px solid var(--line)}
+  .themes{display:flex;flex-wrap:wrap;gap:4px;max-width:420px}.themes button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--s2);border-radius:min(8px,var(--round));padding:4px 10px;font-size:13px;color:var(--dim);min-height:28px}
+  .themes button[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}.themes i{height:14px;border-radius:3px;border:1px solid var(--line2);width:26px;background:linear-gradient(90deg,var(--bg) 33%,var(--s3) 33% 66%,var(--crest) 66%)}
+  main{flex:1;overflow:auto;padding:24px 32px;max-width:860px}
   main.wide{max-width:1180px}
   main :global(h3){font-size:22px;margin-bottom:14px}
   main :global(h4){font-size:min(15px,var(--ctl));margin:18px 0 6px}
-  .set{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
-  .set b{font-weight:600;font-size:min(14.5px,var(--ctl));display:block}.set small{color:var(--dim);font-size:12.5px;display:block;max-width:520px;margin-top:2px}
-  .num{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:13px}
   input,select{background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));padding:7px 9px;color:var(--ink);font-size:min(13.5px,var(--ctl));width:110px}
   select{width:auto}
   dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:min(13.5px,var(--ctl))}dd{margin:0;color:var(--dim)}

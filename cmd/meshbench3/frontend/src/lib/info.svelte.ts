@@ -7,6 +7,8 @@ const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').t
 
 // nameOf is what a control calls itself.
 function nameOf(el: Element): string {
+  const row = el.closest('.set')?.querySelector(':scope > div > b');
+  if (row) return clean(row.textContent);
   const label = el.closest('label') ?? (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null);
   const own = el.getAttribute('aria-label') ?? (label ? clean([...label.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ')) || label.getAttribute('title') : '');
   return clean(own || (el.matches('button,a,summary,[role=button]') ? el.textContent : '')).slice(0, 60);
@@ -25,7 +27,7 @@ function noteOf(el: Element, root: Element): string {
 // about reads one control. Nothing to say answers nothing, and the box keeps
 // what it had.
 export function about(from: EventTarget | null, root: Element): { name: string; text: string } | null {
-  const el = (from as Element | null)?.closest?.('[data-info],[title],button,input,select,textarea,summary,[role=slider],label');
+  const el = (from as Element | null)?.closest?.('[data-info],[title],button,input,select,textarea,summary,[role=slider],label,.set');
   if (!el || !root.contains(el)) return null;
   const said = clean(el.getAttribute('data-info') ?? el.getAttribute('title') ?? el.closest('[data-info],[title]')?.getAttribute('title'));
   const name = nameOf(el), text = said || noteOf(el, root);

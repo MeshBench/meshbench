@@ -7,17 +7,19 @@
   import { goTo } from './goto.svelte';
   import { shelf } from './tools';
   import Icon from './Icon.svelte';
+  import { docking, inFront } from './docks.svelte';
 
   const mode = $derived(D.modes.find(m => m.id === S.mode));
   const groups = $derived(shelf(mode?.groups ?? []));
-  const now = $derived(HANDS.find(h => h[0] === MT.tool)?.[1] ?? groups.flatMap(g => g.items).find(i => i.id === S.item)?.name ?? '');
+  const lit = (id: string) => (docking() ? inFront(`${S.mode}:${id}`) : S.item === id && S.panel === 'tool');
+  const now = $derived(HANDS.find(h => h[0] === MT.tool)?.[1] ?? groups.flatMap(g => g.items).find(i => lit(i.id))?.name ?? '');
 </script>
 
 <div class="tools" role="toolbar" aria-label="Tools">
   {#each HANDS as [t, label, key, tip]}<button type="button" aria-label={label} aria-pressed={MT.tool === t} title="{label} ({key}): {tip}" onclick={() => setTool(t)}><Icon name={t} size={17} /></button>{/each}
   {#each groups as g}
     <s></s>
-    <div role="group" aria-label={g.name}>{#each g.items as it}<button type="button" aria-label={it.name} aria-pressed={S.item === it.id} class:flash={S.flash === it.id} title="{it.name}: {it.blurb}" onclick={() => goTo(S.mode, it.id)}><Icon name={it.id} size={17} /></button>{/each}</div>
+    <div role="group" aria-label={g.name}>{#each g.items as it}<button type="button" aria-label={it.name} aria-pressed={lit(it.id)} class:flash={S.flash === it.id} title="{it.name}: {it.blurb}" onclick={() => goTo(S.mode, it.id)}><Icon name={it.id} size={17} /></button>{/each}</div>
   {/each}
   {#if now}<span class="now">{now}</span>{/if}
 </div>

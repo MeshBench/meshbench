@@ -3,7 +3,10 @@
   // rate, until the mesh stops keeping up. Small on purpose, so one
   // started by accident is over while somebody is still looking at it.
   import { B } from './api';
-  import { D, toast } from './store.svelte';
+  import { D, openForm, toast } from './store.svelte';
+  import Act from './Act.svelte';
+  import Fix from './Fix.svelte';
+  import Prop from './Prop.svelte';
   import { poll } from './parts.svelte';
 
   type Job = { id: string; done: number; total: number; finished: boolean; failed: boolean };
@@ -28,12 +31,12 @@
   }
 </script>
 
-<div class="row">
-  <select bind:value={node} aria-label="Companion that sends">{#each comps as n}<option>{n}</option>{:else}<option value="">no companions here</option>{/each}</select>
-  <button type="button" class="btn pri" disabled={busy || !node} onclick={run}>{busy ? `Running ${job?.done ?? 0} of ${job?.total ?? 0}…` : 'Run the sweep'}</button>
-  {#if busy}<button type="button" class="btn" onclick={() => B.Ask('job.cancel', { id: 'sweep' }).then(r => toast(r.said))}>Stop</button>{/if}
-</div>
-<p class="note">This companion sends a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, three times over, with every node on its real firmware. What is counted is each node each message reached.</p>
+{#if comps.length}
+  <Prop name="Sender"><select bind:value={node} aria-label="Companion that sends" title="It sends a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, three times over.">{#each comps as n}<option>{n}</option>{/each}</select></Prop>
+  <div class="btns"><Act icon="sweep" word={busy ? `Running ${job?.done ?? 0} of ${job?.total ?? 0}` : 'Run'} long="Run the sweep" pri tip="Four rates, three runs each, with every node on its real firmware. What is counted is each node each message reached." verb="sweep.run" disabled={busy || !node} onclick={run} />
+    {#if busy}<Act icon="stop" word="Stop" verb="job.cancel" onclick={() => B.Ask('job.cancel', { id: 'sweep' }).then(r => toast(r.said))} />{/if}</div>
+{:else}<Fix status="No companion here" why="A sweep needs a companion to send: only a companion can." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />{/if}
+<p class="note tell">This companion sends a message every 4 s, 2 s, 1 s and 500 ms, for 30 seconds each, three times over, with every node on its real firmware. What is counted is each node each message reached.</p>
 {#if rows.length}
   <h4>Messages received in 30 s, by how often one was sent</h4>
   <svg viewBox="0 0 320 {rows.length * 30 + 6}" role="img" aria-label="Messages received at each rate">
@@ -49,12 +52,10 @@
       </g>
     {/each}
   </svg>
-  <p class="note">The bar is the average of {m?.seeds.length} runs; the line under it runs from the lowest to the highest. Each rate sends twice as many messages as the one above it, so a bar less than twice as long means some did not get through.</p>
+  <p class="note tell">The bar is the average of {m?.seeds.length} runs; the line under it runs from the lowest to the highest. Each rate sends twice as many messages as the one above it, so a bar less than twice as long means some did not get through.</p>
 {:else if !busy}<p class="note">No sweep yet.</p>{/if}
 
 <style>
-  .row{display:flex;gap:6px;flex-wrap:wrap}
-  .row select{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
   .note{margin:0;color:var(--dim);font-size:12.5px}
   h4{margin:4px 0 0;font-size:13px;font-weight:600}
   svg{width:100%;height:auto}

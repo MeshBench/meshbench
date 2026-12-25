@@ -6,6 +6,7 @@
   import { B } from './api';
   import { S, toast } from './store.svelte';
   import { poll, pickSave } from './parts.svelte';
+  import Act from './Act.svelte';
 
   type Job = { id: string; what: string; done: number; total: number; finished: boolean; failed: boolean; cancellable: boolean };
   let jobs = $state<Job[]>([]);
@@ -42,13 +43,13 @@
       <div>
         <b>{j.what}</b>
         {#if j.total}<div class="bar"><i style:width="{pct(j)}%"></i></div><span class="n">{j.done} of {j.total} · {pct(j)}%</span>{:else}<div class="bar"><i class="busy"></i></div>{/if}
-        {#if !j.cancellable}<span class="n">Can't be stopped: {noStop[j.id] ?? 'whatever started it left no way to'}.</span>{/if}
+        {#if !j.cancellable}<span class="n tell">Can't be stopped: {noStop[j.id] ?? 'whatever started it left no way to'}.</span>{/if}
       </div>
       <button type="button" class="btn" disabled={!j.cancellable} onclick={() => stop(j.id)}>Stop</button>
     </div>
   {/each}
 {:else}
-  <p class="dim">Nothing is running. Downloads, link measurements and fetches show up here while they work.</p>
+  <p class="dim" title="Downloads, link measurements and fetches show up here while they work.">Nothing is working</p>
 {/if}
 
 {#if past.length}
@@ -62,8 +63,7 @@
 {/if}
 
 <h4>Event log</h4>
-<div class="btns"><button type="button" class="btn" onclick={() => (S.dock = 'Events')}>Show in the Dock</button><button type="button" class="btn" onclick={saveLog}>Save to a file…</button></div>
-<p class="note">The window keeps the last 2,000 events, so a file gets those rather than the whole of a long run. Each line is one event, as JSON.</p>
+<div class="btns"><Act icon="jobs" word="Show" long="Show the event log" tip="Opens the Events tab under the map." onclick={() => (S.dock = 'Events')} /><Act icon="save" word="Save…" long="Save to a file" tip="The last 2,000 events, one a line, as JSON." verb="events.dump" onclick={saveLog} /></div>
 
 <style>
   h4{font:600 13px var(--body);color:var(--dim);margin:12px 0 4px}

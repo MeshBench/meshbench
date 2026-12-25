@@ -4,6 +4,7 @@
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
   import BenchTray from './BenchTray.svelte';
+  import PartsTree from './PartsTree.svelte';
   import { dismiss } from './dismiss';
   import { MB, PARTS, TEMPLATES, DEVICES, PHONE, BOARD_DEV, pairs, key } from './bench.svelte';
   import { loadEmu } from './emu.svelte';
@@ -29,7 +30,7 @@
 
   let gpop = $state<null | { id: number; x: number; y: number }>(null);
   let pw = $derived(gpop ? W.list.find(w => w.id === gpop!.id) : null);
-  import { KCOL, toast, ensureReady } from './store.svelte';
+  import { KCOL, S, toast, ensureReady } from './store.svelte';
 
   let svg: SVGSVGElement;
   let drag: null | { i: number; dx: number; dy: number; x: number; y: number } = null;
@@ -201,6 +202,7 @@
   }
   // From the keyboard a shelf button is a click with no pointer behind it.
   function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true); }
+  const hands = { down: partDown, move: partMove, up: partUp, cancel: () => { partDrag = null; }, add: partKey };
   // The right-click menus, lent the view's own actions.
   let at = { x: 0, y: 0 };
   const menu: MenuView = {
@@ -273,11 +275,7 @@
 
 <!-- Escape closes whatever the board has open, as it closes every other dialog. -->
 <svelte:window onkeydown={e => { if (e.key === 'Escape') { phoneOn = ''; pop = null; gpop = null; tplOpen = false; letGo(); } }} />
-<div class="bench">
-  <BenchTray hands={{ down: partDown, move: partMove, up: partUp, cancel: () => (partDrag = null), add: partKey }} />
-
-  <div class="canvas">
-    <div class="top">
+{#snippet starts()}
       <div class="tpl" use:dismiss={() => (tplOpen = false)}>
         <button type="button" class="btn" onclick={() => (tplOpen = !tplOpen)} aria-expanded={tplOpen}>Start from ▾</button>
         {#if tplOpen}
@@ -290,13 +288,27 @@
           </div>
         {/if}
       </div>
-      <span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed set in the top bar">Run time <b>{fmtHour(W.hour)}</b> UTC</span>
+{/snippet}
+{#snippet clock()}<span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed the run is played at">Run time <b>{fmtHour(W.hour)}</b> UTC</span>{/snippet}
+{#snippet count()}<span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>{/snippet}
+{#snippet zoomer()}
+      <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
+      <button type="button" class="pct" title="Show the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
+      <button type="button" aria-label="Zoom in" title="Zoom in (or scroll over the board; drag empty board to move around)" onclick={() => zoomAt(1.25)} disabled={zoom >= ZMAX}>+</button>
+{/snippet}
+<div class="bench" class:strips={!S.guided}>
+  {#if S.guided}<BenchTray {hands} />{:else}<PartsTree {hands} testing={() => (testing = true)} />{/if}
+
+  <div class="canvas">
+    {#if S.guided}<div class="top">
+      {@render starts()}
+      {@render clock()}
       <span class="sp"></span>
-      <span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>
-    </div>
+      {@render count()}
+    </div>{/if}
     <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
       onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={letGo} oncontextmenu={context} onwheel={wheel}>
-      <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f1c2e" /></pattern></defs>
+      <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--line)" /></pattern></defs>
       <rect x="-3000" y="-3000" width="7000" height="6580" fill="url(#dots)" />
       {#each ps as l}
         {@const a = MB.nodes[l.i]}{@const b = MB.nodes[l.j]}
@@ -339,13 +351,10 @@
       {/each}
       {#if wiring}{@const w = W.list.find(x => x.id === wiring!.id)}{#if w}<line x1={w.x} y1={w.y} x2={wiring.x} y2={wiring.y} stroke="#F2B705" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}{/if}
       {#if linking}{@const a = MB.nodes[linking.from]}<line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#C3B0FF" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}
-      {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">Drag a part from the left, or pick Start from</text>{/if}
+      {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">{S.guided ? 'Drag a part from the left, or pick Start from' : 'Nothing on the bench'}</text>{/if}
     </svg>
-    <div class="zoomer" role="group" aria-label="Zoom">
-      <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
-      <button type="button" class="pct" title="Show the whole board" onclick={fitView}>{Math.round(zoom * 100)}%</button>
-      <button type="button" aria-label="Zoom in" title="Zoom in (or scroll over the board; drag empty board to move around)" onclick={() => zoomAt(1.25)} disabled={zoom >= ZMAX}>+</button>
-    </div>
+    {#if S.guided}<div class="zoomer" role="group" aria-label="Zoom">{@render zoomer()}</div>
+    {:else}<div class="strip" role="toolbar" aria-label="The breadboard"><span class="zoomer flat" role="group" aria-label="Zoom">{@render zoomer()}</span><i></i>{@render starts()}<i></i>{@render clock()}<span class="sp"></span>{@render count()}</div>{/if}
     {#if pop && curLink}
       <div class="pop" use:floating style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
         <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
@@ -360,7 +369,7 @@
             <div class="ends"><span>weaker</span><span>stronger</span></div>
           </div>
         {/each}
-        <p class="why">Received signal in dBm: closer to zero is stronger. "To spare" is how far above what the radio can still decode.</p>
+        <p class="why tell">Received signal in dBm: closer to zero is stronger. "To spare" is how far above what the radio can still decode.</p>
         <div class="btns" style="margin-top:8px">
           <button type="button" class="btn" onclick={() => setBand('None')}>Remove link</button>
           <button type="button" class="btn ghost" onclick={() => (pop = null)}>Done</button>
@@ -402,7 +411,7 @@
       {:else}
         <h5>USB power{pw.node >= 0 ? ' into ' + MB.nodes[pw.node].name : ''}</h5>
         <label class="gl">From<select bind:value={pw.cfg.src}>{#each USBS as u}<option>{u}</option>{/each}</select></label>
-        <p class="why">While plugged in the node never runs flat, and charges its battery if it has one.</p>
+        <p class="why tell">While plugged in the node never runs flat, and charges its battery if it has one.</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Unplug</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {/if}
     </div>
@@ -431,10 +440,14 @@
 {#if testing}<TestBranch onclose={() => (testing = false)} />{/if}
 
 <style>
-  .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:#07060c}
+  .bench{position:absolute;inset:0;display:grid;grid-template-columns:210px minmax(0,1fr);background:var(--sunk)}
   .canvas{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr)}
-  .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #15131f}
+  .top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
   .sp{flex:1}
+  .strips .canvas{grid-template-rows:minmax(0,1fr) 30px}
+  .strip{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-top:1px solid var(--line);font-size:12.5px}
+  .strip>i{width:1px;height:16px;background:var(--line2)}
+  .strip :global(.tpl .btn){border:0;background:none;min-height:24px;padding:2px 4px;font-size:12.5px}.strip :global(.menu){top:auto;bottom:32px;max-height:min(520px,70vh);overflow:auto}
   .tpl{position:relative}
   .menu{position:absolute;top:40px;left:0;z-index:5;width:280px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
   .menu button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:min(8px,var(--round))}
@@ -442,8 +455,9 @@
   .canvas>svg{width:100%;height:100%;display:block;touch-action:none}
   .canvas>svg.panning{cursor:grabbing}
   .zoomer{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:3px;z-index:3}
+  .zoomer.flat{position:static;border:0;background:none;padding:0}.zoomer.flat button{height:24px}.zoomer.flat .pct{color:var(--crest)}
   .zoomer button{border:0;background:none;color:var(--ink);min-width:30px;height:28px;border-radius:min(7px,var(--round));font-size:min(15px,var(--ctl));cursor:pointer}
-  .zoomer button:hover{background:var(--s2, #1f1c2e)}
+  .zoomer button:hover{background:var(--s2)}
   .zoomer .pct{font-size:12px;font-family:'JetBrains Mono',monospace;min-width:48px}
   .pop :global(h5){cursor:move}
   .pop{position:absolute;z-index:6;width:270px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13px}
