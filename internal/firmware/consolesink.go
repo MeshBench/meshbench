@@ -19,10 +19,9 @@ import (
 // a client claims it, the claim is released. A writer captured when the pump
 // started would go on feeding whoever held the port at boot, which is nobody.
 type ConsoleSink struct {
+	mu   sync.Mutex
 	file io.Writer
-
-	mu  sync.Mutex
-	tee io.Writer
+	tee  io.Writer
 
 	crashes CrashWatch
 }
@@ -33,7 +32,7 @@ func NewConsoleSink(file io.Writer) *ConsoleSink { return &ConsoleSink{file: fil
 
 func (s *ConsoleSink) Write(p []byte) (int, error) {
 	s.mu.Lock()
-	tee := s.tee
+	tee, file := s.tee, s.file
 	s.mu.Unlock()
 	if tee != nil {
 		// Best effort, as the bridge's own console arm is: a reader that
@@ -41,10 +40,27 @@ func (s *ConsoleSink) Write(p []byte) (int, error) {
 		_, _ = tee.Write(p)
 	}
 	_, _ = s.crashes.Write(p)
-	if s.file == nil {
+	if file == nil {
 		return len(p), nil
 	}
-	return s.file.Write(p)
+	return file.Write(p)
+}
+
+// Close lets go of the file. What the node said about crashing is kept, and
+// anything it still says goes to whoever is looking.
+func (s *ConsoleSink) Close() {
+	s.mu.Lock()
+	file := s.file
+	s.file = nil
+	s.mu.Unlock()
+	CloseLog(file)
+}
+
+// CloseLog closes a node's log where it is something that can be closed.
+func CloseLog(log io.Writer) {
+	if c, ok := log.(io.Closer); ok {
+		_ = c.Close()
+	}
 }
 
 // SetTee directs a copy of everything the node says at w. Nil stops the copy.

@@ -232,6 +232,10 @@ func (bb *Breadboard) Sync(nodes []BoardNode, links []BoardLink) Result {
 			// sent now: MeshCore drops those as replays, contacts never
 			// refreshed, and messages went by routes from another bench.
 			if r := bb.call("node.wipe", map[string]any{"node": inward(n.Name)}); !r.OK {
+				// Taken off again, so the next try places it and clears it:
+				// left on, it would boot holding another bench's settings.
+				bb.call("nodes.delete", map[string]any{"node": inward(n.Name)})
+				delete(bb.nodes, n.Name)
 				return r
 			}
 		}

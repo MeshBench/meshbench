@@ -5,6 +5,7 @@ import { Events } from '@wailsio/runtime';
 import { BB } from './api';
 import { ensureReady, fresh } from './store.svelte';
 import { warned } from './messages.svelte';
+import { untilTaken } from './resend';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
@@ -81,9 +82,13 @@ export function sync() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     BV.syncing = true;
-    const r = await BB.Sync(s.nodes, s.links);
+    const r = await untilTaken(() => BB.Sync(s.nodes, s.links), () => pending === k);
+    // A newer drawing is on its way, and what it is told replaces this.
+    if (pending !== k) return;
     BV.syncing = false;
     BV.said = r.said;
+    // Forgotten, or the same drawing would never be sent again.
+    if (!r.ok) pending = '';
   }, 700);
 }
 

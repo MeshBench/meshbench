@@ -187,6 +187,8 @@ func (e *EmulatedNode) startRenode(ctx context.Context, bridge string) error {
 	if err != nil {
 		return err
 	}
+	// Renode has its own hold on it from the moment it starts.
+	defer func() { _ = log.Close() }()
 	// Renode's monitor reads commands from standard input, and a monitor at
 	// end of file quits. With nothing on stdin it ran the script, reached the
 	// end and shut the machine down about four hundred milliseconds later -
@@ -228,10 +230,13 @@ func (e *EmulatedNode) openRenodeLogs(conPort int) (*os.File, error) {
 	}
 	conLog, err := os.Create(filepath.Join(e.Dir, consoleLogName))
 	if err != nil {
+		_ = log.Close()
 		return nil, err
 	}
 	if conPort != 0 {
 		e.console = firmware.NewConsoleSink(conLog)
+	} else {
+		_ = conLog.Close()
 	}
 	return log, nil
 }

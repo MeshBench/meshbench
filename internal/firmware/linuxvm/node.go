@@ -21,7 +21,7 @@ type Node struct {
 	Launch firmware.LinuxLaunch
 	Radio  firmware.LinuxRadio
 	Seed   uint32
-	Log    io.Writer
+	Log    io.Writer // closed when the program has gone, where it can be
 
 	mu      sync.Mutex
 	vm      *VM
@@ -85,6 +85,7 @@ func (n *Node) Start(ctx context.Context, bridgeAddr string) error {
 		if n.Log != nil && r.Stderr != "" {
 			_, _ = io.WriteString(n.Log, r.Stderr)
 		}
+		firmware.CloseLog(n.Log)
 		close(exited)
 	}()
 	return nil

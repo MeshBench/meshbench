@@ -373,6 +373,8 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	if err != nil {
 		return err
 	}
+	// The emulator has its own hold on it from the moment it starts.
+	defer func() { _ = emuLog.Close() }()
 	// Serial to a socket rather than to a file. The file it used to be written
 	// to was write-only, which made the node's command interface unreachable -
 	// MeshCore's applications carry their own on Serial, so a board that could

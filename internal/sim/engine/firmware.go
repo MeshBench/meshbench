@@ -179,6 +179,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// means a build for this machine. Not a switch on node type, and not a
 		// global mode - a scenario mixing the two is the point of having both.
 		var backend firmware.Backend
+		var stderr io.Writer
 		if n.specRef().Firmware.Emulated() {
 			em, err := emulatedBackend(n.Spec(), e.Config.UnverifiedWiring, e.Config.Seed)
 			if err != nil {
@@ -204,7 +205,6 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 			// nothing behind to say why. An emulated node keeps console.log
 			// beside it for the same reason; this is the native equivalent.
 			dir := firmware.NodeWorkDir(n.specRef().Name)
-			var stderr io.Writer
 			if err := os.MkdirAll(dir, 0o755); err == nil {
 				if f, err := os.Create(filepath.Join(dir, "stderr.log")); err == nil {
 					stderr = f
@@ -214,6 +214,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		}
 		fw, err := firmware.Start(ctx, n.specRef().Name, backend)
 		if err != nil {
+			firmware.CloseLog(stderr)
 			fail(fmt.Errorf("start %s: %w", n.specRef().Name, err))
 			return
 		}

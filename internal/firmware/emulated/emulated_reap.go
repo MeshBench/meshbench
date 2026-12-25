@@ -12,6 +12,9 @@ func (e *EmulatedNode) stopLocked() error {
 		_ = e.serial.Close()
 		e.serial = nil
 	}
+	if e.console != nil {
+		e.console.Close()
+	}
 	killed := e.qemu
 	if killed != nil {
 		_ = killed.cmd.Process.Kill()

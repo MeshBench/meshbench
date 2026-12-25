@@ -58,7 +58,9 @@ type Native struct {
 
 	// Log receives the node's stderr. Nil discards it. The firmware's own
 	// diagnostics are the only window into a native node, so a scenario that
-	// misbehaves is much easier to explain with this attached.
+	// misbehaves is much easier to explain with this attached. One that can be
+	// closed is, once the process has gone and before Exited says so: left open,
+	// Windows refuses to delete the file, and the node's storage with it.
 	Log io.Writer
 
 	mu  sync.Mutex
@@ -228,6 +230,7 @@ func (n *Native) Start(ctx context.Context, bridgeAddr string) (err error) {
 			n.exitCode = cmd.ProcessState.ExitCode()
 		}
 		n.mu.Unlock()
+		firmware.CloseLog(n.Log)
 		close(exited)
 	}()
 	return nil

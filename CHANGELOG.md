@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -32.
+Espressif's QEMU fork at -33.
 
 ### Added
 - **Testing a branch or pull request needs nothing installed.** The first build
@@ -624,6 +624,11 @@ Espressif's QEMU fork at -32.
 
 ### Fixed
 
+- On Windows, a new bench made straight after another could be left with one
+  of its parts in the run and all of them drawn, and Play then named the rest
+  as missing. A stopped node's logs stayed open, so a part of the same name
+  could not have its old storage cleared. They are closed as the node stops,
+  and a drawing the run refuses part-way is sent again.
 - **A native node is started on its own radio.** It was started on the run's
   settings while the engine timed its transmissions by the node's, so a node
   set apart from the run gave up on each send before the engine said it had
