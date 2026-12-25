@@ -9,10 +9,10 @@ export const ON_NODE: Record<string, NodeTool> = {
   debug: { tab: 'Device', only: 'emulated' }, board: { tab: 'Device', only: 'emulated' }, consoles: { tab: 'Console', only: 'running' },
   send: { tab: 'Messages', only: 'companion' }, energy: { tab: 'Power' }, hw: { tab: 'Antenna', many: true }, radio: { tab: 'Radio', many: true }, fw: { tab: 'Firmware', many: true },
 };
-export type SysTool = { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' };
+export type SysTool = { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map' | 'ui'; what: 'physics' | 'library' | 'machine' | 'look' };
 export const SYS: Record<string, SysTool> = {
   physics: { section: 'sim', what: 'physics' }, library: { section: 'firmware', what: 'library' },
-  resources: { section: 'resources', what: 'machine' }, updates: { section: 'machine', what: 'machine' },
+  resources: { section: 'resources', what: 'machine' }, updates: { section: 'machine', what: 'machine' }, look: { section: 'ui', what: 'look' },
 };
 export const leads = (id: string) => id in ON_NODE || id in SYS;
 

@@ -119,7 +119,7 @@
   .left{flex:none;width:var(--col);display:flex;align-items:center;gap:4px;padding:0 6px;border-right:1px solid var(--line);overflow:hidden}
   .sp{flex:1}.s{border:0;background:none;color:var(--dim);padding:4px}.s[aria-pressed=true]{color:var(--crest)}
   .left select{border:0;background:none;color:var(--dim);padding:0 !important;font-size:12px !important;min-height:0 !important;max-width:68px}
-  .ruler{position:relative;flex:1;cursor:ew-resize;touch-action:none;outline-offset:-2px}
+  .ruler{overflow:hidden;position:relative;flex:1;cursor:ew-resize;touch-action:none;outline-offset:-2px}
   .tk{position:absolute;bottom:4px;font:11px var(--mono);color:var(--faint);padding-left:4px;border-left:1px solid var(--line2);white-space:nowrap;pointer-events:none}
   .ph{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--crest);pointer-events:none}
   .ph::before{content:"";position:absolute;left:-6px;top:0;width:11px;height:10px;background:var(--crest);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}

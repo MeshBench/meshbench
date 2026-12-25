@@ -27,7 +27,6 @@
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: Snippet; power?: Snippet; named?: string;
   } = $props();
 
-  const solo = new URLSearchParams(location.search).has('show');
   const api = $derived(apiOf(bench));
   const doit = (verb: string, params: Record<string, string>) => run(bench, verb, params);
   const more = (verb: string) => (bench ? doit(verb, { node: n.name }) : act(verb, { node: n.name }));
@@ -89,8 +88,7 @@
   {#if !mute && on}<WhoRelayed {api} node={n.name} />{/if}
   <div class="btns">
     {#if !bench}<Act icon="coverage" word="Coverage" long="Coverage from here" tip="Draws where this node can be heard." verb="coverage.compute" onclick={() => act('coverage.compute', { node: n.name })} />{/if}
-    <Act icon="traffic" word="Test packet" tip="Goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour." verb="sim.inject" onclick={() => doit('sim.inject', { node: n.name })} />
-    {#if !solo}<Act icon="pop" word="Window" long="Open in its own window" tip="Opens this node in a window of its own, for a second screen." onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))} />{/if}
+    <Act icon="traffic" word="Test" long="Send a test packet" tip="Goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour." verb="sim.inject" onclick={() => doit('sim.inject', { node: n.name })} />
     {#if !bench}<Act icon="remove" word="Delete" tip="Takes it off the map. Undo brings it back." verb="nodes.delete" onclick={() => more('nodes.delete')} />{/if}
   </div>
 </Group>

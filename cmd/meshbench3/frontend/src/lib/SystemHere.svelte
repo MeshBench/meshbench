@@ -3,10 +3,12 @@
   // they are now, in a line each, and the way in.
   import { B } from './api';
   import { F } from './files.svelte';
+  import { ACCENTS, L, THEMES } from './look.svelte';
+  import { docking } from './docks.svelte';
 
-  let { section, what }: { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map'; what: 'physics' | 'library' | 'machine' } = $props();
+  let { section, what }: { section: 'sim' | 'firmware' | 'machine' | 'resources' | 'map' | 'ui'; what: 'physics' | 'library' | 'machine' | 'look' } = $props();
   let lines = $state<[string, string][]>([]);
-  const NAME: Record<string, string> = { sim: 'Simulation', boot: 'Boot settings', firmware: 'Firmware', machine: 'This computer', resources: 'Resources', map: 'Map and ground' };
+  const NAME: Record<string, string> = { sim: 'Simulation', boot: 'Boot settings', firmware: 'Firmware', machine: 'This computer', resources: 'Resources', map: 'Map and ground', ui: 'Interface' };
   const get = async (v: string, p: Record<string, any> = {}) => ((await B.Ask(v, p)).value as any) ?? {};
   async function read() {
     if (what === 'physics') {
@@ -16,6 +18,8 @@
       const r = await get('firmware.library');
       const b = (r.builds ?? []) as { on_disk: boolean }[];
       lines = [['Builds on this computer', String(b.filter(x => x.on_disk).length)], ['Published, not downloaded', String(b.filter(x => !x.on_disk).length)]];
+    } else if (what === 'look') {
+      lines = [['Theme', THEMES.find(t => t[0] === L.theme)?.[1] ?? ''], ['Accent colour', ACCENTS.find(a => a[0] === L.accent)?.[1] ?? ''], ['Dock panels anywhere', docking() ? 'On' : 'Off']];
     } else {
       const [u, c] = await Promise.all([get('update.status'), get('setup.check')]);
       lines = [['Updates', u.available ? `${u.latest} is out` : u.checked ? 'up to date' : 'not checked'], ['Setup', c.ready === false ? 'something is missing' : 'ready']];

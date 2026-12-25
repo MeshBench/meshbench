@@ -37,6 +37,7 @@
     MT.name ? `“${MT.name}”` : '', MT.only >= 0 ? `Hears ${D.nodes[MT.only]?.name}` : '',
   ].filter(Boolean).join(' · ') || 'All nodes');
   const sel = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
+  let wide = $state(1200); // too narrow for its words, the strip keeps the icons
   let filtering = $state(false), routing = $state(true);
   function everyNode() { MT.kinds = []; MT.name = ''; MT.only = -1; filtering = false; }
   const kind = (g: string) => (MT.kinds = MT.kinds.includes(g) ? MT.kinds.filter(x => x !== g) : [...MT.kinds, g]);
@@ -61,7 +62,7 @@
   const fast = $derived(D.view?.rfMode === 'calculated');
 </script>
 
-<div class="strip" role="toolbar" aria-label="Map">
+<div class="strip" class:tight={wide < 940} bind:clientWidth={wide} role="toolbar" aria-label="Map">
   <button type="button" class="i" aria-label="Zoom out" title="Zoom out" onclick={() => zoomBy(-1)}>−</button>
   <MenuButton items={zooms} label="Zoom" tip="How far in the map is: 100% shows the whole network. Scrolling over the map does the same." cls="stripm num">{percent(MT.zoom, MT.whole)}%</MenuButton>
   <button type="button" class="i" aria-label="Zoom in" title="Zoom in" onclick={() => zoomBy(1)}>+</button>
@@ -69,7 +70,7 @@
   <span class="scale" title="The length of this bar on the ground" style:width="{scale.px}px">{scale.label}</span>
   <s></s>
   {#each Object.keys(MT.layers) as k}<button type="button" class="i" aria-pressed={MT.layers[k]} aria-label={k} title="{k}: {LAYER_TIPS[k] ?? ''}" onclick={() => flip(k)}><Icon name={k.toLowerCase()} size={15} /></button>{/each}
-  <MenuButton items={styles} label="Map style" tip="What is drawn under the network" cls="stripm"><Icon name="map" size={15} /> {STYLES[BM.style][0]} ▾</MenuButton>
+  <MenuButton items={styles} label="Map style" tip="What is drawn under the network" cls="stripm"><Icon name="map" size={15} /> <span class="t">{STYLES[BM.style][0]}</span> ▾</MenuButton>
   {#if BM.away}<span class="say warn" title="The background map cannot be reached. Nodes, links and results do not need it.">No background map</span><button type="button" class="stripm lk" onclick={() => BM.asked++}>Try again</button>{/if}
   <s></s>
   <span class="popw" use:dismiss={() => (filtering = false)}>
@@ -90,7 +91,7 @@
   {/if}
   <span class="say grow" role="status"><MapSays /></span>
   <span class="credit" bind:this={credit}></span>
-  <button type="button" class="stripm" title={fast ? 'Fast physics: each link is worked out from its budget. Click for the full chain, which demodulates every packet and catches collisions.' : 'Full chain: every packet is demodulated, so collisions are caught. Click for fast physics, which works each link out from its budget.'} data-verb="rf.toggle" onclick={() => run('rf.toggle')}><Icon name="fast" size={14} /> {fast ? 'Fast physics' : 'Full chain'}</button>
+  <button type="button" class="stripm" title={fast ? 'Fast physics: each link is worked out from its budget. Click for the full chain, which demodulates every packet and catches collisions.' : 'Full chain: every packet is demodulated, so collisions are caught. Click for fast physics, which works each link out from its budget.'} aria-label={fast ? 'Fast physics' : 'Full chain'} data-verb="rf.toggle" onclick={() => run('rf.toggle')}><Icon name="fast" size={14} /> <span class="t">{fast ? 'Fast physics' : 'Full chain'}</span></button>
   <button type="button" class="i" aria-label="Save a picture of the map" title="Save a picture of the map as it is now" onclick={snapshot}><Icon name="snap" size={15} /></button>
   {#if !solo}<button type="button" class="i" aria-label="Open the map in its own window" title="Open the map in a window of its own" onclick={async () => toast((await B.OpenMap()).said)}><Icon name="pop" size={14} /></button>{/if}
 </div>
@@ -107,6 +108,7 @@
   .say{display:inline-flex;align-items:center;gap:8px;overflow:hidden}.grow{flex:1;padding:0 6px;color:var(--ink)}
   .chip button{border:0;background:none;color:var(--dim);padding:0}
   .cut{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  .tight .t,.tight .scale{display:none}.tight .cut{max-width:90px}.tight .credit{max-width:60px}.tight s{margin:0 1px}
   .popw{display:contents}.strip :global(.mb){flex:none}
   .credit{overflow:hidden;flex:0 1 auto;color:var(--faint)}.credit :global(.maplibregl-ctrl){margin:0;background:none;padding:0;min-height:0;position:static;display:flex;align-items:center;font:10.5px var(--body);color:var(--faint);overflow:hidden}
   .credit :global(.maplibregl-ctrl-attrib-button){position:static;order:2;flex:none;background-size:16px;width:18px;height:18px;opacity:.6}.credit :global(.maplibregl-ctrl-attrib-inner){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.credit :global(a){color:inherit}

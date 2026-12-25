@@ -45,5 +45,5 @@
   .chans{display:flex;gap:4px;flex-wrap:wrap}
   .chans button{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .chans button[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
-  .con{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}
+  .con{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
 </style>

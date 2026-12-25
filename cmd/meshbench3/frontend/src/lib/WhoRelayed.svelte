@@ -2,6 +2,7 @@
   // Who carried one message on: the session's packet.journey for a node's last
   // send, or the three lists an open packet already carries. The page only
   // lays them out.
+  import Act from './Act.svelte';
   type J = { origin: string; kind?: string; transmissions: number; relayed_by: string[]; heard_not_relayed: string[]; not_relayed_why?: Record<string, string>; never_heard: string[]; hops?: { by: string; at_ms: number; heard: string[] }[] };
   let { api = undefined, node = '', given = undefined }: { api?: { Do: (v: string, p: Record<string, any>) => Promise<any> }; node?: string; given?: J } = $props();
   let got = $state<J | undefined>(), why = $state(''), busy = $state(false);
@@ -18,7 +19,7 @@
 </script>
 
 <div class="who">
-  {#if api}<button type="button" class="btn" disabled={busy} onclick={ask}>{busy ? 'Reading…' : got ? 'Read again' : `Who relayed ${node}'s last send`}</button>{/if}
+  {#if api}<Act icon="packet" word={busy ? 'Reading…' : 'Last send'} long={busy ? 'Reading…' : got ? 'Read again' : `Who relayed ${node}'s last send`} tip="Who relayed {node}'s last send, who heard it and did not, and who never heard it." verb="packet.journey" disabled={busy} onclick={ask} />{/if}
   {#if why}<p class="note">{why}</p>{/if}
   {#if j}
     <dl class="kv">

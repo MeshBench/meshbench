@@ -35,8 +35,8 @@
         {/each}
       </tbody>
     </table>
-    <p class="n">SNR in dB, as the receiver reported it. Hover a row for when exactly, who started the packet, and its id.</p>
-  {:else}<p class="n">Nothing pulled yet. This is the real network, not the simulated one.</p>{/if}
+    <p class="n tell">SNR in dB, as the receiver reported it. Hover a row for when exactly, who started the packet, and its id.</p>
+  {:else}<p class="n tell">Nothing pulled yet. This is the real network, not the simulated one.</p>{/if}
 </details>
 
 <style>

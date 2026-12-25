@@ -46,6 +46,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .full h1,.full h2,.full h3,.full h4{font-weight:600}
 .full .btn{padding:4px 10px;font-weight:400}
 .full .btn.pri{font-weight:600}
+/* Four actions stand on one row of a panel at the width it starts. */
+.full .act{padding:4px 7px;gap:4px}.full .btns{gap:4px}
 .full .seg{padding:2px}.full .seg button{padding:3px 10px;min-height:24px}
 .full .seg.strong button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
 .full input:not([type=checkbox]):not([type=radio]):not([type=range]),.full select,.full textarea{font-size:13px;padding:4px 8px}
