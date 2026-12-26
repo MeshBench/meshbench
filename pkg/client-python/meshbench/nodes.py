@@ -173,7 +173,7 @@ class Nodes:
 
         The named parameters are ``pattern``, ``gain_dbi_peak``,
         ``beamwidth_deg``, ``front_to_back_db``, ``bearing_deg``,
-        ``downtilt_deg``, ``polarisation`` and ``feedline_db``.
+        ``downtilt_deg``, ``polarisation``, ``feedline_db`` and ``height_m``.
         """
         p: dict[str, Any] = dict(change)
         if kind:
@@ -282,7 +282,7 @@ class Node:
         beam. The named parameters are ``pattern`` (isotropic, dipole,
         collinear or yagi), ``gain_dbi_peak``, ``beamwidth_deg``,
         ``front_to_back_db``, ``bearing_deg``, ``downtilt_deg``,
-        ``polarisation`` and ``feedline_db``.
+        ``polarisation``, ``feedline_db`` and ``height_m``.
         """
         p: dict[str, Any] = dict(change)
         p["node"] = self.name

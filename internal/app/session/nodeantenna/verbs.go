@@ -61,6 +61,11 @@ func registerSet(st *state.Store, s *session.Sim) {
 				return nil, session.BadParams("nodes.antenna: %v", err)
 			}
 			nodes[i].Antenna = m
+			nodes[i].HeightAGLm, err = session.NamedNumInRange(
+				"nodes.antenna", "height_m", p, nodes[i].HeightAGLm, 0, session.MaxHeightM)
+			if err != nil {
+				return nil, err
+			}
 			last, changed = nodes[i], changed+1
 		}
 		if changed == 0 {
@@ -145,8 +150,10 @@ func commit(st *state.Store, s *session.Sim, w *state.World, nodes []scenario.No
 // to name and counting them when there is not.
 func said(changed int, last scenario.Node) string {
 	shape, _ := describe(last)["pattern"].(string)
-	what := strings.TrimSpace(fmt.Sprintf("%s at %.0f degrees",
-		shape, last.Antenna.BearingDeg))
+	what := strings.TrimSpace(fmt.Sprintf("%s, %g m up", shape, last.HeightAGLm))
+	if shape == "yagi" {
+		what += fmt.Sprintf(", pointing to %.0f degrees", last.Antenna.BearingDeg)
+	}
 	if changed == 1 {
 		return last.Name + ": " + what
 	}

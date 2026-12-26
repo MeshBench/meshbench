@@ -49,3 +49,6 @@ func knownKind(k string) bool {
 	}
 	return false
 }
+
+// MaxHeightM is the same limit for the domains outside this package.
+const MaxHeightM = maxHeightM

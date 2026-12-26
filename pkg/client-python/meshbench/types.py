@@ -480,6 +480,8 @@ class Antenna:
     polarisation: str = ""
     #: Cable and connector loss, as a positive number.
     feedline_db: float = 0.0
+    #: How high the antenna stands above the ground.
+    height_m: float = 0.0
     #: What the pattern manages on its own boresight, before the feedline.
     peak_dbi: float = 0.0
 

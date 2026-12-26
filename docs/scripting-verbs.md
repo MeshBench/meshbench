@@ -131,7 +131,7 @@ Two verbs are **not** in this table:
 | `edit.redo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.redo")` |
 | `edit.undo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.undo")` |
 | `node.aim` | *a bare string*, `node` string, `at` string | `node`, `at`, `bearing_deg`, `distance_km`, `gain_dbi` | `node.aim(at)` |
-| `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi` | `node.antenna` |
+| `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m`, `peak_dbi` | `node.antenna` |
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
 | `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note` | `node.bootloader()` |
 | `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored` | `node.restore_bootloader()` |
@@ -164,7 +164,7 @@ Two verbs are **not** in this table:
 | `node.wipe` | *a bare string*, `node` string, `confirm` bool | `node`, `wiped`, `removed`, `would_remove` | `node.wipe()` |
 | `nodes.add_to_selection` | *a bare string*, `names` array | `added` | `wb.nodes.select(*names, add=True)` |
 | `nodes.allow_flood` | *a bare string*, `on` bool, `node` string | `nodes`, `allow_any_flood` | `node.allow_flood = bool` |
-| `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
+| `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number, `height_m` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
 | `nodes.delete` | *a bare string*, `node` string | `deleted`, `nodes` | `wb.nodes.delete(*names) / node.delete()` |
 | `nodes.delete_many` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.delete()` |
 | `nodes.duplicate` | *a bare string*, `names` array | `made`, `nodes` | `wb.call("nodes.duplicate", ...)` |

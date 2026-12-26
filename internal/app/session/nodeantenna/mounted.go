@@ -105,6 +105,7 @@ func describe(n scenario.Node) map[string]any {
 		"downtilt_deg":     n.Antenna.DowntiltDeg,
 		"polarisation":     string(n.Antenna.Polarisation),
 		"feedline_db":      n.Antenna.FeedlineDB,
+		"height_m":         n.HeightAGLm,
 	}
 	if err != nil || n.Antenna.Pattern == nil {
 		// Said, not filled in. A node with no antenna and a node with an omni

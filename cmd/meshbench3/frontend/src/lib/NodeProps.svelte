@@ -86,7 +86,7 @@
       <Prop name="Latitude"><Num label="Latitude" value={place.lat} unit="°" step={0.0005} min={-90} max={90} places={5} tip="Where it stands. Moving it measures its links again." verb="nodes.move" params={v => ({ node: n.name, lat: v, lon: place.lon })} onset={v => doit('nodes.move', { node: n.name, lat: String(v), lon: String(place.lon) })} /></Prop>
       <Prop name="Longitude"><Num label="Longitude" value={place.lon} unit="°" step={0.0005} min={-180} max={180} places={5} tip="Where it stands. Moving it measures its links again." verb="nodes.move" params={v => ({ node: n.name, lat: place.lat, lon: v })} onset={v => doit('nodes.move', { node: n.name, lat: String(place.lat), lon: String(v) })} /></Prop>
     {/key}
-    <Prop name="Height">{n.height} m</Prop>
+    {#if bench}<Prop name="Height">{n.height} m</Prop>{/if}
     {#if !mute}<Prop name="Regions"><input aria-label="Regions" data-verb="nodes.regions" title="The regions it passes messages on for, with a space between them." placeholder="none" value={n.regions.join(' ')} onchange={e => regions(e.currentTarget)} onkeydown={e => keys(e, n.regions.join(' '))} />{#if on && n.k !== 'c'}<button type="button" class="val" title="Ask the node which regions it holds now, for one changed at its console" data-verb="node.regions" onclick={() => doit('node.regions', { node: n.name })}>Ask</button>{/if}</Prop>{/if}
   {/if}
   <Prop name="Hears" tip="How many nodes reach it, and how many of them with plenty to spare.">{n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} strongly` : ''}</Prop>

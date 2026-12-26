@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"slices"
@@ -32,7 +33,11 @@ type edit struct {
 }
 
 // editHistory is what can be undone, newest last, and what was undone.
-type editHistory struct{ done, undone []edit }
+type editHistory struct {
+	done, undone []edit
+	// redraw draws the coverage on the map again.
+	redraw func()
+}
 
 // editSays is what undoing a command is called, on the menu and in the status
 // line. A command not here that changes the design is still undone.
@@ -76,8 +81,15 @@ func (s *Sim) noteEdit(w *state.World, verb string, params any, run func() (any,
 	}
 	// One node's coverage goes with the node: left on the map, it showed reach
 	// from a place where nothing stands any more.
-	if c := w.Coverage; c != nil && hasNamed(was.nodes, c.Node) && !hasNamed(now.nodes, c.Node) {
-		w.Coverage = nil
+	// Changed, it is drawn again from where the node stands now.
+	if c := w.Coverage; c != nil {
+		before, after := named(was.nodes, c.Node), named(now.nodes, c.Node)
+		switch {
+		case before != nil && after == nil:
+			w.Coverage = nil
+		case before != nil && reachDiffers(*before, *after) && s.edits.redraw != nil:
+			s.edits.redraw()
+		}
 	}
 	what, ok := editSays[verb]
 	if !ok {
@@ -97,8 +109,17 @@ func (s *Sim) noteEdit(w *state.World, verb string, params any, run func() (any,
 	return v, nil
 }
 
-func hasNamed(nodes []scenario.Node, name string) bool {
-	return slices.ContainsFunc(nodes, func(n scenario.Node) bool { return n.Name == name })
+func named(nodes []scenario.Node, name string) *scenario.Node {
+	if i := slices.IndexFunc(nodes, func(n scenario.Node) bool { return n.Name == name }); i >= 0 {
+		return &nodes[i]
+	}
+	return nil
+}
+
+// reachDiffers is whether anything that decides where a node is heard changed.
+func reachDiffers(a, b scenario.Node) bool {
+	return a.Position != b.Position || a.HeightAGLm != b.HeightAGLm || a.TxPowerDBm != b.TxPowerDBm ||
+		!reflect.DeepEqual(a.Antenna, b.Antenna)
 }
 
 // nameAdded is the node in now that was does not have.
@@ -117,7 +138,7 @@ func nameAdded(was, now []scenario.Node) string {
 
 // forgetEdits is for another network opening: there is nothing in it to undo.
 func (s *Sim) forgetEdits(w *state.World) {
-	s.edits, s.designGen = editHistory{}, s.designGen+1
+	s.edits, s.designGen = editHistory{redraw: s.edits.redraw}, s.designGen+1
 	s.sayEdits(w)
 }
 
@@ -132,6 +153,7 @@ func (s *Sim) sayEdits(w *state.World) {
 }
 
 func registerEditHistory(st *state.Store, s *Sim) {
+	s.edits.redraw = func() { go func() { _, _ = st.Do(context.Background(), "coverage.redraw", nil) }() }
 	st.WrapCommands(s.noteEdit)
 
 	step := func(from, to *[]edit, back bool) func(*state.World, any) (any, error) {

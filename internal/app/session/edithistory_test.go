@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // openBlank is a session on an empty network with the named repeaters on it.
@@ -112,6 +113,24 @@ func TestADuplicateIsAnotherDeviceWithTheSameSettings(t *testing.T) {
 	do("edit.undo", nil)
 	if len(s.nodes) != 2 {
 		t.Fatalf("%d nodes after undo", len(s.nodes))
+	}
+}
+
+// Raising the node a coverage is of left the old reach on the map.
+func TestANodesCoverageFollowsTheNode(t *testing.T) {
+	s, _ := openBlank(t, "A", "B")
+	drawn := 0
+	s.edits.redraw = func() { drawn++ }
+	w := &state.World{Coverage: &state.Coverage{Node: "A"}}
+	for i, want := range []int{1, 1} {
+		nodes := append([]scenario.Node(nil), s.nodes...)
+		nodes[i].HeightAGLm += 5
+		if _, err := s.noteEdit(w, "nodes.antenna", nil, func() (any, error) { s.nodes = nodes; return nil, nil }); err != nil {
+			t.Fatal(err)
+		}
+		if drawn != want {
+			t.Errorf("after raising %s it was drawn again %d times", nodes[i].Name, drawn)
+		}
 	}
 }
 

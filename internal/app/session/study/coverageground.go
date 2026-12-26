@@ -3,6 +3,7 @@ package study
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -16,6 +17,12 @@ type lastRaster struct {
 	asked any
 	box   [4]float64
 	made  bool
+}
+
+// newestRaster counts the rasters started, so one still being worked out when
+// another was asked for does not land on top of it.
+func newestRaster(s *session.Sim) *atomic.Int64 {
+	return session.DomainState(s, "coverage-newest", func() *atomic.Int64 { return new(atomic.Int64) })
 }
 
 func lastRasterOf(s *session.Sim) *lastRaster {

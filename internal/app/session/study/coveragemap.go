@@ -149,11 +149,17 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	} else {
 		w.Say(fmt.Sprintf("drawing what %s reaches, %s", painted, with))
 	}
+	newest := newestRaster(s)
+	mine := newest.Add(1)
 	go func() {
 		ctx := context.Background()
 		// However it ends, the bar comes down: a finished job that
 		// keeps owning the status line reads as a hang after the fact.
-		defer func() { _, _ = st.Do(ctx, "job.done", id) }()
+		defer func() {
+			if newest.Load() == mine {
+				_, _ = st.Do(ctx, "job.done", id)
+			}
+		}()
 		grid, frac := propagation.RasteriseHeightsProgress(ground,
 			south, north, west, east, hw, hh, func(row, _ int) {
 				_, _ = st.Do(ctx, "job.progress", state.Job{
@@ -246,6 +252,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 				return
 			}
 			combined = c
+		}
+		if newest.Load() != mine {
+			return
 		}
 		cov := paintCoverage(r, painted)
 		cov.Network = network

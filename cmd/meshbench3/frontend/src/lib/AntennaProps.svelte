@@ -10,7 +10,7 @@
   import Act from './Act.svelte';
 
   let { node }: { node: string } = $props();
-  type Ant = { pattern: string; gain_dbi_peak: number; beamwidth_deg: number; front_to_back_db: number; bearing_deg: number; downtilt_deg: number; polarisation: string; feedline_db: number };
+  type Ant = { pattern: string; gain_dbi_peak: number; beamwidth_deg: number; front_to_back_db: number; bearing_deg: number; downtilt_deg: number; polarisation: string; feedline_db: number; height_m: number };
   const SORTS: [string, string][] = [['isotropic', 'Isotropic'], ['dipole', 'Dipole'], ['collinear', 'Collinear'], ['yagi', 'Yagi']];
   let ant = $state<Ant | null>(null), first: Ant | null = null, changed = $state(false);
   async function read(fresh = false) {
@@ -28,8 +28,8 @@
   }
   async function reset() {
     if (!first?.pattern) return;
-    const { pattern, gain_dbi_peak, beamwidth_deg, front_to_back_db, bearing_deg, downtilt_deg, polarisation, feedline_db } = first;
-    await set({ pattern, gain_dbi_peak, beamwidth_deg, front_to_back_db, bearing_deg, downtilt_deg, polarisation, feedline_db });
+    const { pattern, gain_dbi_peak, beamwidth_deg, front_to_back_db, bearing_deg, downtilt_deg, polarisation, feedline_db, height_m } = first;
+    await set({ pattern, gain_dbi_peak, beamwidth_deg, front_to_back_db, bearing_deg, downtilt_deg, polarisation, feedline_db, height_m });
     changed = false;
   }
   const NUMS: { k: keyof Ant; name: string; unit: string; step: number; min: number; max: number; places: number; tip: string; yagi?: boolean }[] = [
@@ -39,6 +39,7 @@
     { k: 'front_to_back_db', name: 'Front to back', unit: 'dB', step: 0.5, min: 0, max: 60, places: 1, tip: 'How much weaker it is behind than in front.', yagi: true },
     { k: 'downtilt_deg', name: 'Tilt down', unit: '°', step: 1, min: -90, max: 90, places: 0, tip: 'How far the beam is tilted below the horizon.' },
     { k: 'feedline_db', name: 'Cable loss', unit: 'dB', step: 0.1, min: 0, max: 30, places: 2, tip: 'What the cable between the radio and the antenna loses.' },
+    { k: 'height_m', name: 'Height', unit: 'm', step: 1, min: 0, max: 1000, places: 1, tip: 'How high the antenna stands above the ground. Raising it measures the links again.' },
   ];
   const shown = $derived(NUMS.filter(x => (x.yagi ? ant?.pattern === 'yagi' : x.k !== 'gain_dbi_peak' || ant?.pattern === 'collinear' || ant?.pattern === 'yagi')));
 </script>
