@@ -2,7 +2,7 @@
 import { MB, W, PARTS, DEVICES, INSTRUMENTS, BOARD_DEV, attachPhone, buildFor, addWidget, nearestNode } from './bench.svelte';
 import { runOn, images, profileOf, boardLabel } from './emu.svelte';
 import { toast } from './store.svelte';
-import { clearOf, freeSpot } from './place';
+import { clearOf, freeSpot, under } from './place';
 
 // addPart puts one part from the shelf on the bench: at a point, or in the
 // nearest free spot when it was added by a click.
@@ -15,7 +15,7 @@ export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
     // Added by a click it goes to the selected node; dropped, it is wired
     // only if it landed on one. Never to whatever happens to be nearest.
     const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-    const at = clearOf(on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y }, k, W.list);
+    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list);
     addWidget(k, at.x, at.y, on); return;
   }
   // Any board from the shelf's full list: placed in the first role it has a

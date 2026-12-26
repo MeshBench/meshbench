@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freeSpot, type Standing, clearOf, SIZES } from './place.ts';
+import { freeSpot, type Standing, clearOf, under, SIZES } from './place.ts';
 
 test('the first part goes in the middle', () => {
   assert.deepEqual(freeSpot([]), { x: 500, y: 280 });
@@ -22,4 +22,8 @@ test('instruments added one after another never stand on each other', () => {
     const [aw, ah] = SIZES[a.type], [bw, bh] = SIZES[b.type];
     assert.ok(Math.abs(a.x - b.x) >= (aw + bw) / 2 || Math.abs(a.y - b.y) >= (ah + bh) / 2, `${a.type} lies on ${b.type}`);
   }
+});
+
+test('an instrument wired to a node leaves its name readable', () => {
+  for (const type of Object.keys(SIZES)) assert.ok(under({ x: 0, y: 0 }, type).y - SIZES[type][1] / 2 >= 70, type);
 });

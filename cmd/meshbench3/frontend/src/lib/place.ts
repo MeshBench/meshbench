@@ -21,6 +21,10 @@ export function freeSpot(on: Standing[], tall = false): { x: number; y: number }
 // How big each instrument is drawn on the breadboard.
 export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
 
+// under is the first place for an instrument wired to a node: below it, clear
+// of its name and its build.
+export const under = (n: { x: number; y: number }, type: string) => ({ x: n.x, y: n.y + 84 + (SIZES[type]?.[1] ?? 90) / 2 });
+
 // clearOf moves an instrument to the first place near p where it stands on no
 // other: two dropped on one spot could not be read.
 export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[]) {
