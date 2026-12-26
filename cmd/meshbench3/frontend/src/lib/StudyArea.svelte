@@ -6,6 +6,9 @@
   import { toast } from './store.svelte';
   import { poll, pickOpen } from './parts.svelte';
   import Act from './Act.svelte';
+  import Prop from './Prop.svelte';
+  import Num from './Num.svelte';
+  import { showArea } from './maptool.svelte';
 
   let areas = $state<string[]>([]);
   let margin = $state(30);
@@ -25,8 +28,9 @@
     found = (r.value as any)?.labels ?? [];
     if (!found.length) toast(`Nothing called ${q.trim()} was found`);
   }
-  async function add(name: string) { const r = await B.Do('boundary.accept', { name }); toast(r.said); found = []; q = ''; }
+  async function add(name: string) { const r = await B.Do('boundary.accept', { name }); toast(r.said); if (r.ok) setTimeout(showArea, 400); found = []; q = ''; }
   async function remove(name: string) { const r = await B.Do('boundary.remove', { name }); toast(r.said); }
+  async function keep(km: number) { const r = await B.Do('study.margin', { km: String(km) }); if (r.ok) margin = km; toast(r.said); }
   async function prune() { const r = await B.Do('boundary.prune', { margin_km: String(margin) }); toast(r.said); }
   async function file() { const p = await pickOpen('An area from a GeoJSON file', '*.geojson'); if (p) toast((await B.Do('boundary.load', { path: p })).said); }
 </script>
@@ -37,7 +41,8 @@
 </form>
 {#each found as f}<div class="li"><span>{f.split(', ')[0]}<small>{f.split(', ').slice(1).join(', ')}</small></span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
 {#if areas.length}
-  <div class="chips">{#each areas as a}<span class="chip">{a}<button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
+  <div class="chips">{#each areas as a}<span class="chip"><button type="button" class="name" title="Brings the whole study area into view. Its outline is the dashed line on the map." onclick={showArea}>{a}</button><button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
+  <Prop name="Keep around it"><Num label="Keep around it" value={margin} unit="km" step={1} min={0} max={500} places={0} tip="How far outside the line a node still counts. A repeater a little way over it is still heard inside." verb="study.margin" params={v => ({ km: v })} onset={v => { void keep(v); }} /></Prop>
   {#if out}
     <div class="trim"><span><b>{out} {out === 1 ? 'node is' : 'nodes are'}</b> outside, more than {margin} km from the line.</span>
       <button type="button" class="btn" onclick={prune}>Remove {out === 1 ? 'it' : 'them'}, keep {margin} km around</button></div>
@@ -53,6 +58,7 @@
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:13px}
   .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:min(14px,var(--ctl))}
+  .chip .name{color:var(--ink);font-size:13px}
   .trim{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:min(10px,var(--round));padding:8px 10px;font-size:13px}
   .note{margin:0}
 </style>

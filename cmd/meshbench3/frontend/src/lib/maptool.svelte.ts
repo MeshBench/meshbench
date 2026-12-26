@@ -29,6 +29,12 @@ export const MT = $state({
 let map: maplibregl.Map | null = null;
 export function setMap(m: maplibregl.Map | null) { map = m; MT.up = !!m; }
 
+// showArea brings the whole study area into view.
+export function showArea() {
+  const a = D.view?.area;
+  if (map && a?.length) map.fitBounds([[a[0], a[1]], [a[2], a[3]]], { padding: 40, duration: 600 });
+}
+
 // bounds is every node; with none, the study area; with neither, Scotland.
 export function bounds(): [[number, number], [number, number]] {
   const a = D.view?.area;

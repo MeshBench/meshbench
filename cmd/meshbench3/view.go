@@ -115,6 +115,8 @@ type View struct {
 	// Area is the box round the study area, west, south, east, north, or
 	// empty: where the map opens while there are no nodes to fit.
 	Area []float64 `json:"area"`
+	// Areas is each study area by name.
+	Areas []string `json:"areas"`
 	// RunUntil is the simulated second a run to a time stops at; zero is open.
 	RunUntil float64 `json:"runUntil"`
 	// Capture is the file packets are being recorded to, empty when none

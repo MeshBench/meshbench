@@ -269,6 +269,8 @@ Espressif's QEMU fork at -33.
 - Downloading the hills measures the links again over them, as its button says
 - Downloaded buildings are listed by source, date and whether they are for this
   area, not by a folder name; places found for a study area say where they are
+- The study area is outlined on the map, its name brings it all into view, and
+  how far around it still counts is set beside it
 - Moving a node measures its links again by itself, as every other change does
 - One node's coverage is drawn again when the node is moved, raised or re-aimed
 - **Count the buildings**, beside the answer in Will a repeater here work? and in

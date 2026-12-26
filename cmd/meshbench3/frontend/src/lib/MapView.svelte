@@ -15,6 +15,7 @@
   import { PLACE, adds, place } from './placenode.svelte';
   import { MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
+  import { outlineAreas } from './arealine';
 
   const solo = new URLSearchParams(location.search).has('show');
   let el: HTMLDivElement;
@@ -31,7 +32,7 @@
   // everything else then: coverage and shading ride on a style, so without
   // one of any kind they could not be drawn either.
   const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#0B0A12' } }] };
-  const OURS = ['shade', 'cov'];
+  const OURS = ['shade', 'cov', 'area'];
   function askAgain() { BM.away = false; ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
   // A style picked here, in the View menu or in another part of the window.
   let asked = 0;
@@ -194,6 +195,8 @@
     });
   });
   $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
+  const areas = $derived((D.view?.areas ?? []).join('\n'));
+  $effect(() => { const any = !!areas; if (ready) void outlineAreas(map, any, () => ready); });
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
   const clearCoverage = () => run('coverage.clear');
   // Cleared from here, the strip, a panel or a script, it comes off the map.
