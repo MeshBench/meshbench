@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // A flood from Ana: R1 relays, R2 relays, R3 hears and stays quiet, R4 never
@@ -17,12 +18,15 @@ func TestJourneySaysWhoRelayedWhoStayedQuietAndWhoNeverHeard(t *testing.T) {
 		{AtMs: 950, By: "R1", Hops: 1, Heard: []string{"R2"}},
 	}}
 	pk.RelayedBy, pk.HeardNotRelayed, pk.NeverHeard = whoRelayed(pk.Journey)
+	pk.NotReached = notReached(pk.Journey, []scenario.Node{{Name: "Ana"}, {Name: "R1"}, {Name: "R2"},
+		{Name: "R3"}, {Name: "R4"}, {Name: "Bo"}, {Name: "Beacon", Kind: scenario.Emitter}})
 	j := journeyOf(pk)
 	if j["origin"] != "Ana" || j["transmissions"] != 4 {
 		t.Fatalf("origin and count: %v", j)
 	}
 	for k, want := range map[string][]string{
 		"relayed_by": {"R1", "R2"}, "heard_not_relayed": {"R3"}, "never_heard": {"R4"},
+		"not_reached": {"Bo"},
 	} {
 		if got := j[k].([]string); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: %v, want %v", k, got, want)

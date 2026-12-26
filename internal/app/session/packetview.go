@@ -263,6 +263,7 @@ func (s *Sim) buildPacket(id uint64) *state.Packet {
 		}
 	}
 	pk.RelayedBy, pk.HeardNotRelayed, pk.NeverHeard = whoRelayed(pk.Journey)
+	pk.NotReached = notReached(pk.Journey, s.nodes)
 	pk.Transmissions, pk.Reached = len(pk.Journey), reachedBy(pk)
 	pk.NotRelayedWhy = notRelayedWhy(pk, d, s.nodes, s.eng.NowMs())
 

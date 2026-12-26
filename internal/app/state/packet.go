@@ -29,10 +29,12 @@ type Packet struct {
 	Hops int
 	// RelayedBy, HeardNotRelayed and NeverHeard read the Journey: who put a
 	// copy back on the air in the order each first did, who heard one and
-	// sent none, and who missed every copy in reach.
+	// sent none, and who missed every copy in reach. NotReached is everybody
+	// else: no copy got near enough to them to be missed.
 	RelayedBy       []string
 	HeardNotRelayed []string
 	NeverHeard      []string
+	NotReached      []string
 	// NotRelayedWhy is what is known to have kept each HeardNotRelayed node
 	// quiet, by name.
 	NotRelayedWhy map[string]string

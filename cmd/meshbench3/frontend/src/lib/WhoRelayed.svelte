@@ -3,7 +3,7 @@
   // send, or the three lists an open packet already carries. The page only
   // lays them out.
   import Act from './Act.svelte';
-  type J = { origin: string; kind?: string; transmissions: number; relayed_by: string[]; heard_not_relayed: string[]; not_relayed_why?: Record<string, string>; never_heard: string[]; hops?: { by: string; at_ms: number; heard: string[] }[] };
+  type J = { origin: string; kind?: string; transmissions: number; relayed_by: string[]; heard_not_relayed: string[]; not_relayed_why?: Record<string, string>; never_heard: string[]; not_reached: string[]; hops?: { by: string; at_ms: number; heard: string[] }[] };
   let { api = undefined, node = '', given = undefined }: { api?: { Do: (v: string, p: Record<string, any>) => Promise<any> }; node?: string; given?: J } = $props();
   let got = $state<J | undefined>(), why = $state(''), busy = $state(false);
   const j = $derived(given ?? got);
@@ -19,7 +19,7 @@
 </script>
 
 <div class="who">
-  {#if api}<Act icon="packet" word={busy ? 'Reading…' : 'Last send'} long={busy ? 'Reading…' : got ? 'Read again' : `Who relayed ${node}'s last send`} tip="Who relayed {node}'s last send, who heard it and did not, and who never heard it." verb="packet.journey" disabled={busy} onclick={ask} />{/if}
+  {#if api}<Act icon="packet" word={busy ? 'Reading…' : 'Last send'} long={busy ? 'Reading…' : got ? 'Read again' : `Who relayed ${node}'s last send`} tip="Who relayed {node}'s last send, who heard it and did not, who missed it, and who no copy reached." verb="packet.journey" disabled={busy} onclick={ask} />{/if}
   {#if why}<p class="note">{why}</p>{/if}
   {#if j}
     <dl class="kv">
@@ -27,6 +27,7 @@
       <dt>Relayed by</dt><dd>{j.relayed_by.length ? j.relayed_by.join(' → ') : 'nobody'}</dd>
       <dt>Heard, did not relay</dt><dd>{#each j.heard_not_relayed as n}<div><b>{n}</b>{j.not_relayed_why?.[n] ? `: ${j.not_relayed_why[n]}` : ''}</div>{:else}nobody{/each}</dd>
       <dt>Never heard it</dt><dd>{names(j.never_heard)}</dd>
+      <dt>No copy reached</dt><dd>{names(j.not_reached)}</dd>
     </dl>
     {#if j.hops?.length}
       <details><summary>Each copy</summary>

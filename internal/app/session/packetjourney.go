@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerPacketJourney(st *state.Store, s *Sim) {
@@ -68,7 +69,7 @@ func journeyOf(pk *state.Packet) map[string]any {
 	return map[string]any{"id": pk.ID, "origin": pk.Journey[0].By, "kind": pk.PayloadType, "route": pk.RouteType,
 		"transmissions": len(pk.Journey), "relayed_by": nonNil(pk.RelayedBy),
 		"heard_not_relayed": nonNil(pk.HeardNotRelayed), "not_relayed_why": pk.NotRelayedWhy,
-		"never_heard": nonNil(pk.NeverHeard), "hops": hops}
+		"never_heard": nonNil(pk.NeverHeard), "not_reached": nonNil(pk.NotReached), "hops": hops}
 }
 
 // whoRelayed reads a journey three ways: who put a copy back on the air, in
@@ -100,6 +101,27 @@ func whoRelayed(journey []state.PacketHop) (relayed, silent, unreached []string)
 		}
 	}
 	return relayed, silent, unreached
+}
+
+// notReached names the nodes no copy got near. The engine logs a miss only for
+// a receiver within reach, so these appear nowhere in the journey, and leaving
+// them out reads as everybody having had a chance to hear it.
+func notReached(journey []state.PacketHop, nodes []scenario.Node) []string {
+	near := map[string]bool{}
+	for _, h := range journey {
+		near[h.By] = true
+		for _, n := range append(append([]string{}, h.Heard...), h.MissedBy...) {
+			near[n] = true
+		}
+	}
+	var out []string
+	for _, n := range nodes {
+		if n.Kind != scenario.Emitter && !near[n.Name] {
+			out = append(out, n.Name)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func nonNil(xs []string) []string {
