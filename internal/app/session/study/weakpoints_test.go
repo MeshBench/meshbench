@@ -38,7 +38,7 @@ func TestTheRepeaterEverythingDependsOnIsNamed(t *testing.T) {
 	if spare != 0 {
 		t.Errorf("%d can be lost freely", spare)
 	}
-	if alone := m.names(m.outside(m.groups(-1))); !slices.Equal(alone, []string{"Lost"}) {
+	if alone := m.names(m.outside(m.groups(-1), nil)); !slices.Equal(alone, []string{"Lost"}) {
 		t.Errorf("%v are on their own already", alone)
 	}
 
@@ -46,5 +46,17 @@ func TestTheRepeaterEverythingDependsOnIsNamed(t *testing.T) {
 	weak, _ = meshOf(nodes, append(links, link(0, 2, 9))).weakPoints()
 	if slices.ContainsFunc(weak, func(x weakPoint) bool { return x.Node == "Hub" }) {
 		t.Errorf("with a way round it the hub is still weak: %v", weak)
+	}
+}
+
+// A phone near a repeater that is on its own made that pair the largest part
+// left, and the nodes that still had each other were called cut off.
+func TestAPhoneBesideALoneRepeaterIsCutOffWithTheRest(t *testing.T) {
+	r := scenario.SimpleRepeater
+	nodes := []scenario.Node{{Name: "Lone", Kind: r}, {Name: "Hub", Kind: r}, {Name: "A", Kind: r}, {Name: "B", Kind: r}, {Name: "Ana", Kind: scenario.Companion}}
+	link := func(a, b int) state.Link { return state.Link{A: a, B: b, MarginDB: 9, Known: true} }
+	weak, _ := meshOf(nodes, []state.Link{link(0, 4), link(1, 4), link(1, 2), link(1, 3), link(2, 3)}).weakPoints()
+	if len(weak) != 1 || !slices.Equal(weak[0].CutOff, []string{"Ana"}) {
+		t.Errorf("without the hub: %+v", weak)
 	}
 }

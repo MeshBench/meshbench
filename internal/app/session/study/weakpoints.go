@@ -26,7 +26,7 @@ func registerWeakPoints(st *state.Store, s *session.Sim) {
 		}
 		m := meshOf(nodes, w.Links)
 		weak, spare := m.weakPoints()
-		alone := m.names(m.outside(m.groups(-1)))
+		alone := m.names(m.outside(m.groups(-1), nil))
 		if len(weak) == 0 {
 			w.Say("no single repeater cuts any node off")
 		} else {
@@ -95,12 +95,20 @@ func (m mesh) groups(without int) [][]int {
 	return out
 }
 
-// outside is every node that is not in the largest group.
-func (m mesh) outside(groups [][]int) []int {
+// outside is every node that is not in the largest group. Those in already
+// never could reach the rest, so they add nothing to a group's size.
+func (m mesh) outside(groups [][]int, already map[int]bool) []int {
 	var most []int
+	size := 0
 	for _, g := range groups {
-		if len(g) > len(most) {
-			most = g
+		n := 0
+		for _, i := range g {
+			if !already[i] {
+				n++
+			}
+		}
+		if n > size {
+			most, size = g, n
 		}
 	}
 	in := map[int]bool{}
@@ -120,7 +128,7 @@ func (m mesh) outside(groups [][]int) []int {
 // largest part of the network, worst first, and how many can be lost freely.
 func (m mesh) weakPoints() ([]weakPoint, int) {
 	already := map[int]bool{}
-	for _, i := range m.outside(m.groups(-1)) {
+	for _, i := range m.outside(m.groups(-1), nil) {
 		already[i] = true
 	}
 	weak, spare := []weakPoint{}, 0
@@ -129,7 +137,7 @@ func (m mesh) weakPoints() ([]weakPoint, int) {
 			continue
 		}
 		var lost []int
-		for _, k := range m.outside(m.groups(i)) {
+		for _, k := range m.outside(m.groups(i), already) {
 			if k != i && !already[k] {
 				lost = append(lost, k)
 			}

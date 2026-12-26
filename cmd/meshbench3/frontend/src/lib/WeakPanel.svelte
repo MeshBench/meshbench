@@ -41,7 +41,7 @@
         <td class="num">{count(w.cut_off.length)}</td></tr>{/each}</tbody></table>
   {:else}<p>No single repeater cuts anybody else off.</p>{/if}
   {#if spare}<p class="dim">{spare} {spare === 1 ? 'repeater' : 'repeaters'} could fail with nobody else cut off.</p>{/if}
-  {#if alone.length}<p class="dim" title={alone.join(', ')}>{count(alone.length)} cannot reach the rest already: {alone.slice(0, 4).join(', ')}{alone.length > 4 ? '…' : ''}.</p>{/if}
+  {#if alone.length}<p class="dim" title={alone.join(', ')}>{count(alone.length)} cannot reach the rest already: {alone.slice(0, 4).join(', ')}{alone.length > 4 ? ` and ${alone.length - 4} more` : ''}.</p>{/if}
 {/if}
 
 <style>
