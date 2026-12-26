@@ -43,6 +43,10 @@ Espressif's QEMU fork at -33.
 - **Save…** writes everything a node printed to a file (`node.output_save`)
 - **Focus** on a node of the map, as on a device of the Breadboard
 - A light theme
+- Right-click the map to **add** a repeater, companion, room server or observer in
+  one step, named and ready to run
+- An empty network can be started over a hill or a small village, not only a place
+  with an outline
 - Empty panels say why they are empty and have the button that fills them
 - **Focus on one device** on the Breadboard: its screen, buttons, console,
   output, USB port, debugger and every reading fill the bench, with a picker for
@@ -248,6 +252,11 @@ Espressif's QEMU fork at -33.
 
 ### Fixed
 - An empty network opens over the place it was started for, not the whole country
+- The first node placed on an empty map had no firmware, so Play was refused
+- **Advert** on a companion was refused until something connected to it
+- Messages that reached a companion with no phone on it were not shown when one
+  connected
+- Keys typed at a question no longer act on the window behind it
 - Reading nodes from a Beacon server asked for its web page rather than its API
 - A selection stays on its node when nodes before it are taken away
 
