@@ -1324,6 +1324,19 @@
         "what": "ask what the client sees"
       }
     },
+    "connect.list": {
+      "what": "list everything connected to a node, or waiting to be, however it is connected",
+      "returns": [
+        "count",
+        "connections"
+      ],
+      "answers": "Each of `connections` has the `node`; `over`, which is tcp, serial, usb, phone (this computer's own Bluetooth), bluetooth (MeshBench to an emulated board's), wifi or meshbench (Messages holds the companion); `attached`, whether anything is at the other end now; `at`, the address, port or network; and `end`, the command that ends it given the node, absent where only the firmware can.",
+      "example": {
+        "params": {},
+        "what": "see what is holding a companion before serving it to an app",
+        "runnable": true
+      }
+    },
     "console.cli": {
       "what": "run one meshcore-cli line at a companion node, which has no text console of its own, connecting to it first if nothing has yet",
       "params": [
@@ -1581,6 +1594,34 @@
       "example": {
         "params": {},
         "what": "how much of the area is dark"
+      }
+    },
+    "edit.redo": {
+      "what": "do the last undone change again",
+      "returns": [
+        "what",
+        "nodes",
+        "undo",
+        "redo"
+      ],
+      "answers": "Works until another change is made, which leaves nothing to redo.",
+      "example": {
+        "params": {},
+        "what": "undo went one step too far"
+      }
+    },
+    "edit.undo": {
+      "what": "take back the last change to the network",
+      "returns": [
+        "what",
+        "nodes",
+        "undo",
+        "redo"
+      ],
+      "answers": "Up to 50 changes back since the network was opened: nodes placed, copied, moved, removed or renamed, their boards, builds, antennas, radios and regions, pinned links, scheduled sends and checks. What was undone is in what, and undo and redo say what is next each way. A node moved back stays running; a change to which nodes there are, or what they run, starts the run again as making it did. Refused when there is nothing to undo. What a node was told over its own console is the firmware's, and is not undone.",
+      "example": {
+        "params": {},
+        "what": "put back a node dragged by mistake"
       }
     },
     "emu.esp32_half_speed": {
@@ -3375,6 +3416,16 @@
           "type": "string",
           "primary": true,
           "what": "the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "what": "what the site is: corescope, which it is taken for when absent, or beacon"
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "what": "the key a private Beacon asks for; not kept"
         }
       ],
       "returns": [
@@ -3383,12 +3434,37 @@
         "skipped_no_position",
         "uncertain"
       ],
-      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit.",
+      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.",
       "example": {
         "params": {
           "url": "https://map.example.net"
         },
         "what": "see what a deployment holds before taking it"
+      }
+    },
+    "import.file": {
+      "what": "read node positions from a CSV, KML, KMZ or GPX file and say what committing them would change",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind"
+        }
+      ],
+      "returns": [
+        "records",
+        "nodes",
+        "skipped_no_position",
+        "uncertain"
+      ],
+      "answers": "As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.",
+      "example": {
+        "params": {
+          "path": "/home/you/sites.csv"
+        },
+        "what": "bring in a list of sites from a spreadsheet"
       }
     },
     "import.set": {
@@ -4328,6 +4404,43 @@
         "runnable": true
       }
     },
+    "node.output_save": {
+      "what": "write everything a node has printed to a file",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "what": "the file to write, replacing one already there"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "which voice: serial, rom, emulator, radio; serial when absent, and anything else is refused"
+        }
+      ],
+      "returns": [
+        "node",
+        "source",
+        "lines",
+        "path"
+      ],
+      "answers": "The whole file rather than the tail node.output answers with. Refused where the node has printed nothing there, or its backend has no such source.",
+      "example": {
+        "params": {
+          "node": "West Lomond",
+          "to": "/tmp/west-lomond.log"
+        },
+        "what": "keep a board's boot messages for a bug report"
+      }
+    },
     "node.output_window": {
       "what": "Open one node's one log in a window of its own, so a board's screen and several of its logs can be watched at once.",
       "params": [
@@ -5065,6 +5178,31 @@
           ]
         },
         "what": "take one node out of the network"
+      }
+    },
+    "nodes.duplicate": {
+      "what": "make another of a node beside it, with the same board, build, antenna, radio and regions",
+      "params": [
+        {
+          "name": "names",
+          "type": "array",
+          "required": true,
+          "primary": true,
+          "what": "the nodes to copy: a list of names, or one name"
+        }
+      ],
+      "returns": [
+        "made",
+        "nodes"
+      ],
+      "answers": "Each copy stands 150 m to the south east and takes the next free name: Repeater, Repeater 2, Repeater 3. It is another device: the firmware makes its own identity, and nothing the original has stored goes with it. The copies are selected. The network is put together again, so running firmware restarts.",
+      "example": {
+        "params": {
+          "names": [
+            "R1"
+          ]
+        },
+        "what": "a second repeater like the first"
       }
     },
     "nodes.keep": {

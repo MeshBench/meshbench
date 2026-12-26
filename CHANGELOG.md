@@ -28,6 +28,22 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Undo and redo** for changes to a network or a Breadboard, from the Edit menu
+  or Ctrl Z and Ctrl Shift Z, naming the change (`edit.undo`, `edit.redo`). A
+  script's changes undo too
+- **Duplicate** a node or a Breadboard part, with Ctrl D (`nodes.duplicate`), and
+  remove what is selected with Delete
+- The timeline, events, packets and scoreboard are under the Breadboard as they
+  are under the map
+- **What is connected** lists every app, port, phone and network on every node, on
+  the map and the Breadboard, with **End** for each (`connect.list`)
+- **Import a network** from a Beacon server or from a CSV, KML, KMZ or GPX file of
+  positions, as well as from CoreScope (`import.file`)
+- Networks, firmware, positions and areas open by dropping the file on the window
+- **Save…** writes everything a node printed to a file (`node.output_save`)
+- **Focus** on a node of the map, as on a device of the Breadboard
+- A light theme, and **Help › Tutorials**
+- Empty panels say why they are empty and have the button that fills them
 - **Focus on one device** on the Breadboard: its screen, buttons, console,
   output, USB port, debugger and every reading fill the bench, with a picker for
   the next device. Escape goes back
@@ -193,6 +209,8 @@ Espressif's QEMU fork at -33.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **Live feed** in Run is called **Against the real network**, as in Compare: they
+  are one panel
 - What went wrong stays on screen until it is closed, stacked beside any other.
 - Failures that reach the network say what happened in plain words, the same
   way for every download.
@@ -229,6 +247,8 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Reading nodes from a Beacon server asked for its web page rather than its API
+- A selection stays on its node when nodes before it are taken away
 
 - **A serial port for a node opens on a Mac.** It was refused with
   "inappropriate ioctl for device".

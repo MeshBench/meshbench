@@ -1,0 +1,30 @@
+{
+  "edit.undo": {
+    "what": "take back the last change to the network",
+    "returns": [
+      "what",
+      "nodes",
+      "undo",
+      "redo"
+    ],
+    "answers": "Up to 50 changes back since the network was opened: nodes placed, copied, moved, removed or renamed, their boards, builds, antennas, radios and regions, pinned links, scheduled sends and checks. What was undone is in what, and undo and redo say what is next each way. A node moved back stays running; a change to which nodes there are, or what they run, starts the run again as making it did. Refused when there is nothing to undo. What a node was told over its own console is the firmware's, and is not undone.",
+    "example": {
+      "params": {},
+      "what": "put back a node dragged by mistake"
+    }
+  },
+  "edit.redo": {
+    "what": "do the last undone change again",
+    "returns": [
+      "what",
+      "nodes",
+      "undo",
+      "redo"
+    ],
+    "answers": "Works until another change is made, which leaves nothing to redo.",
+    "example": {
+      "params": {},
+      "what": "undo went one step too far"
+    }
+  }
+}

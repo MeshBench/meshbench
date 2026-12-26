@@ -365,7 +365,13 @@
     "firmware.source.fetched": "",
     "node.bootloader": "node.bootloader()",
     "node.bootloader_restore": "node.restore_bootloader()",
-    "node.linux": "node.linux(launch=)"
+    "node.linux": "node.linux(launch=)",
+    "edit.undo": "wb.call(\"edit.undo\")",
+    "edit.redo": "wb.call(\"edit.redo\")",
+    "nodes.duplicate": "wb.call(\"nodes.duplicate\", ...)",
+    "node.output_save": "wb.call(\"node.output_save\", ...)",
+    "import.file": "wb.call(\"import.file\", ...)",
+    "connect.list": "wb.call(\"connect.list\")"
   },
   "no_facade": {
     "warnings.raise": "the window telling the session about something it could not do at start",
@@ -469,7 +475,8 @@
       "title": "Nodes",
       "prefixes": [
         "nodes",
-        "node"
+        "node",
+        "edit"
       ]
     },
     {
@@ -477,7 +484,8 @@
       "prefixes": [
         "board",
         "bluetooth",
-        "wifi"
+        "wifi",
+        "connect"
       ]
     },
     {

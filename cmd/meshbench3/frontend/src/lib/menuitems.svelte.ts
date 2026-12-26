@@ -9,10 +9,13 @@ import { flip, pickStyle, BM, STYLES } from './basemap.svelte';
 import { HANDS, MT, fitAll, setTool, theMap } from './maptool.svelte';
 import { packetsLive, packetsToFile } from './packets.svelte';
 import { goTo } from './goto.svelte';
+import { TUTORIALS } from './tutorials';
 import { manual } from './panels.svelte';
 import { docking, openDocked, resetDocks, setDocking } from './docks.svelte';
 import { TABS } from './docklayout';
 import { chord } from './keys';
+import { canCopy, canRedo, canUndo, duplicate, redo, remove, undo } from './edits.svelte';
+import { BV } from './board.svelte';
 import type { Item } from './menus';
 
 const rule = { rule: true } as const;
@@ -38,6 +41,9 @@ export function fileItems(): Item[] {
 const chosen = () => S.sel.kind === 'node' && field();
 function selectAll() { S.sel = { kind: 'node', i: 0 }; S.multi = D.nodes.map((_, i) => i).slice(1); }
 const editItems = (): Item[] => [
+  { label: canUndo() ? `Undo ${canUndo()}` : 'Undo', key: chord('Z'), off: !canUndo(), act: undo },
+  { label: canRedo() ? `Redo ${canRedo()}` : 'Redo', key: chord('Z', true), off: !canRedo(), act: redo },
+  rule,
   { label: 'Bring back removed nodes', off: !field(), act: () => run('nodes.undelete') },
   { label: 'Go back to a checkpoint…', off: !field(), act: () => goTo('run', 'ckpt') },
   rule,
@@ -45,8 +51,9 @@ const editItems = (): Item[] => [
   { label: 'Deselect', off: S.sel.kind === 'none', act: () => { S.sel = { kind: 'none' }; S.multi = []; } },
   ...HANDS.map(([t, label, key]) => ({ label, key, on: MT.tool === t, off: !field(), act: () => setTool(t) })),
   rule,
+  { label: 'Duplicate', key: chord('D'), off: !canCopy(), tip: 'Another like it beside it, with the same board, build and settings', act: duplicate },
   { label: 'Rename…', off: !chosen(), act: () => openForm('node.rename') },
-  { label: 'Remove the selected node', off: !chosen(), act: () => act('nodes.delete') },
+  { label: 'Remove', key: 'Del', off: !canCopy(), tip: 'Takes it away. Undo brings it back.', act: () => remove() },
 ];
 const networkItems = (): Item[] => [
   { label: 'Place a node…', off: !field(), act: () => openForm('nodes.place') },
@@ -60,6 +67,7 @@ const networkItems = (): Item[] => [
   rule,
   { label: 'Firmware library…', act: () => (F.system = 'firmware') },
 ];
+const recording = () => !!(onBoard() ? BV.view : D.view)?.capture;
 const runItems = (): Item[] => {
   const shut = nothingOpen(), on = playing() || starting(), fast = D.view?.rfMode === 'calculated';
   return [
@@ -72,8 +80,8 @@ const runItems = (): Item[] => {
     { label: 'Full chain physics', on: !fast, off: !field(), tip: 'Demodulates every packet, so collisions are caught', act: () => { if (fast) void run('rf.toggle'); } },
     { label: 'Fast physics', on: fast, off: !field(), tip: 'Works each link out from its budget', act: () => { if (!fast) void run('rf.toggle'); } },
     rule,
-    { label: 'Record packets to a file…', off: !field() || !!D.view?.capture, act: packetsToFile },
-    { label: 'Packets into Wireshark', off: !field() || !!D.view?.capture, act: packetsLive },
+    { label: 'Record packets to a file…', off: shut || recording(), act: packetsToFile },
+    { label: 'Packets into Wireshark', off: shut || recording(), act: packetsLive },
     { label: 'Keep a checkpoint', off: !field(), tip: 'Named after the time on the clock. Checkpoints and undo has a box for a name of your own.', act: () => run('session.checkpoint', { name: momentName() }) },
     { label: 'Events and jobs…', act: () => goTo('run', 'jobs') },
   ];
@@ -88,11 +96,11 @@ const viewItems = (): Item[] => [
   { label: 'Text size', sub: [0.9, 1, 1.15, 1.3, 1.5].map(x => ({ label: `${Math.round(x * 100)}%`, on: UI.scale === x, act: () => setScale(x) })) },
   { label: 'Theme and colours…', act: () => (F.system = 'ui') },
 ];
-const tab = (t: string) => { S.lens = 'map'; if (docking()) openDocked(t); else S.dock = t; };
+const tab = (t: string) => { if (docking() && !onBoard()) openDocked(t); else S.dock = t; };
 const windowItems = (): Item[] => [
   ...D.modes.map(m => ({ label: m.name, sub: m.groups.flatMap(g => [{ head: g.name }, ...g.items.map(i => ({ label: i.name, tip: i.blurb, on: S.mode === m.id && S.item === i.id, act: () => goTo(m.id, i.id) }))]) })),
   rule,
-  { label: 'Under the map', off: !fieldOpen(), sub: TABS.map(t => ({ label: t, on: !docking() && S.dock === t, act: () => tab(t) })) },
+  { label: onBoard() ? 'Under the bench' : 'Under the map', off: nothingOpen(), sub: TABS.map(t => ({ label: t, on: (onBoard() || !docking()) && S.dock === t, act: () => tab(t) })) },
   ...(docking() ? [{ label: 'Properties', off: !fieldOpen(), act: () => openDocked('props') }] : []),
   { label: 'Map in its own window', off: !field(), act: async () => toast((await B.OpenMap()).said) },
   { label: 'Saved arrangements…', act: () => goTo('system', 'workspace') },
@@ -103,6 +111,7 @@ const windowItems = (): Item[] => [
 const helpItems = (): Item[] => [
   { label: 'Search everything', key: chord('K'), act: () => (S.finder = true) },
   { label: 'Manual', act: () => manual('meshbench-3') },
+  { label: 'Tutorials', tip: 'Step by step, in the manual', sub: TUTORIALS.map(([label, page]) => ({ label, act: () => manual(page) })) },
   { label: 'Shortcuts', key: '?', act: () => (F.keys = true) },
   { label: 'Help and support…', act: () => (F.system = 'help') },
   { label: 'Script commands', tip: 'Every command, by the menu its control is under', sub: D.modes.map(m => ({ label: m.name, sub: m.groups.flatMap(g => g.items).map(i => ({ label: i.name, sub: i.verbs.map(v => ({ label: v, tip: D.verbs.find(z => z.name === v)?.title, act: () => look(v) })) })) })) },

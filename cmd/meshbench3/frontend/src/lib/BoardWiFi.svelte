@@ -71,9 +71,9 @@
   .wf span{color:var(--dim)}
   code{font:12px var(--mono)}
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
-  i.on{background:#2EBD6B}
-  i.busy{background:#E8B04A}
-  .err{color:#FF5C6C}
+  i.on{background:var(--pass)}
+  i.busy{background:var(--warn)}
+  .err{color:var(--fail)}
   .btn{align-self:flex-start}
   .sw{display:flex;align-items:center;gap:6px}
   .note{color:var(--dim)}

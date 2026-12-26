@@ -78,12 +78,12 @@
 <style>
   .yr { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--thumb); }
   .hint { display: block; margin-top: 4px; color: var(--dim); }
-  .verdict { margin: 10px 0 6px; color: #F2EFF9; font-weight: 600; }
+  .verdict { margin: 10px 0 6px; color: var(--ink); font-weight: 600; }
   .legend { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 3px; }
-  .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: #F2EFF9; }
+  .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink); }
   .legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; transform: translateY(1px); }
   .legend span { color: var(--dim); }
   svg { width: 100%; display: block; background: #0b0a12; border-radius:min(4px,var(--round)); }
-  .tip { margin: 4px 0 0; font-size: 11.5px; color: #C3B0FF; min-height: 1.3em; }
-  .err { color: #FF5C6C; }
+  .tip { margin: 4px 0 0; font-size: 11.5px; color: var(--crest); min-height: 1.3em; }
+  .err { color: var(--fail); }
 </style>

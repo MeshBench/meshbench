@@ -4,6 +4,7 @@
   import { db as one } from './decibels';
   import { D, S, band } from './store.svelte';
   import LinkWhy from './LinkWhy.svelte';
+  import NoNodes from './NoNodes.svelte';
   import Act from './Act.svelte';
   import Prop from './Prop.svelte';
 
@@ -27,7 +28,7 @@
 </script>
 
 {#if names.length < 2}
-  <p class="dim">Needs two nodes</p>
+  <NoNodes status="Needs two nodes" />
 {:else}
   <Prop name="From"><select bind:value={a} aria-label="From" title="The node that sends.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
   <Prop name="To"><select bind:value={b} aria-label="To" title="The nodes the first one hears come first, strongest first.">{#each others as n}<option>{n}</option>{/each}</select></Prop>

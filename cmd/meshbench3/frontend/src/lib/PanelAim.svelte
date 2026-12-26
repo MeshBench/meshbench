@@ -107,26 +107,26 @@
   svg:focus-visible{box-shadow:0 0 0 2px #8B6CFF}
   svg.dragging{cursor:grabbing}
   .face{fill:var(--bg);stroke:var(--line2);stroke-width:1}
-  .tick{stroke:#3a3456;stroke-width:1}
+  .tick{stroke:var(--line2);stroke-width:1}
   .tick.long{stroke:var(--dim);stroke-width:1.4}
   .pt{font:600 9px Inter,system-ui,sans-serif;fill:var(--dim);text-anchor:middle}
-  .pt.south{fill:#F2B705}
-  .sunarc{fill:none;stroke:#F2B705;stroke-width:2;stroke-linecap:round;opacity:.45}
+  .pt.south{fill:var(--warn)}
+  .sunarc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round;opacity:.45}
   .needle{stroke:#8B6CFF;stroke-width:2;stroke-linecap:round}
   .head{fill:none;stroke:#8B6CFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .panel{fill:#2a3f7a;stroke:#6f86d6;stroke-width:1}
-  .hub{fill:#F2EFF9}
-  .quarter{fill:none;stroke:#24212F;stroke-width:1;stroke-dasharray:2 3}
+  .hub{fill:var(--ink)}
+  .quarter{fill:none;stroke:var(--s3);stroke-width:1;stroke-dasharray:2 3}
   .angle{fill:none;stroke:#8B6CFF;stroke-width:1.6}
-  .ray{stroke:#F2B705;stroke-width:1;stroke-dasharray:3 3;opacity:.6}
-  .sun{fill:#F2B705}
+  .ray{stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+  .sun{fill:var(--warn)}
   .ground{stroke:var(--faint);stroke-width:1.4}
-  .hatch{stroke:#3a3456;stroke-width:1}
-  .leg{stroke:#3a3456;stroke-width:1.4}
+  .hatch{stroke:var(--line2);stroke-width:1}
+  .leg{stroke:var(--line2);stroke-width:1.4}
   .slab{stroke:#6f86d6;stroke-width:6;stroke-linecap:round}
-  .grip{fill:#F2EFF9;stroke:#8B6CFF;stroke-width:2}
+  .grip{fill:var(--ink);stroke:#8B6CFF;stroke-width:2}
   figcaption{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--dim)}
-  figcaption label{display:flex;align-items:center;gap:2px;color:#F2EFF9}
+  figcaption label{display:flex;align-items:center;gap:2px;color:var(--ink)}
   figcaption input{width:46px;background:var(--bg);border:1px solid var(--line2);border-radius:min(6px,var(--round));color:var(--ink);font:12px 'JetBrains Mono',monospace;padding:3px 4px;text-align:right}
   figcaption b{color:var(--ink);font-weight:600}
   .hint{margin:6px 0 0;font-size:11.5px;color:var(--dim);line-height:1.4}

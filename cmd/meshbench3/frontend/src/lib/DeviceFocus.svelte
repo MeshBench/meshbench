@@ -1,12 +1,12 @@
 <script lang="ts">
-  // One device of the breadboard with the bench out of the way: its screen as
-  // large as fits, what it prints, the port and debugger a developer works
-  // through, and everything it reports. The rest of the bench keeps running.
-  import { BB } from './api';
+  // One device of the bench in front with the rest out of the way: its screen
+  // as large as fits, what it prints, the port and debugger a developer works
+  // through, and everything it reports. The rest of the run keeps going.
+  import { D, S, KIND } from './store.svelte';
   import { MB, buildFor } from './bench.svelte';
   import { BV, stateOf } from './board.svelte';
-  import { boardLabel, profileOf } from './emu.svelte';
-  import { doit, type Info } from './nodeinfo';
+  import { EMU, boardLabel, loadProfiles, profileOf } from './emu.svelte';
+  import { apiOf, doit, type Info } from './nodeinfo';
   import Act from './Act.svelte';
   import BoardScreen from './BoardScreen.svelte';
   import Debugger from './Debugger.svelte';
@@ -14,21 +14,31 @@
   import Readings from './Readings.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
-  const n = $derived(MB.nodes[MB.sel]), v = $derived(BV.view?.nodes?.find(x => x.name === n?.name));
-  const state = $derived(n ? stateOf(n.name) : ''), on = $derived(state === 'running');
+  let { bench = false, onclose }: { bench?: boolean; onclose: () => void } = $props();
+  const api = $derived(apiOf(bench)), word = $derived(bench ? 'bench' : 'map');
+  // The drawing says what a part of the Breadboard is before it has ever run;
+  // a node of a network is all the session's.
+  type Dev = { i: number; name: string; k: string; board: string; build: string };
+  const devs = $derived<Dev[]>((bench
+    ? MB.nodes.map((n, i) => ({ i, name: n.name, k: n.k, board: n.board ?? '', build: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k) }))
+    : D.nodes.map((n, i) => ({ i, name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.board, build: n.version }))).filter(n => n.k !== 'o' && n.k !== 'e'));
+  const at = $derived(bench ? MB.sel : S.sel.kind === 'node' ? S.sel.i : -1), n = $derived(devs.find(d => d.i === at));
+  const v = $derived((bench ? BV.view?.nodes : D.nodes)?.find(x => x.name === n?.name));
+  const state = $derived(!n ? '' : bench ? stateOf(n.name) : v?.state ?? ''), on = $derived(state === 'running');
   const emulated = $derived(!!n?.board), prof = $derived(n?.board ? profileOf(n.board) : undefined);
-  const build = $derived(!n ? '' : v?.flashed ? 'flashed over USB' : (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k));
+  const build = $derived(!n ? '' : v?.flashed ? 'flashed over USB' : n.build);
   const info = $derived<Info>({ name: n?.name ?? '', k: n?.k ?? 'r', board: n?.board ? boardLabel(n.board) : '', version: build, height: 0, regions: [], hears: 0, strong: 0, state, emulated });
-  const served = $derived(!!BV.comps.find(c => c.node === n?.name)?.serving);
-  const go = (verb: string, p: Record<string, string> = {}) => doit(true, verb, { node: n.name, ...p });
+  const served = $derived(!!(bench ? BV.comps : D.comps).find(c => c.node === n?.name)?.serving);
+  $effect(() => { if (!EMU.profiles.length) void loadProfiles(); });
+  const go = (verb: string, p: Record<string, string> = {}) => doit(bench, verb, { node: n!.name, ...p });
+  function pick(i: number) { if (bench) MB.sel = i; else S.sel = { kind: 'node', i }; }
 </script>
 
 {#if n}
 <div class="focus" class:bare={!emulated}>
   <header>
-    <button type="button" class="btn" title="Back to the whole bench (Esc)" onclick={onclose}>← Whole bench</button>
-    <select aria-label="Device in focus" value={MB.sel} onchange={e => (MB.sel = +e.currentTarget.value)}>{#each MB.nodes as x, i}{#if x.k !== 'o'}<option value={i}>{x.name}</option>{/if}{/each}</select>
+    <button type="button" class="btn" title="Back to the whole {word} (Esc)" onclick={onclose}>← Whole {word}</button>
+    <select aria-label="Device in focus" value={at} onchange={e => pick(+e.currentTarget.value)}>{#each devs as d (d.i)}<option value={d.i}>{d.name}</option>{/each}</select>
     <span class="what">{n.board ? `${boardLabel(n.board)}, emulated` : 'Built for this computer'} <code>{build}</code></span>
     <span class="chip"><i class:off={!on}></i>{state || 'Not started'}</span>
     {#if v?.usb_port}<span class="chip port">{v.usb_port}</span>{/if}
@@ -39,17 +49,17 @@
     {:else}<Act icon="play" word="Start" verb="node.start" pri onclick={() => go('node.start', { wait: 'false' })} />{/if}
   </header>
 
-  {#if emulated}<section class="dev" aria-label="Its screen"><div class="glass" class:wide={!!prof?.touch || !!prof?.keyboard}><BoardScreen node={n.name} api={BB} {prof} running={on} /></div></section>{/if}
-  <section class="log" aria-label="What it prints"><NodeConsole n={info} bench fill /></section>
+  {#if emulated}<section class="dev" aria-label="Its screen"><div class="glass" class:wide={!!prof?.touch || !!prof?.keyboard}><BoardScreen node={n.name} {api} {prof} running={on} /></div></section>{/if}
+  <section class="log" aria-label="What it prints"><NodeConsole n={info} {bench} fill /></section>
   <section class="tools">
     <div><h4>USB port</h4>
       {#if emulated && !served}<button type="button" class="btn" onclick={() => go('bench.serve', { kind: 'usb' })}>Give it a USB port</button><p class="note">Your computer then sees it as a board on a cable, for uploads and a serial monitor.</p>{/if}
       {#if !emulated}<p class="note">Built for this computer, it has no screen and no port to upload to. Choose a board under Runs on to have both.</p>{/if}
-      <UsbPlug node={n.name} api={BB} flash={emulated} />
+      <UsbPlug node={n.name} {api} flash={emulated} />
     </div>
-    <div><h4>Debugger</h4><Debugger node={n.name} api={BB} {emulated} running={on} /></div>
+    <div><h4>Debugger</h4><Debugger node={n.name} {api} {emulated} running={on} /></div>
   </section>
-  <section class="read" aria-label="What it reports"><Readings node={n.name} api={BB} /></section>
+  <section class="read" aria-label="What it reports"><Readings node={n.name} {api} /></section>
 </div>
 {/if}
 

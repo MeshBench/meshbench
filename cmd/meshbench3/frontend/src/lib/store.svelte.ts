@@ -27,6 +27,8 @@ export const S = $state({
   sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
+  // focus is the selected node filling the map, its developer's view.
+  focus: false,
   lastNode: '',
   // A pair whose routes the map draws without them being selected, so the
   // Routes panel can show them without the inspector leaving it.
@@ -59,9 +61,9 @@ function apply(v: View) {
   // Everything a panel shows about a node, not only where it is: comparing
   // name, place and state alone kept a changed build, regions or height on
   // screen as they were. The counters are left out; they move every tick.
-  if (nodes.length !== D.nodes.length || nodes.some((n, i) => facts(n) !== facts(D.nodes[i]))) D.nodes = nodes;
+  if (nodes.length !== D.nodes.length || nodes.some((n, i) => facts(n) !== facts(D.nodes[i]))) replaceNodes(nodes);
   const links = (v.links ?? []) as number[][];
-  if (JSON.stringify(links) !== JSON.stringify(D.links)) D.links = links;
+  if (JSON.stringify(links) !== JSON.stringify(D.links)) replaceLinks(links);
   D.comps = v.comps ?? []; D.project = v.project; D.log = v.log ?? []; D.events = v.events ?? [];
   follow(v.selected ?? []);
   S.t = v.now / 1000; S.playing = v.playing; if (v.status) S.said = v.status;
@@ -73,6 +75,25 @@ function apply(v: View) {
   // A bound for a flood heard everywhere at once, dropping the oldest, which
   // are the nearest done; low enough caps cut lines off half-way.
   if (S.pulses.length > 600) S.pulses.splice(0, S.pulses.length - 600);
+}
+
+// replaceNodes keeps the selection on the nodes it was on: one taken away
+// before them, by an undo say, moves every number after it. A rename leaves
+// the numbers as they were, and the node with them.
+function replaceNodes(nodes: Node[]) {
+  const was = D.nodes, held = S.sel.kind === 'node' ? [S.sel.i, ...S.multi] : [];
+  D.nodes = nodes;
+  if (nodes.length === was.length) return;
+  const now = held.map(i => nodes.findIndex(n => n.name === was[i]?.name)).filter(i => i >= 0);
+  if (held.length) { S.sel = now.length ? { kind: 'node', i: now[0] } : { kind: 'none' }; S.multi = now.slice(1); }
+}
+
+function replaceLinks(links: number[][]) {
+  const l = S.sel.kind === 'link' ? D.links[S.sel.i] : null;
+  D.links = links;
+  if (S.sel.kind !== 'link') return;
+  const i = l ? links.findIndex(x => x[0] === l[0] && x[1] === l[1]) : -1;
+  S.sel = i >= 0 ? { kind: 'link', i } : { kind: 'none' };
 }
 
 // follow takes up a selection the session changed - a script's, a verb's -

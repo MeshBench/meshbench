@@ -55,8 +55,8 @@
     {#each rows as r, i (r.path)}
       <div class="tr" class:off={!r.runs || skip[r.path]}>
         <input type="checkbox" aria-label={`Import ${r.file}`} disabled={!r.runs} checked={r.runs && !skip[r.path]} onchange={e => { skip[r.path] = !(e.currentTarget as HTMLInputElement).checked; choose(); }} />
-        <span class="f"><code title={r.path}>{r.file}</code><small class="dim">{r.facts.what}</small>
-          {#if !r.runs}<small class="bad">{r.why}</small>{/if}</span>
+        <span class="f"><code title={r.path}>{r.file}</code><small class={!r.runs && r.why === r.facts.what ? 'bad' : 'dim'}>{r.facts.what}</small>
+          {#if !r.runs && r.why !== r.facts.what}<small class="bad">{r.why}</small>{/if}</span>
         <span>{#if r.facts.host || !r.boards.length}<span class="dim">{where(r) || '—'}</span>
           {:else}<select aria-label={`Board for ${r.file}`} value={r.board} onchange={e => choose(i, 'board', (e.currentTarget as HTMLSelectElement).value)}>
             {#each r.boards as b}<option value={b}>{b}</option>{/each}</select>{/if}</span>

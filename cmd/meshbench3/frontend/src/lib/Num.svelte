@@ -36,7 +36,7 @@
 {:else}
   <span class="num" role="spinbutton" tabindex="0" aria-label={label} aria-valuenow={now} aria-valuemin={range.min} aria-valuemax={range.max} title={tip} data-verb={verb || undefined}
     use:says={{ reset: value !== was ? () => set(was) : undefined, params: params && (() => params(value)) }}
-    onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => (live = null)} onkeydown={key}>{now}{unit ? (unit === '°' ? unit : ` ${unit}`) : ''}</span>
+    onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => (live = null)} onkeydown={key}>{+now.toFixed(range.places ?? 6)}{unit ? (unit === '°' ? unit : ` ${unit}`) : ''}</span>
 {/if}
 
 <style>

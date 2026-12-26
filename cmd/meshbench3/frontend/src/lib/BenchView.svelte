@@ -2,7 +2,7 @@
   import { leaf } from './paths';
   import { plainVersion, usualBuild } from './fwwords';
   import TestBranch from './TestBranch.svelte';
-  import BenchFocus from './BenchFocus.svelte';
+  import DeviceFocus from './DeviceFocus.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
   import BenchTray from './BenchTray.svelte';
@@ -22,6 +22,7 @@
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
   import { sample } from './recording.svelte';
+  import { watchDrawing } from './benchedits.svelte';
   import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';
@@ -267,7 +268,7 @@
   // A reloaded page takes back the drawing the bridge kept before it syncs.
   restoreDrawing();
   $effect(() => { sync(); });
-  $effect(() => { keepDrawing(drawing()); });
+  $effect(() => { const d = drawing(); keepDrawing(d); watchDrawing(d); });
   // Counted over the parts on the bench, not over what the session last had:
   // a cleared bench was still showing the last one's count.
   const real = $derived(MB.nodes.filter(n => n.k !== 'o'));
@@ -310,7 +311,7 @@
       <span class="sp"></span>
       {@render count()}
     </div>{/if}
-    <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
+    <svg class="ground" bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
       onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={letGo} oncontextmenu={context} onwheel={wheel}>
       <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--line)" /></pattern></defs>
       <rect x="-3000" y="-3000" width="7000" height="6580" fill="url(#dots)" />
@@ -441,7 +442,7 @@
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
-  {#if MB.focus && focusable}<BenchFocus onclose={() => (MB.focus = false)} />{/if}
+  {#if MB.focus && focusable}<DeviceFocus bench onclose={() => (MB.focus = false)} />{/if}
 </div>
 {#if testing}<TestBranch onclose={() => (testing = false)} />{/if}
 

@@ -150,7 +150,7 @@ func (b *Bridge) warn(text string) {
 // dirtying are the verbs that change what a save would write. A read of the
 // same verb, with no params, changes nothing and is not counted.
 var dirtying = map[string]bool{
-	"nodes.place": true, "nodes.delete": true, "nodes.delete_many": true, "nodes.move": true,
+	"nodes.place": true, "nodes.duplicate": true, "nodes.delete": true, "nodes.delete_many": true, "nodes.move": true,
 	"nodes.keep": true, "nodes.undelete": true, "node.rename": true, "nodes.regions": true, "nodes.antenna": true, "nodes.allow_flood": true,
 	"link.pin": true, "link.unpin": true, "node.set_firmware": true, "node.set_firmware_only": true,
 	"node.set_board": true, "node.aim": true, "radio.preset": true, "import.commit": true,
@@ -175,6 +175,10 @@ func (b *Bridge) noteChange(verb string, had bool) {
 		return
 	case "project.save":
 		b.dirty = false
+		return
+	// Each measures the links again itself.
+	case "edit.undo", "edit.redo":
+		b.dirty, b.staleLinks = true, false
 		return
 	case "links.recompute":
 		b.staleLinks = false

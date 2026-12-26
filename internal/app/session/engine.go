@@ -87,6 +87,10 @@ type Sim struct {
 	startedFor weak.Pointer[engine.Engine]
 	// removed is what the last change took out of the network, for undoing.
 	removed []scenario.Node
+	// edits is what can be undone, and designGen counts the networks opened,
+	// so a change of network is not taken for a change to one.
+	edits     editHistory
+	designGen int
 	// installFn puts a loaded network in place - the world's copy, the
 	// engine, and the tick. Held here because opening a fixture and starting
 	// a blank network are the same act with different contents, and a blank
@@ -251,6 +255,8 @@ type Sim struct {
 	// channelSources are the adapters node.channels asks, and windows the
 	// running totals their rates are taken over. Both on the store's goroutine.
 	channelSources []ChannelSource
+	// connectionSources are what connect.list asks.
+	connectionSources []ConnectionSource
 	// stepHooks are what a domain runs on the run's own clock: see AddStepHook.
 	stepHooks []func(w *state.World)
 	windows   map[string]*Window

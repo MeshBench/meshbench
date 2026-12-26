@@ -21,30 +21,6 @@
       "what": "make the imported deployment the whole scenario"
     }
   },
-  "import.fetch": {
-    "what": "read a deployment's nodes and say what committing them would change, before anything in the scenario changes",
-    "params": [
-      {
-        "name": "url",
-        "type": "string",
-        "primary": true,
-        "what": "the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none"
-      }
-    ],
-    "returns": [
-      "records",
-      "nodes",
-      "skipped_no_position",
-      "uncertain"
-    ],
-    "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit.",
-    "example": {
-      "params": {
-        "url": "https://map.example.net"
-      },
-      "what": "see what a deployment holds before taking it"
-    }
-  },
   "import.set_source": {
     "what": "name the CoreScope deployment every later import and inference verb reads from, so they need not be told twice",
     "params": [

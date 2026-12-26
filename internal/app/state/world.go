@@ -55,6 +55,9 @@ type World struct {
 	// PinnedLinks are the open network's measured path losses, carried so a
 	// save writes back what was opened rather than dropping it.
 	PinnedLinks []scenario.PinnedLink
+	// Undo and Redo are what edit.undo and edit.redo would take back or do
+	// again, in a few words, or empty when there is nothing.
+	Undo, Redo string
 	// Warnings are what went wrong and has not been put away: see Warn.
 	Warnings []Warning
 	warned   uint64

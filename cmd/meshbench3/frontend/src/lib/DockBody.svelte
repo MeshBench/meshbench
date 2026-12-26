@@ -1,20 +1,22 @@
 <script lang="ts">
   // One tab from under the map: what the run has done, from the session's own
   // event log. Nothing here is drawn from anything but that log.
-  import { D, S, run, toast } from './store.svelte';
+  import { S, toast } from './store.svelte';
   import { B } from './api';
+  import { FR } from './frontrun.svelte';
   import { missed, opened, stampMs as fmt } from './events';
   import Act from './Act.svelte';
   import Fix from './Fix.svelte';
+  import NextStep from './NextStep.svelte';
   import NodesTable from './NodesTable.svelte';
   import Scoreboard from './Scoreboard.svelte';
   import TestResults from './TestResults.svelte';
   import Timeline from './Timeline.svelte';
 
   let { tab }: { tab: string } = $props();
-  const evs = $derived(D.events ?? []);
-  const pk = $derived(opened(D.view?.packet));
-  function open(id: number) { if (id) { run('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
+  const evs = $derived(FR.events);
+  const pk = $derived(opened(FR.view?.packet));
+  function open(id: number) { if (id) { FR.do('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
   // Events can be held still to read while the run goes on, and searched by
   // node, outcome or detail; held, the list says how many have come since.
   let q = $state('');
@@ -25,10 +27,10 @@
     const list = t ? src.filter(e => `${e.from} ${e.to ?? ''} ${e.class} ${e.detail ?? ''}`.toLowerCase().includes(t)) : src;
     return [...list].reverse().slice(0, 150);
   });
-  const since = $derived(held ? Math.max(0, (D.view?.eventTotal ?? evs.length) - heldTotal) : 0);
-  function hold() { if (held) { held = null; return; } held = [...evs]; heldTotal = D.view?.eventTotal ?? evs.length; }
+  const since = $derived(held ? Math.max(0, (FR.view?.eventTotal ?? evs.length) - heldTotal) : 0);
+  function hold() { if (held) { held = null; return; } held = [...evs]; heldTotal = FR.view?.eventTotal ?? evs.length; }
   async function logFolder() {
-    const r = await B.Do('log.path', {}), p = (r.value as any)?.path;
+    const r = await FR.api.Do('log.path', {}), p = (r.value as any)?.path;
     toast(p ? (await B.ShowFolder(p)).said : r.said);
   }
 </script>
@@ -40,24 +42,25 @@
       <div class="evbar"><input bind:value={q} placeholder="Search events: a node, collision, flood…" aria-label="Search events" /><Act icon={held ? 'play' : 'pause'} word={held ? 'Follow' : 'Hold'} pressed={!!held} tip="Hold the list still to read it while the run goes on" onclick={hold} />{#if since}<span class="note">{since} new</span>{/if}</div>
       {#each shownEvs as e}
         <button type="button" class="ev" class:miss={missed(e.class)} onclick={() => open(e.packet)}><code>{fmt(e.at)}</code><span>{e.from}{e.to ? ` → ${e.to}` : ''}</span><span class="dim" title={e.detail || e.class}>{e.class}{e.snr ? `, ${e.snr} dB` : ''}{e.detail ? ` · ${e.detail}` : ''}</span></button>
-      {:else}<p class="note">{q.trim() ? 'No event matches.' : 'No events yet.'}</p>{/each}
+      {:else}{#if q.trim()}<p class="note">No event matches.</p>{:else}<NextStep status="No events yet" once="Every transmission and reception is listed as it happens. A quiet network can take a few minutes to send its first." />{/if}{/each}
     {:else if tab === 'Packet'}
       {#if pk}
         <div class="pk">
           <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
           <div class="fields">{#each pk.PayloadFields ?? [] as f}<div><b>{f.Name}</b><span>{f.Decoded || f.Value}</span></div>{/each}{#if pk.Readable}<div><b>Text</b><span>{pk.Readable}</span></div>{/if}</div>
-          <div class="btns"><Act icon="undo" word="Previous" verb="packet.open" onclick={() => run('packet.open', { id: String(pk.ID), seek: '-1' })} /><Act icon="step" word="Next" verb="packet.open" onclick={() => run('packet.open', { id: String(pk.ID), seek: '1' })} /><Act icon="close" word="Close" verb="packet.close" onclick={() => run('packet.close')} /></div>
+          <div class="btns"><Act icon="undo" word="Previous" verb="packet.open" onclick={() => FR.do('packet.open', { id: String(pk.ID), seek: '-1' })} /><Act icon="step" word="Next" verb="packet.open" onclick={() => FR.do('packet.open', { id: String(pk.ID), seek: '1' })} /><Act icon="close" word="Close" verb="packet.close" onclick={() => FR.do('packet.close')} /></div>
         </div>
+      {:else if !evs.length}<NextStep status="No packet to open" />
       {:else}<Fix status="No packet open" why="Click a transmission on the Timeline or in Events to open it here." />{/if}
     {:else if tab === 'Nodes'}
       <NodesTable />
     {:else if tab === 'Scoreboard'}
       <Scoreboard />
     {:else if tab === 'Checks'}
-      <TestResults results={D.view?.results ?? []} api={B} />
+      <TestResults results={FR.view?.results ?? []} api={FR.api} />
     {:else}
       <div class="evbar"><span class="sp"></span><Act icon="project" word="File" tip="Only the last few lines are here, newest first. The full log is a file: this shows it." verb="log.path" onclick={logFolder} /></div>
-      {#each [...(D.log ?? [])].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
+      {#each [...FR.log].reverse() as l}<div class="log">{l}</div>{:else}<p class="note">The session has said nothing yet.</p>{/each}
     {/if}
   </div>
 {/if}

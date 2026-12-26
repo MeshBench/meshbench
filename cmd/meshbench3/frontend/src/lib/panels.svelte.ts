@@ -60,7 +60,7 @@ export async function manual(page: string) {
 }
 
 async function popOut(id: string) {
-  if (TABS.includes(id)) return toast((await B.OpenDock(id)).said);
+  if (TABS.includes(id)) return toast((await (S.lens === 'bench' ? B.OpenBenchDock(id) : B.OpenDock(id))).said);
   if (id !== PROPS) { const [m, t] = id.split(':'); return toast((await B.OpenItem(m, t, panelLabel(id))).said); }
   if (S.lens === 'bench') return toast((await B.OpenBenchNode(MB.nodes[MB.sel].name, 'node')).said);
   if (S.sel.kind === 'node') toast((await B.OpenWindow(D.nodes[S.sel.i].name, 'node')).said);
@@ -78,6 +78,6 @@ export function menuFor(id: string): Item[] {
     ...(verbs.length && !dock ? [{ label: 'Script commands', sub: verbs.map(v => ({ label: verbTitle(v), code: v, act: () => look(v) })) }] : []),
     ...(solo || linked || empty ? [] : [{ label: 'Open in its own window', act: () => popOut(id) }]),
     ...(docking() && !solo && S.lens === 'map' ? [{ rule: true as const }, ...dockMenu(id)] : []),
-    ...(solo ? [] : [{ rule: true as const }, { label: id === PROPS && !docking() ? 'Deselect' : 'Close panel', act: () => closePanel(id) }]),
+    ...(solo || (dock && S.lens === 'bench') ? [] : [{ rule: true as const }, { label: id === PROPS && !docking() ? 'Deselect' : 'Close panel', act: () => closePanel(id) }]),
   ];
 }

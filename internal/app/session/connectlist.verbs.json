@@ -1,0 +1,15 @@
+{
+  "connect.list": {
+    "what": "list everything connected to a node, or waiting to be, however it is connected",
+    "returns": [
+      "count",
+      "connections"
+    ],
+    "answers": "Each of `connections` has the `node`; `over`, which is tcp, serial, usb, phone (this computer's own Bluetooth), bluetooth (MeshBench to an emulated board's), wifi or meshbench (Messages holds the companion); `attached`, whether anything is at the other end now; `at`, the address, port or network; and `end`, the command that ends it given the node, absent where only the firmware can.",
+    "example": {
+      "params": {},
+      "what": "see what is holding a companion before serving it to an app",
+      "runnable": true
+    }
+  }
+}

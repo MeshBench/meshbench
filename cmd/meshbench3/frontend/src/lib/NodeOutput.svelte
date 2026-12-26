@@ -3,6 +3,8 @@
   // Scrolling up stops following, and says so, so a line being read does not
   // scroll away under the reader.
   import { B } from './api';
+  import { pickSave } from './parts.svelte';
+  import { toast } from './store.svelte';
 
   let { node, api = B, tall = false, fill = false }: { node: string; api?: any; tall?: boolean; fill?: boolean } = $props();
   const SOURCES: [string, string][] = [['serial', 'Serial port'], ['rom', 'Boot'], ['emulator', 'Emulator'], ['radio', 'Radio model']];
@@ -27,6 +29,10 @@
     const t = setInterval(() => { if (follow) fetchOnce(); }, 1000);
     return () => clearInterval(t);
   });
+  async function keep() {
+    const to = await pickSave(`Save what ${node} printed`, `${node.replace(/[^\w-]+/g, '-')}-${source}.txt`, '*.txt');
+    if (to) toast((await api.Do('node.output_save', { node, source, to })).said);
+  }
   function scrolled() {
     if (!box) return;
     follow = box.scrollHeight - box.scrollTop - box.clientHeight < 8;
@@ -37,6 +43,7 @@
 <div class="bar">
   <select bind:value={source} aria-label="Which output">{#each SOURCES as [k, label]}<option value={k}>{label}</option>{/each}</select>
   <input bind:value={q} placeholder="Search the log" aria-label="Search the output" />
+  <button type="button" class="pill" data-verb="node.output_save" title="Writes everything it printed here to a file, not only the lines shown." disabled={!lines.length} onclick={keep}>Save…</button>
   <button type="button" class="pill" aria-pressed={follow} onclick={() => { follow = true; fetchOnce(); }}>{follow ? 'Following' : 'Paused · follow'}</button>
 </div>
 <pre class="out" class:tall class:fill bind:this={box} onscroll={scrolled} tabindex="-1" onkeydown={e => { if (e.key === 'End') { follow = true; fetchOnce(); } }}>{#each shown as l}{#if q.trim()}{@const k = l.toLowerCase().indexOf(q.trim().toLowerCase())}{l.slice(0, k)}<mark>{l.slice(k, k + q.trim().length)}</mark>{l.slice(k + q.trim().length)}{'\n'}{:else}{l}{'\n'}{/if}{/each}</pre>
@@ -52,7 +59,7 @@
   .out{margin:0;height:220px;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
   .out.tall{height:calc(100vh - 150px)}
   .out.fill{flex:1;height:auto;min-height:0}
-  mark{background:#4a3d8c;color:var(--ink)}
+  mark{background:var(--tint);color:var(--ink)}
   .note{overflow-wrap:anywhere}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
 </style>

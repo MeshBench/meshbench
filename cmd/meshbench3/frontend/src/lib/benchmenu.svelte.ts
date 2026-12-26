@@ -4,7 +4,9 @@
 // the view's own actions, so the menu is a shortcut rather than a second way.
 import { S, toast } from './store.svelte';
 import { MB, W, PARTS, byDistance, attachPhone, wireTo, addWidget, type Widget } from './bench.svelte';
+import { remove } from './edits.svelte';
 import { runHere } from './emu.svelte';
+import { duplicatePart, duplicateTool } from './benchedits.svelte';
 
 type Item = { label: string; act: () => void };
 
@@ -39,6 +41,7 @@ function nodeItems(v: View, i: number): Item[] {
   const tab = (t: string) => () => { MB.sel = i; MB.link = ''; S.ntab = t; };
   const items: Item[] = [
     ...(n.k === 'o' ? [] : [{ label: 'Focus on it', act: focusOn(i) }]),
+    { label: 'Duplicate', act: () => toast(`Added ${duplicatePart(i)}`) },
     { label: 'Link to another node…', act: () => v.link(i) },
     { label: 'Power and batteries', act: tab('Power') },
     { label: n.board ? 'Run it on this computer instead' : 'Run it on a real board, emulated…', act: n.board ? () => runHere(n) : tab('Overview') },
@@ -50,6 +53,7 @@ function nodeItems(v: View, i: number): Item[] {
     items.push({ label, act: () => { const at = freeSpot(n.x, n.y); addWidget(t, at.x, at.y, i); } });
   const mine = Object.keys(MB.pins).filter(k => k.split('-').map(Number).includes(i));
   if (mine.length) items.push({ label: `Remove its ${mine.length === 1 ? 'link' : mine.length + ' links'}`, act: () => { for (const k of mine) delete MB.pins[k]; } });
+  items.push({ label: 'Remove', act: () => remove(i) });
   return items;
 }
 
@@ -71,6 +75,7 @@ function widgetItems(v: View, w: Widget): Item[] {
     { label: w.cfg.paused ? 'Record' : 'Pause recording', act: () => (w.cfg.paused = !w.cfg.paused) },
     { label: 'Clear the recording', act: () => (W.trace[w.id] = []) },
   );
+  items.push({ label: 'Duplicate', act: () => duplicateTool(w) });
   items.push({ label: 'Remove', act: () => (W.list = W.list.filter(x => x !== w)) });
   return items;
 }

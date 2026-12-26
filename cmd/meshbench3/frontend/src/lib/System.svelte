@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { TUTORIALS } from './tutorials';
+  import { manual as openPage } from './panels.svelte';
   // One screen for everything about the session and the machine rather than
   // the bench: settings, what is installed, help and history. Every control
   // changes at once and says what it does underneath. Esc goes back.
@@ -106,7 +108,7 @@
       <h3>Interface</h3>
       <div class="set"><div><b>Size</b><small class="tell">How large everything is drawn. A dense screen wants more.</small></div>
         <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={UI.scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
-      <div class="set"><div><b>Theme</b><small class="tell">The colours of the window. Standard is flat grey in Full and MeshBench's own in Guided; any other is worn by both. The map and the logo keep their colours.</small></div>
+      <div class="set"><div><b>Theme</b><small class="tell">The colours of the window. Standard is flat grey in Full and MeshBench's own in Guided; any other is worn by both. The map, the bench and the logo keep their colours.</small></div>
         <div class="themes" role="group" aria-label="Theme">{#each THEMES as [id, l]}<button type="button" aria-pressed={L.theme === id} onclick={() => setTheme(id)}><i class={S.guided || id !== 'standard' ? '' : 'full'} data-theme={id}></i>{l}</button>{/each}</div></div>
       <div class="set"><div><b>Accent colour</b><small class="tell">The colour of a value you can change, and of what is chosen.</small></div>
         <div class="themes" role="group" aria-label="Accent colour">{#each ACCENTS as [id, l, c]}<button type="button" aria-pressed={L.accent === id} onclick={() => setAccent(id)}>{#if c}<i style:background={c} style:width="14px"></i>{/if}{l}</button>{/each}</div></div>
@@ -129,6 +131,8 @@
     {:else if F.system === 'help'}
       <h3>Help</h3>
       <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>{chord('O')}</kbd> <kbd>{chord('S')}</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>{chord('W')}</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
+      <h4>Tutorials</h4>
+      <p class="tuts">{#each TUTORIALS as [name, page]}<button type="button" class="lnk" onclick={() => openPage(page)}>{name}</button>{/each}</p>
       <h4>What this run assumes</h4>
       <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
       <h4>The manual</h4>
@@ -152,6 +156,7 @@
 {/if}
 
 <style>
+  .tuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px}.tuts .lnk{text-align:left}
   .btns{display:flex;gap:6px;flex-wrap:wrap}
   .sys{position:fixed;inset:0 0 var(--fails,0px);z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
   nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}

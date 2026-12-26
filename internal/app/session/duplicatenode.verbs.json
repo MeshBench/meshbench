@@ -1,0 +1,27 @@
+{
+  "nodes.duplicate": {
+    "what": "make another of a node beside it, with the same board, build, antenna, radio and regions",
+    "params": [
+      {
+        "name": "names",
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "what": "the nodes to copy: a list of names, or one name"
+      }
+    ],
+    "returns": [
+      "made",
+      "nodes"
+    ],
+    "answers": "Each copy stands 150 m to the south east and takes the next free name: Repeater, Repeater 2, Repeater 3. It is another device: the firmware makes its own identity, and nothing the original has stored goes with it. The copies are selected. The network is put together again, so running firmware restarts.",
+    "example": {
+      "params": {
+        "names": [
+          "R1"
+        ]
+      },
+      "what": "a second repeater like the first"
+    }
+  }
+}

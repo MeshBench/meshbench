@@ -4,6 +4,8 @@
   import { B } from './api';
   import { D, S, did } from './store.svelte';
   import { MT } from './maptool.svelte';
+  import { duplicate } from './edits.svelte';
+  import NoNodes from './NoNodes.svelte';
   import Act from './Act.svelte';
 
   let q = $state(''), hits = $state<{ name: string }[]>([]);
@@ -32,11 +34,12 @@
 <input bind:value={q} placeholder="Find a node by name" aria-label="Find a node by name" title="Shift-drag on the map selects with any tool; Shift-click adds a node to the selection." />
 <div class="head"><span>{chosen.length ? `${chosen.length} selected` : `${names.length} ${names.length === 1 ? 'node' : 'nodes'}`}</span>
   <Act icon="filter" word="Keep" long="Keep only these" tip="Removes every node except the selected ones. Undo brings them back." verb="nodes.keep" disabled={!chosen.length} onclick={() => (sure = 'nodes.keep')} />
+  <Act icon="copy" word="Duplicate" tip="Another of each beside it, with the same board, build and settings." verb="nodes.duplicate" disabled={!chosen.length} onclick={duplicate} />
   <Act icon="remove" word="Remove" long="Remove these" tip="Removes the selected nodes. Undo brings them back." verb="nodes.delete_many" disabled={!chosen.length} onclick={() => (sure = 'nodes.delete_many')} /></div>
 {#if sure}
   <div class="ask" role="alert"><span>{sure === 'nodes.keep' ? `Remove every node except these ${chosen.length}?` : `Remove ${chosen.length === 1 ? chosen[0] : `these ${chosen.length} nodes`}?`}</span><button type="button" class="btn pri" onclick={() => apply(sure as any)}>Remove</button><button type="button" class="btn" onclick={() => (sure = '')}>Cancel</button></div>
 {/if}
-<div class="list" role="listbox" aria-label="Nodes" aria-multiselectable="true">{#each names as name (name)}<button type="button" role="option" aria-selected={chosen.includes(name)} title="Click to select it, Shift-click for several" onclick={e => pick(name, e.shiftKey)}>{name}</button>{:else}<p class="n" role="status">{q.trim() ? 'No node called anything like that' : 'No nodes yet'}</p>{/each}</div>
+<div class="list" role="listbox" aria-label="Nodes" aria-multiselectable="true">{#each names as name (name)}<button type="button" role="option" aria-selected={chosen.includes(name)} title="Click to select it, Shift-click for several" onclick={e => pick(name, e.shiftKey)}>{name}</button>{:else}{#if q.trim()}<p class="n" role="status">No node called anything like that</p>{:else}<NoNodes />{/if}{/each}</div>
 
 <style>
   input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--round)}

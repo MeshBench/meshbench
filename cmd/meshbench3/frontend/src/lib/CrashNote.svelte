@@ -40,7 +40,7 @@
   .crash p{margin:0}
   .crash .head{display:flex;flex-direction:column;gap:4px}
   .crash b{display:flex;align-items:center;gap:6px}
-  i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF5C6C}
+  i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fail)}
   code{font:12px var(--mono);overflow-wrap:anywhere}
   .note{color:var(--dim)}
   .row{display:flex;gap:8px;flex-wrap:wrap}

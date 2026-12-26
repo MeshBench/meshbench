@@ -3,6 +3,7 @@
   // its tab is here, the same one the map opens, rather than a list of verbs.
   import { D, S, KIND, ensureReady, openForm, toast } from './store.svelte';
   import { B } from './api';
+  import NoNodes from './NoNodes.svelte';
   import { goToItem } from './goto.svelte';
   import Fix from './Fix.svelte';
   import FieldNode from './FieldNode.svelte';
@@ -43,7 +44,7 @@
   {:else if only === 'running' && D.nodes.length}<Fix status="No node is running" why={firm || 'Play brings the firmware up before the clock moves.'} word="Start" verb="firmware.start" go={start} />
   {:else if only === 'emulated' && D.nodes.length}<Fix status="No board is emulated" why="Pick a build for a real board in a node's Firmware group, and that node runs on it." icon="chip" word="Pick a build" go={() => goToItem('fw')} />
   {:else if only === 'companion' && D.nodes.length}<Fix status="No companion here" why="A companion is the node a phone app talks to." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />
-  {:else}<Fix status="No nodes yet" why="Import a real network, open one, or place a node on the map." icon="import" word="Import" go={() => goToItem('import')} />{/if}
+  {:else}<NoNodes />{/if}
 {/if}
 
 <style>

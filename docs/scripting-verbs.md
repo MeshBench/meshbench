@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**295**<!--verbdoc:public--> public verbs a script can call and
-**52**<!--verbdoc:internal--> internal callbacks it cannot, **347**<!--verbdoc:total-->
+**301**<!--verbdoc:public--> public verbs a script can call and
+**52**<!--verbdoc:internal--> internal callbacks it cannot, **353**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **295**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
-  the workbench keeps to itself, **347**<!--verbdoc:total--> registered in
+- **301**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
+  the workbench keeps to itself, **353**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -128,6 +128,8 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `edit.redo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.redo")` |
+| `edit.undo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.undo")` |
 | `node.aim` | *a bare string*, `node` string, `at` string | `node`, `at`, `bearing_deg`, `distance_km`, `gain_dbi` | `node.aim(at)` |
 | `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi` | `node.antenna` |
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
@@ -140,6 +142,7 @@ Two verbs are **not** in this table:
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.linux` | *a bare string*, `node` string, `linux` object | `node`, `build`, `build_linux`, `own`, `runs` | `node.linux(launch=)` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
+| `node.output_save` | *a bare string*, `node` string, `to` string, `source` string | `node`, `source`, `lines`, `path` | `wb.call("node.output_save", ...)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
 | `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat` | `node.power(**supply)` |
 | `node.previous_firmware` | *a bare string*, `node` string | `node`, `version`, `board`, `role` | `wb.call("node.previous_firmware", {"node": node})` |
@@ -164,6 +167,7 @@ Two verbs are **not** in this table:
 | `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
 | `nodes.delete` | *a bare string*, `node` string | `deleted`, `nodes` | `wb.nodes.delete(*names) / node.delete()` |
 | `nodes.delete_many` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.delete()` |
+| `nodes.duplicate` | *a bare string*, `names` array | `made`, `nodes` | `wb.call("nodes.duplicate", ...)` |
 | `nodes.keep` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.keep()` |
 | `nodes.list` | — | `nodes`, `count` | `wb.nodes  (iterate)` |
 | `nodes.move` | `node` string, `lat` number, `lon` number | `node`, `name`, `lat`, `lon` | `node.move(lat, lon)` |
@@ -195,6 +199,7 @@ Two verbs are **not** in this table:
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |
 | `board.touch` | `node` string, `x` number, `y` number, `down` bool, `picture` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
+| `connect.list` | — | `count`, `connections` | `wb.call("connect.list")` |
 | `wifi.set` | *a bare string*, `node` string, `access` bool | `node`, `access`, `restarted` | `node.device.set_wifi_access(on)` |
 | `wifi.state` | *a bare string*, `node` string | `count`, `boards` | `node.device.wifi_state()` |
 
@@ -395,7 +400,8 @@ Two verbs are **not** in this table:
 | `import.commit` | *a bare string*, `strategy` string | `nodes`, `strategy` | `wb.import_.commit(strategy=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.describe` | *a bare string*, `url` string | `url` | `wb.import_.describe(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.failed` | — | — | *none* — the fetch reporting a failure |
-| `import.fetch` | *a bare string*, `url` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.call("import.file", ...)` |
 | `import.set` | — | — | *none* — the fetch publishing its preview |
 | `import.set_source` | *a bare string*, `url` string | `url` | `wb.import_.source = url` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.apply` | — | `applied`, `live` | `wb.import_.apply_inference()` - *planned*, no client defines `wb.import_` yet; call the verb |

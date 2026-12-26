@@ -81,6 +81,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 [data-theme=slate]{--bg:#0c1117;--sunk:#10161e;--s1:#18202a;--s2:#212b37;--s3:#2d3947;--line:#2a3542;--line2:#435264;--ink:#e8edf3;--dim:#a9b5c3;--faint:#8593a3;--edge:#56687d;--tint:#1d3a58;--thumb:#3b4a5b;--over:rgba(24,32,42,.94);--crest:#5cb3ff}
 [data-theme=warm]{--bg:#110f0d;--sunk:#171411;--s1:#221e1a;--s2:#2d2823;--s3:#3a342d;--line:#352f29;--line2:#51483f;--ink:#f1ece6;--dim:#b9afa4;--faint:#968b7f;--edge:#655a4e;--tint:#46331b;--thumb:#4a4139;--over:rgba(34,30,26,.94);--crest:#f0a94b}
 [data-theme=contrast]{--bg:#000;--sunk:#000;--s1:#0c0c0c;--s2:#1a1a1a;--s3:#333;--line:#6a6a6a;--line2:#9a9a9a;--ink:#fff;--dim:#e2e2e2;--faint:#c4c4c4;--edge:#bbb;--tint:#003a75;--thumb:#8a8a8a;--over:rgba(0,0,0,.96);--crest:#7cc0ff}
+[data-theme=light]{color-scheme:light;--bg:#e4e6ea;--sunk:#fff;--s1:#f4f5f7;--s2:#fff;--s3:#d9dce2;--line:#d0d4db;--line2:#b3b9c4;--ink:#1a1d23;--dim:#4d5462;--faint:#626a79;--edge:#8f97a6;--tint:#d3e4fb;--thumb:#bcc2cd;--over:rgba(244,245,247,.95);--crest:#1562c5;--pass:#14804a;--warn:#8a5a00;--fail:#c42b3c;--sig:#c4490c}
+/* The mark's own ground, which it is drawn for. */
+[data-theme=light] .logo img{background:#0B0A12;border-radius:5px;padding:3px}
+/* The map and the bench are drawings on a dark ground, whatever is round them:
+   their colours are chosen to be told apart on it. */
+[data-theme=light] .ground{color-scheme:dark;background:var(--bg);color:var(--ink);--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#8A83A6;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;--edge:#4a4370;--tint:#251d4a;--thumb:#2a2640;--over:rgba(19,17,29,.9);--crest:#8ebcff}
 /* The colour of what can be changed, apart from the theme it sits on. */
 [data-accent=blue]{--crest:#4c9dff}[data-accent=violet]{--crest:#C3B0FF}[data-accent=teal]{--crest:#3fc4bd}[data-accent=green]{--crest:#5fc97e}[data-accent=orange]{--crest:#ff9a5c}[data-accent=pink]{--crest:#f58ac0}
 html.full[data-accent=blue]{--crest:#4c9dff}html.full[data-accent=violet]{--crest:#C3B0FF}html.full[data-accent=teal]{--crest:#3fc4bd}html.full[data-accent=green]{--crest:#5fc97e}html.full[data-accent=orange]{--crest:#ff9a5c}html.full[data-accent=pink]{--crest:#f58ac0}

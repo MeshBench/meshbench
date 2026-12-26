@@ -6,6 +6,7 @@
   import { D, S, toast } from './store.svelte';
   import { poll } from './parts.svelte';
   import { MT } from './maptool.svelte';
+  import NoNodes from './NoNodes.svelte';
   import Act from './Act.svelte';
   import Prop from './Prop.svelte';
 
@@ -34,7 +35,7 @@
 </script>
 
 {#if !names.length}
-  <p class="n" role="status">No nodes yet</p>
+  <NoNodes why="Coverage is worked out from the nodes on the map." />
 {:else}
   <Prop name="Ask"><select bind:value={ask} aria-label="What to ask" title={ABOUT[ask]}><option value="node">What one node reaches</option><option value="all">Where anything is heard</option><option value="plan">A planning question</option></select></Prop>
   {#if ask === 'node'}<Prop name="From"><select bind:value={node} aria-label="From" title="The node whose reach is drawn.">{#each names as n}<option>{n}</option>{/each}</select></Prop>

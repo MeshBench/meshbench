@@ -232,7 +232,8 @@ type Mast struct {
 
 // Import is what a fetch found, before anything is committed.
 type Import struct {
-	URL               string
+	// URL is the site, or the file's name; Kind is corescope, beacon or file.
+	URL, Kind         string
 	Records           int
 	Nodes             int
 	SkippedNoPosition int

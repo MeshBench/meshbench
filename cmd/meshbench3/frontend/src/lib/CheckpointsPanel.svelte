@@ -4,6 +4,8 @@
   // through those minutes again to be where it was, so it says how long.
   import { B } from './api';
   import { D, toast } from './store.svelte';
+  import Fix from './Fix.svelte';
+  import NoNodes from './NoNodes.svelte';
   import { F, clock, momentName, save, title } from './files.svelte';
 
   type Row = { file: string; name: string; saved?: string; now_ms?: number; nodes?: number; here?: boolean; project?: string };
@@ -67,7 +69,7 @@
 </script>
 
 {#if !D.nodes.length}
-  <p class="dim">No network open</p>
+  <NoNodes why="A checkpoint keeps the nodes and the clock, and there are none yet." />
 {:else}
   <form class="row" onsubmit={keep}>
     <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" title="A name to know it by in the list below. Left as it is, it is the time on the clock." />
@@ -92,7 +94,7 @@
 {/snippet}
 {#if mine.length}
   {#each mine as c (c.file)}{@render item(c)}{/each}
-{:else}<p class="dim">Nothing kept yet</p>{/if}
+{:else}<Fix status="Nothing kept yet" why="Keep, above, holds this moment of the run so you can come back to it." />{/if}
 {#if others.length}
   <details class="others"><summary>From other networks, or kept before that was recorded ({others.length})</summary>
     {#each others as c (c.file)}{@render item(c)}{/each}

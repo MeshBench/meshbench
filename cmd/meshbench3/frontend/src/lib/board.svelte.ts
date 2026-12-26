@@ -22,6 +22,12 @@ export function listen() {
   Events.On('benchview', (e: any) => apply(e.data as View));
 }
 
+// watchBench is listen for a window that opens on a bench already running.
+export function watchBench() {
+  listen();
+  void BB.View().then(v => { if (!BV.view) apply(v); });
+}
+
 function apply(v: View) {
   warned(v, 'board');
   BV.view = v; BV.comps = v.comps ?? [];

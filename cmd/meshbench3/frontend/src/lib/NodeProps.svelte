@@ -21,6 +21,8 @@
   import PowerYear from './PowerYear.svelte';
   import Prop from './Prop.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
+  import { duplicate } from './edits.svelte';
+  import { focusOn } from './focus.svelte';
   import { wipe } from './wipe';
   import { apiOf, canStart, doit as run, typeAt, type Info } from './nodeinfo';
 
@@ -71,6 +73,7 @@
     <div class="btns">
       {#if on}<Act icon="advert" word="Advert" long="Send an advert" tip="Its own firmware tells the mesh it is here." verb={holds ? 'companion.advert' : 'console.type'} onclick={() => (holds ? doit('companion.advert', { node: n.name, flood: 'true' }) : doit('console.type', { node: n.name, command: 'advert' }))} />
         <Act icon="reset" word="Restart" verb="node.start" tip="Stops its firmware and starts it again. What it saved is kept." onclick={again} /><Act icon="stop" word="Stop" verb="node.stop" tip="Turns it off, so it is not on the air." onclick={() => doit('node.stop', { node: n.name })} />{/if}
+      {#if !bench}<Act icon="fit" word="Focus" long="Focus on this node" tip="Its screen, what it prints, its port, debugger and readings, over the whole map." onclick={() => focusOn()} />{/if}
       <Act icon="wipe" word="Wipe…" verb="node.wipe" tip="Puts it back to a fresh node: its keys, settings and messages go." onclick={() => wipe(bench, n.name, on)} />
     </div>
   </Group>
@@ -91,6 +94,7 @@
   <div class="btns">
     {#if !bench}<Act icon="coverage" word="Coverage" long="Coverage from here" tip="Draws where this node can be heard." verb="coverage.compute" onclick={() => act('coverage.compute', { node: n.name })} />{/if}
     <Act icon="traffic" word="Test" long="Send a test packet" tip="Goes on the air from {n.name} with no firmware behind it: for who hears it and the radio model, not for MeshCore's behaviour." verb="sim.inject" onclick={() => doit('sim.inject', { node: n.name })} />
+    {#if !bench}<Act icon="copy" word="Duplicate" tip="Another like it beside it, with the same board, build and settings, and an identity of its own." verb="nodes.duplicate" onclick={duplicate} />{/if}
     {#if !bench}<Act icon="remove" word="Delete" tip="Takes it off the map. Undo brings it back." verb="nodes.delete" onclick={() => more('nodes.delete')} />{/if}
   </div>
 </Group>

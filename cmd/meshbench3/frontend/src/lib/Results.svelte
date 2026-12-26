@@ -5,6 +5,8 @@
   // or is it the seed.
   import { D } from './store.svelte';
   import { poll } from './parts.svelte';
+  import Fix from './Fix.svelte';
+  import { saveRun } from './files.svelte';
   import ExperimentSetup from './ExperimentSetup.svelte';
 
   type Mx = { metric: string; seeds: number[]; arms: { arm: string; values: (number | null)[] }[]; by_seed?: string };
@@ -40,7 +42,8 @@
       <tbody>{#each arms as a}<tr><td>{a.Arm}</td><td class="n">{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td class="n">{a.Delivered?.toFixed?.(1) ?? '-'}</td><td class="n">{a.TX?.toFixed?.(0) ?? '-'}</td><td class="n">{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
     {#if D.view?.exp?.verdict}<p class="say">{D.view.exp.verdict}</p>{/if}
     {#if D.view?.exp?.warning}<p class="care">Before you trust this: {D.view.exp.warning}</p>{/if}
-  {:else}<p class="note">{D.view?.exp?.warning || 'Nothing has run yet'}</p>{/if}
+  {:else if D.view?.exp?.warning}<p class="note">{D.view.exp.warning}</p>
+  {:else}<Fix status="Nothing has run yet" why="Set up says what to compare, and runs it." icon="exp" word="Set up" go={() => (tab = 'setup')} />{/if}
   {#if mx && mx.seeds.length > 1 && all.length}
     <h4>{mx.metric}, for each arm against each seed</h4>
     {#if mx.by_seed}<p class="say">{mx.by_seed}</p>{/if}
@@ -56,7 +59,7 @@
 {:else}
   {#each runs as r (r.name + r.at)}
     <label class="run"><input type="checkbox" checked={picked.includes(r.name + r.at)} onchange={() => tick(r.name + r.at)} /><span><b>{r.name}</b><small>{when(r.at)} · seed {r.seed}{r.build ? ` · ${r.build}` : ''}</small></span><em>{r.metrics?.delivered ?? '-'} delivered</em></label>
-  {:else}<p class="note" title="File, Save this run's numbers, keeps one here.">No runs saved yet</p>{/each}
+  {:else}<Fix status="No runs saved yet" why="Keeps this run's numbers as they stand now, so a later run can be put beside it." icon="save" word="Save this one" go={saveRun} />{/each}
   {#if side.length === 2}
     <table><thead><tr><th></th>{#each side as r}<th class="n">{r.name}</th>{/each}</tr></thead>
       <tbody>{#each keys as k}<tr><td>{k}</td>{#each side as r}<td class="n">{r.metrics?.[k] ?? '-'}</td>{/each}</tr>{/each}</tbody></table>

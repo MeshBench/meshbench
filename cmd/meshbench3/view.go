@@ -109,6 +109,9 @@ type View struct {
 	// until it has one.
 	Dirty bool   `json:"dirty"`
 	Name  string `json:"name"`
+	// Undo and Redo are what each would act on, in words, or empty.
+	Undo string `json:"undo"`
+	Redo string `json:"redo"`
 	// StaleLinks is a change made since the links were last measured that
 	// they do not reflect yet.
 	StaleLinks bool `json:"staleLinks"`

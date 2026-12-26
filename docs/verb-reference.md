@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 347 verbs: 295 a script may call and
+The store registers 353 verbs: 301 a script may call and
 52 the workbench calls on itself, which the socket refuses. Of those,
-347 say what they are for and 0 do not yet; the ones that
+353 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -415,6 +415,42 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ## Nodes
 
+### `edit.redo`
+
+Do the last undone change again.
+
+**Takes** nothing.
+
+**Answers** `what`, `nodes`, `undo`, `redo`. Works until another change is made, which leaves nothing to redo.
+
+**Example** - undo went one step too far
+
+```json
+{"id":1,"method":"edit.redo","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("edit.redo")`
+
+### `edit.undo`
+
+Take back the last change to the network.
+
+**Takes** nothing.
+
+**Answers** `what`, `nodes`, `undo`, `redo`. Up to 50 changes back since the network was opened: nodes placed, copied, moved, removed or renamed, their boards, builds, antennas, radios and regions, pinned links, scheduled sends and checks. What was undone is in what, and undo and redo say what is next each way. A node moved back stays running; a change to which nodes there are, or what they run, starts the run again as making it did. Refused when there is nothing to undo. What a node was told over its own console is the firmware's, and is not undone.
+
+**Example** - put back a node dragged by mistake
+
+```json
+{"id":1,"method":"edit.undo","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("edit.undo")`
+
 ### `node.aim`
 
 Turn a node's antenna towards another node, and say what that won it.
@@ -686,6 +722,30 @@ Read what a node's serial port, emulator or radio model has printed.
 ```
 
 **Client** `node.output(source)`
+
+### `node.output_save`
+
+Write everything a node has printed to a file.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `to` | string | required | the file to write, replacing one already there |
+| `source` | string | optional | which voice: serial, rom, emulator, radio; serial when absent, and anything else is refused |
+
+**Answers** `node`, `source`, `lines`, `path`. The whole file rather than the tail node.output answers with. Refused where the node has printed nothing there, or its backend has no such source.
+
+**Example** - keep a board's boot messages for a bug report
+
+```json
+{"id":1,"method":"node.output_save","params":{"node":"West Lomond","to":"/tmp/west-lomond.log"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.output_save", ...)`
 
 ### `node.output_window`
 
@@ -1221,6 +1281,28 @@ Remove a set of nodes in one rebuild, rather than one call each rebuilding the s
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.nodes.delete()`
+
+### `nodes.duplicate`
+
+Make another of a node beside it, with the same board, build, antenna, radio and regions.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `names` | array | required, primary | the nodes to copy: a list of names, or one name |
+
+**Answers** `made`, `nodes`. Each copy stands 150 m to the south east and takes the next free name: Repeater, Repeater 2, Repeater 3. It is another device: the firmware makes its own identity, and nothing the original has stored goes with it. The copies are selected. The network is put together again, so running firmware restarts.
+
+**Example** - a second repeater like the first
+
+```json
+{"id":1,"method":"nodes.duplicate","params":{"names":["R1"]}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("nodes.duplicate", ...)`
 
 ### `nodes.keep`
 
@@ -1780,6 +1862,22 @@ Put a finger on the board's panel at a point, or take it off, in the panel's own
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
+
+### `connect.list`
+
+List everything connected to a node, or waiting to be, however it is connected.
+
+**Takes** nothing.
+
+**Answers** `count`, `connections`. Each of `connections` has the `node`; `over`, which is tcp, serial, usb, phone (this computer's own Bluetooth), bluetooth (MeshBench to an emulated board's), wifi or meshbench (Messages holds the companion); `attached`, whether anything is at the other end now; `at`, the address, port or network; and `end`, the command that ends it given the node, absent where only the firmware can.
+
+**Example** - see what is holding a companion before serving it to an app
+
+```json
+{"id":1,"method":"connect.list","params":{}}
+```
+
+**Client** `wb.call("connect.list")`
 
 ### `wifi.set`
 
@@ -4935,8 +5033,10 @@ Read a deployment's nodes and say what committing them would change, before anyt
 | parameter | type | | what |
 |---|---|---|---|
 | `url` | string | optional, primary | the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none |
+| `kind` | string | optional | what the site is: corescope, which it is taken for when absent, or beacon |
+| `token` | string | optional | the key a private Beacon asks for; not kept |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
 
 **Example** - see what a deployment holds before taking it
 
@@ -4949,6 +5049,28 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `wb.import_.fetch(url)`
 
 Planned, not written: no client defines `wb.import_` yet - bringing a real deployment in; wb.live carries the feed half of it. Call the verb itself in the meantime.
+
+### `import.file`
+
+Read node positions from a CSV, KML, KMZ or GPX file and say what committing them would change.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `path` | string | required, primary | the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind |
+
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
+
+**Example** - bring in a list of sites from a spreadsheet
+
+```json
+{"id":1,"method":"import.file","params":{"path":"/home/you/sites.csv"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("import.file", ...)`
 
 ### `import.set`
 

@@ -7,6 +7,9 @@
   import { MB, TEMPLATES } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard, restoreDrawing, startFrom } from './lib/savedboards.svelte';
   import MapView from './lib/MapView.svelte';
+  import DeviceFocus from './lib/DeviceFocus.svelte';
+  import { focusable } from './lib/focus.svelte';
+  import { listenDrops } from './lib/dropfile.svelte';
   import BenchView from './lib/BenchView.svelte';
   import Inspector from './lib/Inspector.svelte';
   import Finder from './lib/Finder.svelte';
@@ -33,6 +36,8 @@
   import Splitter from './lib/Splitter.svelte';
   import { share } from './lib/across.svelte';
   import { chord } from './lib/keys';
+  import { editKey } from './lib/edits.svelte';
+  import { forgetDrawings } from './lib/benchedits.svelte';
   import { clock, drive, front as inFront, nothingOpen as noneOpen, playing as running, toggle } from './lib/drive.svelte';
   import { full, goTo, guided, setMode } from './lib/goto.svelte';
   import { docking, layout } from './lib/docks.svelte';
@@ -41,7 +46,7 @@
 
   $effect(() => { if (F.chooser) listBoards(); });
   $effect(() => { if (F.open) F.chooser = false; });
-  function openBoard(tpl: string) { startFrom(tpl); BS.saved = ''; MB.name = 'Breadboard 1'; S.lens = 'bench'; S.flow = ''; S.home = false; F.chooser = false; }
+  function openBoard(tpl: string) { startFrom(tpl); BS.saved = ''; MB.name = 'Breadboard 1'; forgetDrawings(); S.lens = 'bench'; S.flow = ''; S.home = false; F.chooser = false; }
   async function openField(how: string) {
     F.chooser = false; S.lens = 'map';
     // A network already open stays open behind the new one, in its own tab.
@@ -76,6 +81,7 @@
   }
   onMount(() => {
     listenShell();
+    listenDrops();
     const unshare = share(false), undress = wear();
     load().then(startup);
     Events.On('confirmquit', (e: any) => askQuit(e.data as string[]));
@@ -88,10 +94,11 @@
         e.preventDefault();
         if (key === 'n') F.chooser = true; else if (key === 'o') F.open = true; else if (key === 's') save(e.shiftKey); else if (key === 'w') closeFront(); else quit();
       }
+      else if (editKey(e)) { /* undo, redo or duplicate, done */ }
       else if ((mod && key === 'k') || (!typing && e.key === '/')) { e.preventDefault(); S.finder = true; (document.querySelector('.finder input') as HTMLInputElement | null)?.focus(); }
       else if (!typing && !own && e.key === ' ' && !nothingOpen) { e.preventDefault(); toggle(); }
       else if (!typing && e.key === '?') F.keys = !F.keys;
-      else if (e.key === 'Escape') { S.ctx = null; F.keys = false; S.form = ''; F.chooser = false; F.open = false; if (F.ask?.kind === 'sure') F.ask.then(false); F.ask = null; }
+      else if (e.key === 'Escape') { if (!S.ctx && !S.form && !F.ask && !F.keys && !S.finder) S.focus = false; S.ctx = null; F.keys = false; S.form = ''; F.chooser = false; F.open = false; if (F.ask?.kind === 'sure') F.ask.then(false); F.ask = null; }
     };
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener('keydown', k); unshare(); undress(); };
@@ -120,11 +127,11 @@
   // Guided always has something to say at the side; Full only when there is
   // something selected or a tool in use.
   const right = $derived(!nothingOpen && (S.guided || (docks ? layout().right.length > 0 : fixed().length > 0)));
-  const under = $derived(over && !onBoard && fieldOpen() && (!docks || layout().bottom.length > 0));
+  const under = $derived(over && (onBoard || fieldOpen()) && (!docks || layout().bottom.length > 0));
 </script>
 
 {#if D.ready}
-<div class="app" class:guided={S.guided} style:--rail="{UI.sizes.rail}px" style:--side="{UI.sizes.side}px" style:--dock="{UI.sizes.dock}px">
+<div class="app" data-file-drop-target class:guided={S.guided} style:--rail="{UI.sizes.rail}px" style:--side="{UI.sizes.side}px" style:--dock="{UI.sizes.dock}px">
   <div class="docs">
     <FileMenu />
     {#if fieldOpen()}<button type="button" class="doc" style="order:{D.view?.order ?? 0}" aria-pressed={S.lens === 'map'} onclick={() => (S.lens = 'map')}><b>{#if D.view?.dirty}<i class="dot" aria-hidden="true"></i>{/if}{D.view?.name ? title(D.view.name) : title(D.project)}</b><small>Field · {D.nodes.length} {D.nodes.length === 1 ? 'node' : 'nodes'}{#if D.view?.dirty}{' · unsaved'}{/if}</small><span role="button" tabindex="0" class="x" aria-label="Close this bench" title="Close, stopping every node on it" onclick={e => { e.stopPropagation(); closeField(); }} onkeydown={e => { if (e.key === 'Enter') closeField(); }}>×</span></button>{/if}
@@ -151,7 +158,7 @@
   <div class="body" class:left class:right>
     {#if left}<DockGroups zone="left" /><Splitter part="rail" label="Width of the panels on the left" />{/if}
     <main class="stage">
-      {#if S.lens === 'bench'}<BenchView />{:else if fieldOpen()}<MapView />{/if}
+      {#if S.lens === 'bench'}<BenchView />{:else if fieldOpen()}<MapView />{#if S.focus && focusable()}<DeviceFocus onclose={() => (S.focus = false)} />{/if}{/if}
       {#if nothingOpen}
         <div class="home"><div class="hbox">
           <h2>Nothing is open</h2>
@@ -174,8 +181,8 @@
   </div>
 
   {#if over}
-    <div class="foot">{#if under}<Splitter part="dock" label="Height of the panel under the map" />{/if}
-      <Transport showClock={onBoard || !under || S.dock !== 'Timeline'} />
+    <div class="foot">{#if under}<Splitter part="dock" label="Height of the panel under the {onBoard ? 'bench' : 'map'}" />{/if}
+      <Transport showClock={!under || S.dock !== 'Timeline'} />
       {#if under}{#if docks}<DockGroups zone="bottom" />{:else}<svelte:boundary onerror={e => broke('dock', e)}><Dock />{#snippet failed(_, reset)}<div class="broke"><b>This part stopped working</b><button type="button" class="btn" onclick={() => { S.dock = 'Timeline'; reset(); }}>Show it again</button></div>{/snippet}</svelte:boundary>{/if}{/if}
     </div>
   {/if}
@@ -185,7 +192,7 @@
     {:else}<span title={said}>{said}</span>{/if}
     {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => goTo('run', 'jobs')}>{j}</button>{/each}
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => goTo('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
-    {#if !onBoard && D.view?.capture}<span class="rec"><i></i>Recording packets to {leaf(D.view.capture)}</span><button type="button" class="lk" onclick={() => run('capture.stop')}>Stop</button>{/if}
+    {#if front?.capture}<span class="rec"><i></i>Recording packets to {leaf(front.capture)}</span><button type="button" class="lk" onclick={() => drive('capture.stop')}>Stop</button>{/if}
     {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
     <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
@@ -202,7 +209,7 @@
         <h4>Field</h4>
         <p>The real map, with hills and buildings. Put nodes where they really are and the ground decides which links work.</p>
         <div class="opts">
-          <button type="button" onclick={() => openField('import')}><b>Bring in my real network</b><small>From CoreScope, with your traffic</small></button>
+          <button type="button" onclick={() => openField('import')}><b>Bring in my real network</b><small>From CoreScope, Beacon or a file of positions</small></button>
           <button type="button" onclick={() => openField('empty')}><b>Start empty over a place</b><small>Search a town or hill</small></button>
           <button type="button" onclick={() => openField('fixture-fife-strict.json')}><b>Fife strict</b><small>58 nodes, a built-in example</small></button>
           <button type="button" onclick={() => openField('fixture-scotland-strict.json')}><b>Scotland</b><small>The national network, a built-in example</small></button>
@@ -228,7 +235,7 @@
 {#if F.keys}
   <div class="help" role="dialog" aria-label="Shortcuts">
     <h3>Getting around</h3>
-    <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
+    <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt><kbd>{chord('Z')}</kbd></dt><dd>Undo; with Shift, redo</dd><dt><kbd>{chord('D')}</kbd></dt><dd>Duplicate what is selected</dd><dt><kbd>Del</kbd></dt><dd>Remove it; undo brings it back</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt>Shift-click</dt><dd>Add to the selection</dd><dt>Scroll, drag</dt><dd>Zoom and move the map</dd><dt><kbd>?</kbd></dt><dd>This help</dd></dl>
     <div class="row"><button type="button" class="btn" onclick={() => { F.keys = false; F.system = 'help'; }}>More help</button><button type="button" class="btn" onclick={() => (F.keys = false)}>Close</button></div>
   </div>
 {/if}

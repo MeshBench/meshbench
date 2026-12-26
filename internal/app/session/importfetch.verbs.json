@@ -1,0 +1,61 @@
+{
+  "import.fetch": {
+    "what": "read a deployment's nodes and say what committing them would change, before anything in the scenario changes",
+    "params": [
+      {
+        "name": "url",
+        "type": "string",
+        "primary": true,
+        "what": "the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none"
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "what": "what the site is: corescope, which it is taken for when absent, or beacon"
+      },
+      {
+        "name": "token",
+        "type": "string",
+        "what": "the key a private Beacon asks for; not kept"
+      }
+    ],
+    "returns": [
+      "records",
+      "nodes",
+      "skipped_no_position",
+      "uncertain"
+    ],
+    "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.",
+    "example": {
+      "params": {
+        "url": "https://map.example.net"
+      },
+      "what": "see what a deployment holds before taking it"
+    }
+  },
+  "import.file": {
+    "what": "read node positions from a CSV, KML, KMZ or GPX file and say what committing them would change",
+    "params": [
+      {
+        "name": "path",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind"
+      }
+    ],
+    "returns": [
+      "records",
+      "nodes",
+      "skipped_no_position",
+      "uncertain"
+    ],
+    "answers": "As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.",
+    "example": {
+      "params": {
+        "path": "/home/you/sites.csv"
+      },
+      "what": "bring in a list of sites from a spreadsheet"
+    }
+  }
+}

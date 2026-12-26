@@ -6,6 +6,7 @@
   import { D, S, toast } from './store.svelte';
   import { opened } from './events';
   import { clock } from './files.svelte';
+  import NextStep from './NextStep.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import Act from './Act.svelte';
 
@@ -28,7 +29,7 @@
   <div class="btns"><Act icon="packet" word="Fields" long="Every field" tip="The whole dissection, in the Packet tab under the map." onclick={() => (S.dock = 'Packet')} /></div>
 {/if}
 <h4>{pk ? 'Open another' : 'Open one'}</h4>
-{#each recent as r (r.id)}<button type="button" class="row" onclick={() => open(r.id)}>{r.label}</button>{:else}<p class="dim" title="Press Play. Every transmission can be opened here, or from its mark on the Timeline.">Nothing sent yet</p>{/each}
+{#each recent as r (r.id)}<button type="button" class="row" onclick={() => open(r.id)}>{r.label}</button>{:else}<NextStep status="Nothing sent yet" once="Every transmission can be opened here, or from its mark on the Timeline." />{/each}
 
 <style>
   .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 10px}.kv dt{color:var(--faint)}.kv dd{margin:0;overflow-wrap:anywhere}

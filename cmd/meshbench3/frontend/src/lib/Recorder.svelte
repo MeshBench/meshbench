@@ -155,19 +155,19 @@
   .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
   .chk{display:flex;gap:5px;align-items:center;color:var(--dim)}
   .pre{position:relative}
-  .menu{position:absolute;top:100%;left:0;z-index:5;background:#1A1826;border:1px solid #2C2840;border-radius:min(8px,var(--round));padding:4px;display:flex;flex-direction:column;min-width:170px}
+  .menu{position:absolute;top:100%;left:0;z-index:5;background:var(--s2);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:4px;display:flex;flex-direction:column;min-width:170px}
   .menu button{all:unset;padding:7px 10px;border-radius:min(6px,var(--round));cursor:pointer;font-size:13px}
-  .menu button:hover,.menu button:focus-visible{background:#24212F}
+  .menu button:hover,.menu button:focus-visible{background:var(--s3)}
   .body{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px}
   .pick{overflow:auto;padding-right:4px;min-height:0}
-  .thing{font-size:12px;color:#C3B0FF;margin:8px 0 2px}
+  .thing{font-size:12px;color:var(--crest);margin:8px 0 2px}
   .thing:first-child{margin-top:0}
   .ch{display:grid;grid-template-columns:16px 10px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 4px;border-radius:min(5px,var(--round));cursor:pointer}
-  .ch:hover{background:#1A1826}
-  .ch i{width:10px;height:10px;border-radius:2px;border:1px solid #3a3456}
+  .ch:hover{background:var(--s2)}
+  .ch i{width:10px;height:10px;border-radius:2px;border:1px solid var(--line2)}
   .ch b{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:11.5px;color:var(--dim);white-space:nowrap}
   .ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ch small{color:#8E88A8;margin-left:3px}
+  .ch small{color:var(--faint);margin-left:3px}
   .chart{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:auto}
   .plot{flex:1;min-height:220px;position:relative}
   .plot svg{position:absolute;inset:0}
@@ -175,11 +175,11 @@
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
   .share{margin-top:10px}
   .sh{font-size:12.5px;margin-bottom:4px;display:flex;gap:6px;align-items:center}
-  .tag{color:#8E88A8;cursor:help;margin-right:-4px}
+  .tag{color:var(--faint);cursor:help;margin-right:-4px}
   .bar{display:flex;height:10px;gap:2px;border-radius:3px;overflow:hidden}
   .rows{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;margin-top:4px;color:var(--dim)}
-  .rows b{color:var(--ink,#F2EFF9);font-weight:600}
+  .rows b{color:var(--ink);font-weight:600}
   .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-  .n{font-size:12px;color:#8E88A8;margin-left:auto}
-  .why{font-size:12.5px;color:#8E88A8;margin:6px 0 0}
+  .n{font-size:12px;color:var(--faint);margin-left:auto}
+  .why{font-size:12.5px;color:var(--faint);margin:6px 0 0}
 </style>

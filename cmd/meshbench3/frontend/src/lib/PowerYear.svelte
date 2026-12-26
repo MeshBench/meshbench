@@ -76,11 +76,11 @@
   .err { color: var(--fail); font-size: 12.5px; }
   svg { width: 100%; height: auto; display: block; margin-top: 6px; touch-action: none; }
   svg text { font-size: 9px; fill: var(--dim); }
-  .grid { stroke: #2C2840; stroke-width: 1; }
+  .grid { stroke: var(--line); stroke-width: 1; }
   .line { fill: none; stroke: #8B6CFF; stroke-width: 2; stroke-linejoin: round; }
-  .worst { fill: #8B6CFF; stroke: #13111D; stroke-width: 2; }
+  .worst { fill: #8B6CFF; stroke: var(--s1); stroke-width: 2; }
   .cross { stroke: var(--dim); stroke-width: 1; }
-  .dot { fill: #F2EFF9; stroke: #13111D; stroke-width: 2; }
+  .dot { fill: var(--ink); stroke: var(--s1); stroke-width: 2; }
   .tip { font-size: 12px; color: var(--dim); margin: 2px 0 6px; min-height: 1.2em; }
-  .lk { background: none; border: 0; color: #C3B0FF; cursor: pointer; padding: 0; font: inherit; font-size: 12.5px; }
+  .lk { background: none; border: 0; color: var(--crest); cursor: pointer; padding: 0; font: inherit; font-size: 12.5px; }
 </style>

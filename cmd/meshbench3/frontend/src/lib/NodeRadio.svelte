@@ -73,6 +73,6 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 6px; }
   th, td { text-align: right; padding: 3px 0; } th:first-child { text-align: left; color: var(--dim); font-weight: 400; }
   thead th { color: var(--dim); font-weight: 500; font-size: 12px; }
-  tr.off td:last-child { color: #F2B705; }
+  tr.off td:last-child { color: var(--warn); }
   .err { color: var(--fail); font-size: 12.5px; }
 </style>

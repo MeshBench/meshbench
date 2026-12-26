@@ -7,6 +7,7 @@
   import { D, toast } from './store.svelte';
   import { F } from './files.svelte';
   import { dismiss } from './dismiss';
+  import { DROP } from './dropfile.svelte';
   import { pickBuilds } from './parts.svelte';
   import ImportBuilds from './ImportBuilds.svelte';
   import BuildBranch from './BuildBranch.svelte';
@@ -44,6 +45,8 @@
     if (!r.ok) toast(r.said);
     await read();
   }
+  // Builds dropped on the window, to look over as if they had been browsed to.
+  $effect(() => { if (DROP.builds.length) { tab = 'builds'; picked = DROP.builds; DROP.builds = []; } });
   $effect(() => { if (F.look) { F.look = false; check(); } });
   async function browse(folder: boolean) { menu = false; const p = await pickBuilds(folder); if (p.length) { tab = 'builds'; picked = p; } }
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

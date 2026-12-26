@@ -8,6 +8,8 @@
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import MapStrip from './MapStrip.svelte';
+  import { focusOn } from './focus.svelte';
+  import { duplicate } from './edits.svelte';
   import { BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
   import { MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
@@ -147,8 +149,10 @@
       { label: 'Show only who hears it', act: () => { MT.only = i; } },
       { label: 'Routes to…', act: () => { MT.routeFrom = i; } },
       { label: 'Measure from here', act: () => { MT.tool = 'measure'; MT.pts = [[D.nodes[i].lat, D.nodes[i].lon]]; } },
+      { label: 'Focus on it', act: () => focusOn(i) },
       { label: 'Open in its own window', act: () => B.OpenWindow(n, 'node') },
       { label: 'Change its build', verb: 'node.set_firmware' },
+      { label: 'Duplicate', act: duplicate },
       { label: 'Centre the map here', act: () => map.easeTo({ center: [D.nodes[i].lon, D.nodes[i].lat] }) },
       { label: 'Remove from the network', verb: 'nodes.delete' },
       { label: `Everything you can do with ${n}…`, act: () => { S.finder = true; S.query = 'node'; } },
@@ -208,7 +212,7 @@
   const dim = $derived(D.nodes.map((_, i) => dimmed(i, near)));
 </script>
 
-<div class="wrap" class:over={!S.guided} bind:clientWidth={w} bind:clientHeight={h}>
+<div class="wrap ground" class:over={!S.guided} bind:clientWidth={w} bind:clientHeight={h}>
   <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
   {#if mounted}
   <svg width={w} height={h} class="ov" aria-hidden="true" onmousedown={pass} onwheel={pass}>
