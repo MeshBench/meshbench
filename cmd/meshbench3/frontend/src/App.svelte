@@ -90,6 +90,7 @@
       // Space on a button, a slider or in a menu is that control's own.
       const own = !S.guided && (e.target as HTMLElement).closest('[role=menu],[role=menubar],[role=slider],summary');
       const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+      if (F.ask && key !== 'escape') return; // a question is answered before anything behind it
       if (mod && !e.altKey && ['n', 'o', 's', 'w', 'q'].includes(key)) {
         e.preventDefault();
         if (key === 'n') F.chooser = true; else if (key === 'o') F.open = true; else if (key === 's') save(e.shiftKey); else if (key === 'w') closeFront(); else quit();

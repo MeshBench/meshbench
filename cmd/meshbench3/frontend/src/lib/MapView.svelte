@@ -4,13 +4,14 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run, toast, openForm } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import MapStrip from './MapStrip.svelte';
   import { focusOn } from './focus.svelte';
   import { duplicate } from './edits.svelte';
   import { BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
+  import { PLACE, adds, place } from './placenode.svelte';
   import { MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
 
@@ -48,8 +49,11 @@
   // A different network in front, opened or brought forward from its tab, is
   // fitted once its nodes have arrived; the camera stays put within one.
   let shown = '';
+  const netKey = () => `${D.view?.project ?? ''}|${D.view?.name ?? ''}`;
+  // Somebody adding a node has chosen this view, so it is left as it is.
+  $effect(() => { if (MT.put) { shown = untrack(netKey); moved = true; } });
   $effect(() => {
-    const key = `${D.view?.project ?? ''}|${D.view?.name ?? ''}`;
+    const key = netKey();
     if (!map || !D.nodes.length || key === shown) return;
     if (shown || !moved) fit();
     shown = key; moved = false;
@@ -97,7 +101,7 @@
       const r = el.getBoundingClientRect();
       S.ctx = { x: r.left + e.point.x, y: r.top + e.point.y, items: [
         { label: 'Try a new repeater here', act: () => { S.guided = true; S.home = false; S.flow = 'site'; S.step = 1; S.ghost = ll; } },
-        { label: 'Place a node here', act: () => openForm('nodes.place', { lat: ll[0].toFixed(5), lon: ll[1].toFixed(5) }) },
+        ...PLACE.map(([kind, label]) => ({ label: `${adds(label)} here`, act: () => place(kind, ll) })),
         { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
         { label: 'Fit the whole network', act: fit },
         { label: 'Coverage of this view', verb: 'coverage.map' },

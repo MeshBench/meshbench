@@ -1,5 +1,6 @@
 // What the menu bar holds. Each line does what a control elsewhere in the
 // window does, through the same function, so the two never disagree.
+import { PLACE, place } from './placenode.svelte';
 import { D, S, SPEEDS, UI, act, look, openForm, resetLayout, run, setScale, toast } from './store.svelte';
 import { B, BB } from './api';
 import { F, closeFront, fieldOpen, mine, momentName, openNet, quit, save, saveRun, title } from './files.svelte';
@@ -55,7 +56,7 @@ const editItems = (): Item[] => [
   { label: 'Remove', key: 'Del', off: !canCopy(), tip: 'Takes it away. Undo brings it back.', act: () => remove() },
 ];
 const networkItems = (): Item[] => [
-  { label: 'Place a node…', off: !field(), act: () => openForm('nodes.place') },
+  { label: 'Add a node', off: !field(), tip: 'In the middle of the map. Right-click the map to put one where you point.', sub: [...PLACE.map(([kind, label]) => ({ label, act: () => place(kind) })), rule, { label: 'With exact settings…', act: () => openForm('nodes.place') }] },
   { label: 'Bring in a real network…', act: () => goTo('build', 'import') },
   { label: 'Study area…', off: !field(), act: () => goTo('build', 'area') },
   { label: 'Change many nodes…', off: !field(), act: () => goTo('run', 'fleet') },

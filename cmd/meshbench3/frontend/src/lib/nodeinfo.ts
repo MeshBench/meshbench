@@ -25,6 +25,19 @@ export async function doit(bench: boolean, verb: string, params: Record<string, 
   return r;
 }
 
+// advert has a node say it is here. A companion only does so for the app on the
+// end of its link, so with none there the workbench connects first.
+export async function advert(bench: boolean, node: string, phone: boolean): Promise<Said> {
+  if (!phone) return doit(bench, 'console.type', { node, command: 'advert' });
+  const api = apiOf(bench), link = async () => ((await api.Ask('companion.state', { node })) as any)?.link;
+  if (!(await link())) {
+    const r = await api.Do('companion.connect', { node });
+    if (!r.ok) { toast(r.said); return r; }
+    for (let i = 0; i < 30 && (await link()) !== 'connected'; i++) await new Promise(f => setTimeout(f, 200));
+  }
+  return doit(bench, 'companion.advert', { node, flood: 'true' });
+}
+
 // typeAt sends a node one line at its own serial port, or over the air from
 // another node's companion.
 export const typeAt = (bench: boolean, node: string, text: string, via = '') =>

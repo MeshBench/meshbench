@@ -1,8 +1,9 @@
 // The run in front, and what drives it: the Field's session, or the
 // Breadboard's own. The top bar in Guided, the bar over the timeline in Full,
 // the Run menu and the space bar all go through here.
+import { place } from './placenode.svelte';
 import { B, BB } from './api';
-import { D, S, FASTEST, SPEEDS, ensureReady, openForm, run, toast } from './store.svelte';
+import { D, S, FASTEST, SPEEDS, ensureReady, run, toast } from './store.svelte';
 import { BV } from './board.svelte';
 import { again, fieldOpen, F } from './files.svelte';
 
@@ -20,7 +21,7 @@ export async function drive(verb: string, p: Record<string, string> = {}) {
 }
 export async function toggle() {
   const on = playing() || starting();
-  if (!on && !(front()?.nodes ?? []).length) return toast('There is nothing to run yet.', onBoard() ? '' : 'Add a repeater', onBoard() ? null : () => openForm('nodes.place'));
+  if (!on && !(front()?.nodes ?? []).length) return toast('There is nothing to run yet.', onBoard() ? '' : 'Add a repeater', onBoard() ? null : () => place());
   if (!on && !(await ensureReady(onBoard() ? BB : B))) return;
   await drive(on ? 'sim.pause' : 'sim.play');
 }

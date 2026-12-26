@@ -67,9 +67,10 @@ type Client struct {
 
 // Search asks for places matching a name, polygons included.
 //
-// Only results that carry area come back: a search for "Perth" also matches
-// bus stops and a city in Australia, and offering a point as a boundary would
-// let someone filter a network down to nothing.
+// Results that carry area come first: a search for "Perth" also matches bus
+// stops, and offering a point as a boundary would let someone filter a network
+// down to nothing. Where nothing has one, a hill or a small village does as the
+// country round it.
 func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 	base := c.BaseURL
 	if base == "" {
@@ -101,6 +102,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 	var rows []struct {
 		Name        string          `json:"name"`
 		DisplayName string          `json:"display_name"`
+		Category    string          `json:"category"`
 		Type        string          `json:"type"`
 		GeoJSON     json.RawMessage `json:"geojson"`
 		Lat         string          `json:"lat"`
@@ -110,8 +112,11 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		return nil, fmt.Errorf("boundary: unparseable search result: %w", err)
 	}
 
-	var out []Found
+	var out, points []Found
 	for _, r := range rows {
+		if f, ok := around(r.Name, r.DisplayName, r.Category, r.Type, r.Lat, r.Lon); ok {
+			points = append(points, f)
+		}
 		if len(r.GeoJSON) == 0 {
 			continue
 		}
@@ -136,7 +141,10 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		c.cache(name, r.GeoJSON)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no town or area called %q was found; check the spelling, or try a bigger place nearby", query)
+		out = points
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no town, hill or area called %q was found; check the spelling, or try a bigger place nearby", query)
 	}
 	return out, nil
 }

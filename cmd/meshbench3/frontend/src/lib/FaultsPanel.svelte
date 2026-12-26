@@ -3,8 +3,9 @@
   // by what is being tested rather than by the verb. The commonest test comes
   // first, and its packet is one the run already heard, so nobody has to type
   // hex unless they want to.
+  import { place } from './placenode.svelte';
   import { B } from './api';
-  import { D, ensureReady, openForm, toast } from './store.svelte';
+  import { D, ensureReady, toast } from './store.svelte';
   import Fix from './Fix.svelte';
   import { clock } from './files.svelte';
   import { whyNoFirmware } from './parts.svelte';
@@ -110,7 +111,7 @@
   <p class="d tell">Puts them on the companion port, as if an app had sent them.</p>
   {#if !connected.length}
     {#if anyComp}<Fix status="No companion connected" why="An app has to hold {anyComp}'s companion port, as a phone would." icon="links" word="Connect" verb="companion.connect" go={async () => toast((await B.Do('companion.connect', { node: anyComp })).said)} />
-    {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />{/if}
+    {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => place('companion')} />{/if}
   {:else}
     <label class="row"><span class="n">Node</span><select bind:value={rawNode}>{#each connected as n}<option>{n}</option>{/each}</select></label>
     <input class="mono" bind:value={bytes} placeholder="3c 05 00 01 ff" aria-label="Bytes, in hex" />
@@ -128,7 +129,7 @@
   {#if anyComp}
     <p class="d tell">A frame no app would send, to the first companion in the network: {anyComp}.</p>
     <button type="button" class="btn" style="justify-self:start" data-verb="bench.stray" onclick={stray}>Send</button>
-  {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />{/if}
+  {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => place('companion')} />{/if}
 </div>
 
 <style>

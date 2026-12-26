@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { place } from './placenode.svelte';
   import { goTo } from './goto.svelte';
   import { comparable } from './fwwords';
   import LinkPanel from './LinkPanel.svelte';
@@ -166,7 +167,7 @@
         <div class="btns"><button type="button" class="btn pri" onclick={home}>Keep it</button><button type="button" class="btn" onclick={async () => { await call('nodes.delete', { node: SITE }); S.ghost = null; S.step = 0; }}>Remove it and try another spot</button></div>
       {/if}
     {:else if S.flow === 'msg'}
-      {#if !comps.length}<p class="note">This network has no companions, and a message needs one to be sent from and one to arrive at.</p><button type="button" class="btn" onclick={() => openForm('nodes.place')}>Add a companion</button>
+      {#if !comps.length}<p class="note">This network has no companions, and a message needs one to be sent from and one to arrive at.</p><button type="button" class="btn" onclick={() => place('companion')}>Add a companion</button>
       {:else if S.step === 0}
         <label class="fld">From<select bind:value={from}>{#each comps as c}<option>{c}</option>{/each}</select></label>
         <label class="fld">Watch it arrive at<select bind:value={to}>{#each comps as c}<option>{c}</option>{/each}</select></label>

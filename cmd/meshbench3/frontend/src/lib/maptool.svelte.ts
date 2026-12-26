@@ -20,6 +20,7 @@ export const MT = $state({
   measured: null as null | { km: number; bearing: number },
   coverage: '', // what the coverage drawn is of, empty when there is none
   covKey: [] as { colour: string; says: string }[], // what its colours mean
+  put: 0, // bumped as a node is added, so the view is left where it is
   centre: 0, // bumped to ease the map onto the selected node
   // What the map draws, by the names its buttons show.
   layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,

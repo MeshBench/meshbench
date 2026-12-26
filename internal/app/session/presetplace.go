@@ -133,6 +133,9 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	// firmware strategy, they were adding a repeater to this network.
 	node.Firmware = firmwareOfNeighbours(s.nodes, node.Kind)
 	nodes := append(append([]scenario.Node(nil), s.nodes...), node)
+	if node.Kind.RunsFirmware() && node.Firmware.Version == "" {
+		pinFirst(nodes[len(nodes)-1:])
+	}
 	s.buildSeeded(nodes, s.freqMHz, s.seed)
 	w.Nodes = keepSelected(w.Nodes, stateNodes(nodes))
 	// Not s.links() here: that measures every pair, inline, on the
@@ -147,10 +150,18 @@ func (s *Sim) placeNode(st *state.Store, w *state.World, p any) (any, error) {
 	}, nil
 }
 
+// pinFirst pins the first node of its kind, which has nobody to copy. The newest
+// build on this computer runs straight away; with none here it is the newest
+// released, which Play offers to download.
+func pinFirst(mine []scenario.Node) {
+	if pinFrom(mine, latestNativeByRole()) == 0 {
+		pinFrom(mine, newestPublishedNative())
+	}
+}
+
 // firmwareOfNeighbours is the build most nodes of the same application
 // already run - a placed node joins this mesh, not an abstract one. A mesh
-// with no such nodes leaves the ref empty, and sim.start's own message
-// says what to pin.
+// with no such nodes leaves the ref empty.
 func firmwareOfNeighbours(nodes []scenario.Node, kind scenario.Kind) scenario.FirmwareRef {
 	app := kind.Application()
 	if app == "" {

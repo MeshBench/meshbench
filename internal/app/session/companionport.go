@@ -211,5 +211,12 @@ func (s *Sim) typeOpening(node string, en *engine.Node, stream engine.CompanionS
 	for i := uint8(0); i < companionChannelSlots; i++ {
 		_ = stream.Type(compFrame(proto.GetChannel(i)))
 	}
+	// And whatever arrived while no phone was connected, which the node keeps
+	// until one asks. The next tick asks, and each answer asks for the next.
+	if c := s.comps[node]; c != nil {
+		c.mu.Lock()
+		c.waiting = true
+		c.mu.Unlock()
+	}
 	return stream.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 }

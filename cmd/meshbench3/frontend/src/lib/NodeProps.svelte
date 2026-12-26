@@ -24,7 +24,7 @@
   import { duplicate } from './edits.svelte';
   import { focusOn } from './focus.svelte';
   import { wipe } from './wipe';
-  import { apiOf, canStart, doit as run, typeAt, type Info } from './nodeinfo';
+  import { advert, apiOf, canStart, doit as run, typeAt, type Info } from './nodeinfo';
 
   let { n, onsend, bench = false, children, power, onstartup, named = $bindable(undefined) }: {
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: Snippet; power?: Snippet; named?: string;
@@ -71,7 +71,7 @@
       <Prop name="Board">{n.board || '-'}{n.emulated ? ', emulated' : ''}</Prop>
     {/if}
     <div class="btns">
-      {#if on}<Act icon="advert" word="Advert" long="Send an advert" tip="Its own firmware tells the mesh it is here." verb={holds ? 'companion.advert' : 'console.type'} onclick={() => (holds ? doit('companion.advert', { node: n.name, flood: 'true' }) : doit('console.type', { node: n.name, command: 'advert' }))} />
+      {#if on}<Act icon="advert" word="Advert" long="Send an advert" tip="Its own firmware tells the mesh it is here." verb={holds ? 'companion.advert' : 'console.type'} onclick={() => advert(bench, n.name, holds)} />
         <Act icon="reset" word="Restart" verb="node.start" tip="Stops its firmware and starts it again. What it saved is kept." onclick={again} /><Act icon="stop" word="Stop" verb="node.stop" tip="Turns it off, so it is not on the air." onclick={() => doit('node.stop', { node: n.name })} />{/if}
       {#if !bench}<Act icon="fit" word="Focus" long="Focus on this node" tip="Its screen, what it prints, its port, debugger and readings, over the whole map." onclick={() => focusOn()} />{/if}
       <Act icon="wipe" word="Wipe…" verb="node.wipe" tip="Puts it back to a fresh node: its keys, settings and messages go." onclick={() => wipe(bench, n.name, on)} />

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -12,6 +13,8 @@ type Projects struct {
 	Mine    []string `json:"mine"`
 	Shipped []string `json:"shipped"`
 	Dir     string   `json:"dir"`
+	// Shown is Dir as a person reads it, with their own folder as ~.
+	Shown string `json:"shown"`
 }
 
 // Projects lists what Open offers. With the bench closed it answers what it
@@ -27,6 +30,7 @@ func (b *Bridge) Projects() Projects {
 	m, _ := r.Value.(map[string]any)
 	out := Projects{}
 	out.Dir, _ = m["dir"].(string)
+	out.Shown = fromHome(out.Dir)
 	shipped := map[string]bool{}
 	for _, x := range anyStrings(m["fixtures"]) {
 		out.Shipped = append(out.Shipped, x)
@@ -322,4 +326,16 @@ func (b *Bridge) networkName() string {
 		name = "this network"
 	}
 	return name
+}
+
+// fromHome is a path with the user's own folder written as ~.
+func fromHome(path string) string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path
+	}
+	if rest, ok := strings.CutPrefix(path, home+string(filepath.Separator)); ok {
+		return "~" + string(filepath.Separator) + rest
+	}
+	return path
 }

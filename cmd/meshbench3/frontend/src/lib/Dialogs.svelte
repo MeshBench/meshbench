@@ -8,6 +8,9 @@
   import { S } from './store.svelte';
   let name = $state('');
   $effect(() => { if (F.ask?.kind === 'name') name = F.ask.value; });
+  // The box is typed into straight away, once the menu that opened it has
+  // given the keyboard back.
+  function ready(el: HTMLInputElement) { const t = setTimeout(() => { el.focus(); el.select(); }, 30); return { destroy: () => clearTimeout(t) }; }
   $effect(() => { if (F.open) listProjects(); });
   async function answer(v: any) { const a = F.ask; F.ask = null; if (a) await (a.then as (x: any) => Promise<void>)(v); }
   // A question of yes or no is waited on, so closing it has to answer no.
@@ -44,7 +47,7 @@
     <h3>{F.ask.title}</h3>
     {#if F.ask.kind === 'name'}
       <form onsubmit={e => { e.preventDefault(); if (name.trim() || (F.ask as any).blank) answer(name.trim()); }}>
-        <label>{F.ask.label ?? 'Name'}<!-- svelte-ignore a11y_autofocus --><input bind:value={name} autofocus /></label>
+        <label>{F.ask.label ?? 'Name'}<input bind:value={name} use:ready /></label>
         <p class="note">{F.ask.note}</p>
         <div class="row"><span class="sp"></span><button type="button" class="btn" onclick={() => (F.ask = null)}>Cancel</button><button type="submit" class="btn pri" disabled={!name.trim() && !F.ask.blank}>{F.ask.yes ?? 'Save'}</button></div>
       </form>

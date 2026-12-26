@@ -13,7 +13,7 @@ export type Ask =
 
 export const F = $state({
   open: false, chooser: false, keys: false, ask: null as null | Ask, board: false,
-  mine: [] as string[], shipped: [] as string[], dir: '',
+  mine: [] as string[], shipped: [] as string[], dir: '', shown: '',
   // look has the Firmware page ask for releases as it opens: somebody pressed a
   // button for a build that is not here.
   look: false,
@@ -39,7 +39,7 @@ export function title(p: string) {
 
 export async function listProjects() {
   const p = await B.Projects();
-  F.mine = p.mine ?? []; F.shipped = p.shipped ?? []; F.dir = p.dir;
+  F.mine = p.mine ?? []; F.shipped = p.shipped ?? []; F.dir = p.dir; F.shown = p.shown;
 }
 
 // openNet loads a network onto the Field. With unsaved changes on it, it asks
@@ -93,7 +93,7 @@ export async function save(as = false) {
     if (!r.missing?.length) return elsewhere(r.said);
   }
   return new Promise<void>(done => {
-    F.ask = { kind: 'name', title: as ? 'Save as' : `Save ${title(D.project)}`, value: suggest(), note: `Saved with your other networks, in ${F.dir || 'your MeshBench folder'}`,
+    F.ask = { kind: 'name', title: as ? 'Save as' : `Save ${title(D.project)}`, value: suggest(), note: `Saved with your other networks, in ${F.shown || 'your MeshBench folder'}`,
       then: async name => {
         await listProjects();
         // Its own name again is an ordinary save.
