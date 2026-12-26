@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 355 verbs: 302 a script may call and
+The store registers 356 verbs: 303 a script may call and
 53 the workbench calls on itself, which the socket refuses. Of those,
-355 say what they are for and 0 do not yet; the ones that
+356 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4758,6 +4758,24 @@ Take a finished route search onto the world, which is the only place the paths b
 **Answers** `routes`. Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it.
 
 **Client** none: the planner publishing its answer, or why it failed
+
+### `plan.weak_points`
+
+Find the repeaters whose loss would cut other nodes off from the rest of the network, worst first.
+
+**Takes** nothing.
+
+**Answers** `weak`, `spare`, `alone`. `weak` is one row for each such repeater: its `node` name and `cut_off`, the nodes that could no longer reach the largest part of the network without it. `spare` is how many of the connected repeaters could be lost with nobody else cut off. `alone` is who cannot reach the largest part already. Only links that close in both directions count, and only repeaters pass messages on. It is worked out from the measured links rather than from a run, so it says nothing about how busy a repeater is, and it refuses while the links are still being measured.
+
+**Example** - find the repeater everything depends on
+
+```json
+{"id":1,"method":"plan.weak_points","params":{}}
+```
+
+**Client** `wb.study.weak_points()`
+
+Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
 
 ### `power.weather`
 

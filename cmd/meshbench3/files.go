@@ -231,7 +231,7 @@ var asks = map[string]bool{
 	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true, "coverage.fetch_ground": true,
 	"sim.kind": true, "firmware.needed": true, "firmware.download": true, "firmware.set": true,
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
-	"ui.scale": true, "environ.fetch": true, "environ.list": true, "job.cancel": true, "firmware.state": true,
+	"ui.scale": true, "environ.fetch": true, "environ.list": true, "plan.weak_points": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
 	"firmware.details": true, "firmware.update": true, "node.linux": true, "board.matrix": true, "board.probe": true,
 	"experiment.state": true, "nodes.scores": true, "firmware.sources": true, "firmware.sources.check": true,

@@ -15,4 +15,5 @@ func init() {
 	session.RegisterDomain(registerCoverageVerbs)
 	session.RegisterDomain(registerCoverageMap)
 	session.RegisterDomain(registerCoverageGround)
+	session.RegisterDomain(registerWeakPoints)
 }

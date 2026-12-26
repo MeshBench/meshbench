@@ -1,0 +1,16 @@
+{
+  "plan.weak_points": {
+    "what": "find the repeaters whose loss would cut other nodes off from the rest of the network, worst first",
+    "returns": [
+      "weak",
+      "spare",
+      "alone"
+    ],
+    "answers": "`weak` is one row for each such repeater: its `node` name and `cut_off`, the nodes that could no longer reach the largest part of the network without it. `spare` is how many of the connected repeaters could be lost with nobody else cut off. `alone` is who cannot reach the largest part already. Only links that close in both directions count, and only repeaters pass messages on. It is worked out from the measured links rather than from a run, so it says nothing about how busy a repeater is, and it refuses while the links are still being measured.",
+    "example": {
+      "params": {},
+      "what": "find the repeater everything depends on",
+      "runnable": true
+    }
+  }
+}

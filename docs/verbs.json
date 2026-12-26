@@ -5785,6 +5785,20 @@
       ],
       "answers": "Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it."
     },
+    "plan.weak_points": {
+      "what": "find the repeaters whose loss would cut other nodes off from the rest of the network, worst first",
+      "returns": [
+        "weak",
+        "spare",
+        "alone"
+      ],
+      "answers": "`weak` is one row for each such repeater: its `node` name and `cut_off`, the nodes that could no longer reach the largest part of the network without it. `spare` is how many of the connected repeaters could be lost with nobody else cut off. `alone` is who cannot reach the largest part already. Only links that close in both directions count, and only repeaters pass messages on. It is worked out from the measured links rather than from a run, so it says nothing about how busy a repeater is, and it refuses while the links are still being measured.",
+      "example": {
+        "params": {},
+        "what": "find the repeater everything depends on",
+        "runnable": true
+      }
+    },
     "power.weather": {
       "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the average months",
       "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."

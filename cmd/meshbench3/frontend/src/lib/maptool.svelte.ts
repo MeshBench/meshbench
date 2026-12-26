@@ -11,6 +11,7 @@ export const MT = $state({
   kinds: [] as string[], // kind groups shown at full strength; empty is all
   only: -1, // a node whose hearers are the only ones not dimmed
   name: '', // a name filter from search
+  among: [] as string[], // the only nodes a panel wants at full strength; empty is all
   pts: [] as [number, number][], // measure, lat and lon
   box: null as null | { x0: number; y0: number; x1: number; y1: number },
   drag: null as null | { i: number; lat: number; lon: number },
@@ -91,6 +92,7 @@ export function dimmed(i: number, near: Set<number> | null): boolean {
   if (!n) return false;
   if (MT.kinds.length && !GROUPS.some(([g, , f]) => MT.kinds.includes(g) && f(n.kind))) return true;
   if (near && !near.has(i)) return true;
+  if (MT.among.length && !MT.among.includes(n.name)) return true;
   if (MT.name && !n.name.toLowerCase().includes(MT.name.toLowerCase())) return true;
   return false;
 }

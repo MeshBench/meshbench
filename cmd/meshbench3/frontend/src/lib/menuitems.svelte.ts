@@ -63,6 +63,7 @@ const networkItems = (): Item[] => [
   rule,
   { label: 'Terrain and buildings…', off: !field(), act: () => goTo('build', 'ground') },
   { label: 'Coverage…', off: !field(), act: () => goTo('build', 'coverage') },
+  { label: 'Weak points…', off: !field(), tip: 'The repeaters whose loss would cut other nodes off', act: () => goTo('explain', 'weak') },
   { label: 'Measure every link again', off: !field(), act: () => run('links.recompute') },
   rule,
   { label: 'Firmware library…', act: () => (F.system = 'firmware') },

@@ -94,6 +94,9 @@ func (s *Sim) ResidualsOf(obs []state.Observed, links []state.Link, nodes []stat
 // Warm measures the link matrix for the engine as it stands.
 func (s *Sim) Warm(st *state.Store, nodes int) { s.warm(st, nodes) }
 
+// Warming is whether the links are being measured now.
+func (s *Sim) Warming() bool { return s.warming() }
+
 // Rebuild rebuilds the engine at the current seed.
 func (s *Sim) Rebuild(w *state.World) error { return s.rebuild(w) }
 

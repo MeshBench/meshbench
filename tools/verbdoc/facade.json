@@ -205,6 +205,7 @@
     "energy.for_selection": "wb.study.energy()",
     "plan.routes": "wb.study.plan(a, b)",
     "plan.set": "",
+    "plan.weak_points": "wb.study.weak_points()",
     "replay.listed": "",
     "replay.fetched": "",
     "replay.reading": "",

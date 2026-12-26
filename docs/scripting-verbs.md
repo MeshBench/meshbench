@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**302**<!--verbdoc:public--> public verbs a script can call and
-**53**<!--verbdoc:internal--> internal callbacks it cannot, **355**<!--verbdoc:total-->
+**303**<!--verbdoc:public--> public verbs a script can call and
+**53**<!--verbdoc:internal--> internal callbacks it cannot, **356**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **302**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
-  the workbench keeps to itself, **355**<!--verbdoc:total--> registered in
+- **303**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
+  the workbench keeps to itself, **356**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -381,6 +381,7 @@ Two verbs are **not** in this table:
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.routes` | `from` string, `to` string | `from`, `to`, `gap` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
+| `plan.weak_points` | — | `weak`, `spare`, `alone` | `wb.study.weak_points()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `power.weather` | — | — | *none* — the weather fetch handing its year back |
 | `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
 

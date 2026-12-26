@@ -129,6 +129,8 @@ var modes = []Mode{
 				[]string{"link budget", "profile", "fresnel", "path loss", "db", "why no link"}, nil, false},
 			{"routes", "Routes", "Paths a message could take between two nodes.",
 				[]string{"plan.routes"}, []string{"route", "path", "hops", "between"}, nil, false},
+			{"weak", "Weak points", "The repeaters whose loss would cut other nodes off.",
+				[]string{"plan.weak_points"}, []string{"single point of failure", "depends on", "critical", "backbone", "fails", "resilience", "what if"}, nil, false},
 			{"wf", "Waterfall", "200 ms of what a receiver hears.",
 				[]string{"waterfall.capture", "node.truerf"}, []string{"waterfall", "spectrum", "sdr", "chirp", "interference"}, nil, false},
 			{"stats", "Scoreboard", "Per-node sent, heard, duty and redundancy.",
