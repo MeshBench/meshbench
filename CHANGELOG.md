@@ -217,6 +217,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Starting an nRF52 board no longer makes Windows ask about Renode.** The
+  board's console listened on every address the computer has; it now listens on
+  this computer only, which also keeps its command line off the network
 - A yagi given only a gain answered a beamwidth and a front-to-back of nought
   while it was worked out with 50 degrees and 20 dB. `node.antenna` answers
   those
