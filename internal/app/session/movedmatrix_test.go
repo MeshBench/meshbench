@@ -42,6 +42,7 @@ func overRidge(t *testing.T, missing *bool) (*state.Store, *Sim) {
 
 // A network whose node was moved and measured there opens again with the links
 // of the places it was drawn at, not of the place the node was dragged to.
+// Moving it is what measures them: nobody has to ask for the links again.
 func TestAMovedNodesLinksAreNotFiledUnderTheOldLayout(t *testing.T) {
 	st, s := overRidge(t, nil)
 	drawn := append([]scenario.Node(nil), s.nodes...)
@@ -49,9 +50,6 @@ func TestAMovedNodesLinksAreNotFiledUnderTheOldLayout(t *testing.T) {
 
 	if _, err := st.Do(t.Context(), "nodes.move", map[string]any{
 		"node": "West Lomond", "lat": 56.21, "lon": -3.21}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.Do(t.Context(), "links.recompute", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitLinks(t, st)

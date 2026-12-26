@@ -14,6 +14,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/terrain"
@@ -162,10 +163,10 @@ func groundNote(g state.Ground) string {
 // The caller puts the ground in its own result as well. This puts it where the
 // interface reads it and where the log keeps it; a study is read in three
 // places and the caveat has to survive all three.
-func NoteGround(w *state.World, verb string, g state.Ground) {
+func NoteGround(w *state.World, g state.Ground) {
 	w.Ground = g
 	if g.Note != "" {
-		w.Say(verb + ": " + g.Note)
+		w.Say(strings.ToUpper(g.Note[:1]) + g.Note[1:])
 	}
 }
 
@@ -179,7 +180,7 @@ func NoteGround(w *state.World, verb string, g state.Ground) {
 // because an offline run over cached ground is exactly what refusing downloads
 // is for.
 func StudyGround(w *state.World, verb string, g state.Ground) error {
-	NoteGround(w, verb, g)
+	NoteGround(w, g)
 	if g.Bare() && !g.Chosen {
 		return fmt.Errorf("%s: %s", verb, g.Note)
 	}

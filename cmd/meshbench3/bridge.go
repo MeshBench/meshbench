@@ -113,14 +113,14 @@ type Bridge struct {
 	recovery *recovery
 	settled  chan struct{} // closed once the first network has opened
 
-	mu                sync.Mutex
-	view              View
-	lastSeq           uint64
-	sides             map[string]SideWindow // open beside the main one, by name
-	dirty, staleLinks bool
-	jseq              int64
-	projects          Projects
-	nameOf            string // the network b.name was given to: see called
+	mu       sync.Mutex
+	view     View
+	lastSeq  uint64
+	sides    map[string]SideWindow // open beside the main one, by name
+	dirty    bool
+	jseq     int64
+	projects Projects
+	nameOf   string // the network b.name was given to: see called
 	// spare is another bench's session, which settings are read through
 	// while this one is closed.
 	spare      func() *live
@@ -244,7 +244,7 @@ func (b *Bridge) refresh(force bool) bool {
 		// have the next save write this one over it.
 		b.name, b.nameOf = "", s.Project
 	}
-	same := b.view.Dirty == b.dirty && b.view.StaleLinks == b.staleLinks && b.view.Name == b.name &&
+	same := b.view.Dirty == b.dirty && b.view.Name == b.name &&
 		b.view.Capture == s.CapturePath && b.view.Starting == (b.starting.Load() && !s.Playing)
 	if !force && s.Seq == b.lastSeq && same {
 		return false
@@ -257,7 +257,7 @@ func (b *Bridge) refresh(force bool) bool {
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		Factor: session.SpeedFactor(s.StepMs), Warnings: slices.Clone(s.Warnings), Session: b.frontID(),
-		Undo: s.Undo, Redo: s.Redo, Area: areaBox(s.Areas), StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
+		Undo: s.Undo, Redo: s.Redo, Area: areaBox(s.Areas), RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
 		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
 	for _, n := range s.Nodes {

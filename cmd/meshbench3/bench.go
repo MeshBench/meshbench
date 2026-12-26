@@ -90,7 +90,7 @@ func (b *Bridge) attach(st *state.Store, sm *session.Sim) {
 	b.sess = l
 	b.smu.Unlock()
 	b.mu.Lock()
-	b.lastSeq, b.dirty, b.staleLinks, b.jseq = 0, false, false, -1
+	b.lastSeq, b.dirty, b.jseq = 0, false, -1
 	b.mu.Unlock()
 }
 
@@ -158,30 +158,19 @@ var dirtying = map[string]bool{
 	"schedule.add": true, "schedule.clear": true, "schedule.remove": true, "assert.add": true, "assert.remove": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
 }
 
-// moving are the verbs after which the measured links no longer describe the
-// network: a node elsewhere, an antenna turned, a radio changed.
-var moving = map[string]bool{
-	"nodes.move": true, "nodes.antenna": true, "node.aim": true, "node.set_board": true,
-	"radio.preset": true, "rf.excess_loss": true, "validate.calibrate": true,
-}
-
-// noteChange keeps the unsaved and stale-links flags in step with one
+// noteChange keeps the unsaved flag in step with one
 // command the session carried out; had is whether it was given anything,
 // since a verb asked with nothing only reads.
 func (b *Bridge) noteChange(verb string, had bool) {
 	switch verb {
 	case "project.open", "project.new":
-		b.dirty, b.staleLinks = false, false
+		b.dirty = false
 		return
 	case "project.save":
 		b.dirty = false
 		return
-	// Each measures the links again itself.
 	case "edit.undo", "edit.redo":
-		b.dirty, b.staleLinks = true, false
-		return
-	case "links.recompute":
-		b.staleLinks = false
+		b.dirty = true
 		return
 	}
 	// Two take no parameters, and are changes all the same.
@@ -190,9 +179,6 @@ func (b *Bridge) noteChange(verb string, had bool) {
 	}
 	if dirtying[verb] {
 		b.dirty = true
-	}
-	if moving[verb] {
-		b.staleLinks = true
 	}
 }
 

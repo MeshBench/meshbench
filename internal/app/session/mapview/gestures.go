@@ -105,6 +105,7 @@ func registerMapGestures(st *state.Store, s *session.Sim) {
 				// node are forgotten, so an attached SDR client hears the
 				// new position on the next window.
 				s.MoveNode(w, i, lat, lon)
+				s.Warm(st, len(w.Nodes))
 				// Both spellings in the reply too, so a caller reading either
 				// one back gets the node it moved.
 				return map[string]any{

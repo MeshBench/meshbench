@@ -147,8 +147,8 @@ func TestFieldClosesAndOpensAgain(t *testing.T) {
 	if r := b.Do("nodes.move", map[string]string{"node": "Markinch", "lat": "56.21", "lon": "-3.14"}); !r.OK {
 		t.Fatal(r.Said)
 	}
-	if v := b.View(); !v.Dirty || !v.StaleLinks || v.Name != "" {
-		t.Fatalf("after a move: dirty %v, stale %v, name %q", v.Dirty, v.StaleLinks, v.Name)
+	if v := b.View(); !v.Dirty || v.Name != "" {
+		t.Fatalf("after a move: dirty %v, name %q", v.Dirty, v.Name)
 	}
 	if names := unsavedOf(b); len(names) != 1 || names[0] != "fife-strict" {
 		t.Fatalf("unsaved: %v", names)

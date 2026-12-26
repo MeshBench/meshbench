@@ -17,10 +17,10 @@ const maxFields = 4
 // playing if it was, and what the window knew about it waits here until its
 // tab is clicked.
 type parked struct {
-	l                 *live
-	name, nameOf      string
-	dirty, staleLinks bool
-	jseq              int64
+	l            *live
+	name, nameOf string
+	dirty        bool
+	jseq         int64
 }
 
 // FieldTab is a Field behind the one in front, as its tab shows it.
@@ -74,7 +74,7 @@ func (b *Bridge) park() {
 		l.srv = nil
 	}
 	b.mu.Lock()
-	b.parked = append(b.parked, parked{l: l, name: b.name, nameOf: b.nameOf, dirty: b.dirty, staleLinks: b.staleLinks, jseq: b.jseq})
+	b.parked = append(b.parked, parked{l: l, name: b.name, nameOf: b.nameOf, dirty: b.dirty, jseq: b.jseq})
 	b.mu.Unlock()
 }
 
@@ -92,7 +92,7 @@ func (b *Bridge) front(p parked) {
 	b.smu.Unlock()
 	b.mu.Lock()
 	b.name, b.nameOf = p.name, p.nameOf
-	b.dirty, b.staleLinks, b.jseq, b.lastSeq = p.dirty, p.staleLinks, p.jseq, 0
+	b.dirty, b.jseq, b.lastSeq = p.dirty, p.jseq, 0
 	b.mu.Unlock()
 }
 

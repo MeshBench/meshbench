@@ -115,9 +115,6 @@ type View struct {
 	// Area is the box round the study area, west, south, east, north, or
 	// empty: where the map opens while there are no nodes to fit.
 	Area []float64 `json:"area"`
-	// StaleLinks is a change made since the links were last measured that
-	// they do not reflect yet.
-	StaleLinks bool `json:"staleLinks"`
 	// RunUntil is the simulated second a run to a time stops at; zero is open.
 	RunUntil float64 `json:"runUntil"`
 	// Capture is the file packets are being recorded to, empty when none

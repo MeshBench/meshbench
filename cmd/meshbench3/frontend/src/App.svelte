@@ -112,7 +112,6 @@
   // A run sent to a time, while it is getting there.
   const runTo = $derived(front && running() && front.runUntil > clock() ? front.runUntil : 0);
   const runPct = $derived(runTo ? Math.round(100 * (clock() - (R.to === runTo ? R.from : 0)) / Math.max(1, runTo - (R.to === runTo ? R.from : 0))) : 0);
-  async function recompute() { const r = await BF.Ask('links.recompute', {}); toast(r.said); }
   // A panel that throws takes itself down and not the window: the reason goes
   // to the session's log, where a bug report finds it.
   function broke(what: string, e: unknown) { BF.PageFailed(what, String((e as Error)?.stack ?? e)); }
@@ -194,7 +193,6 @@
     {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => goTo('run', 'jobs')}>{j}</button>{/each}
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => goTo('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
     {#if front?.capture}<span class="rec"><i></i>Recording packets to {leaf(front.capture)}</span><button type="button" class="lk" onclick={() => drive('capture.stop')}>Stop</button>{/if}
-    {#if !onBoard && D.view?.staleLinks && !(D.view?.jobs ?? []).length}<span class="stale">Links are out of date after a change</span><button type="button" class="lk" onclick={recompute}>Recompute</button>{/if}
     <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
 
@@ -276,7 +274,6 @@
   .sysb{min-height:min(30px,var(--row));padding:4px 10px;font-size:12.5px}
   .run b{color:var(--ink);font-weight:600}
   .lk{border:0;background:none;color:var(--crest);font-size:12.5px;padding:0;text-decoration:underline}
-  .stale{color:var(--warn)}
   .rec{color:var(--ink);display:inline-flex;align-items:center;gap:6px}.rec i{width:8px;height:8px;border-radius:50%;background:var(--fail)}
   .job{color:var(--ink)}
   .ground{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:min(999px,var(--round));padding:1px 9px;background:var(--s2);color:var(--ink);font-size:12px}
