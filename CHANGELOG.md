@@ -217,6 +217,16 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Connected now follows the app that is connected.** A node's Connect
+  controls read who was attached once, when they were opened, so a phone that
+  connected afterwards still read as "no phone connected yet" and there was no
+  Drop them button. They ask again for as long as they are open
+- **The Firmware page knows a node's connection.** A node running a companion
+  build for Bluetooth was listed as "Not on this computer, and nobody publishes
+  it" with the build downloaded and running. Builds are matched by how they
+  connect, and each row says which it is
+- **A node's Board row names the board it is emulating**, not the one it was
+  given before
 - **Starting an nRF52 board no longer makes Windows ask about Renode.** The
   board's console listened on every address the computer has; it now listens on
   this computer only, which also keeps its command line off the network

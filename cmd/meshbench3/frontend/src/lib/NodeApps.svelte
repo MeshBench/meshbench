@@ -12,10 +12,13 @@
 
   $effect(() => {
     node;
-    // An app can leave without saying, so the endpoints are asked again
-    // whenever this opens.
-    B.Do('bench.refresh', {});
-    return poll('endpoints', 2000, v => (eps = (v?.apps ?? []).filter((e: any) => e.Node === node)));
+    // An app comes and goes without saying, so the session is asked who holds
+    // the endpoints for as long as this is open.
+    const ask = () => B.Do('bench.refresh', {});
+    ask();
+    const t = setInterval(ask, 2000);
+    const stop = poll('endpoints', 2000, v => (eps = (v?.apps ?? []).filter((e: any) => e.Node === node)));
+    return () => { clearInterval(t); stop(); };
   });
   async function drop() {
     const r = await B.Do('bench.drop', { node });

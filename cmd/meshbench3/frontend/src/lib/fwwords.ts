@@ -6,7 +6,7 @@ export type Fetch = { verb: string; params: Record<string, string> };
 export type Build = { version: string; label: string; role: string; board: string; released: string; pre: boolean; newest: boolean; bytes: number; on_disk: boolean; in_use: number; path: string; url: string; file: string; sha256: string; runs: string; why: string; fetch?: Fetch };
 export type Line = { source: string; source_name: string; role: string; variant: string; device: string; builds: Build[] };
 export type Device = { device: string; runs_here: boolean; builds: number; on_disk: number; in_use: number };
-export type Group = { role: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; checked?: boolean; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
+export type Group = { role: string; app: string; variant: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; checked?: boolean; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
 
 export const HOST = 'this computer';
 

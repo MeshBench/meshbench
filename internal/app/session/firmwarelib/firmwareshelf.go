@@ -157,6 +157,9 @@ func shelfBuilds(s *session.Sim, w *state.World) ([]shelfBuild, error) {
 		r.InUse = 0
 		if r.OnDisk || r.Board == "" {
 			r.InUse = using[key(base, r.Version, r.Board)]
+			if r.Role != base {
+				r.InUse += using[key(r.Role, r.Version, r.Board)]
+			}
 		}
 		held[key(r.Role, r.Version, r.Board)] = r
 	}

@@ -8,7 +8,7 @@
   import DownloadBar from './DownloadBar.svelte';
   import { DL, dlKey, fetchFor } from './downloads.svelte';
   import { boardLabel } from './emu.svelte';
-  import { nodesWord, plainVersion, type Fetch, type Group } from './fwwords';
+  import { nodesWord, plainVersion, variantWord, type Fetch, type Group } from './fwwords';
   import { putOn } from './fwuse';
 
   let { groups, onchange, onpick }: { groups: Group[]; onchange: () => Promise<void> | void; onpick: (device: string) => void } = $props();
@@ -54,7 +54,7 @@
     {#if behind.length > 1}<button type="button" class="btn" disabled={!!busy} onclick={updateAll}>Update all</button>{/if}</div>
   {#each groups as g (id(g))}
     <div class="g" class:missing={!g.on_disk}>
-      <span class="who" title={g.nodes.join(', ')}><b>{nodesWord(g.role, g.nodes.length)}</b>{#if g.board}<small>on {boardLabel(g.board)}, emulated</small>{/if}</span>
+      <span class="who" title={g.nodes.join(', ')}><b>{nodesWord(g.app, g.nodes.length)}</b>{#if g.board}<small>{g.variant ? `${variantWord(g.variant)}, on` : 'on'} {boardLabel(g.board)}, emulated</small>{/if}</span>
       <button type="button" class="ver" title="See its builds" onclick={() => onpick(g.board)}>{plainVersion(g.version) || 'no build chosen'}</button>
       <span class="st">
         {#if !g.on_disk}<i class="warn"></i>{g.fetch ? 'Not downloaded, so these cannot start' : g.version ? 'Not on this computer, and nobody publishes it' : 'These cannot start without one'}
