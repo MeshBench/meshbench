@@ -22,7 +22,7 @@
   import Prop from './Prop.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import { wipe } from './wipe';
-  import { apiOf, doit as run, typeAt, type Info } from './nodeinfo';
+  import { apiOf, canStart, doit as run, typeAt, type Info } from './nodeinfo';
 
   let { n, onsend, bench = false, children, power, onstartup, named = $bindable(undefined) }: {
     n: Info; bench?: boolean; onstartup?: (lines: string[]) => void; onsend: (text: string, channel: string) => Promise<string>; children?: Snippet; power?: Snippet; named?: string;
@@ -49,7 +49,7 @@
     const r = await B.Do('nodes.regions', { node: n.name, regions: el.value.split(/[\s,]+/).filter(Boolean) });
     toast(r.said);
   }
-  async function again() { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }
+  async function again() { if (!(await canStart(bench, n.name))) return; await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }
   const word = $derived(n.state === 'stopped' ? 'Stopped' : n.state ? n.state[0].toUpperCase() + n.state.slice(1) : 'Not running');
   const keys = (e: KeyboardEvent & { currentTarget: HTMLInputElement }, was: string) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = was; e.stopPropagation(); e.currentTarget.blur(); } };
 </script>

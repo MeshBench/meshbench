@@ -17,6 +17,10 @@ input,textarea,select{user-select:text}
 h1,h2,h3,h4{font-family:var(--disp);font-weight:700;margin:0;line-height:1.15}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
+/* One drop-down everywhere: Linux's web view draws its own raised one over
+   whatever a panel asks for. */
+select{appearance:none;-webkit-appearance:none;background-repeat:no-repeat!important;background-position:right 6px center!important;background-size:9px 6px!important;padding-right:20px!important;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%23909090' stroke-width='1.5'/%3E%3C/svg%3E")!important}
 :focus-visible{outline:2px solid var(--crest);outline-offset:2px}
 code,.mono{font-family:var(--mono);font-size:12px}
 kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:min(5px,var(--round));padding:0 5px;color:var(--dim);background:var(--s2)}

@@ -4,33 +4,37 @@
   // channel only - and turns amber when a build is missing, before play
   // rather than at it.
   import { B } from './api';
-  import { D, toast } from './store.svelte';
+  import { D, runNeeds, toast, type Need as Lack } from './store.svelte';
+  import { nodesWord, plainVersion } from './fwwords';
   import { F } from './files.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import { beside } from './floating';
   import { DL, dlKey, download } from './downloads.svelte';
   type Need = { role: string; nodes: number; choices: string[] | null };
-  let open = $state(false), real = $state(true), needs = $state<Need[]>([]);
+  let open = $state(false), real = $state(true), needs = $state<Need[]>([]), lacks = $state<Lack[]>([]);
   const running = $derived(D.nodes.filter(n => n.state === 'running').length);
   const nothing = $derived(D.nodes.filter(n => n.kind === 'sdr-observer' || n.kind === 'emitter').length);
   const missing = $derived(needs.reduce((a, n) => a + n.nodes, 0));
   async function refresh() {
     const k = await B.Ask('sim.kind', {}); real = (k.value as any)?.real ?? true;
     const n = await B.Ask('firmware.needed', {}); needs = ((n.value as any)?.roles ?? []) as Need[];
+    if (needs.length) lacks = await runNeeds(B);
   }
   // Asked again when the network changes and when nodes start or stop: a build
   // fetched by a script or another window shows first as nodes running it.
   let seen = '';
   $effect(() => { const now = `${D.nodes.length} ${D.view?.closed} ${running}`; if (now !== seen) { seen = now; refresh(); } });
   async function setReal(v: boolean) { const r = await B.Ask('sim.kind', { real: v }); toast(r.said); await refresh(); }
-  // wanted is the build a role's nodes are pinned to, read off the nodes.
-  function wanted(role: string) { return D.nodes.find(n => n.version?.startsWith(role) && n.state !== 'running')?.version ?? ''; }
+  // builds is what each role's nodes are pinned to and have not got, from
+  // the session: the page guessed it from the version's name, and guessed wrong.
+  const builds = (role: string) => lacks.filter(x => x.kind === 'firmware' && !x.board && x.name === role);
+  const words = (role: string) => builds(role).map(b => plainVersion(b.version ?? '')).join(' and ') || 'a build';
+  const keyed = (b: Lack) => dlKey(b.name, b.version ?? '');
   async function get(n: Need) {
-    const r = await download('field', n.role, wanted(n.role));
-    if (r.ok) toast(r.said);
+    for (const r of await Promise.all(builds(n.role).map(b => download('field', b.name, b.version ?? '')))) toast(r.said);
     await refresh();
   }
-  const going = (n: Need) => { const d = DL[dlKey(n.role, wanted(n.role))]; return !!d && !d.finished; };
+  const going = (n: Need) => builds(n.role).some(b => DL[keyed(b)] && !DL[keyed(b)].finished);
   async function use(n: Need, v: string) { const r = await B.Ask('firmware.set', { role: n.role, version: v }); toast(r.said); await refresh(); }
   const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
 </script>
@@ -52,12 +56,12 @@
     </ul>
     {#each needs as n}
       <div class="need">
-        <span>{plural(n.nodes, n.role.replace(/-/g, ' '))} want{n.nodes === 1 ? 's' : ''} {wanted(n.role) || 'a build'}</span>
+        <span>{nodesWord(n.role, n.nodes)} want{n.nodes === 1 ? 's' : ''} {words(n.role)}</span>
         <div class="row">
-          <button type="button" class="btn" disabled={going(n) || !wanted(n.role)} onclick={() => get(n)}>{going(n) ? 'Downloading…' : 'Download'}</button>
+          <button type="button" class="btn" disabled={going(n) || !builds(n.role).length} onclick={() => get(n)}>{going(n) ? 'Downloading…' : 'Download'}</button>
           {#each n.choices ?? [] as v}<button type="button" class="btn" onclick={() => use(n, v)}>Use {v} instead</button>{/each}
         </div>
-        {#if wanted(n.role)}<DownloadBar k={dlKey(n.role, wanted(n.role))} retry={() => get(n)} />{/if}
+        {#each builds(n.role) as b}<DownloadBar k={keyed(b)} retry={() => get(n)} />{/each}
       </div>
     {/each}
     <button type="button" class="lnk" onclick={() => { open = false; F.system = 'firmware'; }}>Every build on this machine…</button>

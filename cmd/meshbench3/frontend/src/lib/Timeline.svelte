@@ -3,6 +3,7 @@
   // and the playhead at the clock. Bars are transmissions and ticks are
   // receptions, all from the session's own event log.
   import { D, S, KIND, run, toast } from './store.svelte';
+  import { doit } from './nodeinfo';
   import { B } from './api';
   import { missed, stampMs } from './events';
   import { span, stamp, ticks } from './scale';
@@ -17,6 +18,9 @@
   let unfolded = $state<Record<string, boolean>>({});
   let box = $state<HTMLDivElement>(), top = $state(0), tall = $state(200), across = $state(600), ruler: HTMLDivElement;
 
+  // A scroll bar that takes room makes the rows narrower than the ruler over
+  // them, and the two have to agree on where a second is.
+  let inner = $state(0), outer = $state(0);
   const [from, to] = $derived(wide ? span(S.t, wide) : [0, Math.max(60, S.t * 1.1)]);
   const at = (s: number) => (100 * (s - from)) / (to - from);
   const marks = $derived(ticks(from, to, Math.max(2, Math.floor(across / 80))));
@@ -41,7 +45,7 @@
 
   const running = (i: number) => D.nodes[i]?.state === 'running';
   const silent = (i: number) => ['sdr-observer', 'emitter'].includes(D.nodes[i]?.kind);
-  const flip = (i: number) => run(running(i) ? 'node.stop' : 'node.start', { node: D.nodes[i].name, ...(running(i) ? {} : { wait: 'false' }) });
+  const flip = (i: number) => doit(false, running(i) ? 'node.stop' : 'node.start', { node: D.nodes[i].name, ...(running(i) ? {} : { wait: 'false' }) });
   function pick(i: number, add: boolean) {
     if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
     S.sel = { kind: 'node', i }; S.multi = [];
@@ -73,7 +77,7 @@
 </script>
 
 <div class="tl" style:--rowh="{ROW}px">
-  <div class="head">
+  <div class="head" style:padding-right="{outer - inner}px">
     <div class="left">
       <RunTo now={S.t} onBoard={false} big />
       <span class="sp"></span>
@@ -88,7 +92,7 @@
     </div>
   </div>
   {#if find}<!-- svelte-ignore a11y_autofocus --><input class="find" bind:value={q} autofocus placeholder="Rows of nodes named…" aria-label="Rows of nodes named" onkeydown={e => { if (e.key === 'Escape') { find = false; q = ''; e.stopPropagation(); } }} />{/if}
-  <div class="rows" bind:this={box} bind:clientHeight={tall} onscroll={e => (top = e.currentTarget.scrollTop)}>
+  <div class="rows" bind:this={box} bind:clientHeight={tall} bind:clientWidth={inner} bind:offsetWidth={outer} onscroll={e => (top = e.currentTarget.scrollTop)}>
     <div style:height="{rows.length * ROW}px" class="all">
       <div class="line" style:left="calc(var(--col) + (100% - var(--col)) * {at(head ?? S.t) / 100})"></div>
       {#each shown as r, k (r.name + r.part)}
@@ -115,17 +119,17 @@
 
 <style>
   .tl{--col:clamp(150px,24%,260px);flex:1;min-height:0;display:flex;flex-direction:column}
-  .head{flex:none;display:flex;height:32px;border-bottom:1px solid var(--line);background:var(--sunk);padding-right:10px}
+  .head{flex:none;display:flex;height:32px;border-bottom:1px solid var(--line);background:var(--sunk)}
   .left{flex:none;width:var(--col);display:flex;align-items:center;gap:4px;padding:0 6px;border-right:1px solid var(--line);overflow:hidden}
   .sp{flex:1}.s{border:0;background:none;color:var(--dim);padding:4px}.s[aria-pressed=true]{color:var(--crest)}
-  .left select{border:0;background:none;color:var(--dim);padding:0 !important;font-size:12px !important;min-height:0 !important;max-width:68px}
+  .left select{border:0;background:none;color:var(--dim);padding:0 14px 0 0 !important;background-position:right 1px center !important;font-size:12px !important;min-height:0 !important;max-width:68px}
   .ruler{overflow:hidden;position:relative;flex:1;cursor:ew-resize;touch-action:none;outline-offset:-2px}
   .tk{position:absolute;bottom:4px;font:11px var(--mono);color:var(--faint);padding-left:4px;border-left:1px solid var(--line2);white-space:nowrap;pointer-events:none}
   .ph{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--crest);pointer-events:none}
   .ph::before{content:"";position:absolute;left:-6px;top:0;width:11px;height:10px;background:var(--crest);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
   .ph b{position:absolute;left:9px;top:0;background:var(--crest);color:var(--bg);font:11px var(--mono);padding:1px 5px;border-radius:2px;z-index:2}
   .find{flex:none;border:0;border-bottom:1px solid var(--line);background:var(--sunk);height:28px}
-  .rows{flex:1;min-height:0;overflow:auto}.all{position:relative;margin-right:10px}
+  .rows{flex:1;min-height:0;overflow:auto}.all{position:relative}
   .line{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--crest);z-index:3;pointer-events:none}
   .row{position:absolute;left:0;right:0;height:var(--rowh);display:flex;border-bottom:1px solid var(--line)}
   .row:hover{background:var(--s2)}.row.sel{background:var(--tint)}

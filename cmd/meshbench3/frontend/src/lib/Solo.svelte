@@ -4,6 +4,7 @@
   // reads the same session as the main window, so the two never disagree.
   import { D, S, load } from './store.svelte';
   import { share } from './across.svelte';
+  import NeedsDialog from './NeedsDialog.svelte';
   import Notices from './Notices.svelte';
   import ContextMenu from './ContextMenu.svelte';
   import VerbForm from './VerbForm.svelte';
@@ -51,6 +52,7 @@
 </div>
 <ContextMenu />
 <VerbForm />
+<NeedsDialog />
 <Notices />
 
 <style>

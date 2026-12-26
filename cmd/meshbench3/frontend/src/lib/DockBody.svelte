@@ -39,7 +39,7 @@
     {#if tab === 'Events'}
       <div class="evbar"><input bind:value={q} placeholder="Search events: a node, collision, flood…" aria-label="Search events" /><Act icon={held ? 'play' : 'pause'} word={held ? 'Follow' : 'Hold'} pressed={!!held} tip="Hold the list still to read it while the run goes on" onclick={hold} />{#if since}<span class="note">{since} new</span>{/if}</div>
       {#each shownEvs as e}
-        <button type="button" class="ev" class:miss={missed(e.class)} onclick={() => open(e.packet)}><code>{fmt(e.at)}</code><span>{e.from}{e.to ? ` → ${e.to}` : ''}</span><span class="dim">{e.class}{e.snr ? `, ${e.snr} dB` : ''}{e.detail ? ` · ${e.detail}` : ''}</span></button>
+        <button type="button" class="ev" class:miss={missed(e.class)} onclick={() => open(e.packet)}><code>{fmt(e.at)}</code><span>{e.from}{e.to ? ` → ${e.to}` : ''}</span><span class="dim" title={e.detail || e.class}>{e.class}{e.snr ? `, ${e.snr} dB` : ''}{e.detail ? ` · ${e.detail}` : ''}</span></button>
       {:else}<p class="note">{q.trim() ? 'No event matches.' : 'No events yet.'}</p>{/each}
     {:else if tab === 'Packet'}
       {#if pk}
@@ -73,5 +73,10 @@
   .log{font:12px/1.5 var(--mono);color:var(--dim)}
   .evbar{display:flex;gap:6px;position:sticky;top:-6px;background:var(--s1);padding:2px 0 4px;z-index:1}
   .evbar input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:4px 10px;font-size:12.5px;color:var(--ink)}
-  .dbody{flex:1;min-height:0;overflow:auto;padding:6px 11px;position:relative}.sp{flex:1}
+  .dbody{flex:1;min-height:0;overflow:auto;padding:6px 11px;position:relative;container-type:inline-size}.sp{flex:1}
+  /* Docked in a column beside the map there is room for a line, not a table. */
+  @container (max-width:560px){
+    .ev{grid-template-columns:66px 1fr;gap:0 8px;padding:4px 0}.ev .dim{grid-column:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pk{grid-template-columns:1fr}.btns{flex-direction:row}
+  }
 </style>

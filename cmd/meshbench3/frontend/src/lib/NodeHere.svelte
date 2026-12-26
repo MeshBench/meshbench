@@ -25,7 +25,7 @@
   let firm = $state('');
   $effect(() => { if (only === 'running' && !rows.length) whyNoFirmware(!!D.view?.playing).then(w => (firm = w)); });
   const why: Record<string, string> = {
-    running: 'No node is running firmware. Turn on Real firmware in the top bar, press Play, then pick one here.',
+    running: 'No node is running firmware. Press Play, then pick one here.',
     companion: 'This network has no companion. Place one from Build › Nodes.',
     emulated: 'No node runs on an emulated board yet. Pick a node, press Change build in its Overview, and choose a board under “Or on an emulated board”. A board on its own is easier on the Breadboard: File › New bench.',
     any: 'This network has no nodes yet.',

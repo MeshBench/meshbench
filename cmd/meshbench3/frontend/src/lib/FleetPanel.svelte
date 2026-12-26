@@ -3,7 +3,7 @@
   // others, because the answer worth having is which node said something
   // different.
   import { B } from './api';
-  import { D, toast } from './store.svelte';
+  import { D, ensureReady, toast } from './store.svelte';
   import { poll } from './parts.svelte';
   import Act from './Act.svelte';
   import Fix from './Fix.svelte';
@@ -49,10 +49,11 @@
     const v = r.value as any;
     toast(v?.warning ? v.warning : `Sent to ${v?.sent_to ?? 0} ${v?.sent_to === 1 ? "node" : "nodes"}; their answers arrive as they run`);
   }
+  async function start() { if (await ensureReady(B)) toast((await B.Do('firmware.start', {})).said); }
   const off = $derived(D.nodes.length > 0 && !D.nodes.some(n => n.state === 'running' || n.state === 'starting'));
 </script>
 
-{#if off}<Fix status="No firmware running" why="Only a node running its firmware can answer a command." word="Start" verb="firmware.start" go={async () => { const r = await B.Do('firmware.start', {}); if (!r.ok) toast(r.said); }} />{/if}
+{#if off}<Fix status="No firmware running" why="Only a node running its firmware can answer a command." word="Start" verb="firmware.start" go={start} />{/if}
 <form class="row" onsubmit={send}>
   <input bind:value={command} list="fleet-suggest" aria-label="The command" title="A MeshCore command, as you would type it at one node's console." />
   <datalist id="fleet-suggest">{#each SUGGEST as c}<option value={c}></option>{/each}</datalist>

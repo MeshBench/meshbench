@@ -76,10 +76,10 @@ export function clockOf(ms: number) {
 // firmware, in the order a person would have to deal with it.
 export async function whyNoFirmware(playing: boolean): Promise<string> {
   const k = await B.Ask('sim.kind', {});
-  if (!((k.value as any)?.real ?? true)) return 'Needs a node running firmware. The chip in the top bar says Channel only: switch it to real firmware, then press Play.';
+  if (!((k.value as any)?.real ?? true)) return 'Needs a node running firmware. This network runs on the channel only: press the Channel only chip, choose Real firmware, then press Play.';
   const n = await B.Ask('firmware.needed', {});
   const missing = (((n.value as any)?.roles ?? []) as { nodes: number }[]).reduce((a, r) => a + r.nodes, 0);
-  if (missing) return `Needs a node running firmware, and ${missing} ${missing === 1 ? 'node has' : 'nodes have'} no build to run yet. The amber chip in the top bar gets them.`;
+  if (missing) return `Needs a node running firmware, and ${missing} ${missing === 1 ? 'node has' : 'nodes have'} no build to run yet. Start offers to download them, and so does Play.`;
   if (!playing) return 'Needs a node running firmware. Press Play to start it.';
   const f = await B.Ask('firmware.state', {});
   return (f.value as any)?.starting ? 'The firmware is starting; this fills in when a node is up.'
