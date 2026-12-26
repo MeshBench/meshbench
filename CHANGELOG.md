@@ -28,6 +28,18 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Focus on one device** on the Breadboard: its screen, buttons, console,
+  output, USB port, debugger and every reading fill the bench, with a picker for
+  the next device. Escape goes back
+- A device on the Breadboard has a USB port of its own: **Give it a USB port**
+  and **Plug it in**, on a board running anything, not only a blank one. The bench
+  shows the port's name, such as `/dev/ttyACM0`, on the device
+- A board's screen on the Breadboard can be touched and typed on where it stands
+- A companion on a board can run its Bluetooth image or its USB one, picked in
+  **Build**, and either can be downloaded there
+- `node.debug` with `show` answers whether a node can be debugged without
+  turning it on, and a second debugger is given a port of its own where 3333 is
+  taken
 - **Full is laid out as a tool.** A menu bar, the modes as workspaces, one row
   of tool icons, a strip of map controls under the map, and a timeline with a
   row for every node and a playhead to drag. An Info box at the foot of the

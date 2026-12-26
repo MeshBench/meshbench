@@ -13,7 +13,7 @@
   const there = $derived(!bench || !!BV.view?.nodes?.some(x => x.name === n.name));
 </script>
 
-<div class="dev" class:bare={n.emulated || !S.guided}>{#if !n.emulated && S.guided}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
+<div class="dev" class:bare={n.emulated || !S.guided}>{#if !n.emulated && S.guided}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.flashed ? 'flashed over USB' : n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
 {#if !n.emulated}<p class="note tell">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
 {#if there}<NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />{:else}<p class="note">Being put on the bench…</p>{/if}
 

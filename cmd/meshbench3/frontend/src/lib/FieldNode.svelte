@@ -22,7 +22,7 @@
 {#if n}
   {#if head && S.guided}<header><small>{KIND[n.kind]?.[0] ?? n.kind}{S.multi.length ? ` and ${S.multi.length} more selected` : ''}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={n.state !== 'running'}></i>{n.kind === 'sdr-observer' ? 'Listening' : n.kind === 'emitter' ? 'Sends noise' : n.state || 'Not started'}</span>{#if n.kind !== 'sdr-observer' && n.kind !== 'emitter'}<span class="chip">{n.version || 'no build'}</span>{/if}{#if n.backend}<span class="chip">{n.backend}</span>{/if}</div></header>{/if}
   {@const Shown = S.guided ? NodeTabs : NodeProps}
-  <Shown n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.board ? boardLabel(n.board) : n.hardware, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state, running: n.running, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated', why: n.stopped_why, crash: n.crash }} {onsend} />
+  <Shown n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.board ? boardLabel(n.board) : n.hardware, version: n.version, height: n.height, regions: n.regions ?? [], hears: ls.filter(l => l[3] > 0).length, strong: ls.filter(l => l[3] > 10).length, state: n.state, running: n.running, flashed: n.flashed, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated', why: n.stopped_why, crash: n.crash }} {onsend} />
 {/if}
 
 <style>

@@ -7,9 +7,14 @@
   // rather than drawing one. A device with no board is a picture, labelled
   // so, and the phone draws the companion's own chat as the app would.
   import { W, devOf, PHONE, type BNode } from './bench.svelte';
-  import { BV } from './board.svelte';
+  import { BV, pair } from './board.svelte';
+  import UsbTag from './UsbTag.svelte';
+  import { bubbles } from './bubbles';
   import { B, BB } from './api';
   import { P } from './power.svelte';
+  import { profileOf } from './emu.svelte';
+  import { finger, typed } from './hands';
+  import { toast } from './store.svelte';
 
   // phone draws the companion's phone app rather than its board.
   let { n, i, phone = false, now = 0 }: { n: BNode; i: number; phone?: boolean; now?: number } = $props();
@@ -28,6 +33,9 @@
   const wh = $derived(size[d.screen]);
   const x0 = $derived(cx - wh[0] / 2), y0 = $derived(cy - wh[1] / 2);
   const vn = $derived(BV.view?.nodes?.find(x => x.name === n.name));
+  // A phone pairs with its companion once that is up, and says whether it has.
+  const paired = $derived(!!BV.comps.find(c => c.node === n.name)?.connected), up = $derived(vn?.state === 'running' && !!BV.view?.playing);
+  $effect(() => { if (phone && up && !paired) void pair(n.name); });
   const onBoard = $derived(!phone && !!n.board && vn?.backend === 'emulated' && vn?.state === 'running');
   const why = $derived(phone ? '' : !n.board ? 'Running on this computer, not its board' : !vn ? 'Not on the bench yet' : vn.backend && vn.backend !== 'emulated' ? 'Running on this computer, not its board' : vn.state !== 'running' ? (vn.state ? `Board ${vn.state}` : 'Board not started') : '');
   let shot = $state(''), said = $state('');
@@ -48,11 +56,28 @@
     const t = setInterval(look, 500);
     return () => clearInterval(t);
   });
+
+  // Its screen is touched and typed at where it is drawn, if the board has a
+  // touch panel or a keyboard; the case around it is what moves it.
+  const prof = $derived(n.board ? profileOf(n.board) : undefined), hands = $derived(onBoard && !!(prof?.touch || prof?.keyboard));
+  let pixels: [number, number] = [320, 240];
+  $effect(() => { if (hands && shot) { const im = new Image(); im.onload = () => (pixels = [im.naturalWidth, im.naturalHeight]); im.src = shot; } });
+  let sent: Promise<unknown> = Promise.resolve();
+  const tell = (verb: string, p: Record<string, string>) => (sent = sent.then(async () => { const r = await BB.Do(verb, { node: n.name, ...p }); if (!r.ok) toast(r.said); }));
+  const hand = finger((v, p) => { if (prof?.touch) tell(v, p); }, () => pixels);
+  function type(e: KeyboardEvent) {
+    const text = prof?.keyboard ? typed(e) : '';
+    if (text) { e.preventDefault(); e.stopPropagation(); tell('board.key', { text }); }
+  }
 </script>
 
 {#snippet screen(x: number, y: number, w: number, h: number)}
   <rect {x} {y} width={w} height={h} rx="2" fill="#000" />
-  {#if shot}<image href={shot} {x} {y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
+  {#if shot && hands}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
+    <image class="live" href={shot} {x} {y} width={w} height={h} preserveAspectRatio="xMidYMid meet" tabindex="0" role="application" aria-label="{n.name}'s screen"
+      onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type}><title>{prof?.keyboard ? 'Click to touch it, then type' : 'Click to touch it'}</title></image>
+  {:else if shot}<image href={shot} {x} {y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
   {:else}<text x={x + w / 2} y={y + h / 2 + 3} font-size="8" text-anchor="middle" fill="#8E88A8" font-family="Inter">{why || said || 'Reading its screen…'}</text>{/if}
 {/snippet}
 
@@ -88,14 +113,14 @@
     <rect x={x0 + 7} y={y0 + 10} width={wh[0] - 14} height={wh[1] - 20} rx="12" fill="#f5f4f8" />
     <rect x={x0 + 7} y={y0 + 10} width={wh[0] - 14} height="26" rx="12" fill="#5B3BD6" /><rect x={x0 + 7} y={y0 + 24} width={wh[0] - 14} height="12" fill="#5B3BD6" />
     <text x={x0 + 16} y={y0 + 27} font-size="9" font-weight="600" fill="#fff" font-family="Inter">Public</text>
-    <text x={x0 + wh[0] - 16} y={y0 + 27} font-size="7" fill="#d8ccff" text-anchor="end" font-family="Inter">BLE · {n.name.slice(0, 8)}</text>
-    {#each inbox.slice(0, 5).reverse() as m, k}
-      {@const out = m.mine}{@const t = m.text.length > 16 ? m.text.slice(0, 15) + '…' : m.text}
-      <rect x={out ? x0 + wh[0] - 16 - (t.length * 4.6 + 12) : x0 + 14} y={y0 + 44 + k * 30} width={t.length * 4.6 + 12} height="18" rx="8" fill={out ? '#7C5CFF' : '#e2dfec'} />
-      <text x={out ? x0 + wh[0] - 22 : x0 + 20} y={y0 + 56 + k * 30} font-size="8" text-anchor={out ? 'end' : 'start'} fill={out ? '#fff' : '#1a1826'} font-family="Inter">{t}</text>
-      {#if !out}<text x={x0 + 16} y={y0 + 41 + k * 30} font-size="6.5" fill="#777" font-family="Inter">{m.from}</text>{/if}
+    <text x={x0 + wh[0] - 16} y={y0 + 27} font-size="7" fill="#d8ccff" text-anchor="end" font-family="Inter">{paired ? 'connected' : 'not connected'}</text>
+    {#each bubbles(inbox) as b}
+      {@const w = Math.max(...b.lines.map(l => l.length)) * 4.3 + 12}
+      <rect x={b.mine ? x0 + wh[0] - 14 - w : x0 + 14} y={y0 + b.y} width={w} height={b.lines.length * 10 + 7} rx="7" fill={b.mine ? '#7C5CFF' : '#e2dfec'} />
+      {#each b.lines as l, k}<text x={b.mine ? x0 + wh[0] - 8 - w : x0 + 20} y={y0 + b.y + 10.5 + k * 10} font-size="8" fill={b.mine ? '#fff' : '#1a1826'} font-family="Inter">{l}</text>{/each}
+      {#if !b.mine}<text x={x0 + 16} y={y0 + b.y - 3} font-size="6.5" fill="#777" font-family="Inter">{b.from}</text>{/if}
     {/each}
-    {#if !inbox.length}<text x={cx} y={y0 + 110} font-size="8" fill="#888" text-anchor="middle" font-family="Inter">No messages yet</text>{/if}
+    {#if !inbox.length}<text x={cx} y={y0 + 110} font-size="8" fill="#888" text-anchor="middle" font-family="Inter">{paired ? 'No messages yet' : 'Press Play to connect'}</text>{/if}
     <rect x={x0 + 14} y={y0 + wh[1] - 34} width={wh[0] - 28} height="16" rx="8" fill="#fff" stroke="#ddd" />
   {:else}
     <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="8" fill="#1d1f24" stroke="#3a3d45" />
@@ -103,10 +128,12 @@
     <circle cx={x0 + 24} cy={y0 + 48} r="4" fill={txing ? '#FF7A3D' : '#3a2a20'} /><text x={x0 + 34} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">TX</text>
     <circle cx={x0 + 58} cy={y0 + 48} r="4" fill="#2EBD6B" /><text x={x0 + 68} y={y0 + 51} font-size="7.5" fill="#888" font-family="Inter">PWR</text>
   {/if}
+  {#if !phone && vn?.usb_port}<UsbTag x={cx} y={y0 - 30} port={vn.usb_port} />{/if}
   <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={phone ? '#2A9DB0' : '#C3B0FF'}>{'\u00a0· '}{phone ? `on ${n.name}` : n.board ? (n.bbuild ? 'emulated' : 'fetching its image') : 'picture'}</tspan></text>
   <g data-devclose={tag} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>{phone ? 'Disconnect the phone' : 'Hide the device'}</title></g>
 </g>
 
 <style>
+  .live{cursor:pointer;touch-action:none}.live:focus{outline:1.5px solid var(--crest)}
   .dev{filter:drop-shadow(0 8px 16px rgba(0,0,0,.55))}
 </style>

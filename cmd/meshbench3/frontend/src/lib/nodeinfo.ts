@@ -3,7 +3,7 @@
 import { offer, runNeeds, toast } from './store.svelte';
 import { B, BB } from './api';
 
-export type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; quiet: boolean; before: string } };
+export type Info = { name: string; k: string; board: string; version: string; height: number; regions: string[]; hears: number; strong: number; state?: string; running?: string; flashed?: boolean; unsaved?: string[]; lost?: string[]; emulated?: boolean; why?: string; crash?: { count: number; last: string; reason: string; quiet: boolean; before: string } };
 export type Said = { ok: boolean; said: string; value?: any };
 
 export const apiOf = (bench: boolean) => (bench ? BB : B);

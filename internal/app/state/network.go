@@ -124,7 +124,13 @@ type NodeStat struct {
 	// the next start, and a card that showed only the pin claimed a change
 	// that had not happened. Board as well, as "version on board".
 	RunningFirmware string
-	Running         bool
+	// Flashed is a board running firmware written to it over its USB cable,
+	// not the build it was given.
+	Flashed bool
+	// USBPort is what this computer calls the node while it is plugged in
+	// over USB: /dev/ttyACM0, or COM5 on Windows.
+	USBPort string
+	Running bool
 	// Unsaved are settings typed at it that its firmware holds only in memory
 	// - region changes before "region save" - and Lost those a restart has
 	// since thrown away. Shown so a restart never quietly undoes a setup.

@@ -59,6 +59,7 @@
     {#if on}<Prop name="Status"><i class="on"></i>Running</Prop>
     {:else if n.state === 'starting'}<Prop name="Status">Starting…</Prop>
     {:else}<Fix status={n.why ? 'Stopped by itself' : word} why={n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} word="Start" verb="node.start" go={() => doit('node.start', { node: n.name, wait: 'false' })} />{/if}
+    {#if n.flashed}<Prop name="On its flash">Written over USB</Prop>{/if}
     {#if n.running}<Fix status="Still on {n.running}" why="The new build starts next time the node does." icon="reset" word="Restart" go={again} />{/if}
     <NodeUnsaved {n} {bench} {onstartup} />
     {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}

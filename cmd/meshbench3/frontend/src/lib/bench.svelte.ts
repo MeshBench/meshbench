@@ -1,7 +1,9 @@
 // Breadboard state: a network with no map. Its nodes and pinned links are
 // its own, separate from whatever real network is open.
 
-export type BNode = { k: string; x: number; y: number; name: string; build?: string; board?: string; bbuild?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string;
+export type BNode = { k: string; x: number; y: number; name: string; build?: string; board?: string; bbuild?: string; brole?: string; dev?: string; devOpen?: boolean; ox?: number; oy?: number; phone?: { ox: number; oy: number }; script?: string; scriptSaid?: string;
+  // brole is which of a build's images it runs, where a board has more than
+  // one: a companion's for USB, or for Bluetooth. Absent is the USB one.
   // The node's own Linux wiring, and the build it was given for.
   linux?: { build: string; launch: any } };
 // One frame at a node, from node.heard.
@@ -12,6 +14,8 @@ export const MB = $state({
   nodes: [] as BNode[],
   pins: {} as Record<string, BLink>,
   sel: -1,
+  // focus is the selected device filling the bench, its developer's view.
+  focus: false,
   link: '' as string,
   pulses: [] as { a: number; b: number; t0: number }[],
   name: 'Breadboard 1',

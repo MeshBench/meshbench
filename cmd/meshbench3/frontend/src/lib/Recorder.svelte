@@ -47,7 +47,8 @@
     const cs = drawn.filter(c => key(c) === u), stack = cs.every(stacks);
     const tops = pts.map(s => (stack ? cs.reduce((a, c) => a + (s.v[c.id] ?? 0), 0) : Math.max(0, ...cs.map(c => s.v[c.id] ?? 0))));
     const top = Math.max(0, ...tops);
-    return { cs, stack, top: top > 0 ? top * 1.12 : 1 };
+    // A share is never more than the whole, so its scale stops at 100.
+    return { cs, stack, top: u === '%' ? Math.max(100, top) : top > 0 ? top * 1.12 : 1 };
   }
   // Parts of the current stack, so total and share read off one panel; lines
   // that tie are drawn a little apart so neither hides the other.

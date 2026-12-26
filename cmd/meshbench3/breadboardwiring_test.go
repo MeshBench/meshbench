@@ -69,3 +69,27 @@ func TestABoardGivesItsNodesTheirOwnLinuxWiring(t *testing.T) {
 		t.Errorf("A still holds %v after it was taken off", got)
 	}
 }
+
+// A companion is published for one board as a USB image and a Bluetooth one of
+// the same version, so changing only which must still reach the session.
+func TestABoardKeepsTheLinkItsCompanionWasBuiltFor(t *testing.T) {
+	bb, _ := testBoard(t)
+	parts := []BoardNode{{Name: "A", Kind: "c", Build: "v1.19.0", Board: "Heltec_v3"}}
+	for _, step := range []struct{ pick, want string }{
+		{"", "companion_radio"},
+		{"companion_radio_ble", "companion_radio_ble"},
+		{"", "companion_radio"},
+	} {
+		parts[0].Role = step.pick
+		if r := bb.Sync(parts, nil); !r.OK {
+			t.Fatal(r.Said)
+		}
+		n, ok := bb.cur().sm.NodeSpec(inward("A"))
+		if !ok {
+			t.Fatal("A is not on the bench")
+		}
+		if got := string(n.Firmware.Role); got != step.want {
+			t.Errorf("picked %q: runs as %s, want %s", step.pick, got, step.want)
+		}
+	}
+}

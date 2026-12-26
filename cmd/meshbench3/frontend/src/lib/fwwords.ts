@@ -32,6 +32,15 @@ export function variantWord(v: string): string {
 // plainVersion drops the role a release for this computer has in its tag.
 export const plainVersion = (v: string) => v.replace(/^(repeater|companion|room-server)-(?=v\d)/, '');
 
+// usualBuild is the release most of a bench runs, so a node on another stands
+// out; '' when they all run the same one. A repeater's v1.19.0 and a
+// companion's are the same release.
+export function usualBuild(builds: string[]): string {
+  const count = new Map<string, number>();
+  for (const b of builds.filter(Boolean).map(plainVersion)) count.set(b, (count.get(b) ?? 0) + 1);
+  return count.size < 2 ? '' : [...count].sort((a, b) => b[1] - a[1])[0][0];
+}
+
 // buildWords is a build as a person says it: companion_radio_usb v1.19.0 is
 // "USB companion v1.19.0".
 export function buildWords(role: string, version: string): string {

@@ -22,7 +22,7 @@
 {:else}
   <aside class="insp">
     <header><small>{KIND[n.kind]?.[0] ?? 'Node'} on the breadboard</small><h3>{n.name}</h3></header>
-    <NodeTabs bench n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.board ? boardLabel(n.board) : n.hardware || 'This computer', version: n.version, height: 0, regions: [], hears: links.length, strong: links.filter(l => l[3] > 10).length, state: n.state, why: n.stopped_why, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated' || !!n.board, crash: n.crash ?? undefined }}
+    <NodeTabs bench n={{ name: n.name, k: KIND[n.kind]?.[1] ?? 'r', board: n.board ? boardLabel(n.board) : n.hardware || 'This computer', version: n.version, height: 0, regions: [], hears: links.length, strong: links.filter(l => l[3] > 10).length, state: n.state, why: n.stopped_why, flashed: n.flashed, unsaved: n.unsaved ?? [], lost: n.lost ?? [], emulated: n.backend === 'emulated' || !!n.board, crash: n.crash ?? undefined }}
       onsend={(text, ch) => boardSend(n.name, text, ch)}>
       {#snippet power()}<p class="note">Its battery, panel and wires are on the breadboard, in the main window.</p>{/snippet}
     </NodeTabs>

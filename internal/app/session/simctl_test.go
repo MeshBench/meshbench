@@ -82,3 +82,14 @@ func TestSpeedAcceptsBothSpellings(t *testing.T) {
 		t.Errorf("factor 3: got %d ms per tick, want 30", got)
 	}
 }
+
+func TestASpeedIsSaidAsTheControlOffersIt(t *testing.T) {
+	for step, want := range map[uint32]string{
+		baseStepMs: "speed: 1x", 5: "speed: 0.5x", 640: "speed: 64x",
+		state.MaxStepMs: "speed: as fast as it can",
+	} {
+		if got := speedLine(step); got != want {
+			t.Errorf("%d ms: said %q, want %q", step, got, want)
+		}
+	}
+}

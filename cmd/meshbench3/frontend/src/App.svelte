@@ -98,7 +98,7 @@
   });
   const onBoard = $derived(S.lens === 'bench');
   // The line along the foot of the window: whole on hover where it is cut short.
-  const said = $derived(nothingOpen ? 'Nothing open' : onBoard ? BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said);
+  const said = $derived(nothingOpen ? 'Nothing open' : onBoard ? (!MB.nodes.length && 'An empty breadboard: drag a part on from the left, or pick Start from') || BV.view?.status || BV.said || 'Breadboard: its own session, separate from your network' : S.said);
   const best = $derived(`Best case: ${bestCase(onBoard ? null : D.view)}, ideal demodulator`);
   const front = $derived(inFront());
   // A run sent to a time, while it is getting there.

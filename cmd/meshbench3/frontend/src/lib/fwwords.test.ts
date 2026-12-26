@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords, usualBuild } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
 
 describe('firmware words', () => {
+  it('calls no node the odd one out for being another kind on the same release', () => {
+    assert.equal(usualBuild(['repeater-v1.19.0', 'companion-v1.19.0', 'v1.19.0', '']), '');
+    assert.equal(usualBuild(['repeater-v1.19.0', 'companion-v1.19.0', 'repeater-v1.18.0']), 'v1.19.0');
+  });
   it('says what a variant is', () => {
     assert.equal(variantWord('ble_ps'), 'Bluetooth, power saving');
     assert.equal(variantWord('bridge_espnow'), 'ESP-NOW bridge');

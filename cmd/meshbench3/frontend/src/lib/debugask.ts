@@ -1,18 +1,15 @@
-// What the Debugger switch asks of a node, and what it is called. Only an
-// emulated board can be held at reset: a native node has already started by
-// the time anything can attach to it, and the session refuses to hold one.
-export function debugAsk(on: boolean, emulated: boolean): Record<string, string> {
+// debugAsk is what turning a node's debugging on or off asks of node.debug.
+// hold keeps an emulated board at its first instruction until the debugger
+// lets it go; a node running on this computer has no such first instruction
+// to catch, and the session refuses it.
+export function debugAsk(on: boolean, hold: boolean): Record<string, string> {
   if (!on) return { off: 'true' };
-  return emulated ? { wait: 'true' } : {};
+  return hold ? { wait: 'true' } : {};
 }
 
-export function debugWords(emulated: boolean, running: boolean): { name: string; note: string } {
-  const name = emulated ? 'Hold at start for a debugger' : 'Let a debugger attach';
-  if (!running) return { name, note: 'Start the node first: a debugger needs its firmware running.' };
-  return {
-    name,
-    note: emulated
-      ? 'Advanced. When on, the board restarts and waits until a debugger attaches.'
-      : 'Advanced. When on, a breakpoint holds this node while the rest of the mesh carries on.',
-  };
+export function debugNote(emulated: boolean, running: boolean): string {
+  if (!running) return 'Start the node first: a debugger needs its firmware running.';
+  return emulated
+    ? 'Advanced. Turning it on restarts the board, and it keeps what it has stored.'
+    : 'Advanced. A breakpoint holds this node while the rest of the mesh carries on.';
 }

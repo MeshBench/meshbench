@@ -5,9 +5,10 @@
   // tells a press from a long press.
   import type { Snippet } from 'svelte';
   import type { Profile } from './emu.svelte';
+  import { finger, typed } from './hands';
 
   let { node, api, prof, running, shot = '', screen = false, children }: { node: string; api: any; prof?: Profile; running: boolean; shot?: string; screen?: boolean; children?: Snippet } = $props();
-  let refused = $state(''), held = $state(-1), finger = false, last = 0;
+  let refused = $state(''), held = $state(-1), pic = $state<HTMLImageElement>();
 
   // One after another, so a release never overtakes the press before it.
   let line: Promise<unknown> = Promise.resolve();
@@ -25,22 +26,9 @@
   }
   const isPress = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
 
-  function touch(e: PointerEvent, down: boolean) {
-    const img = e.currentTarget as HTMLImageElement, r = img.getBoundingClientRect();
-    const at = (v: number, size: number, px: number) => String(Math.max(0, Math.min(px - 1, Math.floor((v / size) * px))));
-    tell('board.touch', { x: at(e.clientX - r.left, r.width, img.naturalWidth), y: at(e.clientY - r.top, r.height, img.naturalHeight), down: String(down), picture: 'true' });
-  }
-  function fingerDown(e: PointerEvent) {
-    if (!prof?.touch || !running || e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); finger = true; touch(e, true);
-  }
-  function fingerMove(e: PointerEvent) { if (finger && Date.now() - last > 60) { last = Date.now(); touch(e, true); } }
-  function fingerUp(e: PointerEvent) { if (finger) { finger = false; touch(e, false); } }
-
-  const NAMED: Record<string, string> = { Enter: '\r', Backspace: '\b' };
+  const hand = finger((v, p) => { if (prof?.touch && running) tell(v, p); }, () => [pic?.naturalWidth || 1, pic?.naturalHeight || 1]);
   function type(e: KeyboardEvent) {
-    if (!prof?.keyboard || !running || e.ctrlKey || e.metaKey || e.altKey) return;
-    const text = NAMED[e.key] ?? (/^[ -~]$/.test(e.key) ? e.key : '');
+    const text = prof?.keyboard && running ? typed(e) : '';
     if (!text) return;
     e.preventDefault(); e.stopPropagation(); tell('board.key', { text });
   }
@@ -50,7 +38,7 @@
 {#if screen}
   {#if shot && (prof?.touch || prof?.keyboard)}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-    <img class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onpointerdown={fingerDown} onpointermove={fingerMove} onpointerup={fingerUp} onpointercancel={fingerUp} onkeydown={type} />
+    <img bind:this={pic} class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type} />
     {#if running}<p class="note tell">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
   {:else if shot}<img class="shot" src={shot} alt="{node}'s display, live" />
   {:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}

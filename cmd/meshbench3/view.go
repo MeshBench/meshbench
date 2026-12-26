@@ -16,6 +16,10 @@ type Node struct {
 	// Running is the build its process was started on, only when that is not
 	// Version: a pin waits for the next start.
 	Running string `json:"running,omitempty"`
+	// Flashed is a board running what was written to it over USB.
+	Flashed bool `json:"flashed,omitempty"`
+	// USBPort is the serial port it is on while plugged in over USB.
+	USBPort string `json:"usb_port,omitempty"`
 	// Unsaved are settings its firmware holds only in memory, and Lost those
 	// a restart has thrown away.
 	Unsaved []string `json:"unsaved,omitempty"`

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { leaf } from './paths';
+  import { plainVersion, usualBuild } from './fwwords';
   import TestBranch from './TestBranch.svelte';
+  import BenchFocus from './BenchFocus.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
   import BenchTray from './BenchTray.svelte';
@@ -11,6 +13,7 @@
   import { BV, listen, sync, stateOf, bringUp } from './board.svelte';
   import { BB } from './api';
   import { applyBoard, drawing, keepDrawing, restoreDrawing, startFrom } from './savedboards.svelte';
+  import UsbTag from './UsbTag.svelte';
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
@@ -97,14 +100,10 @@
   // build is the one most of its firmware nodes run, so a node on another
   // stands out on the canvas.
   const viewOf = (name: string) => BV.view?.nodes?.find(x => x.name === name);
-  const buildOn = (name: string) => { const v = viewOf(name) as any; return (v?.running || v?.version || '') as string; };
+  const portOf = (name: string) => viewOf(name)?.usb_port ?? '';
+  const buildOn = (name: string) => { const v = viewOf(name) as any; return ((v?.flashed && 'flashed over USB') || v?.running || v?.version || '') as string; };
   const pinnedOn = (name: string) => { const v = viewOf(name) as any; return v?.running ? (v.version as string) : ''; };
-  const usual = $derived.by(() => {
-    const count = new Map<string, number>();
-    for (const n of MB.nodes) { if (n.k === 'o') continue; const b = buildOn(n.name); if (b) count.set(b, (count.get(b) ?? 0) + 1); }
-    if (count.size < 2) return '';
-    return [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  });
+  const usual = $derived(usualBuild(MB.nodes.filter(n => n.k !== 'o').map(n => buildOn(n.name))));
   let now = $state(performance.now());
   let ps = $derived(pairs());
 
@@ -203,6 +202,9 @@
   // From the keyboard a shelf button is a click with no pointer behind it.
   function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true); }
   const hands = { down: partDown, move: partMove, up: partUp, cancel: () => { partDrag = null; }, add: partKey };
+  const focusable = $derived(!!MB.nodes[MB.sel] && MB.nodes[MB.sel].k !== 'o');
+  // Losing the device leaves focus, or the next one picked would jump into it.
+  $effect(() => { if (!focusable) MB.focus = false; });
   // The right-click menus, lent the view's own actions.
   let at = { x: 0, y: 0 };
   const menu: MenuView = {
@@ -274,7 +276,7 @@
 </script>
 
 <!-- Escape closes whatever the board has open, as it closes every other dialog. -->
-<svelte:window onkeydown={e => { if (e.key === 'Escape') { phoneOn = ''; pop = null; gpop = null; tplOpen = false; letGo(); } }} />
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { if (!pop && !gpop && !tplOpen && !phoneOn) MB.focus = false; phoneOn = ''; pop = null; gpop = null; tplOpen = false; letGo(); } }} />
 {#snippet starts()}
       <div class="tpl" use:dismiss={() => (tplOpen = false)}>
         <button type="button" class="btn" onclick={() => (tplOpen = !tplOpen)} aria-expanded={tplOpen}>Start from ▾</button>
@@ -289,6 +291,7 @@
         {/if}
       </div>
 {/snippet}
+{#snippet focuser()}{#if focusable}<button type="button" class="btn" title="One device filling the bench: its screen, what it prints, its port, debugger and readings" onclick={() => (MB.focus = true)}>Focus on {MB.nodes[MB.sel].name}</button>{/if}{/snippet}
 {#snippet clock()}<span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed the run is played at">Run time <b>{fmtHour(W.hour)}</b> UTC</span>{/snippet}
 {#snippet count()}<span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>{/snippet}
 {#snippet zoomer()}
@@ -302,6 +305,7 @@
   <div class="canvas">
     {#if S.guided}<div class="top">
       {@render starts()}
+      {@render focuser()}
       {@render clock()}
       <span class="sp"></span>
       {@render count()}
@@ -342,9 +346,10 @@
           {#if n.k === 'c'}<rect x={n.x - 7} y={n.y - 7} width="14" height="14" rx="3" fill={KCOL.c} />{:else if n.k === 's'}<path d="M{n.x} {n.y - 9}L{n.x + 9} {n.y}L{n.x} {n.y + 9}L{n.x - 9} {n.y}Z" fill={KCOL.s} />{:else if n.k === 'o'}<circle cx={n.x} cy={n.y} r="7" fill="none" stroke={KCOL.o} stroke-width="2.5" />{:else}<circle cx={n.x} cy={n.y} r="8" fill={KCOL.r} />{/if}
           <text x={n.x} y={n.y + 41} text-anchor="middle" font-size="13" fill="#F2EFF9">{n.name}</text>
           {#if n.k !== 'o' && buildOn(n.name)}
-            {@const b = buildOn(n.name)}{@const odd = !!usual && b !== usual}
+            {@const b = buildOn(n.name)}{@const odd = !!usual && plainVersion(b) !== usual}
             <text x={n.x} y={n.y + 56} text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill={odd ? '#FFB84D' : '#8A84A3'}>{odd ? '◆ ' : ''}{b.length > 22 ? b.slice(0, 21) + '…' : b}<title>{odd ? `${n.name} runs ${b}; the rest of the bench mostly runs ${usual}` : `${n.name} runs ${b}`}{pinnedOn(n.name) ? `, and starts ${pinnedOn(n.name)} next time` : ''}</title></text>
           {/if}
+          {#if portOf(n.name) && !(n.dev && n.devOpen)}<UsbTag x={n.x} y={n.y + 73} port={portOf(n.name)} />{/if}
         </g>
         {#if off}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" font-weight="600" fill="#FF5C6C">{!isFlat(i) ? 'off: stopped, or out of power' : supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
         <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
@@ -354,7 +359,7 @@
       {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">{S.guided ? 'Drag a part from the left, or pick Start from' : 'Nothing on the bench'}</text>{/if}
     </svg>
     {#if S.guided}<div class="zoomer" role="group" aria-label="Zoom">{@render zoomer()}</div>
-    {:else}<div class="strip" role="toolbar" aria-label="The breadboard"><span class="zoomer flat" role="group" aria-label="Zoom">{@render zoomer()}</span><i></i>{@render starts()}<i></i>{@render clock()}<span class="sp"></span>{@render count()}</div>{/if}
+    {:else}<div class="strip" role="toolbar" aria-label="The breadboard"><span class="zoomer flat" role="group" aria-label="Zoom">{@render zoomer()}</span><i></i>{@render starts()}<i></i>{@render focuser()}{@render clock()}<span class="sp"></span>{@render count()}</div>{/if}
     {#if pop && curLink}
       <div class="pop" use:floating style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
         <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
@@ -436,6 +441,7 @@
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
+  {#if MB.focus && focusable}<BenchFocus onclose={() => (MB.focus = false)} />{/if}
 </div>
 {#if testing}<TestBranch onclose={() => (testing = false)} />{/if}
 

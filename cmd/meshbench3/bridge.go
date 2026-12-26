@@ -275,7 +275,7 @@ func (b *Bridge) refresh(force bool) bool {
 		}
 		v.Nodes = append(v.Nodes, Node{Name: n.Name, StoppedWhy: st.StoppedWhy, Kind: n.Kind, Lat: n.Lat, Lon: n.Lon, Board: n.Board,
 			Version: n.Firmware, Height: n.HeightM, TxDBm: n.TxDBm, Regions: n.Regions, Scope: n.DefaultScope,
-			Running: st.RunningFirmware, Unsaved: st.Unsaved, Lost: st.Lost,
+			Running: st.RunningFirmware, Flashed: st.Flashed, USBPort: st.USBPort, Unsaved: st.Unsaved, Lost: st.Lost,
 			State: st.State, Backend: st.Backend, Hardware: n.Hardware, Sent: st.Sent, Heard: st.Heard, LastHeard: st.LastHeardMs,
 			Crash: crashOf(st.Crash)})
 	}

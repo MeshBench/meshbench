@@ -1,14 +1,15 @@
 <script lang="ts">
   // A node's own console, and what its firmware printed.
+  import { untrack } from 'svelte';
   import { D, S } from './store.svelte';
   import Fix from './Fix.svelte';
   import NodeOutput from './NodeOutput.svelte';
   import NodeUnsaved from './NodeUnsaved.svelte';
   import { apiOf, doit, typeAt, type Info } from './nodeinfo';
 
-  let { n, bench, onstartup }: { n: Info; bench: boolean; onstartup?: (lines: string[]) => void } = $props();
+  let { n, bench, onstartup, fill = false }: { n: Info; bench: boolean; fill?: boolean; onstartup?: (lines: string[]) => void } = $props();
   const api = $derived(apiOf(bench));
-  let consoleLines = $state.raw<string[]>([]), out = $state(false), via = $state('');
+  let consoleLines = $state.raw<string[]>([]), out = $state(untrack(() => fill)), via = $state('');
   // Another node's companion, connected and answering, can type on this one
   // over the air: what an operator's phone does to a repeater on a mast.
   const admins = $derived(bench ? [] : D.comps.filter(c => c.connected && c.ready && c.node !== n.name).map(c => c.node));
@@ -27,11 +28,11 @@
 </script>
 
 <div class="chans"><button type="button" aria-pressed={!out} title="Commands typed here and what the firmware answered." onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} title="Everything the firmware prints by itself." onclick={() => (out = true)}>Output</button></div>
-{#if out}<NodeOutput node={n.name} {api} />
+{#if out}<NodeOutput node={n.name} {api} {fill} />
 {:else}
   {#if !S.guided && n.state !== 'running' && n.state !== 'starting'}<Fix status="Not running" why="{n.name} is off, so there is nothing to answer a command." word="Start" verb="node.start" go={() => doit(bench, 'node.start', { node: n.name, wait: 'false' })} />{/if}
   <NodeUnsaved {n} {bench} {onstartup} />
-  <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
+  <pre class="con" class:fill>{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
   {#if admins.length}
     <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
   {/if}
@@ -47,5 +48,6 @@
   .chans{display:flex;gap:4px;flex-wrap:wrap}
   .chans button{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:12.5px;color:var(--dim)}
   .chans button[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
+  .con.fill{flex:1;min-height:0;overflow:auto}
   .con{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
 </style>

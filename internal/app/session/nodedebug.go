@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net"
 	"runtime"
+	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
@@ -32,6 +33,9 @@ func registerNodeDebug(st *state.Store, s *Sim) {
 		}
 		if n.Firmware == nil {
 			return nil, fmt.Errorf("%s is not running firmware, so there is nothing to debug", name)
+		}
+		if show, _ := boolField(p, "show"); show {
+			return s.debugging(name, n.Firmware.Backend), nil
 		}
 		off, _ := boolField(p, "off")
 		wait, _ := boolField(p, "wait")
@@ -67,7 +71,7 @@ func registerNodeDebug(st *state.Store, s *Sim) {
 				return map[string]any{"node": name, "debugging": false}, nil
 			}
 			if port == 0 {
-				free, err := freePort()
+				free, err := debugPort()
 				if err != nil {
 					return nil, err
 				}
@@ -93,6 +97,19 @@ func registerNodeDebug(st *state.Store, s *Sim) {
 			return nil, fmt.Errorf("%s runs on a backend nothing can attach a debugger to", name)
 		}
 	})
+}
+
+// debugging is what node.debug last left a node as, read without changing it.
+func (s *Sim) debugging(name string, backend any) map[string]any {
+	if _, on := s.eng.Debugging(name); on {
+		switch b := backend.(type) {
+		case *native.Native:
+			return nativeDebug(name, b)
+		case *emulated.EmulatedNode:
+			return emulatedDebug(name, b)
+		}
+	}
+	return map[string]any{"node": name, "debugging": false}
 }
 
 func (s *Sim) restartNode(name string, seed uint64) error {
@@ -149,20 +166,38 @@ func nativeDebugger(goos string, pid int, path string) (attach, mi, permit strin
 // emulatedDebug is how to reach an emulated board's GDB stub.
 func emulatedDebug(name string, em *emulated.EmulatedNode) map[string]any {
 	port, gdb := em.GDB()
-	target := fmt.Sprintf("127.0.0.1:%d", port)
+	target := fmt.Sprintf("localhost:%d", port)
+	// One word to replace, so a double-click selects it.
+	const elf = "${workspaceFolder}/.pio/build/YOUR_ENV/firmware.elf"
 	return map[string]any{
 		"node": name, "debugging": true, "backend": "emulated",
 		"gdb_port": port, "wait": em.GDBWait, "debugger": gdb, "image": em.Image,
 		"attach": fmt.Sprintf("%s -ex 'target remote %s' firmware.elf", gdb, target),
 		"vscode": map[string]any{
 			"name": "MeshBench " + name, "type": "cppdbg", "request": "launch",
-			"program": "${workspaceFolder}/.pio/build/<env>/firmware.elf",
+			"program": elf,
 			"MIMode":  "gdb", "miDebuggerPath": gdb, "miDebuggerServerAddress": target,
 			"cwd": "${workspaceFolder}",
 		},
+		"native_debug": map[string]any{
+			"name": "MeshBench " + name, "type": "gdb", "request": "attach",
+			"executable": elf, "gdbpath": gdb, "target": target, "remote": true,
+			"cwd": "${workspaceFolder}", "valuesFormatting": "parseText",
+		},
 		"note": "the image the board runs has no symbols: point the debugger at the firmware.elf " +
-			"the same build produced. With wait, the CPU is held at reset until the debugger continues",
+			"the same build produced, by putting your PlatformIO environment's name where it says " +
+			"YOUR_ENV. " + gdbFrom(gdb) + " Set breakpoints before attaching",
 	}
+}
+
+// gdbFrom is where the debugger for a board's processor comes from.
+func gdbFrom(gdb string) string {
+	pkg := "tool-xtensa-esp-elf-gdb"
+	if strings.HasPrefix(gdb, "arm-") {
+		pkg = "toolchain-gccarmnoneeabi"
+	}
+	return "PlatformIO has " + gdb + ": pio pkg install -g -t platformio/" + pkg +
+		" puts it in .platformio/packages/" + pkg + "/bin, to be on the PATH."
 }
 
 // symbols says whether a binary can be debugged at source level: "debug" with
@@ -181,6 +216,17 @@ func symbols(path string) string {
 		return "symbols"
 	}
 	return "stripped"
+}
+
+// debugPort is where a board's debugger is told to connect: 3333, the port
+// OpenOCD gives a real board's debugger, when nothing else has it.
+func debugPort() (int, error) {
+	var lc net.ListenConfig
+	l, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:3333")
+	if err != nil {
+		return freePort()
+	}
+	return 3333, l.Close()
 }
 
 func freePort() (int, error) {

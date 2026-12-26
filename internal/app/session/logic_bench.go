@@ -9,7 +9,6 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/mesh/companion"
-	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
@@ -20,7 +19,7 @@ import (
 // disconnect first, because two verbs dispatched separately arrive in
 // whichever order the scheduler picks - and serve landing before disconnect
 // released the port out from under the client that had just taken it.
-func (s *Sim) serve(name, kind string, port int) (state.Endpoint, string, error) {
+func (s *Sim) serve(st *state.Store, name, kind string, port int) (state.Endpoint, string, error) {
 	if s.eng == nil {
 		return state.Endpoint{}, "", ErrNoSimulation
 	}
@@ -45,10 +44,7 @@ func (s *Sim) serve(name, kind string, port int) (state.Endpoint, string, error)
 	case "serial":
 		link, err = s.eng.ServeCompanionSerial(name)
 	case "usb":
-		var srv *usbip.Server
-		if srv, err = s.usb().server(); err == nil {
-			link, err = s.eng.ServeCompanionUSB(name, srv, pidCodesVID, pidCodesPID)
-		}
+		link, err = s.serveOnUSB(st, name)
 	default:
 		link, moved, err = s.serveTCP(name, port)
 	}

@@ -55,7 +55,7 @@ export function shape() {
   const nodes = MB.nodes.filter(n => kindOf[n.k] && !(n.board && !n.bbuild && !BV.view?.nodes?.some(v => v.name === n.name))).map(n => {
     const emu = !!(n.board && n.bbuild);
     const build = n.k === 'o' ? '' : (emu ? n.bbuild : n.build) ?? buildFor(n.k);
-    return { name: n.name, kind: n.k, build, board: emu ? n.board : '', ...(!emu && n.linux?.build === build ? { linux: n.linux!.launch } : {}) };
+    return { name: n.name, kind: n.k, build, board: emu ? n.board : '', ...(emu && n.brole ? { role: n.brole } : {}), ...(!emu && n.linux?.build === build ? { linux: n.linux!.launch } : {}) };
   });
   const links = pairs().filter(p => p.band !== 'None' && kindOf[MB.nodes[p.i].k] && kindOf[MB.nodes[p.j].k]).map(p => ({ a: MB.nodes[p.i].name, b: MB.nodes[p.j].name, loss: p.loss }));
   // A wired generator feeds its repeaters from one feeder node, there from
@@ -110,6 +110,14 @@ export function bringUp(name: string): Promise<string> {
   let p = rising.get(name);
   if (!p) { p = rise(name).finally(() => rising.delete(name)); rising.set(name, p); }
   return p;
+}
+
+// pair connects a phone on the bench to its companion once that companion is
+// up, as a phone that already knows a radio does on its own. It starts
+// nothing, and a companion another app already holds is left to that app.
+export async function pair(name: string) {
+  if (!BV.view?.playing || stateOf(name) !== 'running' || rising.has(name) || BV.comps.find(c => c.node === name)?.connected) return;
+  await BB.Do('companion.connect', { node: name });
 }
 
 // play starts the bench's clock and says why when it will not. Its answer

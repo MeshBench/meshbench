@@ -11,7 +11,7 @@
 
   // seen is what a browser's port list calls it: the device's own name, then
   // the port the system gave it.
-  let { node, api, seen = $bindable('') }: { node: string; seen?: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
+  let { node, api, flash = false, seen = $bindable('') }: { node: string; flash?: boolean; seen?: string; api: { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> } } = $props();
   type St = { served: boolean; busid?: string; server?: string; attached?: boolean; plugging?: boolean; failed?: string; command?: string; cannot?: string; needs_driver?: boolean; asks?: boolean; port?: string; label?: string; waiting?: string; driver_page?: string; unplugged?: boolean };
   let st = $state<St>({ served: false });
 
@@ -32,8 +32,9 @@
 
 {#if st.served}
   <div class="usb">
-    <p><i class:on={st.attached}></i><b>{st.attached ? 'Plugged in' : st.plugging ? 'Plugging in…' : 'Ready to plug in'}</b>
-      <span>{st.attached ? (st.port ? `This computer sees ${node} as ${st.label || st.port}. Open that port from a web flasher, a terminal or a MeshCore app.` : st.waiting ? '' : `This computer sees ${node} as a USB serial device.`) : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
+    <p><b><i class:on={st.attached}></i>{st.attached ? 'Plugged in' : st.plugging ? 'Plugging in…' : 'Ready to plug in'}</b>
+      <span>{st.attached ? (st.port ? `This computer sees ${node} as ${st.label || st.port}. ${flash ? 'Upload to that port from your editor or a web flasher, or open it from a terminal or a MeshCore app.' : 'Open that port from a web flasher, a terminal or a MeshCore app.'}` : st.waiting ? '' : `This computer sees ${node} as a USB serial device.`) : `Served as USB device ${st.busid} on ${st.server}.`}</span></p>
+    {#if flash && st.attached && st.port}<details><summary>For PlatformIO</summary><code>upload_port = {st.port}</code></details>{/if}
     {#if st.attached && !st.port && st.waiting}<p class="wait">{st.waiting}.</p>
       {#if st.driver_page}<div class="row"><a class="btn pri" href={st.driver_page} target="_blank" rel="noreferrer">Get CP2102 driver</a></div>{/if}{/if}
     {#if st.failed}<p class="err">Not plugged in: {st.failed}</p>{/if}
@@ -50,7 +51,7 @@
     <button type="button" class="btn" onclick={unplug}>{st.attached ? 'Unplug' : 'Stop serving'}</button>
   </div>
 {:else if st.unplugged}
-  <div class="usb"><p><i></i><b>Unplugged</b><span>The board is still powered up.</span></p>
+  <div class="usb"><p><b><i></i>Unplugged</b><span>The board is still powered up.</span></p>
     <div class="row"><button type="button" class="btn pri" onclick={plug}>Plug it in</button></div></div>
 {/if}
 
@@ -58,7 +59,7 @@
   .usb{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;font-size:13px}
   .usb p{margin:0;display:flex;flex-direction:column;gap:2px}
   .usb p b{display:flex;align-items:center;gap:6px}
-  i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px}
+  i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
   i.on{background:#2EBD6B}
   .usb span,.dim{color:var(--dim)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
