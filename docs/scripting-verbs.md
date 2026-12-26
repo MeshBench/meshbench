@@ -368,7 +368,7 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `coverage.clear` | — | — | `wb.study.clear_coverage()` - *planned*, no client defines `wb.study` yet; call the verb |
-| `coverage.combined` | — | `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | *none* — the raster worker publishing the network-wide answer |
+| `coverage.combined` | — | `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct` | *none* — the raster worker publishing the network-wide answer |
 | `coverage.compute` | *a bare string*, `node` string | `nodes`, `started` | `wb.study.coverage(node)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.failed` | — | — | *none* — the raster worker reporting a failure |
 | `coverage.fetch_ground` | `estimate` bool | `tiles`, `to_fetch`, `bytes_rough`, `allowed` | `wb.study.fetch_ground()` - *planned*, no client defines `wb.study` yet; call the verb |
@@ -376,7 +376,7 @@ Two verbs are **not** in this table:
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
-| `coverage.totals` | — | `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | `wb.study.totals()` - *planned*, no client defines `wb.study` yet; call the verb |
+| `coverage.totals` | — | `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct` | `wb.study.totals()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.routes` | `from` string, `to` string | `from`, `to`, `gap` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |

@@ -262,6 +262,8 @@ Espressif's QEMU fork at -33.
   where the list said nobody had missed it
 - **Get the hills** on a coverage map downloads the ground missing under it and
   draws it again. **Use the real hills** did nothing there
+- Coverage says how much of the ground is reached as a percentage, not a count
+  of cells (`gap_pct` and `single_point_pct` in `coverage.totals`)
 - An experiment's verdict compares with the first build chosen, not the first by
   name, and holds each figure to how much its own runs vary. It could call a
   change real while the line beside it said luck

@@ -1455,7 +1455,9 @@
         "gap_cells",
         "known_cells",
         "redundancy",
-        "single_point_of_failure"
+        "single_point_of_failure",
+        "gap_pct",
+        "single_point_pct"
       ],
       "answers": "`known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing."
     },
@@ -1611,9 +1613,11 @@
         "gap_cells",
         "known_cells",
         "redundancy",
-        "single_point_of_failure"
+        "single_point_of_failure",
+        "gap_pct",
+        "single_point_pct"
       ],
-      "answers": "`gap_cells` is out of `known_cells`, the cells with ground to answer for. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.",
+      "answers": "`gap_cells` is out of `known_cells`, the cells with ground to answer for; `gap_pct` and `single_point_pct` are the gaps and the places that depend on one repeater as percentages of the same ground. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.",
       "example": {
         "params": {},
         "what": "how much of the area is dark"

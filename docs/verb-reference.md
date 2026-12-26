@@ -4518,7 +4518,7 @@ Turn a finished stack of rasters into the three numbers the planning question wa
 
 **Takes** nothing.
 
-**Answers** `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`. `known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing.
+**Answers** `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct`. `known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing.
 
 **Client** none: the raster worker publishing the network-wide answer
 
@@ -4675,7 +4675,7 @@ Add up the coverage picture on the map: how much of it nobody reaches, how many 
 
 **Takes** nothing.
 
-**Answers** `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`. `gap_cells` is out of `known_cells`, the cells with ground to answer for. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.
+**Answers** `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct`. `gap_cells` is out of `known_cells`, the cells with ground to answer for; `gap_pct` and `single_point_pct` are the gaps and the places that depend on one repeater as percentages of the same ground. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.
 
 **Example** - how much of the area is dark
 

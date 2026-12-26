@@ -47,7 +47,7 @@
       {#if ask !== 'node'}<Act icon="stats" word="Add up" tip="The picture on the map as three numbers." verb="coverage.totals" onclick={addUp} />{/if}</div>
   {/if}
   {#if MT.covKey.length}<ul class="key" aria-label="What the colours mean">{#each MT.covKey as k}<li><i style:background={k.colour}></i>{k.says}</li>{/each}</ul>{/if}
-  {#if sums}<dl class="kv"><dt>Places nobody reaches</dt><dd>{sums.gap_cells} of {sums.known_cells} cells</dd><dt>Repeaters heard, on average</dt><dd>{Number(sums.redundancy).toFixed(1)}</dd><dt>Places one failure would cut off</dt><dd>{sums.single_point_of_failure}</dd></dl>{/if}
+  {#if sums}<dl class="kv"><dt>Ground nobody reaches</dt><dd>{Math.round(sums.gap_pct)}%</dd><dt>Repeaters heard, on average</dt><dd>{Number(sums.redundancy).toFixed(1)}</dd><dt>Ground one failure would cut off</dt><dd>{Math.round(sums.single_point_pct)}%</dd></dl>{/if}
 {/if}
 
 <style>

@@ -189,18 +189,17 @@ func registerCoverageCombined(st *state.Store, s *session.Sim) {
 			return nil, fmt.Errorf("no combined coverage")
 		}
 		sum := totalsOf(c)
-		gaps, known := sum.GapCells, sum.KnownCells
 		out := totalsAnswer(sum)
 		out["mode"] = mode
 		w.Jobs = session.FinishJob(w.Jobs, "coverage-"+mode)
 		switch mode {
 		case "gaps":
-			w.Say(fmt.Sprintf("%d of %d cells reach nobody", gaps, known))
+			w.Say(fmt.Sprintf("nobody is reached on %.0f%% of the ground", shareOf(sum.GapCells, sum)))
 		case "redundancy":
-			w.Say(fmt.Sprintf("%.1f servers per covered cell; %d cells depend on one",
-				sum.Redundancy, sum.SinglePoint))
+			w.Say(fmt.Sprintf("%.1f repeaters heard on average; %.0f%% of the ground depends on one",
+				sum.Redundancy, shareOf(sum.SinglePoint, sum)))
 		default:
-			w.Say(fmt.Sprintf("coverage combined over %d cells", known))
+			w.Say(fmt.Sprintf("the network reaches %.0f%% of the ground", 100-shareOf(sum.GapCells, sum)))
 		}
 		return out, nil
 	})
@@ -208,7 +207,18 @@ func registerCoverageCombined(st *state.Store, s *session.Sim) {
 
 func totalsAnswer(t *state.CoverageTotals) map[string]any {
 	return map[string]any{"gap_cells": t.GapCells, "known_cells": t.KnownCells,
-		"redundancy": t.Redundancy, "single_point_of_failure": t.SinglePoint}
+		"redundancy": t.Redundancy, "single_point_of_failure": t.SinglePoint,
+		"gap_pct": shareOf(t.GapCells, t), "single_point_pct": shareOf(t.SinglePoint, t)}
+}
+
+// shareOf is some of the picture's cells as a percentage of those with ground
+// to answer for, because a count of cells says how fine the picture is and
+// not how much of the area it is.
+func shareOf(cells int, t *state.CoverageTotals) float64 {
+	if t.KnownCells == 0 {
+		return 0
+	}
+	return 100 * float64(cells) / float64(t.KnownCells)
 }
 
 // usableAsProjectName reports whether a name stays inside the projects

@@ -145,11 +145,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		with = "buildings priced"
 	}
 	if painted == "the whole network" {
-		w.Say(fmt.Sprintf("covering the map: %d stations, %dx%d cells, %s",
-			len(stations), gw, gh, with))
+		w.Say(fmt.Sprintf("drawing where %d repeaters are heard, %s", len(stations), with))
 	} else {
-		w.Say(fmt.Sprintf("covering from %s: %dx%d cells, %s",
-			painted, gw, gh, with))
+		w.Say(fmt.Sprintf("drawing what %s reaches, %s", painted, with))
 	}
 	go func() {
 		ctx := context.Background()
