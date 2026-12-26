@@ -237,6 +237,8 @@ Espressif's QEMU fork at -33.
 - **Rates start again when a board restarts**, rather than going below nothing.
 - **"Did not start" goes once the node is running**, rather than staying until
   it is closed.
+- **The Packet panel says "Nothing sent yet"** when nothing has been, rather
+  than showing a packet from nobody.
 - **History holds what was done**, without the window's own reads of the
   scores, the firmware shelf and the wiring setting, and Help names it as what
   it is instead of "What is new".
