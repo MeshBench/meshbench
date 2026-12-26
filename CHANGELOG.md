@@ -42,7 +42,7 @@ Espressif's QEMU fork at -33.
 - Networks, firmware, positions and areas open by dropping the file on the window
 - **Save…** writes everything a node printed to a file (`node.output_save`)
 - **Focus** on a node of the map, as on a device of the Breadboard
-- A light theme, and **Help › Tutorials**
+- A light theme
 - Empty panels say why they are empty and have the button that fills them
 - **Focus on one device** on the Breadboard: its screen, buttons, console,
   output, USB port, debugger and every reading fill the bench, with a picker for

@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { TUTORIALS } from './tutorials';
-  import { manual as openPage } from './panels.svelte';
   // One screen for everything about the session and the machine rather than
   // the bench: settings, what is installed, help and history. Every control
   // changes at once and says what it does underneath. Esc goes back.
@@ -131,8 +129,6 @@
     {:else if F.system === 'help'}
       <h3>Help</h3>
       <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>{chord('O')}</kbd> <kbd>{chord('S')}</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>{chord('W')}</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
-      <h4>Tutorials</h4>
-      <p class="tuts">{#each TUTORIALS as [name, page]}<button type="button" class="lnk" onclick={() => openPage(page)}>{name}</button>{/each}</p>
       <h4>What this run assumes</h4>
       <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
       <h4>The manual</h4>
@@ -156,7 +152,6 @@
 {/if}
 
 <style>
-  .tuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px}.tuts .lnk{text-align:left}
   .btns{display:flex;gap:6px;flex-wrap:wrap}
   .sys{position:fixed;inset:0 0 var(--fails,0px);z-index:46;background:var(--bg);display:grid;grid-template-columns:220px minmax(0,1fr)}
   nav{display:flex;flex-direction:column;gap:2px;padding:16px 10px;border-right:1px solid var(--line);background:var(--s1)}

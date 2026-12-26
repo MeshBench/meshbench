@@ -9,7 +9,6 @@ import { flip, pickStyle, BM, STYLES } from './basemap.svelte';
 import { HANDS, MT, fitAll, setTool, theMap } from './maptool.svelte';
 import { packetsLive, packetsToFile } from './packets.svelte';
 import { goTo } from './goto.svelte';
-import { TUTORIALS } from './tutorials';
 import { manual } from './panels.svelte';
 import { docking, openDocked, resetDocks, setDocking } from './docks.svelte';
 import { TABS } from './docklayout';
@@ -111,7 +110,6 @@ const windowItems = (): Item[] => [
 const helpItems = (): Item[] => [
   { label: 'Search everything', key: chord('K'), act: () => (S.finder = true) },
   { label: 'Manual', act: () => manual('meshbench-3') },
-  { label: 'Tutorials', tip: 'Step by step, in the manual', sub: TUTORIALS.map(([label, page]) => ({ label, act: () => manual(page) })) },
   { label: 'Shortcuts', key: '?', act: () => (F.keys = true) },
   { label: 'Help and support…', act: () => (F.system = 'help') },
   { label: 'Script commands', tip: 'Every command, by the menu its control is under', sub: D.modes.map(m => ({ label: m.name, sub: m.groups.flatMap(g => g.items).map(i => ({ label: i.name, sub: i.verbs.map(v => ({ label: v, tip: D.verbs.find(z => z.name === v)?.title, act: () => look(v) })) })) })) },
