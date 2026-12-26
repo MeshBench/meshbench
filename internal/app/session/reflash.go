@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -61,6 +62,13 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 			// Play or Start brings it, rather than treating it as switched off.
 			if eng != nil {
 				eng.KeepDown(name, false)
+			}
+			// The network was changed under it, which is somebody still building
+			// their bench. The build is chosen, and the next start uses it.
+			if errors.Is(err, engine.ErrClosedDuringAttach) {
+				_, _ = st.Do(ctx, "node.reflashed", map[string]any{
+					"node": name, "message": fmt.Sprintf("%s runs %s when it next starts", name, b.Describe())})
+				return
 			}
 			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
 				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})

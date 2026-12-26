@@ -84,7 +84,7 @@
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 6px 0 0; }
   .kv dt { color: var(--dim); } .kv dd { margin: 0; text-align: right; }
   h4 { margin: 0 0 4px; font-size: 13px; }
-  .verdict { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ok); } .verdict.bad { color: var(--fail); }
+  .verdict { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; color: var(--pass); } .verdict.bad { color: var(--fail); }
   .assume { font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
   .err { color: var(--fail); font-size: 12.5px; }
   svg { width: 100%; height: auto; display: block; margin-top: 6px; touch-action: none; }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { imageOf, imageSays, newestMissing, takeImage, usualImage, type Holds, type Image } from './boardimage.ts';
+import { imageOf, imageSays, newestMissing, takeImage, usualImage, type Holds, type Image, pairBuilds, pairNeeds, type Published } from './boardimage.ts';
 
 const row = (role: string, version: string, o: Partial<Image> = {}): Image => ({ role, version, on_disk: false, ...o });
 const usb = row('companion_radio_usb', 'v1.19.0'), blue = row('companion_radio_ble', 'v1.19.0');
@@ -28,4 +28,17 @@ describe('board images', () => {
     assert.equal(usualImage([blue]), blue);
     assert.equal(usualImage([]), undefined);
   });
+});
+
+it('a comparison opens on two different builds, and offers both when neither is here', () => {
+  const pub = (version: string, pre = false, runs = 'emulated'): Published => ({ label: version, version, file: `${version}.uf2`, pre, runs });
+  const all = [pub('v1.9.0'), pub('v1.19.0'), pub('v1.18.0'), pub('v1.20.0-rc1', true), pub('v1.21.0', false, 'flash only')];
+  const said = (here: string[]) => pairNeeds(here, all).map(r => r.version);
+  // One build here used to go on both repeaters, with nothing to compare.
+  assert.deepEqual(said([]), ['v1.19.0', 'v1.18.0']);
+  assert.deepEqual(said(['v1.19.0']), ['v1.18.0']);
+  assert.deepEqual(said(['v1.19.0', 'mine']), []);
+  assert.deepEqual(pairBuilds(['v1.17.0', 'v1.19.0']), ['v1.19.0', 'v1.17.0']);
+  assert.deepEqual(pairBuilds(['v1.17.0', 'v1.19.0', 'fork-1.19.0', 'fork-1.12.0']), ['v1.19.0', 'fork-1.19.0']);
+  assert.deepEqual(pairBuilds(['v1.19.0']), ['v1.19.0', 'v1.19.0']);
 });

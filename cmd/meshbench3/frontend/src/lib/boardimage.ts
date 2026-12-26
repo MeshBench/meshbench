@@ -23,3 +23,24 @@ export function newestMissing<T extends Image>(rows: T[]): T[] {
     return mine.some(r => r.version === v && r.on_disk) ? [] : mine.slice(0, 1);
   });
 }
+
+// Official releases are v1.2.3; anything else is somebody's build.
+const newer = (x: string, y: string) => y.localeCompare(x, undefined, { numeric: true });
+
+// pairBuilds is the two builds a comparison opens on, of those here: the
+// newest release, against a fork built on it, which is the fairest thing to
+// set beside it, or any fork, or the release before.
+export function pairBuilds(versions: string[]): [string | undefined, string | undefined] {
+  const official = versions.filter(v => /^v\d/.test(v)).sort(newer), other = versions.filter(v => !/^v\d/.test(v)).sort(newer);
+  const a = official[0] ?? other[0], base = (a ?? '').replace(/^v/, '');
+  return [a, other.find(v => v !== a && base && v.includes(base)) ?? other.find(v => v !== a) ?? official[1] ?? a];
+}
+
+// pairNeeds is what a comparison has to download to have two builds: the
+// newest releases not here, and none when there are two already.
+export type Published = { label: string; version: string; file: string; pre: boolean; runs: string };
+export function pairNeeds(here: string[], published: Published[]): Published[] {
+  const short = 2 - new Set(here).size;
+  if (short <= 0) return [];
+  return published.filter(r => !here.includes(r.label) && !r.pre && r.runs === 'emulated').sort((a, b) => newer(a.version, b.version)).slice(0, short);
+}

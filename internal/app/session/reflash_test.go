@@ -2,7 +2,9 @@ package session
 
 import (
 	"context"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
@@ -38,5 +40,32 @@ func TestANodeAlreadyUpOnItsNewBuildIsNotAFailure(t *testing.T) {
 	}
 	if with, ok := s.eng.StartedWith(en); !ok || with.Version != "new" || s.eng.FirmwareOf(en) == first {
 		t.Errorf("a node up on the old build was left there: %+v %v", with, ok)
+	}
+}
+
+// A build chosen while the bench was still being put together lost its engine
+// to the next part dropped, and the status line called that a failure.
+func TestABuildChosenOnANetworkSinceReplacedIsNotCalledAFailure(t *testing.T) {
+	t.Setenv(fakenative.EnvMode, fakenative.ModeAttach)
+	t.Setenv(firmware.EnvNativeBinary, fakenative.Path())
+	t.Setenv(firmware.EnvNodeFS, t.TempDir())
+	st, s := state.New(10), &Sim{gpuAsked: true}
+	Register(st, s)
+	s.build([]scenario.Node{repeaterNode("West Lomond")}, 869.618)
+	t.Cleanup(s.Close)
+	go st.Run(t.Context())
+	if err := s.eng.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Reflash(t.Context(), st, "West Lomond", Build{Role: "simple_repeater", Version: "v1.18.0"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	said := ""
+	for i := 0; i < 200 && !strings.Contains(said, "West Lomond"); i++ {
+		time.Sleep(25 * time.Millisecond)
+		said = st.Snapshot().Status
+	}
+	if strings.Contains(said, "failed") || !strings.Contains(said, "when it next starts") {
+		t.Errorf("said %q", said)
 	}
 }

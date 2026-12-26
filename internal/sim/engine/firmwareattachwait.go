@@ -10,13 +10,13 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
-// errClosedDuringAttach is what an attach says about a node it started, or was
+// ErrClosedDuringAttach is what an attach says about a node it started, or was
 // about to start, for an engine that has since been closed.
 //
 // Reported rather than absorbed, and reported as a failure: the caller asked
 // for firmware on a network that no longer exists, and answering "started"
 // would have the session counting nodes it does not own.
-var errClosedDuringAttach = errors.New("the engine closed while its firmware was starting")
+var ErrClosedDuringAttach = errors.New("the engine closed while its firmware was starting")
 
 // isClosed says whether Close has already run.
 func (e *Engine) isClosed() bool {

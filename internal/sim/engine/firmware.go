@@ -58,7 +58,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 	// its turn. Starting a hundred processes for it now would start a hundred
 	// nothing will ever tick, close, or count.
 	if e.isClosed() {
-		return errClosedDuringAttach
+		return ErrClosedDuringAttach
 	}
 
 	e.mu.Lock()
@@ -158,7 +158,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// attach of a national fixture is minutes of work, and the engine can
 		// go away at any point during it.
 		if e.isClosed() {
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, errClosedDuringAttach))
+			fail(fmt.Errorf("%s: %w", n.specRef().Name, ErrClosedDuringAttach))
 			return
 		}
 		// A seed per node, derived from the run's seed and the node's index.
@@ -270,7 +270,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 			// is a MeshCore process with no owner, running until the whole
 			// application exits.
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, errClosedDuringAttach))
+			fail(fmt.Errorf("%s: %w", n.specRef().Name, ErrClosedDuringAttach))
 			return
 		}
 		mu.Lock()

@@ -269,6 +269,10 @@ Espressif's QEMU fork at -33.
 - Downloading the hills measures the links again over them, as its button says
 - Downloaded buildings are listed by source, date and whether they are for this
   area, not by a folder name; places found for a study area say where they are
+- A build chosen while a bench is still being put together is no longer reported
+  as a failed firmware change
+- Compare two firmwares offers the latest two releases together when they are
+  not downloaded yet, rather than one build for both repeaters
 - A node's year on solar runs at the current its run measured, says in a
   sentence whether it lasts, and runs again when the battery or panel changes
 - **Weak points** (Network, and Explain) lists the repeaters whose loss would

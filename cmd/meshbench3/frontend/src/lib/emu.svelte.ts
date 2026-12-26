@@ -3,7 +3,7 @@
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
 import { boardWords, listArrived } from './fwwords';
-import { newestMissing, takeImage, usualImage } from './boardimage';
+import { newestMissing, pairBuilds, pairNeeds, takeImage, usualImage, type Published } from './boardimage';
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
@@ -146,22 +146,24 @@ export function runOn(n: BNode, board: string) {
 }
 
 // pairBoards puts a comparison's two repeaters on the same board with
-// different firmware on disk, so the run is ready to play as it opens.
+// different firmware, so the run is ready to play as it opens. With fewer than
+// two builds here it offers the newest releases missing, both at once: two
+// repeaters on one build would leave nothing to compare.
 export async function pairBoards() {
   const [a, b] = MB.nodes;
   if (!a || !b) return;
-  const board = a.board ?? 'SenseCap_Solar';
-  for (let t = 0; t < 40 && !onDisk(board, 'r').length; t++) await new Promise(r => setTimeout(r, 250));
-  const builds = onDisk(board, 'r').map(r => r.version);
-  // Official releases are v1.2.3; anything else is somebody's build.
-  const num = (v: string) => v.replace(/^v/, '').split(/[.-]/).map(x => +x || 0);
-  const newer = (x: string, y: string) => { const p = num(x), q = num(y); for (let k = 0; k < Math.max(p.length, q.length); k++) if ((p[k] ?? 0) !== (q[k] ?? 0)) return (q[k] ?? 0) - (p[k] ?? 0); return 0; };
-  const official = builds.filter(v => /^v\d/.test(v)).sort(newer), other = builds.filter(v => !/^v\d/.test(v)).sort(newer);
-  for (const n of [a, b]) { n.board = board; n.dev = DEVICES.find(d => d.board === board)?.id ?? (profileOf(board)?.screen ? BOARD_DEV + board : undefined); n.devOpen = false; }
-  a.bbuild = official[0] ?? builds[0];
-  // A fork built on the same release is the fairest thing to set against it.
-  const base = (a.bbuild ?? '').replace(/^v/, '');
-  b.bbuild = other.find(v => base && v.includes(base)) ?? other[0] ?? official[1] ?? a.bbuild;
+  const board = a.board ?? 'SenseCap_Solar', pair = [a, b];
+  for (const n of pair) { asking.add(n.name); n.board = board; n.dev = DEVICES.find(d => d.board === board)?.id ?? (profileOf(board)?.screen ? BOARD_DEV + board : undefined); n.devOpen = false; }
+  for (let t = 0; t < 80 && onDisk(board, 'r').length < 2 && !listArrived(EMU.lib); t++) await new Promise(r => setTimeout(r, 250));
+  // Every release, where the library lists only the newest of those not here.
+  const all = await BB.Do('firmware.builds', { device: board, role: 'simple_repeater', source: 'meshcore' });
+  const need = pairNeeds(onDisk(board, 'r').map(r => r.version), ((all.value as any)?.builds ?? []) as Published[]).map((r): Need => ({ kind: 'firmware', name: 'simple_repeater', version: r.label, board, why: `the published image for ${boardLabel(board)}`, nodes: pair.map(n => n.name), verb: 'firmware.source.fetch', params: { source: 'meshcore', file: r.file, version: r.version } }));
+  const here = (n: Need) => onDisk(board, 'r').some(r => r.version === n.version);
+  if (need.length) await offer(BB, need, async () => { await loadLibrary(1); return need.filter(n => !here(n)); });
+  if (MB.nodes[0] !== a || MB.nodes[1] !== b) return;
+  const [x, y] = pairBuilds(onDisk(board, 'r').map(r => r.version));
+  a.bbuild = x; b.bbuild = y;
+  for (const n of pair) { asking.delete(n.name); if (!n.bbuild) runHere(n); }
 }
 
 export function runHere(n: BNode) {
