@@ -1,0 +1,54 @@
+package experiment
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/MeshBench/meshbench/internal/app/session"
+)
+
+func branchAgainstRelease(redundant [3]int) *experiment {
+	e := &experiment{
+		Arms:  []session.ExpArm{{Label: "v1.19.0"}, {Label: "dev"}},
+		Seeds: []uint64{1, 2, 3},
+	}
+	for i, rx := range []int{12, 13, 13} {
+		e.results = append(e.results, Result{Arm: "v1.19.0", Seed: uint64(i + 1), TX: 14, RX: rx, Redundant: 4})
+	}
+	for i, rx := range []int{11, 13, 12} {
+		e.results = append(e.results, Result{Arm: "dev", Seed: uint64(i + 1), TX: 14, RX: rx, Redundant: redundant[i]})
+	}
+	return e
+}
+
+// The first arm is what the others are measured against. By name, "dev" came
+// first and the release was reported as the change.
+func TestTheVerdictMeasuresAgainstTheFirstArm(t *testing.T) {
+	e := branchAgainstRelease([3]int{3, 3, 3})
+	if v := e.verdict(); !strings.HasPrefix(v, "dev changed redundant relays by -25.0% against v1.19.0") {
+		t.Errorf("the verdict reads %q", v)
+	}
+	// And nothing beside it calls the same finding luck.
+	if w := e.notAResultYet(); w != "" {
+		t.Errorf("a difference every seed agrees on is warned about: %q", w)
+	}
+}
+
+// A figure is held to how much its own runs vary, not to how much another's do.
+func TestAChangeInsideItsOwnRunsIsNotReported(t *testing.T) {
+	e := branchAgainstRelease([3]int{0, 4, 5})
+	if v := e.verdict(); !strings.HasPrefix(v, "No difference worth reporting") {
+		t.Errorf("the verdict reads %q", v)
+	}
+	if w := e.notAResultYet(); !strings.Contains(w, "could be luck") {
+		t.Errorf("the warning reads %q", w)
+	}
+}
+
+func TestOneRunEachIsNotAVerdict(t *testing.T) {
+	e := branchAgainstRelease([3]int{3, 3, 3})
+	e.results = []Result{e.results[0], e.results[3]}
+	if v := e.verdict(); !strings.Contains(v, "could be the seed") {
+		t.Errorf("the verdict reads %q", v)
+	}
+}
