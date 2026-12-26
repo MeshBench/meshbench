@@ -12,6 +12,7 @@ import (
 // and the box it covered, so the ground missing under it can be fetched and the
 // same picture drawn again over it.
 type lastRaster struct {
+	verb  string
 	asked any
 	box   [4]float64
 	made  bool
@@ -32,11 +33,27 @@ func registerCoverageGround(st *state.Store, s *session.Sim) {
 		}
 		mp, _ := p.(map[string]any)
 		estimate, _ := mp["estimate"].(bool)
-		asked := last.asked
+		again := *last
 		return s.FetchGround(st, w, last.box, estimate, func(ctx context.Context) {
-			if _, err := st.Do(ctx, "coverage.map", asked); err != nil {
-				_, _ = st.Do(ctx, "ui.said", "the ground is here, and the coverage could not be drawn again: "+err.Error())
-			}
+			drawAgain(ctx, st, again)
 		})
 	})
+	// Asked for by whatever changes what every path costs, such as turning the
+	// buildings on.
+	st.HandleInternal("coverage.redraw", func(w *state.World, _ any) (any, error) {
+		again := *lastRasterOf(s)
+		if !again.made || w.Coverage == nil {
+			return nil, nil
+		}
+		go drawAgain(context.Background(), st, again)
+		return map[string]any{"drawing": again.verb}, nil
+	})
+}
+
+// drawAgain asks the same question again, whichever verb it was asked with: a
+// planning question answered with a map of reach is a different picture.
+func drawAgain(ctx context.Context, st *state.Store, last lastRaster) {
+	if _, err := st.Do(ctx, last.verb, last.asked); err != nil {
+		_, _ = st.Do(ctx, "ui.said", "the coverage could not be drawn again: "+err.Error())
+	}
 }

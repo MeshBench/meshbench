@@ -262,6 +262,13 @@ Espressif's QEMU fork at -33.
   where the list said nobody had missed it
 - **Get the hills** on a coverage map downloads the ground missing under it and
   draws it again. **Use the real hills** did nothing there
+- **Count the buildings**, beside the answer in Will a repeater here work? and in
+  Coverage. It fetches the houses around the nodes, or leaves them out again
+- Turning buildings on or off measures the links and draws the coverage again.
+  The map kept the answers from before until something else changed
+- Removing a node takes its coverage off the map with it
+- After a planning question, **Get the hills** draws that question again, not a
+  map of reach
 - Coverage says how much of the ground is reached as a percentage, not a count
   of cells (`gap_pct` and `single_point_pct` in `coverage.totals`)
 - An experiment's verdict compares with the first build chosen, not the first by

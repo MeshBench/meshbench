@@ -9,6 +9,7 @@
   import NoNodes from './NoNodes.svelte';
   import Act from './Act.svelte';
   import Prop from './Prop.svelte';
+  import CountBuildings from './CountBuildings.svelte';
 
   type Job = { id: string; what: string; done: number; total: number; finished: boolean };
   let ask = $state<'node' | 'all' | 'plan'>(S.sel.kind === 'node' ? 'node' : 'all');
@@ -46,6 +47,7 @@
     <div class="btns"><Act icon="coverage" word="Draw" pri tip="Draws it on the map: a best case, with no multipath{D.view?.ground === 'terrain' ? '' : ', and bare earth where the ground is not downloaded'}. Its detail is in Settings, Map and ground." verb={ask === 'node' ? 'coverage.compute' : ask === 'all' ? 'coverage.map' : 'coverage.start'} onclick={go} />
       {#if ask !== 'node'}<Act icon="stats" word="Add up" tip="The picture on the map as three numbers." verb="coverage.totals" onclick={addUp} />{/if}</div>
   {/if}
+  <Prop name="Buildings"><CountBuildings /></Prop>
   {#if MT.covKey.length}<ul class="key" aria-label="What the colours mean">{#each MT.covKey as k}<li><i style:background={k.colour}></i>{k.says}</li>{/each}</ul>{/if}
   {#if sums}<dl class="kv"><dt>Ground nobody reaches</dt><dd>{Math.round(sums.gap_pct)}%</dd><dt>Repeaters heard, on average</dt><dd>{Number(sums.redundancy).toFixed(1)}</dd><dt>Ground one failure would cut off</dt><dd>{Math.round(sums.single_point_pct)}%</dd></dl>{/if}
 {/if}

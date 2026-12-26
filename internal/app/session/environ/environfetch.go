@@ -21,6 +21,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/diag/plain"
 	worldenv "github.com/MeshBench/meshbench/internal/rf/environ"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // microsoftMaxBytes caps a Microsoft pull by what the index says the files
@@ -117,6 +118,21 @@ func fetchEnviron(s *session.Sim, ctx context.Context, source string, patches []
 	return dir, stats, nil
 }
 
+// covers reports whether the buildings in force were fetched for the nodes as
+// they stand now. A node placed since has open ground around it in them.
+func covers(current string, nodes []scenario.Node) bool {
+	patches, err := environPatches(nodes)
+	if err != nil || current == "" {
+		return false
+	}
+	for _, source := range []string{"merged", "osm", "microsoft"} {
+		if dir, err := environCacheDir(source, patches); err == nil && dir == current {
+			return true
+		}
+	}
+	return false
+}
+
 // everySecond keeps a job's line moving between the things it counts.
 func everySecond(ended <-chan struct{}, say func()) {
 	t := time.NewTicker(time.Second)
@@ -144,15 +160,14 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		const id = "environ-fetch"
-		what := "buildings: " + source
+		what := "getting the buildings"
 		// A footprint pull is minutes of somebody else's bandwidth and had no
 		// stop: the client's own 15-minute timeout was the only way out of one
 		// started by accident. state.Job carries a Cancel and the jobs strip
 		// draws it; this job simply never supplied one.
 		ctx, stop := context.WithCancel(context.Background())
 		w.StartJob(state.Job{ID: id, What: what, Total: 1, Cancel: stop})
-		w.Say(fmt.Sprintf("pulling %s footprints: %d patch(es) around the "+
-			"nodes, %.0f km2", source, len(patches), patchesAreaKm2(patches)))
+		w.Say(fmt.Sprintf("fetching the buildings around the nodes, over %.0f km²", patchesAreaKm2(patches)))
 		go func() {
 			defer stop()
 			var pulled, at, of atomic.Int64
@@ -179,17 +194,15 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 				// tile fetch learned this first.
 				if ctx.Err() != nil {
 					_, _ = st.Do(done, "ui.said",
-						"the "+source+" footprint pull was stopped; "+
-							"what had already been written is cached")
+						"the buildings download was stopped")
 					return
 				}
 				_, _ = st.Do(done, "environ.failed", plain.Why(err))
 				return
 			}
-			note := "already cached"
+			note := "already on this computer"
 			if stats.Buildings > 0 {
-				note = fmt.Sprintf("%d building(s) into %d tile(s), %d skipped",
-					stats.Buildings, stats.Tiles, stats.Skipped)
+				note = fmt.Sprintf("%d fetched, %d skipped", stats.Buildings, stats.Skipped)
 			}
 			_, _ = st.Do(done, "environ.fetched", note)
 			// The same verb the manual path uses, so there is exactly one
@@ -214,14 +227,14 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 			}
 		}
 		sort.Strings(dirs)
-		return map[string]any{"dirs": dirs, "current": s.EnvDir()}, nil
+		return map[string]any{"dirs": dirs, "current": s.EnvDir(), "covers": covers(s.EnvDir(), s.Nodes())}, nil
 	})
 
 	// The jobs and the journal belong to the store's goroutine, so the worker
 	// cannot close its own job.
 	st.HandleInternal("environ.fetched", func(w *state.World, p any) (any, error) {
 		w.Jobs = session.FinishJob(w.Jobs, "environ-fetch")
-		w.Say("footprints ready: " + session.PrimaryString(p, "note"))
+		w.Say("buildings: " + session.PrimaryString(p, "note"))
 		return nil, nil
 	})
 

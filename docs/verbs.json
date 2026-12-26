@@ -1556,6 +1556,13 @@
         "what": "raster where the whole network works, finer than the default"
       }
     },
+    "coverage.redraw": {
+      "what": "draw the coverage on the map again, asking the same question with the ground and the buildings now in force",
+      "returns": [
+        "drawing"
+      ],
+      "answers": "`drawing` is the verb it was asked with. It does nothing where no coverage is on the map."
+    },
     "coverage.resolution": {
       "what": "read or set how sharp every shared-grid raster is, which is the one knob that trades minutes for detail: the cost scales with the square of it",
       "params": [
@@ -1748,9 +1755,10 @@
       "what": "name every building pull already on this disk, so moving between environments is a choice from what is cached rather than another download",
       "returns": [
         "dirs",
-        "current"
+        "current",
+        "covers"
       ],
-      "answers": "`dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth.",
+      "answers": "`dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.",
       "example": {
         "params": {},
         "what": "see which environments are already downloaded",

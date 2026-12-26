@@ -223,3 +223,28 @@ func TestAPullCountsWhatItHasDownloaded(t *testing.T) {
 		t.Errorf("counted %d of 5000 bytes", n.Load())
 	}
 }
+
+// Buildings are fetched around the nodes there are. One placed afterwards
+// stands in open ground, and the answer has to say so.
+func TestBuildingsFetchedBeforeANodeDoNotCoverIt(t *testing.T) {
+	at := func(lat, lon float64) scenario.Node {
+		var n scenario.Node
+		n.Position.Lat, n.Position.Lon = lat, lon
+		return n
+	}
+	near := []scenario.Node{at(56, -3)}
+	patches, err := environPatches(near)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := environCacheDir("merged", patches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !covers(dir, near) {
+		t.Error("they do not cover the node they were fetched for")
+	}
+	if covers(dir, append(near, at(57, -4))) || covers("", near) {
+		t.Error("they cover ground nobody fetched")
+	}
+}

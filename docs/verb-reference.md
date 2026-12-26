@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 354 verbs: 302 a script may call and
-52 the workbench calls on itself, which the socket refuses. Of those,
-354 say what they are for and 0 do not yet; the ones that
+The store registers 355 verbs: 302 a script may call and
+53 the workbench calls on itself, which the socket refuses. Of those,
+355 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4611,6 +4611,18 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
 
+### `coverage.redraw`
+
+**The workbench's own callback. The socket refuses it.**
+
+Draw the coverage on the map again, asking the same question with the ground and the buildings now in force.
+
+**Takes** nothing.
+
+**Answers** `drawing`. `drawing` is the verb it was asked with. It does nothing where no coverage is on the map.
+
+**Client** none: asked by the session itself when what a path costs changes
+
 ### `coverage.resolution`
 
 Read or set how sharp every shared-grid raster is, which is the one knob that trades minutes for detail: the cost scales with the square of it.
@@ -5659,7 +5671,7 @@ Name every building pull already on this disk, so moving between environments is
 
 **Takes** nothing.
 
-**Answers** `dirs`, `current`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth.
+**Answers** `dirs`, `current`, `covers`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.
 
 **Example** - see which environments are already downloaded
 

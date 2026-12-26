@@ -21,5 +21,12 @@
       },
       "what": "see what the missing hills would cost"
     }
+  },
+  "coverage.redraw": {
+    "what": "draw the coverage on the map again, asking the same question with the ground and the buildings now in force",
+    "returns": [
+      "drawing"
+    ],
+    "answers": "`drawing` is the verb it was asked with. It does nothing where no coverage is on the map."
   }
 }

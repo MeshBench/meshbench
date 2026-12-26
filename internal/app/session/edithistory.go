@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -73,6 +74,11 @@ func (s *Sim) noteEdit(w *state.World, verb string, params any, run func() (any,
 	if err != nil || reflect.DeepEqual(was, now) {
 		return v, err
 	}
+	// One node's coverage goes with the node: left on the map, it showed reach
+	// from a place where nothing stands any more.
+	if c := w.Coverage; c != nil && hasNamed(was.nodes, c.Node) && !hasNamed(now.nodes, c.Node) {
+		w.Coverage = nil
+	}
 	what, ok := editSays[verb]
 	if !ok {
 		what = "the last change"
@@ -89,6 +95,10 @@ func (s *Sim) noteEdit(w *state.World, verb string, params any, run func() (any,
 	s.edits.undone = nil
 	s.sayEdits(w)
 	return v, nil
+}
+
+func hasNamed(nodes []scenario.Node, name string) bool {
+	return slices.ContainsFunc(nodes, func(n scenario.Node) bool { return n.Name == name })
 }
 
 // nameAdded is the node in now that was does not have.

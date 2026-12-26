@@ -7,6 +7,7 @@
   // the verbs ran; nothing is written in advance.
   import { D, S, openForm, home, band, weakestLink, toast, ensureReady } from './store.svelte';
   import GetHills from './GetHills.svelte';
+  import CountBuildings from './CountBuildings.svelte';
   import { B } from './api';
   import { F } from './files.svelte';
   import { db } from './decibels';
@@ -161,6 +162,7 @@
           <div class="verdict" class:bad={!siteLinks.length}><b>{siteLinks.length ? `It hears ${siteLinks.length} ${siteLinks.length === 1 ? 'node' : 'nodes'}` : 'It hears nobody from here'}</b>
             {siteLinks.filter(l => l[3] > 10).length} strongly, {siteLinks.filter(l => l[3] <= 10).length} with little to spare. Both directions have to close for a link to count.{#if D.view?.ground !== 'terrain'} <b class="bare">{D.view?.ground === 'partial' ? 'Some of the hills are not here yet, so parts of this may do worse.' : 'Worked out over flat ground: hills are not here yet, so this is the most it could be.'}</b>{/if}</div>
           <GetHills />
+          <CountBuildings />
           {#if D.view?.ground === 'bare-earth'}<button type="button" class="btn" onclick={() => call('terrain.allow', { on: 'true' })}>Use the real hills</button>{/if}
           <button type="button" class="btn" onclick={() => call('coverage.compute', { node: SITE })}>Show the ground it covers</button>
           <button type="button" class="lnk" onclick={() => { S.sel = { kind: 'node', i: site }; S.flow = ''; }}>Open it as a node</button>

@@ -63,6 +63,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		if boxErr != nil {
 			return nil, boxErr
 		}
+		*lastRasterOf(s) = lastRaster{verb: "coverage.start", asked: p, box: [4]float64{south, north, west, east}, made: true}
 		// Its own copy of the network: minutes later this one may have been
 		// edited, or another opened in its place.
 		study, stop := context.WithCancel(context.Background())
@@ -199,7 +200,11 @@ func registerCoverageCombined(st *state.Store, s *session.Sim) {
 			w.Say(fmt.Sprintf("%.1f repeaters heard on average; %.0f%% of the ground depends on one",
 				sum.Redundancy, shareOf(sum.SinglePoint, sum)))
 		default:
-			w.Say(fmt.Sprintf("the network reaches %.0f%% of the ground", 100-shareOf(sum.GapCells, sum)))
+			who, _ := m["of"].(string)
+			if who == "" {
+				who = "the whole network"
+			}
+			w.Say(fmt.Sprintf("%s reaches %.1f%% of the area drawn", who, 100-shareOf(sum.GapCells, sum)))
 		}
 		return out, nil
 	})

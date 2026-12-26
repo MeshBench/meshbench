@@ -114,3 +114,22 @@ func TestADuplicateIsAnotherDeviceWithTheSameSettings(t *testing.T) {
 		t.Fatalf("%d nodes after undo", len(s.nodes))
 	}
 }
+
+// A removed node's coverage stayed on the map, over a place with nothing in it.
+func TestANodesCoverageGoesWithTheNode(t *testing.T) {
+	s, _ := openBlank(t, "A", "B")
+	for _, c := range []struct {
+		of   string
+		left bool
+	}{{"A", false}, {"B", true}, {"the whole network", true}} {
+		w := &state.World{Coverage: &state.Coverage{Node: c.of}}
+		all := s.nodes
+		if _, err := s.noteEdit(w, "nodes.delete", nil, func() (any, error) { s.nodes = all[1:]; return nil, nil }); err != nil {
+			t.Fatal(err)
+		}
+		s.nodes = all
+		if (w.Coverage != nil) != c.left {
+			t.Errorf("with A removed, coverage of %s is still drawn: %v", c.of, w.Coverage != nil)
+		}
+	}
+}
