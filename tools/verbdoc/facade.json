@@ -197,6 +197,7 @@
     "project.copy": "",
     "coverage.map": "wb.study.coverage_map()",
     "coverage.resolution": "wb.study.coverage_cells = n",
+    "coverage.fetch_ground": "wb.study.fetch_ground()",
     "coverage.clear": "wb.study.clear_coverage()",
     "coverage.set": "",
     "coverage.failed": "",

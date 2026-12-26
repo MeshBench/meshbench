@@ -81,7 +81,7 @@ var modes = []Mode{
 		}},
 		{"Ground and physics", []Item{
 			{"ground", "Terrain and buildings", "What elevation and buildings are under the network.",
-				[]string{"terrain.ground", "terrain.prefetch", "terrain.allow", "terrain.shade", "environ.fetch", "environ.list", "rf.environment"},
+				[]string{"terrain.ground", "terrain.prefetch", "coverage.fetch_ground", "terrain.allow", "terrain.shade", "environ.fetch", "environ.list", "rf.environment"},
 				[]string{"terrain", "hills", "elevation", "dem", "buildings", "houses", "clutter", "hillshade"}, nil, false},
 			{"coverage", "Coverage", "From one node, the whole network, or a planning question.",
 				[]string{"coverage.compute", "coverage.map", "coverage.start", "coverage.totals", "coverage.resolution", "coverage.clear"},

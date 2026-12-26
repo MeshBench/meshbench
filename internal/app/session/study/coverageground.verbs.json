@@ -1,0 +1,25 @@
+{
+  "coverage.fetch_ground": {
+    "what": "download the ground missing under the coverage last drawn, then draw the same coverage again over it",
+    "params": [
+      {
+        "name": "estimate",
+        "type": "bool",
+        "what": "true to only say how many tiles are missing and roughly how big they are, starting nothing"
+      }
+    ],
+    "returns": [
+      "tiles",
+      "to_fetch",
+      "bytes_rough",
+      "allowed"
+    ],
+    "answers": "`tiles` is how many the coverage stands on, `to_fetch` how many of them are not on this computer and `bytes_rough` an estimate of the download that errs high. `allowed` comes with an estimate only, and says whether terrain downloads are on. The download is the `tiles` job and can be stopped; when it finishes the coverage is drawn again with what it was first asked with. Refused before any coverage has been drawn, while another terrain download is running, and where downloads are off.",
+    "example": {
+      "params": {
+        "estimate": true
+      },
+      "what": "see what the missing hills would cost"
+    }
+  }
+}

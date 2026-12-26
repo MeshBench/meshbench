@@ -260,6 +260,8 @@ Espressif's QEMU fork at -33.
   because the chat was still connected to the node as it was before
 - **Last send** and the packet view name the nodes no copy of a message reached,
   where the list said nobody had missed it
+- **Get the hills** on a coverage map downloads the ground missing under it and
+  draws it again. **Use the real hills** did nothing there
 - Keys typed at a question no longer act on the window behind it
 - Reading nodes from a Beacon server asked for its web page rather than its API
 - A selection stays on its node when nodes before it are taken away

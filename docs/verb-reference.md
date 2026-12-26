@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 353 verbs: 301 a script may call and
+The store registers 354 verbs: 302 a script may call and
 52 the workbench calls on itself, which the socket refuses. Of those,
-353 say what they are for and 0 do not yet; the ones that
+354 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4557,6 +4557,30 @@ Say on the status line why a raster job gave up, because a job that ends with no
 **Answers** Answers nothing.
 
 **Client** none: the raster worker reporting a failure
+
+### `coverage.fetch_ground`
+
+Download the ground missing under the coverage last drawn, then draw the same coverage again over it.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `estimate` | bool | optional | true to only say how many tiles are missing and roughly how big they are, starting nothing |
+
+**Answers** `tiles`, `to_fetch`, `bytes_rough`, `allowed`. `tiles` is how many the coverage stands on, `to_fetch` how many of them are not on this computer and `bytes_rough` an estimate of the download that errs high. `allowed` comes with an estimate only, and says whether terrain downloads are on. The download is the `tiles` job and can be stopped; when it finishes the coverage is drawn again with what it was first asked with. Refused before any coverage has been drawn, while another terrain download is running, and where downloads are off.
+
+**Example** - see what the missing hills would cost
+
+```json
+{"id":1,"method":"coverage.fetch_ground","params":{"estimate":true}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.study.fetch_ground()`
+
+Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
 
 ### `coverage.map`
 

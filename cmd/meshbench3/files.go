@@ -228,7 +228,7 @@ var asks = map[string]bool{
 	"resource.licence": true, "update.status": true, "update.check": true, "update.download": true,
 	"update.allow": true, "update.channel": true, "update.reveal": true, "update.notes": true,
 	"gpu.state": true, "gpu.set": true, "emu.lockstep": true, "emu.esp32_half_speed": true, "sim.seed": true, "rf.excess_loss": true, "rf.realism": true,
-	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true,
+	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true, "coverage.fetch_ground": true,
 	"sim.kind": true, "firmware.needed": true, "firmware.download": true, "firmware.set": true,
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
 	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,

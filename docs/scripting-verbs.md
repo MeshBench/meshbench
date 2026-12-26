@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**301**<!--verbdoc:public--> public verbs a script can call and
-**52**<!--verbdoc:internal--> internal callbacks it cannot, **353**<!--verbdoc:total-->
+**302**<!--verbdoc:public--> public verbs a script can call and
+**52**<!--verbdoc:internal--> internal callbacks it cannot, **354**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **301**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
-  the workbench keeps to itself, **353**<!--verbdoc:total--> registered in
+- **302**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
+  the workbench keeps to itself, **354**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -371,6 +371,7 @@ Two verbs are **not** in this table:
 | `coverage.combined` | — | `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | *none* — the raster worker publishing the network-wide answer |
 | `coverage.compute` | *a bare string*, `node` string | `nodes`, `started` | `wb.study.coverage(node)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.failed` | — | — | *none* — the raster worker reporting a failure |
+| `coverage.fetch_ground` | `estimate` bool | `tiles`, `to_fetch`, `bytes_rough`, `allowed` | `wb.study.fetch_ground()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.map` | *a bare string*, `cells` number, `station` string, `south` number, `north` number, `west` number, `east` number | `nodes`, `started`, `ground` | `wb.study.coverage_map()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |

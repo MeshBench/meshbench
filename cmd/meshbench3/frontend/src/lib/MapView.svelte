@@ -5,6 +5,7 @@
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
   import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import GetHills from './GetHills.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import MapStrip from './MapStrip.svelte';
@@ -292,7 +293,7 @@
   <div class="foot" bind:clientHeight={footH}>
   {#if BM.away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
   {#if layers.Coverage && MT.coverage}
-    <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+    <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><GetHills small /><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}
