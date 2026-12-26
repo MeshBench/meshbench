@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Finding nodes and doing things to several at once: search by name, the
-  // map's tools with their keys, and what can be done to the selection.
+  // Every node by name, the ones selected marked, and what can be done to
+  // several at once. The map's own tools are on the toolbar.
   import { B } from './api';
-  import { D, S, toast } from './store.svelte';
-  import { MT, type Tool } from './maptool.svelte';
+  import { D, S, did } from './store.svelte';
+  import { MT } from './maptool.svelte';
+  import Act from './Act.svelte';
 
-  const TOOLS: [Tool, string, string][] = [['box', 'Select by box', 'S'], ['move', 'Move nodes', 'M'], ['measure', 'Measure a distance', 'D']];
   let q = $state(''), hits = $state<{ name: string }[]>([]);
   let t: any;
   $effect(() => {
@@ -13,39 +13,36 @@
     if (!s) { hits = []; return; }
     t = setTimeout(async () => { const r = await B.Ask('nodes.search', { query: s, limit: 8 }); hits = ((r.value as any)?.matches ?? []) as { name: string }[]; }, 200);
   });
+  const names = $derived(q.trim() ? hits.map(h => h.name) : D.nodes.map(n => n.name));
   const chosen = $derived([...(S.sel.kind === 'node' ? [S.sel.i] : []), ...S.multi].map(i => D.nodes[i]?.name).filter(Boolean) as string[]);
   let sure = $state('');
-  function pick(name: string) { const i = D.nodes.findIndex(n => n.name === name); if (i >= 0) { S.sel = { kind: 'node', i }; S.multi = []; MT.centre++; } }
+  function pick(name: string, more: boolean) {
+    const i = D.nodes.findIndex(n => n.name === name);
+    if (i < 0) return;
+    if (more && S.sel.kind === 'node') { if (i !== S.sel.i) S.multi = S.multi.includes(i) ? S.multi.filter(x => x !== i) : [...S.multi, i]; return; }
+    S.sel = { kind: 'node', i }; S.multi = []; MT.centre++; S.panel = 'tool';
+  }
   async function apply(verb: 'nodes.keep' | 'nodes.delete_many') {
     sure = '';
     const r = await B.Do(verb, { nodes: JSON.stringify(chosen) });
-    toast(r.said); if (r.ok) { S.sel = { kind: 'none' }; S.multi = []; }
+    did(verb, r); if (r.ok) { S.sel = { kind: 'none' }; S.multi = []; }
   }
 </script>
 
-<input bind:value={q} placeholder="Find a node by name" aria-label="Find a node by name" />
-{#each hits as h}<button type="button" class="row" onclick={() => pick(h.name)}>{h.name}</button>{/each}
-{#if q.trim() && !hits.length}<p class="n">No node called anything like that.</p>{/if}
-
-<h4>Map tools</h4>
-<div class="btns">{#each TOOLS as [k, l, key]}<button type="button" class="btn" aria-pressed={MT.tool === k} onclick={() => (MT.tool = MT.tool === k ? '' : k)}>{l} <kbd>{key}</kbd></button>{/each}</div>
-<p class="note">Shift-drag selects with any tool; Shift-click adds a node to the selection.</p>
-
-<h4>The selection</h4>
-{#if chosen.length}
-  <p class="dim">{chosen.length} selected: {chosen.slice(0, 4).join(', ')}{chosen.length > 4 ? ` and ${chosen.length - 4} more` : ''}</p>
-  {#if sure}
-    <p class="warn">{sure === 'nodes.keep' ? `Remove every node except these ${chosen.length}?` : `Remove these ${chosen.length} nodes?`} The links are measured again.</p>
-    <div class="btns"><button type="button" class="btn pri" onclick={() => apply(sure as any)}>Remove</button><button type="button" class="btn" onclick={() => (sure = '')}>Cancel</button></div>
-  {:else}
-    <div class="btns"><button type="button" class="btn" onclick={() => (sure = 'nodes.keep')}>Keep only these</button><button type="button" class="btn" onclick={() => (sure = 'nodes.delete_many')}>Remove these</button></div>
-  {/if}
-{:else}<p class="dim">Nothing selected. Click a node, Shift-click more, or drag a box.</p>{/if}
+<input bind:value={q} placeholder="Find a node by name" aria-label="Find a node by name" title="Shift-drag on the map selects with any tool; Shift-click adds a node to the selection." />
+<div class="head"><span>{chosen.length ? `${chosen.length} selected` : `${names.length} ${names.length === 1 ? 'node' : 'nodes'}`}</span>
+  <Act icon="filter" word="Keep" long="Keep only these" tip="Removes every node except the selected ones. Undo brings them back." verb="nodes.keep" disabled={!chosen.length} onclick={() => (sure = 'nodes.keep')} />
+  <Act icon="remove" word="Remove" long="Remove these" tip="Removes the selected nodes. Undo brings them back." verb="nodes.delete_many" disabled={!chosen.length} onclick={() => (sure = 'nodes.delete_many')} /></div>
+{#if sure}
+  <div class="ask" role="alert"><span>{sure === 'nodes.keep' ? `Remove every node except these ${chosen.length}?` : `Remove ${chosen.length === 1 ? chosen[0] : `these ${chosen.length} nodes`}?`}</span><button type="button" class="btn pri" onclick={() => apply(sure as any)}>Remove</button><button type="button" class="btn" onclick={() => (sure = '')}>Cancel</button></div>
+{/if}
+<div class="list" role="listbox" aria-label="Nodes" aria-multiselectable="true">{#each names as name (name)}<button type="button" role="option" aria-selected={chosen.includes(name)} title="Click to select it, Shift-click for several" onclick={e => pick(name, e.shiftKey)}>{name}</button>{:else}<p class="n" role="status">{q.trim() ? 'No node called anything like that' : 'No nodes yet'}</p>{/each}</div>
 
 <style>
-  input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
-  .row{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:7px 0}.row:hover{color:var(--crest)}
-  h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 6px}
-  .n{color:var(--faint);font-size:12.5px}.warn{color:var(--warn);font-size:13px;margin:0 0 6px}
-  .btn[aria-pressed=true]{border-color:var(--crest)}
+  input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--round)}
+  .head{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim)}.head span{flex:1}
+  .ask{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-left:3px solid var(--warn);padding:4px 0 4px 8px}.ask span{flex:1 1 100%}
+  .list{display:flex;flex-direction:column;margin:0 -11px}.list button{border:0;background:none;text-align:left;min-height:26px;padding:0 11px;font-size:13px}
+  .list button:hover{background:var(--s2)}.list [aria-selected=true]{background:var(--tint)}
+  .n{color:var(--faint);margin:4px 11px}
 </style>

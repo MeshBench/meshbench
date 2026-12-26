@@ -4,7 +4,7 @@
   // is asked of the node when the tab opens, not assumed.
   import { leaf } from './paths';
   import { untrack } from 'svelte';
-  import { toast } from './store.svelte';
+  import { S, toast } from './store.svelte';
   import { F } from './files.svelte';
   import { B } from './api';
   import { pickSave } from './parts.svelte';
@@ -110,7 +110,7 @@
     {#if card.fitted}<p class="row"><code>{leaf(card.file)}</code>{card.bytes ? ` · ${kb(card.bytes)}` : ''}<button type="button" class="btn ghost" onclick={() => setCard({ wipe: 'true' })}>Wipe</button></p>{/if}
     {#if card.required_by_firmware && !card.fitted}<p class="warn">This build needs a card to start.</p>{/if}
   </section>
-{:else if card}
+{:else if card && S.guided}
   <section><h4>Card in the slot</h4><p class="note">This board has no card slot, so there is nothing to fit or wipe.</p></section>
 {/if}
 {#if emulated}
@@ -136,14 +136,14 @@
         <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
       {/if}
     {/if}
-    <p class="note">The board keeps these when its build changes; only an update replaces them.</p>
+    <p class="note tell">The board keeps these when its build changes; only an update replaces them.</p>
   </section>
 {/if}
 {#if wiring && Object.keys(wiring).length}
   <section>
     <h4>How it is wired</h4>
     <dl>{#each WIRED.filter(([k]) => wiring?.[k]) as [k, label]}<dt>{label}</dt><dd>{wiring[k]}</dd>{/each}</dl>
-    <p class="note">From the board's profile, read off the vendor's documentation.</p>
+    <p class="note tell">From the board's profile, read off the vendor's documentation.</p>
   </section>
 {/if}
 {#if !emulated && api === B}<section class="lnx"><NodeLinux {node} heading="Linux wiring" /></section>{/if}
@@ -166,7 +166,7 @@
   .lnx:not(:has(dl)){display:none}
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
-  pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}
+  pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap}
   .sw{display:flex;gap:8px;align-items:center;font-size:13px}
   .row{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px;flex-wrap:wrap}
   code{font-size:12px;overflow-wrap:anywhere}

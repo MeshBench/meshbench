@@ -30,7 +30,7 @@
       <div class="ep" class:on={e.Attached}><i></i><span>{KIND[e.Kind] ?? e.Kind} {e.Addr}</span><em>{e.Kind === 'ble' ? (e.Attached ? 'a phone is connected' : 'advertised, no phone connected yet') : e.Attached ? 'an app is attached' : 'open, nobody attached'}</em></div>
     {/each}
     {#if eps.some(e => e.Attached)}<button type="button" class="btn ghost" onclick={drop}>Drop them</button>{/if}
-    <p class="note">A dropped app can reconnect; to stop that, stop serving.</p>
+    <p class="note tell">A dropped app can reconnect; to stop that, stop serving.</p>
   </section>
 {/if}
 

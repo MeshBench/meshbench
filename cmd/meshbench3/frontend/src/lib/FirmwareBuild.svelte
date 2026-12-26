@@ -78,7 +78,7 @@
 <style>
   .det{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;background:var(--s2);border-bottom:1px solid var(--line)}
   label{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;font-size:13px}label span{color:var(--dim)}
-  input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
+  input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
   dl{display:grid;grid-template-columns:70px 1fr;gap:4px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
   .p{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;color:var(--dim)}
   .symrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}

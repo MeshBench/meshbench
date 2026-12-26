@@ -53,17 +53,17 @@
   {/each}
   {#if now.path_hash === '1'}<p class="warn">One byte tells only 256 repeaters apart, so on a mesh of any size two will share one and a path can name the wrong repeater. Two bytes is the safer choice.</p>{/if}
   {#if radio}<p class="warn">A radio change leaves this node unable to hear neighbours still on the old settings.</p>{/if}
-  <p class="note">Only what you change is sent, over the companion link, as the app would.</p>
+  <p class="note tell">Only what you change is sent, over the companion link, as the app would.</p>
   <button type="button" class="btn pri" disabled={!changed.length || busy} onclick={send}>{changed.length ? `Send ${changed.length} ${changed.length === 1 ? 'change' : 'changes'}` : 'Nothing changed'}</button>
 </div>
 
 <style>
-  .set{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .set{display:flex;flex-direction:column;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px}
   .hd{display:flex;justify-content:space-between;align-items:center}
   .x{border:0;background:none;color:var(--dim);font-size:18px;line-height:1}
   label{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;font-size:13px}
   label span{color:var(--dim)}label em{font-style:normal;color:var(--faint);font-size:12px}
-  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;color:var(--ink);min-width:0}
+  input,select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;font-size:13px;color:var(--ink);min-width:0}
   .warn{margin:0;color:var(--warn);font-size:12.5px}
   .note{margin:0}
 </style>

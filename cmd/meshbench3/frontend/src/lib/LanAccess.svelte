@@ -24,7 +24,7 @@
 {/if}
 
 <style>
-  .lan{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:13px}
+  .lan{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:min(8px,var(--round));padding:10px 12px;font-size:13px}
   .lan p{margin:0;display:flex;flex-direction:column;gap:2px}
   span{color:var(--dim)}
   .row{display:flex;flex-direction:column;gap:6px;align-items:flex-start}

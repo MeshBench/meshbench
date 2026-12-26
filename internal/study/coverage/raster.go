@@ -14,8 +14,12 @@
 package coverage
 
 import (
+	"context"
 	"fmt"
 	"math"
+	"runtime"
+	"sync"
+	"sync/atomic"
 
 	"github.com/MeshBench/meshbench/internal/rf/geo"
 	"github.com/MeshBench/meshbench/internal/rf/propagation"
@@ -148,7 +152,11 @@ type Options struct {
 	ExcessLossDB float64
 	// BuildingLossDB is what the buildings cost the path to a place, or nil
 	// for none. BestServer is handed its own, by station.
+	// Compute calls it from several goroutines at once.
 	BuildingLossDB func(lat, lon, txAslM, rxAslM, distM float64) float64
+	// RowDone is told as each row is finished, from several goroutines at
+	// once, or nil for nobody asking.
+	RowDone func()
 }
 
 // Compute evaluates a raster.
@@ -156,7 +164,9 @@ type Options struct {
 // One profile per cell, both directions from the same profile — the terrain
 // between two points is the same whichever way the signal travels, so the
 // expensive part is shared and only the budgets differ.
-func Compute(fixed Endpoint, t propagation.Terrain, r *Raster, o Options) error {
+//
+// It stops between rows, with the context's error, when the context ends.
+func Compute(ctx context.Context, fixed Endpoint, t propagation.Terrain, r *Raster, o Options) error {
 	if err := checkRasterSize(r.Width, r.Height); err != nil {
 		return err
 	}
@@ -169,13 +179,27 @@ func Compute(fixed Endpoint, t propagation.Terrain, r *Raster, o Options) error 
 	}
 
 	r.Cells = make([]Cell, r.Width*r.Height)
-	for y := 0; y < r.Height; y++ {
-		for x := 0; x < r.Width; x++ {
-			lat, lon := r.LatLonAt(x, y)
-			r.Cells[y*r.Width+x] = evaluate(fixed, fixedGround, lat, lon, t, r.FreqMHz, o)
-		}
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(runtime.NumCPU(), r.Height) {
+		wg.Go(func() {
+			for ctx.Err() == nil {
+				y := int(next.Add(1)) - 1
+				if y >= r.Height {
+					return
+				}
+				for x := 0; x < r.Width; x++ {
+					lat, lon := r.LatLonAt(x, y)
+					r.Cells[y*r.Width+x] = evaluate(fixed, fixedGround, lat, lon, t, r.FreqMHz, o)
+				}
+				if o.RowDone != nil {
+					o.RowDone()
+				}
+			}
+		})
 	}
-	return nil
+	wg.Wait()
+	return ctx.Err()
 }
 
 func evaluate(fixed Endpoint, fixedGround, lat, lon float64, t propagation.Terrain, freqMHz float64, o Options) Cell {

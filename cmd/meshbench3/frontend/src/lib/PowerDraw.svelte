@@ -39,13 +39,13 @@
           </li>
         {/each}
       </ul>
-      <p class="how">
+      <p class="how tell">
         Measured from the emulated hardware: how long the radio spent in each state and how much the processor
         worked{p.draw.mcu ? ` (${p.draw.mcu})` : ''}, at datasheet currents. Radio on its
         {p.draw.regulator === 'dcdc' ? 'DC-DC' : 'LDO'} regulator.{p.draw.cpu_priced ? '' : ' This processor has no datasheet figures here yet, so it is left out.'}
       </p>
     {:else}
-      <p class="how">
+      <p class="how tell">
         Estimated from time on air with a typical board's currents. An emulated nRF52 board measures it from its own
         hardware after half a minute of running.
       </p>
@@ -59,7 +59,7 @@
   ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
   li{display:grid;grid-template-columns:120px 1fr 64px;gap:8px;align-items:center;font-size:12.5px;cursor:default}
   li span{color:var(--dim)}
-  li i{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden;display:block}
+  li i{height:8px;background:var(--sunk);border-radius:min(4px,var(--round));overflow:hidden;display:block}
   li i b{display:block;height:100%;background:var(--crest);border-radius:0 4px 4px 0;min-width:2px}
   li em{font:400 12px var(--mono);font-style:normal;text-align:right;color:var(--ink)}
   li:hover span{color:var(--ink)}

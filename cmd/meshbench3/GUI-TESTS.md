@@ -800,3 +800,199 @@ AE16 is on real windows; the rest use pages side by side as windows.
 | AF6 | End MeshBench from the task manager with a board running | No emulator is left | none | Windows pass. On each system. |  |
 | AF7 | Blank board: RAK4631, Heltec V3, T-Beam, Xiao S3, each flashed from the web flasher | Each lists as a named port, is written, and starts | USB and Bluetooth | Windows pass. Windows and Linux. |  |
 | AF8 | On a computer with no git, no compiler and no checkout: **Test a branch or PR**, MeshCore's `dev`, a pull request by number, a branch that does not exist | The box says what the first build downloads; the tools arrive with their size counting up; the nodes run that build, named for the branch, and not the published one of the same name; the missing branch is said in words | Resources lists Build tools and takes them away again | Windows pass. | |
+
+## AG. Full mode as a tool
+
+Full has one window: menus and workspaces on top, a row of tools under them,
+the map with a strip below it, properties on the right with an Info box at
+their foot, and the timeline. Where a row in B to R names the rail, the mode
+row or the dock, this is where the thing is now: the rail's tools are the row
+under the menus, a mode is a workspace, and the dock's tabs are the panels
+under the map.
+
+### The window itself
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG1 | Open every tool in every workspace | Each has its own panel and is named; none blank | Linux pass, Mac pass, Windows pass. |
+| AG2 | Go over every control in every panel | Each has a name a screen reader can say | Linux pass, Mac pass, Windows pass. |
+| AG3 | Point at every control | The Info box describes it | Linux pass, Mac pass, Windows pass. |
+| AG4 | Right-click every control | A menu answers | Linux pass, Mac pass, Windows pass. |
+| AG5 | Copy as script line, on every control that runs a command | The copied line names the verb and what was typed | Linux pass, Mac pass, Windows pass. |
+| AG6 | Every panel at 1500 and at 1100 pixels wide | Nothing spills out | Linux pass, Mac pass, Windows pass. |
+| AG7 | The ≡ menu of every panel | Help, script commands and its own window | Linux pass, Mac pass, Windows pass. |
+| AG8 | Search for every tool, and for ones that moved | Each is found | Linux pass, Mac pass, Windows pass. |
+| AG9 | Everything outside the panels | Each has a name | Linux pass, Mac pass, Windows pass. |
+
+### Menus, workspaces and the strip
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG10 | Open each menu in the bar | Every line does something | Linux pass, Mac pass, Windows pass. |
+| AG11 | Edit: select all, then none | The selection follows | Linux pass, Mac pass, Windows pass. |
+| AG12 | File: save, save as, open, open recent | The network comes back as it was | Linux pass, Mac pass, Windows pass. |
+| AG13 | Edit: undo and redo | The change goes and returns | Linux pass, Mac pass, Windows pass. |
+| AG14 | Network: add a node, import, study area | Each opens its tool | Linux pass, Mac pass, Windows pass. |
+| AG15 | Network: recompute links | The amber line at the foot goes | Linux pass, Mac pass, Windows pass. |
+| AG16 | Run: play, pause, one step | The clock agrees | Linux pass, Mac pass, Windows pass. |
+| AG17 | Run: run to a time | It says so, and stops there | Linux pass, Mac pass, Windows pass. |
+| AG18 | Run: physics, checkpoint, record | Each takes | Linux pass, Mac pass, Windows pass. |
+| AG19 | View: fit, layers, labels | The map and the strip agree | Linux pass, Mac pass, Windows pass. |
+| AG20 | View: map style | The map changes | Linux pass, Mac pass, Windows pass. |
+| AG21 | View: text size | It changes, and comes back | Linux pass, Mac pass, Windows pass. |
+| AG22 | A layer from the menu, then from the strip | Both show the same state | Linux pass, Mac pass, Windows pass. |
+| AG23 | Window: a panel under the map | It comes to the front | Linux pass, Mac pass, Windows pass. |
+| AG24 | Window: each tool by name | Each opens | Linux pass, Mac pass, Windows pass. |
+| AG25 | Window: map in its own window | It opens, and follows the first | Linux pass, Mac pass, Windows pass. |
+| AG26 | Help: manual, shortcuts, licences, what is new | Each opens | Linux pass, Mac pass, Windows pass. |
+| AG27 | The ? key | The list of shortcuts | Linux pass, Mac pass, Windows pass. |
+| AG28 | Search, by its box and by Ctrl K | Results open the place, not only the page | Linux pass, Mac pass, Windows pass. |
+| AG29 | Every single-key shortcut | Each does what the list says | Linux pass, Mac pass, Windows pass. |
+
+### Properties and the timeline
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG30 | Choose a node on the map, in the list and on the timeline | All three agree | Linux pass, Mac pass, Windows pass. |
+| AG31 | Fold and unfold groups, then reload | Remembered | Linux pass, Mac pass, Windows pass. |
+| AG32 | Name, place, height | Each takes and the session agrees | Linux pass, Mac pass, Windows pass. |
+| AG33 | Type a number in every blue value | The session holds it | Linux pass, Mac pass, Windows pass. |
+| AG34 | Drag a blue value; arrows; Escape | Follows, steps, and lets go | Linux pass, Mac pass, Windows pass. |
+| AG35 | Right-click a value: Reset; then the group's Reset | The value goes back; the group goes back to how it was when the node was opened | Linux pass, Mac pass, Windows pass. |
+| AG36 | Power | Battery, panel and draw, and a year | Linux pass, Mac pass, Windows pass. |
+| AG37 | Rename to a name in use | Refused in words | Linux pass, Mac pass, Windows pass. |
+| AG38 | Regions | Set and read back | Linux pass, Mac pass, Windows pass. |
+| AG39 | Wipe | Asks first, and says what goes | Linux pass, Mac pass, Windows pass. |
+| AG40 | Console, output, serial port | Each fills | Linux pass, Mac pass, Windows pass. |
+| AG41 | Messages from a companion | Sent, or says who is out of reach | Linux pass, Mac pass, Windows pass. |
+| AG42 | Radio presets | Each named, and the session takes it | Linux pass, Mac pass, Windows pass. |
+| AG43 | Connect | Every way in is listed with its address | Linux pass, Mac pass, Windows pass. |
+| AG44 | Device | What it is told at boot | Linux pass, Mac pass, Windows pass. |
+| AG45 | Choose a link | Both directions, with the verdict first | Linux pass, Mac pass, Windows pass. |
+| AG46 | Right-click empty map | Place a node here fills in the spot | Linux pass, Mac pass, Windows pass. |
+| AG47 | Choose several nodes | One panel for all of them | Linux pass, Mac pass, Windows pass. |
+| AG48 | The strip: zoom, fit, scale | The map follows | Linux pass, Mac pass, Windows pass. |
+| AG49 | The strip: which nodes | The filter says what it is doing | Linux pass, Mac pass, Windows pass. |
+| AG50 | The strip: map style | Three, each drawn | Linux pass, Mac pass, Windows pass. |
+| AG51 | Save a picture of the map | Asks where, and refuses half a path | Linux pass, Mac pass, Windows pass. |
+| AG52 | Timeline: how much time is shown | The ruler changes | Linux pass, Mac pass, Windows pass. |
+| AG53 | Drag the playhead ahead | It runs to there, and the line stays under its marker with a scroll bar showing | Linux pass, Mac pass, Windows pass. |
+| AG54 | Find a row on the timeline | Only its rows are left | Linux pass, Mac pass, Windows pass. |
+| AG55 | The dot on a row | Stops and starts that node | Linux pass, Mac pass, Windows pass. |
+| AG56 | Click a bar or a tick | Opens Packet | Linux pass, Mac pass, Windows pass. |
+| AG57 | Every panel under the map | Each shows | Linux pass, Mac pass, Windows pass. |
+| AG58 | Record | File, Wireshark, log | Linux pass, Mac pass, Windows pass. |
+| AG59 | The transport over the timeline | Clock, speed and the firmware chip | Linux pass, Mac pass, Windows pass. |
+
+### Every tool, used
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG60 | Select and arrange | Keep, Remove, and Undo after it | Linux pass, Mac pass, Windows pass. |
+| AG61 | Measure | A distance and a bearing | Linux pass, Mac pass, Windows pass. |
+| AG62 | Move nodes | The session has the new place | Linux pass, Mac pass, Windows pass. |
+| AG63 | Study area | Found, added, removed | Linux pass, Mac pass, Windows pass. |
+| AG64 | Terrain and buildings | Says what is under each link | Linux pass, Mac pass, Windows pass. |
+| AG65 | Coverage, and each planning question | Drawn in the colours its key gives, with Add up | Linux pass, Mac pass, Windows pass. |
+| AG66 | Schedule and pass conditions | Added, and each removed by its × | Linux pass, Mac pass, Windows pass. |
+| AG67 | Clock | Runs to a time | Linux pass, Mac pass, Windows pass. |
+| AG68 | Change many nodes | Every node answers | Linux pass, Mac pass, Windows pass. |
+| AG69 | Checkpoints | Kept under a name, and gone back to | Linux pass, Mac pass, Windows pass. |
+| AG70 | Packet | What every node did with it | Linux pass, Mac pass, Windows pass. |
+| AG71 | Link budget | Both directions, and the full budget | Linux pass, Mac pass, Windows pass. |
+| AG72 | Routes | Drawn on the map | Linux pass, Mac pass, Windows pass. |
+| AG73 | Scoreboard | Sorted by each column | Linux pass, Mac pass, Windows pass. |
+| AG74 | Capture | Recorded to a file, and stopped | Linux pass, Mac pass, Windows pass. |
+| AG75 | Experiment | Runs, and warns what not to trust | Linux pass, Mac pass, Windows pass. |
+| AG76 | Load sweep | Four rates | Linux pass, Mac pass, Windows pass. |
+| AG77 | Network and fault injection | Each acts on the node named | Linux pass, Mac pass, Windows pass. |
+| AG78 | Project and session | Saved and opened | Linux pass, Mac pass, Windows pass. |
+| AG79 | Scripts and session commands | Run from the panel | Linux pass, Mac pass, Windows pass. |
+
+### Preferences, themes and docking
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG80 | Open Settings from the menu | It is only there | Linux pass, Mac pass, Windows pass. |
+| AG81 | Point at every setting | The Info box describes it | Linux pass, Mac pass, Windows pass. |
+| AG82 | Change one, close, open | Kept | Linux pass, Mac pass, Windows pass. |
+| AG83 | Every theme and accent | The window follows | Linux pass, Mac pass, Windows pass. |
+| AG84 | Words in every theme | Readable | Linux pass, Mac pass, Windows pass. |
+| AG85 | The logo in every theme | Still the logo | Linux pass, Mac pass, Windows pass. |
+| AG86 | Dock panels anywhere, off | No drop places | Linux pass, Mac pass, Windows pass. |
+| AG87 | Turn it on | The same arrangement, now movable | Linux pass, Mac pass, Windows pass. |
+| AG88 | Drag a panel to each edge | It lands there; in a narrow column Events is a list | Linux pass, Mac pass, Windows pass. |
+| AG89 | A different arrangement in each workspace | Each keeps its own | Linux pass, Mac pass, Windows pass. |
+| AG90 | A panel's ≡ with docking on | Move to, Panels, Reset this workspace | Linux pass, Mac pass, Windows pass. |
+| AG91 | Every tool with docking on | Opens docked | Linux pass, Mac pass, Windows pass. |
+| AG92 | Reload | The arrangement is kept | Linux pass, Mac pass, Windows pass. |
+| AG93 | Reset | Back as it started | Linux pass, Mac pass, Windows pass. |
+| AG94 | Start with settings saved by an older build | Opens, and keeps what still means something | Linux pass, Mac pass, Windows pass. |
+
+### The breadboard
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG100 | Open an empty one | Says it is empty; no properties until something is chosen | Linux pass, Mac pass, Windows pass. |
+| AG101 | Search the parts tree | Finds a part by its board's name | Linux pass, Mac pass, Windows pass. |
+| AG102 | Add by click and by drag | Both land | Linux pass, Mac pass, Windows pass. |
+| AG103 | Choose a part | Its properties open | Linux pass, Mac pass, Windows pass. |
+| AG104 | Drag a link and set it to Weak | Drawn weak | Linux pass, Mac pass, Windows pass. |
+| AG105 | Lay out a chain, play, send an advert | Every node hears it | Linux pass, Mac pass, Windows pass. |
+| AG106 | Add five instruments to one node | None covers another, each reads | Linux pass, Mac pass, Windows pass. |
+| AG107 | Save it, open it from the tree | Parts and instruments return | Linux pass, Mac pass, Windows pass. |
+| AG108 | Zoom, menus and right-click | Each answers | Linux pass, Mac pass, Windows pass. |
+
+### When something is wrong
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG120 | Import from an address that is off, not a mesh site, and not an address | Three different plain answers | Linux pass, Mac pass, Windows pass. |
+| AG121 | A study area that does not exist | Says what to try | Linux pass, Mac pass, Windows pass. |
+| AG122 | Open a network that is not there | Names the ones that are | Linux pass, Mac pass, Windows pass. |
+| AG123 | A node stopped by hand | Start is beside the words | Linux pass, Mac pass, Windows pass. |
+| AG124 | Compare to a real network that is off | Says it could not be reached | Linux pass, Mac pass, Windows pass. |
+| AG125 | Change many nodes with nothing running | Start is in the panel | Linux pass, Mac pass, Windows pass. |
+| AG126 | Record into a folder that will not take it | Says which folder, and nothing records | Linux pass, Mac pass, Windows pass. |
+| AG127 | Settings › Resources | Says what each download is for | Linux pass, Mac pass, Windows pass. |
+
+### Guided
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG130 | The Start screen | Six goals | Linux pass, Mac pass, Windows pass. |
+| AG131 | Open each goal | Its first step is explained | Linux pass, Mac pass, Windows pass. |
+| AG132 | Watch a message travel | Arrives, or says where it stopped | Linux pass, Mac pass, Windows pass. |
+| AG133 | Why can't these two hear each other | A verdict each way | Linux pass, Mac pass, Windows pass. |
+| AG134 | Will a repeater here work | What it would hear | Linux pass, Mac pass, Windows pass. |
+| AG135 | Back to Full | The workspaces return | Linux pass, Mac pass, Windows pass. |
+
+### One board of each kind
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG140 | An nRF52 board with a Bluetooth companion | Starts, and hears the others | Linux pass, Mac pass, Windows pass. |
+| AG141 | Connect to it over Bluetooth | A wrong number is refused; the one on its screen opens, and a message crosses | Linux pass, Mac pass, Windows pass. |
+| AG142 | An ESP32 board with a Wi-Fi companion | Starts, and hears the others | Linux pass, Mac pass, Windows pass. |
+| AG143 | Its Wi-Fi | Joins the bench's network, and its companion port answers | Linux pass, Mac pass, Windows pass. |
+| AG144 | Its USB | Shows up as a serial port. Not on macOS, which has no USB/IP client | Linux pass, Mac n/a, Windows pass. |
+| AG145 | Start a board with nothing about it in the computer's firewall | Nothing asks about the network: the emulator listens on this computer only | Linux pass, Mac pass, Windows pass. |
+
+### A machine that has never run it
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG150 | First start | Guided, six goals, no message | Linux pass, Mac pass, Windows pass. |
+| AG151 | The firmware chip | Names the builds that are missing, and Download gets them | Linux pass, Mac pass, Windows pass. |
+| AG152 | Start on a node with no build | Offers it, Not now leaves it, Download and start starts it | Linux pass, Mac pass, Windows pass. |
+| AG153 | Play after that | Asks nothing more | Linux pass, Mac pass, Windows pass. |
+| AG154 | Settings | Opens without a complaint | Linux pass, Mac pass, Windows pass. |
+| AG155 | Start with the settings of the build before | Opens in Full where it was left, at the same size, text and map | Linux pass, Mac pass, Windows pass. |
+| AG156 | Load arrangements the build before saved | Each opens | Linux pass, Mac pass, Windows pass. |
+
+### The real window
+
+| # | Try | Expect | Result |
+|---|-----|--------|--------|
+| AG160 | Every menu, a panel in its own window, docking by the mouse | As in the browser | Linux pass, Mac windows only, Windows menus and one window only. |
+| AG161 | Close it and open it | The arrangement returns | Linux pass, Mac not run, Windows not run. |

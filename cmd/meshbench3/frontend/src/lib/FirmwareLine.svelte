@@ -58,9 +58,9 @@
 
 <style>
   .line{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:8px 0;border-top:1px solid var(--line)}
-  .by{padding-top:8px;overflow-wrap:anywhere}.by b{font-weight:600;font-size:14px}.by small{display:block;color:var(--dim);font-size:12.5px}
-  .b{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,1.3fr) minmax(90px,.8fr) 176px;gap:12px;align-items:center;min-height:40px}
-  .v{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}.v.quiet{font-weight:400}
+  .by{padding-top:8px;overflow-wrap:anywhere}.by b{font-weight:600;font-size:min(14px,var(--ctl))}.by small{display:block;color:var(--dim);font-size:12.5px}
+  .b{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,1.3fr) minmax(90px,.8fr) 176px;gap:12px;align-items:center;min-height:min(40px,var(--row))}
+  .v{font-size:min(14.5px,var(--ctl));font-weight:600;overflow-wrap:anywhere}.v.quiet{font-weight:400}
   .m,.s{color:var(--dim);font-size:12.5px}.s em{font-style:normal;color:var(--crest)}
   .a{display:flex;gap:4px;justify-content:flex-end}.a .btn{white-space:nowrap}
   .why{color:var(--faint);font-size:12.5px;padding:8px 0}

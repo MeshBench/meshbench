@@ -43,7 +43,7 @@
 
 <section class="yr">
   <h4>A year at this node</h4>
-  <p class="plain">Sun and battery through a whole year, at the share of time this run measured it transmitting.</p>
+  <p class="plain tell">Sun and battery through a whole year, at the share of time this run measured it transmitting.</p>
   {#if !year}
     <button type="button" class="btn" disabled={busy} onclick={() => run()}>{busy ? 'Getting its sunshine…' : 'Run the year'}</button>
   {/if}
@@ -63,7 +63,7 @@
       {#if hover != null}<line x1={x(hover)} x2={x(hover)} y1={T} y2={H - Bm} class="cross" /><circle cx={x(hover)} cy={y(year.daily_min_soc[hover])} r="4" class="dot" />{/if}
     </svg>
     <p class="tip" aria-live="polite">{hover != null ? `${day(hover)}: lowest ${pct(year.daily_min_soc[hover])}` : 'Lowest charge each day. Point at the line for a day.'}</p>
-    <p class="plain">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: the measured year for this place could not be fetched.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
+    <p class="plain tell">{year.weather_year ? `Measured sunshine for ${year.weather_year} here, from Open-Meteo.` : 'Average months for central Scotland: the measured year for this place could not be fetched.'} Shade from hills and trees, and snow on the panel, are not counted, so take it as a best case.</p>
     <button type="button" class="lk" onclick={() => run()}>Run it again</button>
   {/if}
 </section>
@@ -71,16 +71,16 @@
 <style>
   .yr { margin-top: 14px; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 6px 0 0; }
-  .kv dt { color: #9A93B8; } .kv dd { margin: 0; text-align: right; }
+  .kv dt { color: var(--dim); } .kv dd { margin: 0; text-align: right; }
   h4 { margin: 0 0 4px; font-size: 13px; }
-  .err { color: #E5566A; font-size: 12.5px; }
+  .err { color: var(--fail); font-size: 12.5px; }
   svg { width: 100%; height: auto; display: block; margin-top: 6px; touch-action: none; }
-  svg text { font-size: 9px; fill: #9A93B8; }
+  svg text { font-size: 9px; fill: var(--dim); }
   .grid { stroke: #2C2840; stroke-width: 1; }
   .line { fill: none; stroke: #8B6CFF; stroke-width: 2; stroke-linejoin: round; }
   .worst { fill: #8B6CFF; stroke: #13111D; stroke-width: 2; }
-  .cross { stroke: #9A93B8; stroke-width: 1; }
+  .cross { stroke: var(--dim); stroke-width: 1; }
   .dot { fill: #F2EFF9; stroke: #13111D; stroke-width: 2; }
-  .tip { font-size: 12px; color: #9A93B8; margin: 2px 0 6px; min-height: 1.2em; }
+  .tip { font-size: 12px; color: var(--dim); margin: 2px 0 6px; min-height: 1.2em; }
   .lk { background: none; border: 0; color: #C3B0FF; cursor: pointer; padding: 0; font: inherit; font-size: 12.5px; }
 </style>

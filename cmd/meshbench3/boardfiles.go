@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	words "github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // A board is saved as the board itself - its parts, their builds, every
@@ -97,7 +99,7 @@ func (bb *Breadboard) writeFile(path string, body []byte) Result {
 		return Result{Said: "A file is saved to a full path, not " + path, Missing: []string{"path"}}
 	}
 	if err := os.WriteFile(path, body, 0o644); err != nil {
-		return Result{Said: "Could not write " + path + ": " + err.Error()}
+		return Result{Said: "Could not save it: " + words.NotWritten(path, err).Error()}
 	}
 	return Result{OK: true, Said: "Saved " + filepath.Base(path), Value: path}
 }

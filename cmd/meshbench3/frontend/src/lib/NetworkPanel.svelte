@@ -24,18 +24,19 @@
   {#if boards.length}
     {#each boards as node (node)}<BoardBluetooth {node} {api} named />{/each}
   {:else}
-    <p class="plain">No running board has Bluetooth to connect to. Every nRF52 board has it, such as the RAK4631. An ESP32 board, such as the Heltec V3, has it when its build does: MeshCore's Bluetooth companion, or a ZephCore one. Put one on the bench, give it a companion build and press Play.</p>
+    <p class="off" role="status">No board with Bluetooth is running</p><p class="plain tell">Every nRF52 board has it, such as the RAK4631. An ESP32 board, such as the Heltec V3, has it when its build does: MeshCore's Bluetooth companion, or a ZephCore one. Put one on the bench, give it a companion build and press Play.</p>
   {/if}
   <h3>Wi-Fi</h3>
   {#if wifi.length}
     {#each wifi as node (node)}<BoardWiFi {node} {api} named />{/each}
   {:else}
-    <p class="plain">No running board has Wi-Fi the workbench reaches. The ESP32 boards have it, such as the Heltec V3 and the T-Beam: put one on the bench and press Play. Its own access point's web page, or a Wi-Fi companion on the bench's network, then shows here.</p>
+    <p class="off" role="status">No board with Wi-Fi is running</p><p class="plain tell">The ESP32 boards have it, such as the Heltec V3 and the T-Beam: put one on the bench and press Play. Its own access point's web page, or a Wi-Fi companion on the bench's network, then shows here.</p>
   {/if}
 </div>
 
 <style>
   .net{display:flex;flex-direction:column;gap:10px}
   h3{margin:0;font-size:13px;color:var(--dim);font-weight:600}
+  .off{margin:0;font-size:12.5px;color:var(--faint)}
   .plain{margin:0;font-size:13px;color:var(--dim)}
 </style>

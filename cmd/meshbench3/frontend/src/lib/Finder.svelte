@@ -1,7 +1,8 @@
 <script lang="ts">
   import { B } from './api';
   import type { Hit } from './api';
-  import { D, S, look, goTo, openForm, startFlow } from './store.svelte';
+  import { D, S, look, openForm, startFlow } from './store.svelte';
+  import { goTo } from './goto.svelte';
   import { MT } from './maptool.svelte';
   import { chord } from './keys';
 
@@ -62,7 +63,7 @@
 <div class="finder" class:open={S.finder}>
   <label class="box">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-    <input bind:this={input} bind:value={S.query} placeholder="What do you want to do?" aria-label="Search everything"
+    <input bind:this={input} bind:value={S.query} placeholder={S.guided ? 'What do you want to do?' : 'Search'} aria-label="Search everything"
       onfocus={() => (S.finder = true)} onkeydown={key} />
     <kbd>{chord('K')}</kbd>
   </label>
@@ -98,7 +99,7 @@
               <span class="t">{x.n.name}</span><span class="w">Selects it and centres the map on it.</span>
             </button>
           {/each}
-          <button type="button" class="hit" onclick={filterNames}><span class="t">Dim every node without “{S.query.trim()}” in its name</span><span class="w">A pill over the map takes it off.</span></button>
+          <button type="button" class="hit" onclick={filterNames}><span class="t">Dim every node without “{S.query.trim()}” in its name</span><span class="w">{S.guided ? 'A pill over' : 'The filter under'} the map takes it off.</span></button>
         {/if}
         {#each groups as g}
           <div class="sec">{g.label}</div>
@@ -118,30 +119,30 @@
 
 <style>
   .finder{position:relative;flex:1;max-width:520px;min-width:220px}
-  .box{display:flex;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:38px;color:var(--faint);position:relative;z-index:31}
+  .box{display:flex;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:0 10px;height:38px;color:var(--faint);position:relative;z-index:31}
   .open .box{border-color:var(--crest)}
-  .box input{flex:1;border:0;background:none;outline:none;font-size:14.5px;color:var(--ink)}
-  .drop{position:absolute;top:44px;left:0;right:0;z-index:31;background:var(--s1);border:1px solid var(--line2);border-radius:12px;box-shadow:0 30px 70px rgba(0,0,0,.6);max-height:70vh;overflow:auto;padding:6px;min-width:520px}
+  .box input{flex:1;border:0;background:none;outline:none;font-size:min(14.5px,var(--ctl));color:var(--ink)}
+  .drop{position:absolute;top:44px;left:0;right:0;z-index:31;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));box-shadow:0 30px 70px rgba(0,0,0,.6);max-height:70vh;overflow:auto;padding:6px;min-width:520px}
   .scrim{position:fixed;inset:0;z-index:30;background:rgba(5,4,10,.4);border:0}
   .sec{font:600 12px var(--body);color:var(--faint);padding:8px 10px 4px}
-  .hit{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px}
+  .hit{display:flex;flex-direction:column;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:min(8px,var(--round))}
   .hit[aria-selected=true]{background:var(--s3)}
-  .hit .t{font-size:14px}.hit code{color:var(--faint);margin-left:6px}
+  .hit .t{font-size:min(14px,var(--ctl))}.hit code{color:var(--faint);margin-left:6px}
   .hit .w{font-size:12px;color:var(--dim)}
   .pop{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 10px}
-  .pop button{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:4px 12px;font-size:13px}
+  .pop button{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:4px 12px;font-size:13px}
   .all{display:flex;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:12px 10px;text-align:left;font-weight:600}
   .all span{font-weight:400;color:var(--dim);font-size:12.5px}
   .tree{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;max-height:56vh}
   .modes{display:flex;flex-direction:column;gap:2px}
-  .modes button{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px}
+  .modes button{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:7px 10px;border-radius:min(8px,var(--round))}
   .modes button[aria-pressed=true]{background:var(--s3)}.modes small{color:var(--dim);font-size:11.5px}
   .items{overflow:auto}
   .it{padding:4px 6px 8px}
-  .ith{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:4px;border-radius:6px;width:100%}
+  .ith{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:4px;border-radius:min(6px,var(--round));width:100%}
   .ith:hover{background:var(--s2)}.ith small{color:var(--dim);font-size:12px}
   .vs{display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px}
-  .vs button{font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:var(--sunk);border-radius:5px;padding:1px 6px;color:var(--dim)}
+  .vs button{font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:var(--sunk);border-radius:min(5px,var(--round));padding:1px 6px;color:var(--dim)}
   .vs button:hover{color:var(--ink);border-color:var(--crest)}
   .empty{padding:14px;color:var(--dim)}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0}

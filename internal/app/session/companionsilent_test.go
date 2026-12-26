@@ -24,7 +24,7 @@ func TestACompanionThatHasNeverAnsweredIsNotSentTo(t *testing.T) {
 		t.Fatal("a node that has said nothing at all was treated as listening")
 	}
 	// The refusal has to say where to look, or it is a wall.
-	for _, want := range []string{"Comp", "not answered", "Console tab"} {
+	for _, want := range []string{"Comp", "not answered", "its Console"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal does not mention %q: %v", want, err)
 		}

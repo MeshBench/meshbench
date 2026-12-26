@@ -2,6 +2,7 @@
   // A node's radio twice over: what the model transmits with, and what the
   // firmware itself says when asked over its console. The node answers when
   // the engine steps, so a paused run is told that and offered one step.
+  import Fix from './Fix.svelte';
   import { S } from './store.svelte';
   type Radio = { freq_mhz: number; bandwidth_hz: number; spreading_factor: number; coding_rate: number; tx_dbm: number };
   type Answer = { node: string; assumed: Radio; reported: Radio | null; note?: string; differences?: string[] };
@@ -54,13 +55,14 @@
   </table>
   {#if r.reported}
     <p class="note">{r.differences?.length ? `The node disagrees with the model: ${r.differences.join('; ')}.` : 'The node agrees with the model.'}</p>
-    {#if r.differences?.length && adoptable}<button type="button" class="btn" onclick={adopt}>Use the node's settings</button><p class="note">Measures every link again, and takes the run back to its start.</p>
+    {#if r.differences?.length && adoptable}<button type="button" class="btn" onclick={adopt}>Use the node's settings</button><p class="note tell">Measures every link again, and takes the run back to its start.</p>
     {:else if r.differences?.length}<p class="note">Open this node's chat in Messages, and the model can take the node's settings.</p>{/if}
   {:else if asking}
     <p class="note">Asking the node over its console…</p>
   {:else if !playing}
-    <p class="note">The node answers over its console when the run moves. It is paused, so only the model's settings are shown.</p>
+    {#if S.guided}<p class="note">The node answers over its console when the run moves. It is paused, so only the model's settings are shown.</p>
     <button type="button" class="btn" onclick={stepThenAsk}>Step once and ask the node</button>
+    {:else}<Fix status="Paused, so it can't answer" why="The node answers over its console when the run moves. This steps the run once and asks it." icon="step" word="Ask" verb="sim.step" go={stepThenAsk} />{/if}
   {:else}
     <p class="note">The node has not answered yet.</p>
   {/if}
@@ -69,8 +71,8 @@
 
 <style>
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 6px; }
-  th, td { text-align: right; padding: 3px 0; } th:first-child { text-align: left; color: #9A93B8; font-weight: 400; }
-  thead th { color: #9A93B8; font-weight: 500; font-size: 12px; }
+  th, td { text-align: right; padding: 3px 0; } th:first-child { text-align: left; color: var(--dim); font-weight: 400; }
+  thead th { color: var(--dim); font-weight: 500; font-size: 12px; }
   tr.off td:last-child { color: #F2B705; }
-  .err { color: #E5566A; font-size: 12.5px; }
+  .err { color: var(--fail); font-size: 12.5px; }
 </style>

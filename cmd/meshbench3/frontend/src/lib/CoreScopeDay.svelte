@@ -62,8 +62,8 @@
 
 <style>
   .cs{margin-top:8px}.cs summary{cursor:pointer;color:var(--dim);font-size:12.5px}
-  .row{display:flex;gap:6px;margin-top:6px}.row input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13px}
+  .row{display:flex;gap:6px;margin-top:6px}.row input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:13px}
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
-  .gl input,.gl select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);font-size:13.5px}
+  .gl input,.gl select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
   .cs .btn{margin-top:8px}.err{color:var(--bad,#E23D4E);font-size:12.5px}.why{font-size:12px;color:var(--dim)}
 </style>

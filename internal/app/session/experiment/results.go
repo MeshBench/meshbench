@@ -16,6 +16,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerExperimentResults(st *state.Store, s *session.Sim, e *experiment) {
@@ -129,7 +130,7 @@ func registerExperimentResults(st *state.Store, s *session.Sim, e *experiment) {
 			return nil, err
 		}
 		if err := os.WriteFile(path, b, 0o644); err != nil {
-			return nil, err
+			return nil, plain.NotWritten(path, err)
 		}
 		w.Say("exported to " + path)
 		return map[string]any{"path": path, "bytes": len(b)}, nil

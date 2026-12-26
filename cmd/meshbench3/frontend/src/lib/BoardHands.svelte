@@ -51,7 +51,7 @@
   {#if shot && (prof?.touch || prof?.keyboard)}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
     <img class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onpointerdown={fingerDown} onpointermove={fingerMove} onpointerup={fingerUp} onpointercancel={fingerUp} onkeydown={type} />
-    {#if running}<p class="note">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
+    {#if running}<p class="note tell">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
   {:else if shot}<img class="shot" src={shot} alt="{node}'s display, live" />
   {:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
 {/if}
@@ -67,7 +67,7 @@
 {#if refused}<p class="warn" role="status">{refused}</p>{/if}
 
 <style>
-  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+  .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:min(6px,var(--round));background:#000}
   .live{cursor:pointer;touch-action:none;user-select:none}.live:focus-visible,.live:focus{outline:2px solid var(--crest);outline-offset:2px}
   .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

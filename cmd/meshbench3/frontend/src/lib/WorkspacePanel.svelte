@@ -47,15 +47,15 @@
     <select bind:value={node} aria-label="Which node" disabled={!names.length}>{#each names as n}<option>{n}</option>{/each}</select>
     <button type="button" class="btn" disabled={!node} onclick={own}>Open</button>
   </div>
-  <p class="n">A node's tabs, live, in a window you can move to a second screen.</p>
+  <p class="n tell">A node's tabs, live, in a window you can move to a second screen.</p>
   <div class="row"><button type="button" class="btn" onclick={async () => toast((await B.OpenMap()).said)}>Open the map</button><button type="button" class="btn" onclick={async () => toast((await B.OpenDock(S.dock)).said)}>Open {S.dock}</button></div>
-  <p class="n">The ⧉ on the map, on each tab under it and on every panel does the same.</p>
+  <p class="n tell">The ⧉ on the map, on each tab under it and on every panel does the same.</p>
   <button type="button" class="link" onclick={gather}>Bring every window forward</button>
 </section>
 
 <section>
   <h4>Arrangements</h4>
-  <p class="n">Keeps what is open, how wide and tall each part is, the text size, and the windows beside this one with where they stand. A Wayland desktop places windows itself, so there they come back at their size only.</p>
+  <p class="n tell">Keeps what is open, how wide and tall each part is, the text size, and the windows beside this one with where they stand. A Wayland desktop places windows itself, so there they come back at their size only.</p>
   <form class="row" onsubmit={e => { e.preventDefault(); save(); }}>
     <input bind:value={vname} placeholder="A name, like Debugging" aria-label="Name for this arrangement" />
     <button type="submit" class="btn" disabled={!vname.trim()}>Keep</button>
@@ -72,16 +72,16 @@
     <button type="button" class="btn" onclick={exportLog}>Save the log for a bug report…</button>
     <button type="button" class="btn" onclick={folder}>Open the log folder</button>
   </div>
-  <p class="n">Everything this run has said, not just the last lines on screen.</p>
+  <p class="n tell">Everything this run has said, not just the last lines on screen.</p>
 </section>
 
 <style>
   section{display:grid;gap:6px;margin-bottom:16px;font-size:13px}
   h4{margin:0;font-size:13px;font-weight:600}
   .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .row select,.row input{flex:1 1 0;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:13px}
-  .seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;justify-self:start}
-  .seg button{border:0;background:none;padding:4px 12px;border-radius:6px;color:var(--dim);font-size:12.5px}
+  .row select,.row input{flex:1 1 0;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:13px}
+  .seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:min(9px,var(--round));padding:3px;gap:2px;justify-self:start}
+  .seg button{border:0;background:none;padding:4px 12px;border-radius:min(6px,var(--round));color:var(--dim);font-size:12.5px}
   .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
   .item{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}.item span{flex:1}
   .x{border:0;background:none;color:var(--faint);font-size:16px;padding:0 6px}

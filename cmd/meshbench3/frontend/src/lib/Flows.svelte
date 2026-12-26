@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goTo } from './goto.svelte';
   import { comparable } from './fwwords';
   import LinkPanel from './LinkPanel.svelte';
   // The guided goals. Every verdict here is read back from the session after
@@ -50,7 +51,7 @@
     const sent = [...(D.view?.sends ?? [])].filter(s => s.from === from && s.at >= sentAt && s.packet);
     if (!sent.length) return toast(`${from} never transmitted it: its firmware is still waiting to send, or did not take the message.`);
     await call('packet.open', { id: String(sent[0].packet) });
-    S.guided = false; S.home = false; S.flow = ''; S.mode = 'explain'; S.item = 'packet'; S.sel = { kind: 'none' }; S.dock = 'Packet';
+    S.sel = { kind: 'none' }; goTo('explain', 'packet'); S.dock = 'Packet';
   }
   const arrived = $derived((D.comps.find(c => c.node === to)?.msgs ?? []).filter(m => !m.mine && m.text.includes(text.slice(0, 40))));
   // up has the run playing and the named nodes' firmware up. Playing even
@@ -193,7 +194,7 @@
         <div class="verdict" class:bad={link[3] < 3}><b>{link[3] > 10 ? 'They hear each other well both ways.' : link[3] > 0 ? 'They only just hear each other.' : 'At least one direction does not close.'}</b>
           {D.nodes[link[1]].name} hears {D.nodes[link[0]].name} with {link[4]} dB to spare; the other way it is {link[5]} dB. {band(link[3])}.</div>
         {#each D.view?.budgets ?? [] as bd, i}<details open={i === 0}><summary>{bd.From ?? 'One way'} to {bd.To ?? 'the other'}</summary><dl class="kv">{#each bd.Terms ?? [] as t}<dt>{t.Name}</dt><dd>{t.DB > 0 ? '+' : ''}{db(t.DB)} dB</dd>{/each}<dt><b>To spare</b></dt><dd><b>{db(bd.MarginDB)} dB</b></dd></dl></details>{/each}
-        <button type="button" class="lnk" onclick={() => { S.guided = false; S.flow = ''; S.mode = 'explain'; S.item = 'linkb'; }}>Open the link tools</button>
+        <button type="button" class="lnk" onclick={() => { goTo('explain', 'linkb'); }}>Open the link tools</button>
       {/if}
     {:else if S.flow === 'compare'}
       {#if S.step === 0}
@@ -209,7 +210,7 @@
             <tbody>{#each ex.arms as a}<tr><td>{a.Arm}</td><td>{a.Runs}{a.Failed ? ` (${a.Failed} failed)` : ''}</td><td>{pct(a.Delivered)}</td><td>{a.TX?.toFixed?.(0) ?? '-'}</td><td>{a.AirtimeMs ? (a.AirtimeMs / 1000).toFixed(1) + ' s' : '-'}</td></tr>{/each}</tbody></table>
         {:else}<p class="note">Running: {ex?.cells ?? 0} of 6 runs finished{left != null ? `, about ${mins(left)} left` : '. How long it will take shows once the first is done'}.</p>{/if}
         {#if ex?.verdict}<div class="verdict"><b>{ex.verdict}</b></div>{:else if ex?.warning}<p class="note">{ex.warning}</p>{/if}
-        <button type="button" class="lnk" onclick={() => { S.guided = false; S.flow = ''; S.mode = 'compare'; S.item = 'exp'; }}>Open the full results</button>
+        <button type="button" class="lnk" onclick={() => { goTo('compare', 'exp'); }}>Open the full results</button>
       {/if}
     {/if}
     {#if err}<p class="err">{err}</p>{/if}
@@ -231,20 +232,20 @@
   header h3{font-size:19px;margin:2px 0 6px}
   .pad{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .steps{margin:0;padding:0;list-style:none;counter-reset:s}
-  .steps li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--dim);font-size:13.5px;counter-increment:s}
+  .steps li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--dim);font-size:min(13.5px,var(--ctl));counter-increment:s}
   .steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px}
   .steps li.on{color:var(--ink)}.steps li.on::before{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   .steps li.done::before{content:"✓";color:var(--pass)}
-  .ask{background:var(--sunk);border:1px dashed var(--line2);border-radius:10px;padding:10px 12px}
+  .ask{background:var(--sunk);border:1px dashed var(--line2);border-radius:min(10px,var(--round));padding:10px 12px}
   .kits{display:grid;gap:6px}
-  .kit{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 12px}
+  .kit{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:min(10px,var(--round));padding:10px 12px}
   .kit[aria-pressed=true]{border-color:var(--crest);background:var(--s3)}
   .kit b{font-weight:600}.kit span{color:var(--dim);font-size:12.5px}
-  .verdict{border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;background:var(--s2);border:1px solid var(--line);border-left:4px solid var(--pass)}
+  .verdict{border-radius:min(10px,var(--round));padding:12px 14px;font-size:min(14px,var(--ctl));line-height:1.5;background:var(--s2);border:1px solid var(--line);border-left:4px solid var(--pass)}
   .verdict.bad{border-left-color:var(--warn)}.verdict b{display:block}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
-  .fld input,.fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
+  .fld input,.fld select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font-size:min(14px,var(--ctl));min-height:min(38px,var(--row));color:var(--ink)}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;margin:6px 0 0}
   .kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:12px}
   .t{width:100%;border-collapse:collapse;font-size:13px}.t th{color:var(--dim);font-weight:500;text-align:right}.t td{text-align:right;padding:4px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px}.t td:first-child,.t th:first-child{text-align:left}

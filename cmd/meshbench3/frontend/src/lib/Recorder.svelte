@@ -101,7 +101,7 @@
           <div class="thing">{t}</div>
           {#each all.filter(c => c.thing === t) as c}
             {@const sel = ((w.cfg.chans ?? []) as string[]).includes(c.id)}
-            <label class="ch" title={c.note || undefined}><input type="checkbox" checked={sel} onchange={() => toggle(c.id)} />
+            <label class="ch" title={c.note || c.label}><input type="checkbox" checked={sel} onchange={() => toggle(c.id)} />
               <i style:background={sel ? colour(c) : 'transparent'}></i><span>{c.label}</span><b>{c.text ?? (c.has ? fmt(c.value, c.unit) : '–')}<small>{c.unit}</small></b></label>
           {/each}
         {/each}
@@ -149,22 +149,23 @@
 <style>
   .rec{flex:1;min-width:0;display:flex;flex-direction:column}
   header{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
-  h5{margin:0;font-size:14px}
+  h5{margin:0;font-size:min(14px,var(--ctl))}
   header span{font-size:13px;color:var(--dim)}
   .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
   .chk{display:flex;gap:5px;align-items:center;color:var(--dim)}
   .pre{position:relative}
-  .menu{position:absolute;top:100%;left:0;z-index:5;background:#1A1826;border:1px solid #2C2840;border-radius:8px;padding:4px;display:flex;flex-direction:column;min-width:170px}
-  .menu button{all:unset;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+  .menu{position:absolute;top:100%;left:0;z-index:5;background:#1A1826;border:1px solid #2C2840;border-radius:min(8px,var(--round));padding:4px;display:flex;flex-direction:column;min-width:170px}
+  .menu button{all:unset;padding:7px 10px;border-radius:min(6px,var(--round));cursor:pointer;font-size:13px}
   .menu button:hover,.menu button:focus-visible{background:#24212F}
-  .body{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px}
+  .body{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px}
   .pick{overflow:auto;padding-right:4px;min-height:0}
   .thing{font-size:12px;color:#C3B0FF;margin:8px 0 2px}
   .thing:first-child{margin-top:0}
-  .ch{display:grid;grid-template-columns:16px 10px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 4px;border-radius:5px;cursor:pointer}
+  .ch{display:grid;grid-template-columns:16px 10px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 4px;border-radius:min(5px,var(--round));cursor:pointer}
   .ch:hover{background:#1A1826}
   .ch i{width:10px;height:10px;border-radius:2px;border:1px solid #3a3456}
   .ch b{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:11.5px;color:var(--dim);white-space:nowrap}
+  .ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ch small{color:#8E88A8;margin-left:3px}
   .chart{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:auto}
   .plot{flex:1;min-height:220px;position:relative}

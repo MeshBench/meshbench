@@ -12,7 +12,7 @@ export type Ask =
   | { kind: 'confirm'; title: string; body: string; then: (save: boolean) => Promise<void> };
 
 export const F = $state({
-  menu: false, open: false, ask: null as null | Ask, board: false,
+  open: false, chooser: false, keys: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '',
   // look has the Firmware page ask for releases as it opens: somebody pressed a
   // button for a build that is not here.
@@ -50,7 +50,7 @@ export const mine = (p: string) => `${F.dir}/${p}.json`;
 // A network opened while another is open goes beside it, in a tab of its
 // own, so nothing has to be saved first and the first keeps running.
 export async function openNet(name: string) {
-  F.open = false; F.menu = false;
+  F.open = false;
   const r = fieldOpen() ? await B.OpenBeside(name) : await B.Open(name);
   toast(r.ok ? `Opened ${title(name)}` : r.said);
   if (r.ok) { forgetSelection(); S.lens = 'map'; S.home = false; }
@@ -85,7 +85,6 @@ export async function openElsewhere() {
 // save writes straight away when the network has a name of its own; a
 // shipped one is never overwritten, so it asks.
 export async function save(as = false) {
-  F.menu = false;
   if (S.lens === 'bench' && F.board) return (await import('./savedboards.svelte')).saveBoard(as);
   if (!fieldOpen()) return toast('Nothing is open to save');
   if (!as) {
@@ -126,7 +125,6 @@ function suggest() {
 }
 
 export function saveRun() {
-  F.menu = false;
   const t = D.view ? clock(D.view.now / 1000) : '';
   F.ask = { kind: 'name', title: "Save this run's numbers", value: `${title(D.project)} at ${t}`,
     note: `Keeps sent, heard, delivered and airtime per node as they stand at ${t}, so a later run can be put beside it.`,
@@ -142,7 +140,6 @@ function keepFirst(what: string, then: () => Promise<void>) {
 
 // closeField stops the Field's firmware and lets its session go.
 export async function closeField() {
-  F.menu = false;
   const go = async () => { const others = (D.view?.others ?? []).length; await B.CloseFront(); forgetSelection(); if (!others) afterClose('map'); };
   if (D.view?.dirty) return keepFirst(`Closing it stops the firmware on ${D.nodes.length === 1 ? 'its one node' : `all ${D.nodes.length} nodes`}, and`, go);
   await go();
@@ -162,7 +159,6 @@ function afterClose(was: 'map' | 'bench') {
 export async function closeFront() { if (S.lens === 'bench') await closeBoard(); else await closeField(); }
 
 export async function quit() {
-  F.menu = false;
   const r = await B.Quit(false);
   if (!r.ok) askQuit((r.value as string[]) ?? []);
 }
@@ -176,3 +172,5 @@ export function clock(t: number) {
   const s = Math.max(0, Math.round(t));
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':');
 }
+// momentName is what a checkpoint is called when nobody names it.
+export const momentName = () => `${D.view?.name ? title(D.view.name) : title(D.project)} at ${clock((D.view?.now ?? 0) / 1000)}`;

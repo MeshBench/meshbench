@@ -107,18 +107,24 @@ type Yagi struct {
 	FrontToBackDB float64
 }
 
+// Beam is the beamwidth and front-to-back ratio the pattern is worked out
+// with: what was stated, or an ordinary small yagi's where nothing was.
+func (y Yagi) Beam() (widthDeg, frontToBackDB float64) {
+	widthDeg, frontToBackDB = y.BeamwidthDeg, y.FrontToBackDB
+	if widthDeg <= 0 {
+		widthDeg = 50
+	}
+	if frontToBackDB <= 0 {
+		frontToBackDB = 20
+	}
+	return widthDeg, frontToBackDB
+}
+
 func (y Yagi) Name() string     { return "yagi" }
 func (y Yagi) PeakDBi() float64 { return y.GainDBiPeak }
 func (y Yagi) GainDBi(azimuthDeg, elevationDeg float64) float64 {
 	az := normaliseDeg(azimuthDeg)
-	bw := y.BeamwidthDeg
-	if bw <= 0 {
-		bw = 50
-	}
-	f2b := y.FrontToBackDB
-	if f2b <= 0 {
-		f2b = 20
-	}
+	bw, f2b := y.Beam()
 	// Gaussian main lobe in both planes, floored at the front-to-back ratio so
 	// the back is attenuated rather than infinitely bad.
 	a := az / (bw / 2)

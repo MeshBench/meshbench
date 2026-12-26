@@ -25,13 +25,13 @@
 {#if T.msg}<div class="toast" role="status">{T.msg}{#if T.act}<button type="button" onclick={() => { const f = T.act; T.msg = ''; T.act = null; f?.(); }}>{T.label}</button>{/if}</div>{/if}
 
 <style>
-  .toast{position:fixed;bottom:calc(40px + var(--fails,0px));left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;font-size:13.5px;max-width:80vw;display:flex;align-items:center;gap:12px;min-height:40px}
-  .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:7px;padding:5px 12px;font-weight:600;font-size:13px}
+  .toast{position:fixed;bottom:calc(40px + var(--fails,0px));left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:min(10px,var(--round));font-size:min(13.5px,var(--ctl));max-width:80vw;display:flex;align-items:center;gap:12px;min-height:min(40px,var(--row))}
+  .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:min(7px,var(--round));padding:5px 12px;font-weight:600;font-size:13px}
   .fails{position:fixed;z-index:70;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;background:var(--s3);border-top:2px solid var(--fail);padding:4px 10px}
-  .fl{flex:1 1 60%;display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13.5px;line-height:1.4;color:var(--ink)}
+  .fl{flex:1 1 60%;display:flex;align-items:center;gap:10px;padding:4px 0;font-size:min(13.5px,var(--ctl));line-height:1.4;color:var(--ink)}
   .row{display:flex;gap:6px;margin-left:auto}
   .fl span{flex:1;overflow-wrap:anywhere;user-select:text}
-  .fl button{border:0;background:none;color:var(--dim);font-size:18px;line-height:1;padding:2px 6px;border-radius:6px}
+  .fl button{border:0;background:none;color:var(--dim);font-size:18px;line-height:1;padding:2px 6px;border-radius:min(6px,var(--round))}
   .fl button:hover{color:var(--ink);background:var(--s2)}
-  .all{border:1px solid var(--line2);background:var(--s2);color:var(--dim);border-radius:8px;padding:3px 10px;font-size:12.5px}
+  .all{border:1px solid var(--line2);background:var(--s2);color:var(--dim);border-radius:min(8px,var(--round));padding:3px 10px;font-size:12.5px}
 </style>

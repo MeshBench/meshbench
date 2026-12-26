@@ -83,18 +83,18 @@
   .nm small.need{color:var(--warn)}.lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;font-size:inherit}
   .runs{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
   .lbl{font-size:13px;color:var(--dim);font-weight:500}
-  .choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:44px}
+  .choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border-radius:min(10px,var(--round));border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:min(44px,var(--row))}
   .choice[aria-checked=true]{border-color:var(--crest);background:var(--s3)}
   .choice:disabled{opacity:.6}
-  .top{display:flex;align-items:center;gap:8px}.top b{font-weight:600;font-size:14px}.top small{margin-left:auto;color:var(--dim);font-size:12px}
+  .top{display:flex;align-items:center;gap:8px}.top b{font-weight:600;font-size:min(14px,var(--ctl))}.top small{margin-left:auto;color:var(--dim);font-size:12px}
   .say{font-size:12.5px;color:var(--dim);line-height:1.45}
   .boards{display:flex;flex-direction:column;gap:5px;max-height:232px;overflow:auto}
-  .bd{display:flex;flex:none;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--ink);text-align:left;min-height:44px}
+  .bd{display:flex;flex:none;align-items:center;gap:10px;padding:7px 10px;border-radius:min(8px,var(--round));border:1px solid var(--line);background:var(--s2);color:var(--ink);text-align:left;min-height:min(44px,var(--row))}
   .bd[aria-pressed=true]{border-color:var(--crest);background:var(--s3)}
   .nm{display:flex;flex:1;flex-direction:column;min-width:0}.nm b{font-weight:600;font-size:13px}.nm small{color:var(--dim);font-size:12px}
   .pw{flex:none;font-size:11.5px;color:var(--dim);white-space:nowrap}.pw.ok{color:var(--pass)}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
-  .fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;color:var(--ink)}
+  .fld select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font-size:min(14px,var(--ctl));min-height:min(38px,var(--row));color:var(--ink)}
   .note{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
   .tog{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
 </style>

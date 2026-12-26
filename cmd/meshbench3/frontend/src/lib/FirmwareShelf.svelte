@@ -89,20 +89,20 @@
 
 <style>
   .filters{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
-  .filters input[type=search]{flex:1 1 230px;background:var(--sunk);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--ink)}
+  .filters input[type=search]{flex:1 1 230px;background:var(--sunk);border:1px solid var(--line2);border-radius:min(10px,var(--round));padding:8px 12px;font-size:min(14px,var(--ctl));color:var(--ink)}
   .filters label{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--dim)}
-  .filters select{background:var(--sunk);border:1px solid var(--line2);border-radius:9px;padding:7px 9px;font-size:13.5px;color:var(--ink);max-width:180px}
-  .tick{color:var(--ink)!important}.none{color:var(--dim);font-size:13.5px}
+  .filters select{background:var(--sunk);border:1px solid var(--line2);border-radius:min(9px,var(--round));padding:7px 9px;font-size:min(13.5px,var(--ctl));color:var(--ink);max-width:180px}
+  .tick{color:var(--ink)!important}.none{color:var(--dim);font-size:min(13.5px,var(--ctl))}
   .shelf{display:grid;grid-template-columns:216px minmax(0,1fr);gap:28px;align-items:start}
   nav{display:flex;flex-direction:column;gap:1px}
-  .d{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:6px 8px;font-size:13.5px;color:var(--ink)}
+  .d{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;text-align:left;border:0;background:none;border-radius:min(8px,var(--round));padding:6px 8px;font-size:min(13.5px,var(--ctl));color:var(--ink)}
   .d span{overflow-wrap:anywhere;line-height:1.3}.d small{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
   .any{grid-template-columns:1fr}
   .d:hover{background:var(--s2)}.d[aria-current=true]{background:var(--s3)}
   h5{margin:14px 8px 4px;font:600 12.5px var(--body);color:var(--dim)}
   .far{border:0;background:none;color:var(--crest);font-size:12.5px;text-align:left;padding:10px 8px}
   .what{display:flex;gap:16px;align-items:center;min-height:56px;margin-bottom:6px}
-  .what h4{margin:0;font-size:19px}.what p{margin:3px 0 0;color:var(--dim);font-size:13.5px;max-width:64ch}
+  .what h4{margin:0;font-size:19px}.what p{margin:3px 0 0;color:var(--dim);font-size:min(13.5px,var(--ctl));max-width:64ch}
   .role{margin:20px 0 8px;font:600 14.5px var(--disp);color:var(--ink)}
   @media (max-width:760px){.shelf{grid-template-columns:1fr}nav{max-height:220px;overflow:auto}}
 </style>

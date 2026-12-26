@@ -87,6 +87,7 @@ func (e *EmulatedNode) renodeScript(conPort int, bridge string) (string, error) 
 i @%[1]s/peripherals/VirtualSX1262Engine.cs
 i @%[1]s/peripherals/BoardRam.cs
 i @%[1]s/peripherals/VirtualSX1262.cs
+i @%[1]s/peripherals/MeshBenchTerminal.cs
 i @%[1]s/peripherals/MeshBenchInputs.cs
 i @%[1]s/peripherals/MeshBenchPanel.cs
 i @%[1]s/peripherals/MeshBenchOled.cs

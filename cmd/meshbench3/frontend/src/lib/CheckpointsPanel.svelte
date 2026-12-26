@@ -4,7 +4,7 @@
   // through those minutes again to be where it was, so it says how long.
   import { B } from './api';
   import { D, toast } from './store.svelte';
-  import { F, save, title, clock } from './files.svelte';
+  import { F, clock, momentName, save, title } from './files.svelte';
 
   type Row = { file: string; name: string; saved?: string; now_ms?: number; nodes?: number; here?: boolean; project?: string };
   let rows = $state<Row[]>([]);
@@ -13,7 +13,7 @@
   let going = $state('');
 
   const label = $derived(D.view?.name ? title(D.view.name) : title(D.project));
-  const suggest = $derived(`${label} at ${clock((D.view?.now ?? 0) / 1000)}`);
+  const suggest = $derived(momentName());
   let typed = false;
   $effect(() => { if (!typed) name = suggest; });
 
@@ -67,20 +67,19 @@
 </script>
 
 {#if !D.nodes.length}
-  <p class="dim">There is nothing to keep yet: open or build a network first.</p>
+  <p class="dim">No network open</p>
 {:else}
   <form class="row" onsubmit={keep}>
-    <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" />
-    <button type="submit" class="btn pri">Keep this moment</button>
+    <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" title="A name to know it by in the list below. Left as it is, it is the time on the clock." />
+    <button type="submit" class="btn pri" data-verb="session.checkpoint" title="Keeps every node, every setting and the clock, on this computer. Saving the network itself is File, Save.">Keep</button>
   </form>
-  <p class="note">Keeps every node, every setting and the clock, on this computer. Saving the network itself is File › Save.</p>
 {/if}
 
 {#if going}
   <div class="card">
     <b>Going back to “{going}”</b>
     <div class="bar"><i style:width="{pct}%"></i></div>
-    <span class="n">Replaying from the start{D.view?.speed ? ` at ${D.view.speed.toFixed(0)}x` : ''}{left ? `: about ${left < 60 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}. The firmware lives through those minutes again to be where it was.</span>
+    <span class="n" title="The firmware lives through those minutes again to be where it was.">Replaying from the start{D.view?.speed ? ` at ${D.view.speed.toFixed(0)}x` : ''}{left ? `: about ${left < 60 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}</span>
   </div>
 {/if}
 
@@ -88,12 +87,12 @@
 {#snippet item(c: Row)}
     <div class="li">
       <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}{c.project && !c.here ? ` · ${title(c.project)}` : ''}</span></div>
-      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open it'}</button>
+      <button type="button" class="btn" disabled={!!going} title={c.here ? 'Puts the network back as it was then, and runs on to the same moment.' : 'Opens the network it was kept from, as it was then.'} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
     </div>
 {/snippet}
 {#if mine.length}
   {#each mine as c (c.file)}{@render item(c)}{/each}
-{:else}<p class="dim">Nothing kept from this network yet. A moment kept here can be gone back to after a change that went wrong.</p>{/if}
+{:else}<p class="dim">Nothing kept yet</p>{/if}
 {#if others.length}
   <details class="others"><summary>From other networks, or kept before that was recorded ({others.length})</summary>
     {#each others as c (c.file)}{@render item(c)}{/each}
@@ -102,12 +101,12 @@
 
 <style>
   .row{display:flex;gap:8px;align-items:center}
-  input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:7px 9px}
   h4{font:600 13px var(--body);color:var(--dim);margin:14px 0 4px}
   .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
   .li b{font-weight:600;display:block}
   .others{margin-top:10px}.others summary{color:var(--dim);font-size:12.5px;cursor:pointer}
   .n{display:block;color:var(--faint);font-size:12.5px}
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:6px;margin-top:10px}
-  .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:6px;margin-top:10px}
+  .bar{height:6px;background:var(--s3);border-radius:min(4px,var(--round));overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
 </style>

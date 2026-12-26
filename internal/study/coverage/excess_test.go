@@ -17,7 +17,7 @@ func TestARasterChargesWhatALinkIsCharged(t *testing.T) {
 		t.Helper()
 		o.RemoteHeightAGLm, o.RemoteTxPowerDBm, o.RemoteSensitivityDBm = 1.5, 20, -130
 		r := &Raster{South: 56.05, North: 56.05, West: -3, East: -3, Width: 1, Height: 1, FreqMHz: 868}
-		if err := Compute(station, level{}, r, o); err != nil {
+		if err := Compute(t.Context(), station, level{}, r, o); err != nil {
 			t.Fatal(err)
 		}
 		return r.At(0, 0)

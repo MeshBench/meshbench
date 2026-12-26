@@ -48,7 +48,7 @@ func TestBestServerMatchesRasterThenCombine(t *testing.T) {
 		r := &Raster{South: g.South, North: g.North, West: g.West, East: g.East,
 			Width: 24, Height: 18, FreqMHz: 869.618,
 			Cells: make([]Cell, 24*18)}
-		if err := Compute(st, gridTerrain{g}, r, o); err != nil {
+		if err := Compute(t.Context(), st, gridTerrain{g}, r, o); err != nil {
 			t.Fatal(err)
 		}
 		rasters = append(rasters, r)

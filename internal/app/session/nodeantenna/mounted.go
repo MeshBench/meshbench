@@ -115,5 +115,9 @@ func describe(n scenario.Node) map[string]any {
 		return out
 	}
 	out["peak_dbi"] = n.Antenna.Pattern.PeakDBi()
+	if y, ok := n.Antenna.Pattern.(antenna.Yagi); ok {
+		// What the pattern is worked out with, never the nought that means unstated.
+		out["beamwidth_deg"], out["front_to_back_db"] = y.Beam()
+	}
 	return out
 }

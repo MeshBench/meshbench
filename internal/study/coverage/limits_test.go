@@ -39,7 +39,7 @@ func TestAnOverLargeRasterIsRefused(t *testing.T) {
 	}
 
 	r := huge()
-	err := coverage.Compute(mast(), flat{100}, r, mastOpts())
+	err := coverage.Compute(t.Context(), mast(), flat{100}, r, mastOpts())
 	if err == nil {
 		t.Fatal("Compute attempted a 50000 by 50000 raster")
 	}
@@ -86,7 +86,7 @@ func TestAnEmptyRasterIsRefusedEverywhere(t *testing.T) {
 	for _, size := range [][2]int{{0, 8}, {8, 0}, {-4, 8}} {
 		r := &coverage.Raster{South: 56, North: 56.4, West: -3.6, East: -3.0,
 			Width: size[0], Height: size[1], FreqMHz: 869.618}
-		if err := coverage.Compute(mast(), flat{100}, r, mastOpts()); err == nil {
+		if err := coverage.Compute(t.Context(), mast(), flat{100}, r, mastOpts()); err == nil {
 			t.Errorf("Compute accepted a %dx%d raster", size[0], size[1])
 		}
 		if _, err := coverage.BestServer(levelGrid(8, 8), []coverage.Endpoint{mast()},
@@ -134,7 +134,7 @@ func TestNoStationsCoversNothing(t *testing.T) {
 func TestAZeroAreaRegionStaysFinite(t *testing.T) {
 	r := &coverage.Raster{South: 56.2, North: 56.2, West: -3.3, East: -3.3,
 		Width: 4, Height: 4, FreqMHz: 869.618}
-	if err := coverage.Compute(mast(), flat{100}, r, mastOpts()); err != nil {
+	if err := coverage.Compute(t.Context(), mast(), flat{100}, r, mastOpts()); err != nil {
 		t.Fatal(err)
 	}
 	for i, cell := range r.Cells {

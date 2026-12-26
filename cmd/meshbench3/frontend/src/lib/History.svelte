@@ -32,7 +32,7 @@
   .row{display:flex;gap:10px;align-items:center;margin:10px 0 14px}
   label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
   ol{list-style:none;padding:0;margin:0}
-  li{display:grid;grid-template-columns:60px 1fr auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  li{display:grid;grid-template-columns:60px 1fr auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:min(13.5px,var(--ctl))}
   .t{color:var(--faint);font-family:var(--mono);font-size:12px}
   code{color:var(--faint);font-size:11.5px}
   .err small{color:var(--fail)}

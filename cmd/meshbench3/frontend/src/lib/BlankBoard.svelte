@@ -34,15 +34,15 @@
 </script>
 
 <div class="blank">
-  <p class="dim">A board as it comes out of the box: on the mesh with nothing but its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
+  <p class="dim tell">A board as it comes out of the box: on the mesh with nothing but its bootloader, plugged into this computer over USB. Flash it from the MeshCore web flasher in Chrome or Edge, as you would a real board, then keep what it wrote as a build in the library.</p>
   {#if !st.powered || another}
     {#if boards.length}
       <div class="row">
         <label>Board <select bind:value={board}>{#each boards as b (b)}<option value={b}>{boardLabel(b)}</option>{/each}</select></label>
-        <button type="button" class="btn pri" onclick={power}>Power it up blank</button>
+        <button type="button" class="btn pri" onclick={power} data-verb="usb.blank" title="Joins the open mesh with nothing but its bootloader, plugged into this computer over USB. Anything it needs is offered as a download first.">Power up</button>
         {#if another}<button type="button" class="btn" onclick={() => (another = false)}>Back to {st.name}</button>{/if}
       </div>
-      <p class="dim">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader. Anything it needs is offered as a download first.</p>
+      <p class="dim tell">The board joins the open mesh with its radio, plugged in as the USB serial chip it carries: the chip's own USB port, or a CP2102 or CH9102 bridge. An nRF52 board such as the RAK4631 starts in its own bootloader. Anything it needs is offered as a download first.</p>
     {:else}<p class="dim">No board here can be powered up blank.</p>{/if}
   {:else}
     <ol>
@@ -66,16 +66,16 @@
       </li>
     </ol>
     <div class="row"><button type="button" class="btn" onclick={() => (another = true)}>Start another board</button></div>
-    <p class="dim">{st.name} stays on the mesh, plugged in, with what was written to it.</p>
+    <p class="dim tell">{st.name} stays on the mesh, plugged in, with what was written to it.</p>
   {/if}
 </div>
 
 <style>
-  .blank{display:flex;flex-direction:column;gap:10px;font-size:13.5px;max-width:720px}
+  .blank{display:flex;flex-direction:column;gap:10px;font-size:min(13.5px,var(--ctl));max-width:720px}
   .dim{color:var(--dim);margin:0}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
   label{display:flex;gap:8px;align-items:center}
-  select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font-size:13px}
+  select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font-size:13px}
   ol{display:flex;flex-direction:column;gap:14px;margin:0;padding-left:20px}
   li{line-height:1.5}li::marker{color:var(--dim)}li :global(> div),li .row{margin-top:8px}
   a{color:var(--accent)}

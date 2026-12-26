@@ -62,23 +62,23 @@
 </script>
 
 {#if !nodes}
-  <p class="dim">There is no network here yet, so there is no ground to look at. Open or import one first.</p>
+  <p class="dim">No network open</p>
 {:else}
   <div class="card">
-    <div class="row"><i class="dot {verdict.dot}"></i><b>{verdict.head}</b></div>
-    <p class="d">{verdict.body}</p>
+    <div class="row"><i class="dot {verdict.dot}"></i><b title={verdict.body}>{verdict.head}</b></div>
+    <p class="d tell">{verdict.body}</p>
     {#if tiles}
       <div class="bar"><i style:width="{tiles.total ? (100 * tiles.done) / tiles.total : 0}%"></i></div>
       <div class="row"><span class="n">{tiles.what}{tiles.total ? ` · ${tiles.done} of ${tiles.total} tiles` : ''}</span><button type="button" class="btn" onclick={() => stop('tiles')}>Stop</button></div>
     {:else if est && est.to_fetch > 0}
-      <div class="row"><button type="button" class="btn" class:pri={D.view?.ground !== 'terrain'} onclick={download}>{D.view?.ground === 'terrain' ? 'Download the whole area' : est.to_fetch === est.tiles ? 'Download the ground' : 'Download the rest'}</button><span class="n">{est.to_fetch} tiles, {mb(est.bytes_rough)}</span></div>
+      <div class="row"><button type="button" class="btn" class:pri={D.view?.ground !== 'terrain'} data-verb="terrain.prefetch" title="The hills for the whole study area, which coverage maps and nodes you add would use. The links are measured again." onclick={download}>Download</button><span class="n">{est.to_fetch} tiles, {mb(est.bytes_rough)}</span></div>
       {#if !est.allowed}<p class="n">Downloads are switched off on this machine; pressing this turns them on.</p>{/if}
     {/if}
   </div>
 
   <div class="card">
     <div class="row"><i class="dot" class:ok={!!D.view?.buildings}></i><b>Buildings: {D.view?.buildings ? `on, ${name(D.view.buildings)}` : 'off'}</b></div>
-    <p class="d">{D.view?.buildings ? 'Links through towns lose what the walls cost them.' : 'Without them a link through a town is priced as open ground.'}</p>
+    <p class="d tell">{D.view?.buildings ? 'Links through towns lose what the walls cost them.' : 'Without them a link through a town is priced as open ground.'}</p>
     {#if pulls.length}
       <div class="row"><select bind:value={pick} aria-label="Buildings already on this machine">{#each pulls as p}<option value={p}>{name(p)}</option>{/each}</select>
         {#if D.view?.buildings === pick}<button type="button" class="btn" onclick={noBuildings}>Turn off</button>{:else}<button type="button" class="btn" onclick={() => useBuildings(pick)}>Use these</button>{/if}</div>
@@ -88,20 +88,19 @@
       <div class="row"><span class="n">{fetching.what}</span><button type="button" class="btn" onclick={() => stop('environ-fetch')}>Stop</button></div>
     {:else}
       <label class="row"><span class="n">From</span><select bind:value={source} aria-label="Where the footprints come from"><option value="merged">Microsoft and OpenStreetMap</option><option value="osm">OpenStreetMap only</option><option value="microsoft">Microsoft only</option></select></label>
-      <button type="button" class="btn" style="justify-self:start" onclick={fetchBuildings}>Fetch for this area</button>
-      <p class="n">A few minutes of download. They are kept, and switched on when they land.</p>
+      <button type="button" class="btn" style="justify-self:start" data-verb="environ.fetch" title="A few minutes of download. They are kept, and switched on when they land." onclick={fetchBuildings}>Fetch</button>
     {/if}
   </div>
-  <p class="note">Changing either one measures the links again. The map's Terrain button changes only the shading you see, not the answers.</p>
+  <p class="note tell">Changing either one measures the links again. The map's Terrain button changes only the shading you see, not the answers.</p>
 {/if}
 
 <style>
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin-bottom:10px}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin-bottom:10px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .d{margin:0;color:var(--dim);font-size:13px}.n{color:var(--faint);font-size:12.5px;margin:0}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}.dot.ok{background:var(--pass)}.dot.wa{background:var(--warn)}.dot.fa{background:var(--fail)}
-  .bar{height:6px;background:var(--s3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
+  .bar{height:6px;background:var(--s3);border-radius:min(4px,var(--round));overflow:hidden}.bar i{display:block;height:100%;background:var(--crest)}
   .bar i.busy{width:30%;animation:slide 1.4s ease-in-out infinite alternate}
   @keyframes slide{from{margin-left:0}to{margin-left:70%}}
-  select{flex:1;min-width:0;max-width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select{flex:1;min-width:0;max-width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
 </style>

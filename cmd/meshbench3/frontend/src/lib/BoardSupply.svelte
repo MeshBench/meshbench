@@ -77,17 +77,17 @@
   .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
   .dim{color:var(--dim);font-size:12px;margin:0}
   .slots{display:flex;gap:6px;flex-wrap:wrap}
-  .slot{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:84px;min-height:48px;padding:6px 9px;border-radius:9px;border:1.5px dashed var(--line2);background:var(--sunk);color:var(--ink)}
+  .slot{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:84px;min-height:48px;padding:6px 9px;border-radius:min(9px,var(--round));border:1.5px dashed var(--line2);background:var(--sunk);color:var(--ink)}
   .slot.on{border-style:solid;border-color:var(--pass);background:var(--s3)}
   .slot small{font-size:11px;color:var(--dim)}.slot b{font-size:12px;font-weight:500}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .fld{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
   .fld.w{max-width:140px}
-  .fld input,.fld select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;min-height:36px;color:var(--ink);width:100%;box-sizing:border-box}
-  .tot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--dim)}
+  .fld input,.fld select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:7px 9px;font-size:min(14px,var(--ctl));min-height:min(36px,var(--row));color:var(--ink);width:100%;box-sizing:border-box}
+  .tot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--s2);border:1px solid var(--line);border-radius:min(9px,var(--round));padding:8px 10px;font-size:13px;color:var(--dim)}
   .tot b{font:400 13px var(--mono);color:var(--ink)}
   .row{display:flex;flex-direction:column;gap:6px}
-  .ch{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:44px}
+  .ch{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border-radius:min(9px,var(--round));border:1.5px solid var(--line);background:var(--s2);color:var(--ink);min-height:min(44px,var(--row))}
   .ch[aria-checked=true]{border-color:var(--crest);background:var(--s3)}
   .ch b{font-weight:600;font-size:13px}.ch small{color:var(--dim);font-size:12px}
   .note,.plain{margin:0;font-size:13px;color:var(--dim);line-height:1.45}

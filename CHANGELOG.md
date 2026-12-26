@@ -28,6 +28,19 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Full is laid out as a tool.** A menu bar, the modes as workspaces, one row
+  of tool icons, a strip of map controls under the map, and a timeline with a
+  row for every node and a playhead to drag. An Info box at the foot of the
+  panel describes whatever is under the pointer, in place of notes on the
+  panel. Guided is the last workspace in the row and keeps its explanations
+- A node is one list of folding groups in Full: drag a value to change it, click
+  to type it, right-click it for its script line, and **Reset** puts a group back
+- **Colour themes** and an accent colour, in Settings, Interface
+- **Dock panels anywhere**, in Settings, Interface: drag a panel by its tab to an
+  edge of the window or into another group, with an arrangement for each mode.
+  It is off until it is turned on
+- The breadboard's parts are a tree to search and fold in Full, and Settings is
+  laid out as preferences there
 - **Testing a branch or pull request needs nothing installed.** The first build
   downloads the build tools, one compiler with everything in it, and a branch on
   GitHub is fetched without git. It used to need git, bash, a compiler and a
@@ -204,6 +217,12 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Starting an nRF52 board no longer makes Windows ask about Renode.** The
+  board's console listened on every address the computer has; it now listens on
+  this computer only, which also keeps its command line off the network
+- A yagi given only a gain answered a beamwidth and a front-to-back of nought
+  while it was worked out with 50 degrees and 20 dB. `node.antenna` answers
+  those
 - **A node dragged on the map no longer spoils the network it came from.** The
   links measured from the new place were kept on disk as the links of the
   layout before the move, so opening that network again, in any later session,

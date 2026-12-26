@@ -45,11 +45,11 @@
 
 <style>
   .bar{display:flex;gap:6px;align-items:center}
-  .bar select,.bar input{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;color:var(--ink)}
+  .bar select,.bar input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;font-size:13px;color:var(--ink)}
   .bar input{flex:1;min-width:0}
-  .pill{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--dim);white-space:nowrap}
+  .pill{border:1px solid var(--line);background:var(--s2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:12px;color:var(--dim);white-space:nowrap}
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
-  .out{margin:0;height:220px;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+  .out{margin:0;height:220px;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
   .out.tall{height:calc(100vh - 150px)}
   mark{background:#4a3d8c;color:var(--ink)}
   .note{overflow-wrap:anywhere}

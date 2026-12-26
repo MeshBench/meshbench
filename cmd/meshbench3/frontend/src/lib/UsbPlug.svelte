@@ -55,7 +55,7 @@
 {/if}
 
 <style>
-  .usb{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+  .usb{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;font-size:13px}
   .usb p{margin:0;display:flex;flex-direction:column;gap:2px}
   .usb p b{display:flex;align-items:center;gap:6px}
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px}
@@ -65,7 +65,7 @@
   .err{color:#FF5C6C}
   .wait{color:var(--warn)}
   a.btn{text-decoration:none}
-  code{display:block;font:11.5px var(--mono);overflow-wrap:anywhere;background:var(--sunk);padding:6px 8px;border-radius:6px;margin-top:4px}
+  code{display:block;font:11.5px var(--mono);overflow-wrap:anywhere;background:var(--sunk);padding:6px 8px;border-radius:min(6px,var(--round));margin-top:4px}
   summary{cursor:pointer;color:var(--dim)}
   .btn{align-self:flex-start}
 </style>

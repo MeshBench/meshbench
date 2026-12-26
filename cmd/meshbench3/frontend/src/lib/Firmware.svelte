@@ -82,9 +82,9 @@
   header h3{margin:0!important;flex:1}
   .chk{color:var(--dim);font-size:12.5px}
   .tabs{align-self:flex-start}
-  .err{margin:0;color:var(--warn);font-size:13.5px}
+  .err{margin:0;color:var(--warn);font-size:min(13.5px,var(--ctl))}
   .pop{position:relative}
-  .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:290px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 18px 44px rgba(5,4,10,.6)}
-  .menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:8px 10px}
-  .menu button:hover{background:var(--s3)}.menu b{font-weight:600;font-size:13.5px}.menu small{display:block;color:var(--dim);font-size:12.5px}
+  .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:290px;background:var(--s2);border:1px solid var(--line2);border-radius:min(10px,var(--round));padding:5px;box-shadow:0 18px 44px rgba(5,4,10,.6)}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:min(7px,var(--round));padding:8px 10px}
+  .menu button:hover{background:var(--s3)}.menu b{font-weight:600;font-size:min(13.5px,var(--ctl))}.menu small{display:block;color:var(--dim);font-size:12.5px}
 </style>

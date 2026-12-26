@@ -22,12 +22,12 @@ func TestALooselyPlacedStationCoversLess(t *testing.T) {
 		}
 	}
 	surveyed, loose := radial(), radial()
-	if err := coverage.Compute(station(), flat{100}, surveyed, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, surveyed, opts()); err != nil {
 		t.Fatal(err)
 	}
 	uncertain := station()
 	uncertain.UncertaintyKm = 5
-	if err := coverage.Compute(uncertain, flat{100}, loose, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), uncertain, flat{100}, loose, opts()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -63,7 +63,7 @@ func TestUncertaintyDoesNotCollapseTheDirections(t *testing.T) {
 		South: 56.7, North: 56.71, West: -3.9, East: -2.9,
 		Width: 400, Height: 1, FreqMHz: 869.525,
 	}
-	if err := coverage.Compute(uncertain, flat{100}, r, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), uncertain, flat{100}, r, opts()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -120,7 +120,7 @@ func TestCombineKeepsTheDoubt(t *testing.T) {
 	uncertain := station()
 	uncertain.UncertaintyKm = 5
 	r := grid()
-	if err := coverage.Compute(uncertain, flat{100}, r, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), uncertain, flat{100}, r, opts()); err != nil {
 		t.Fatal(err)
 	}
 	c, err := coverage.Combine([]*coverage.Raster{r})
@@ -150,12 +150,12 @@ func TestCombineKeepsTheDoubt(t *testing.T) {
 // network is thought to reach.
 func TestTheBetterKnownStationServesTheCell(t *testing.T) {
 	surveyed, loose := grid(), grid()
-	if err := coverage.Compute(station(), flat{100}, surveyed, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, surveyed, opts()); err != nil {
 		t.Fatal(err)
 	}
 	uncertain := station()
 	uncertain.UncertaintyKm = 5
-	if err := coverage.Compute(uncertain, flat{100}, loose, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), uncertain, flat{100}, loose, opts()); err != nil {
 		t.Fatal(err)
 	}
 

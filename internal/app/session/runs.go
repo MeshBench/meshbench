@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // RunRecord is what lands on disk. Field names are the file format, so they
@@ -73,7 +74,7 @@ func SaveRun(name string, s *state.Snapshot, build string) (string, error) {
 	// The name and the time, so two runs of one name do not overwrite each
 	// other: a comparison needs both of them to still exist.
 	path := filepath.Join(dir, name+"-"+time.Now().UTC().Format("20060102-150405")+".json")
-	return path, os.WriteFile(path, b, 0o644)
+	return path, plain.NotWritten(path, os.WriteFile(path, b, 0o644))
 }
 
 // LoadRuns reads every saved run, newest first.

@@ -65,7 +65,7 @@
 {/if}
 
 <style>
-  .wf{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+  .wf{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;font-size:13px}
   .wf p{margin:0;display:flex;flex-direction:column;gap:2px}
   .wf p b{display:flex;align-items:center;gap:6px}
   .wf span{color:var(--dim)}

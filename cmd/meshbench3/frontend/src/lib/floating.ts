@@ -41,3 +41,22 @@ export function inWindow(el: HTMLElement) {
   el.style.left = `${within(el.offsetLeft, 8, innerWidth - el.offsetWidth - 8)}px`;
   el.style.top = `${within(el.offsetTop, 8, innerHeight - el.offsetHeight - 8)}px`;
 }
+
+// beside puts a menu against the button that opened it: under it, or over it
+// where there is no room below, and always inside the window.
+export function beside(el: HTMLElement, by: HTMLElement | null | undefined) {
+  const at = by ?? (el.parentElement!.querySelector('[aria-expanded=true]') as HTMLElement | null) ?? el.parentElement!;
+  const put = () => {
+    // The text size scales what a rectangle reports, not what a style sets.
+    const k = Number((document.documentElement.style as unknown as { zoom: string }).zoom) || 1;
+    const b = at.getBoundingClientRect(), W = innerWidth / k, H = innerHeight / k, top = b.top / k, low = b.bottom / k;
+    const over = low + el.offsetHeight + 8 > H && top > H - low;
+    el.style.position = 'fixed'; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.overflowY = 'auto';
+    el.style.maxHeight = `${Math.max(120, (over ? top : H - low) - 12)}px`;
+    el.style.left = `${within(b.left / k, 6, W - el.offsetWidth - 6)}px`;
+    el.style.top = `${over ? Math.max(6, top - el.offsetHeight - 3) : low + 3}px`;
+  };
+  put();
+  const ro = new ResizeObserver(put); ro.observe(el);
+  return { destroy: () => ro.disconnect() };
+}

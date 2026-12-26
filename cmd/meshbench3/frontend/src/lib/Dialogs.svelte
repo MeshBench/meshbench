@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goTo } from './goto.svelte';
   import { BS, listBoards, openSavedBoard } from './savedboards.svelte';
   $effect(() => { if (F.open) listBoards(); });
   // The File menu's dialogs: Open, a name, and the one question asked before
@@ -31,7 +32,7 @@
     <div class="list">{#each F.shipped as p}<button type="button" onclick={() => openNet(p + '.json')}><b>{title(p)}</b><small>{[SIZE[p], rule(p)].filter(Boolean).join(' · ')}</small></button>{/each}</div>
     <div class="row">
       <button type="button" class="btn" onclick={openElsewhere}>Open a file from elsewhere…</button>
-      <button type="button" class="btn" onclick={() => { F.open = false; S.guided = false; S.home = false; S.lens = 'map'; S.mode = 'build'; S.item = 'import'; }}>Bring in a real network</button>
+      <button type="button" class="btn" onclick={() => { F.open = false; goTo('build', 'import'); }}>Bring in a real network</button>
       <span class="sp"></span><button type="button" class="btn" onclick={() => (F.open = false)}>Cancel</button>
     </div>
   </div>
@@ -59,16 +60,16 @@
 
 <style>
   .scrim{position:fixed;inset:0;z-index:54;background:rgba(5,4,10,.55);border:0}
-  .dlg{position:fixed;z-index:55;top:90px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));max-height:calc(100vh - 120px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .dlg{position:fixed;z-index:55;top:90px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));max-height:calc(100vh - 120px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:min(14px,var(--round));padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
   .dlg.wide{width:min(560px,calc(100% - 32px))}
   h3{font-size:19px;margin-bottom:10px}
   h5{font:600 12px var(--body);color:var(--faint);margin:12px 0 4px}
   .list{display:flex;flex-direction:column;gap:2px}
-  .list button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px}
-  .list button:hover{background:var(--s3)}.list b{font-weight:600;font-size:14px}.list small{color:var(--dim);font-size:12px}
+  .list button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:min(8px,var(--round))}
+  .list button:hover{background:var(--s3)}.list b{font-weight:600;font-size:min(14px,var(--ctl))}.list small{color:var(--dim);font-size:12px}
   label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
-  input{background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:14px}
-  p{color:var(--dim);font-size:13.5px;margin:6px 0}
+  input{background:var(--sunk);border:1px solid var(--line2);border-radius:min(8px,var(--round));padding:8px 10px;color:var(--ink);font-size:min(14px,var(--ctl))}
+  p{color:var(--dim);font-size:min(13.5px,var(--ctl));margin:6px 0}
   .row{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
   .sp{flex:1}
 </style>

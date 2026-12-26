@@ -2,6 +2,7 @@
   // What this node's antenna hears, as a waterfall of the simulated band, and
   // the same signal served to real SDR software. One place for what the old
   // build split between a Waterfall panel and an observer's SDR tab.
+  import Act from './Act.svelte';
   import { B } from './api';
   import { S, toast } from './store.svelte';
   import { poll } from './parts.svelte';
@@ -43,22 +44,23 @@
 <section>
   <h4>What this antenna hears</h4>
   {#if mine}<img class="wf" src={wf.url} alt="Waterfall of the band at {node}, newest at the top" />
-  {:else}<p class="note">{said || (wf?.note && wf.node === node ? wf.note : '') || 'A 200 ms picture of the band as this antenna receives it: every transmission it can hear, and how strong.'}</p>{/if}
-  <button type="button" class="btn" disabled={taking} onclick={take}>{taking ? 'Listening for a transmission…' : mine ? 'Take another' : 'Take a waterfall'}</button>
+  {:else if said || (wf?.note && wf.node === node)}<p class="note" role="status">{said || wf.note}</p>
+  {:else}<p class="note tell">A 200 ms picture of the band as this antenna receives it: every transmission it can hear, and how strong.</p>{/if}
+  <div class="btns"><Act icon="look" word={taking ? 'Listening…' : 'Waterfall'} long={taking ? 'Listening for a transmission…' : mine ? 'Take another' : 'Take a waterfall'} disabled={taking} onclick={take} /></div>
 </section>
 <section>
   <h4>Use real SDR software</h4>
   <label class="sw"><input type="checkbox" checked={!!sdr} onchange={e => serve((e.currentTarget as HTMLInputElement).checked)} /> Serve as rtl_tcp</label>
   {#if sdr}
     <p class="row"><code>{sdr.Addr}</code><button type="button" class="btn ghost" onclick={() => navigator.clipboard?.writeText(sdr.Addr)}>Copy</button>{sdr.Attached ? ' · a client is listening' : ''}</p>
-    <p class="note">Point SDR++ or GQRX at it. Rendering continues while it is on, so turn it off when done.</p>
+    <p class="note tell">Point SDR++ or GQRX at it. Rendering continues while it is on, so turn it off when done.</p>
   {/if}
 </section>
 
 <style>
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
-  .wf{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;max-height:200px;object-fit:fill}
+  .wf{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:min(6px,var(--round));max-height:200px;object-fit:fill}
   .sw{display:flex;gap:8px;align-items:center;font-size:13px}
   .row{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px}
   .note{margin:0}

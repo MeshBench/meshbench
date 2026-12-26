@@ -21,7 +21,9 @@ export const D = $state({
 });
 
 export const S = $state({
-  guided: true, home: true, mode: 'build', item: 'canvas', lens: 'map' as 'map' | 'bench' | 'board',
+  guided: true, home: true, mode: 'build', item: 'canvas',
+  // Which of the two Full shows on the right: what is selected, or the tool.
+  panel: 'tool' as 'tool' | 'props', lens: 'map' as 'map' | 'bench' | 'board',
   sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
@@ -31,7 +33,7 @@ export const S = $state({
   routePair: null as null | [string, string],
   playing: false, t: 0, speed: 1, said: 'Opening the network…',
   flow: '' as string, step: 0, ghost: null as null | [number, number], kit: 1, test: 0,
-  finder: false, query: '', form: '' as string, answer: null as null | { value: unknown; said: string }, flash: '' as string,
+  finder: false, query: '', form: '' as string, given: {} as Record<string, string>, answer: null as null | { value: unknown; said: string }, flash: '' as string,
   ntab: 'Overview', dock: 'Timeline', ctx: null as null | { x: number; y: number; items: { label: string; verb?: string; act?: () => void }[] },
   pulses: [] as { a: number; b: number; t0: number }[],
 });
@@ -118,7 +120,8 @@ export async function run(verb: string, params: Record<string, string> = {}) {
   return r;
 }
 
-export function openForm(verb: string) { S.form = verb; S.finder = false; }
+// given is what the caller knows already, such as the spot that was clicked.
+export function openForm(verb: string, given: Record<string, string> = {}) { S.given = given; S.form = verb; S.finder = false; }
 
 // look runs a command picked from a list of them, where nothing else on screen
 // shows what it answers, so an answer worth reading is laid out in its form.
@@ -134,21 +137,15 @@ export async function act(verb: string, given: Record<string, string> = {}) {
   S.finder = false; S.ctx = null;
   const fs = await B.Form(verb, { selected: selectedNames(), mode: S.mode });
   const missing = fs.filter(f => f.required && !(f.name in given) && (!f.value || f.source === 'example'));
-  if (missing.length) { openForm(verb); return; }
+  if (missing.length) { openForm(verb, given); return; }
   const params: Record<string, string> = {};
   for (const f of fs) if (f.value && f.source !== 'example') params[f.name] = f.value;
   Object.assign(params, given);
   const r = await B.Do(verb, params);
   S.playing = await B.Playing();
   if (UNDO[verb]) did(verb, r);
-  else toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb) : null);
+  else toast(r.said, fs.length ? 'Change…' : '', fs.length ? () => openForm(verb, given) : null);
   return r;
-}
-
-export function goTo(mode: string, item: string) {
-  S.guided = false; S.home = false; S.flow = ''; S.mode = mode; S.item = item;
-  if (S.sel.kind !== 'node' && S.sel.kind !== 'link') S.sel = { kind: 'none' };
-  S.flash = item; setTimeout(() => { if (S.flash === item) S.flash = ''; }, 2600);
 }
 
 export function startFlow(id: string) {

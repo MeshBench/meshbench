@@ -4,7 +4,8 @@
   // first, and its packet is one the run already heard, so nobody has to type
   // hex unless they want to.
   import { B } from './api';
-  import { D, toast } from './store.svelte';
+  import { D, ensureReady, openForm, toast } from './store.svelte';
+  import Fix from './Fix.svelte';
   import { clock } from './files.svelte';
   import { whyNoFirmware } from './parts.svelte';
 
@@ -79,16 +80,15 @@
     toast(r.ok ? `Sent ${(r.value as any)?.sent_bytes ?? parsed.length} bytes to ${rawNode}` : r.said);
     if (r.ok) listen(rawNode);
   }
+  async function start() { if (await ensureReady(B)) toast((await B.Do('firmware.start', {})).said); }
   async function stray() { toast((await B.Do('bench.stray', {})).said); }
 </script>
 
-<p class="note">Each test reports what the firmware did in that node's Console.</p>
-
 <div class="card">
-  <b>A radio receives a bad packet</b>
-  <p class="d">Tests the firmware's receive path. No channel decides anything: the frame goes straight to the node's radio.</p>
+  <b title="Each test reports what the firmware did in that node's Console.">Bad packet to a radio</b>
+  <p class="d tell">Tests the firmware's receive path. No channel decides anything: the frame goes straight to the node's radio.</p>
   {#if !running.length}
-    <p class="why">{why}</p>
+    <Fix status="No node is running" {why} word="Start" verb="firmware.start" go={start} />
   {:else}
     <label class="row"><span class="n">Node</span><select bind:value={rxNode}>{#each running as n}<option>{n}</option>{/each}</select></label>
     {#if paste}
@@ -101,16 +101,16 @@
       <p class="why">Nothing has been sent yet to pick from. Let the run play for a moment, or <button type="button" class="lnk" onclick={() => (paste = true)}>paste bytes</button>.</p>
     {/if}
     <div class="seg" role="group" aria-label="How it arrives">{#each AS as [k, l]}<button type="button" aria-pressed={as === k} onclick={() => (as = k)}>{l}</button>{/each}</div>
-    <button type="button" class="btn pri" style="justify-self:start" disabled={paste ? !hex.trim() : !pkt} onclick={deliver}>Deliver it</button>
-    {#if !paste}<span class="n">The packet opens in the Dock's Packet tab as it goes.</span>{/if}
+    <button type="button" class="btn pri" style="justify-self:start" disabled={paste ? !hex.trim() : !pkt} onclick={deliver}>Deliver</button>
   {/if}
 </div>
 
 <div class="card">
-  <b>A companion gets bytes of my choosing</b>
-  <p class="d">Puts them on the companion port, as if an app had sent them.</p>
+  <b>Bytes to a companion</b>
+  <p class="d tell">Puts them on the companion port, as if an app had sent them.</p>
   {#if !connected.length}
-    <p class="why">Needs an app connected to a companion. {anyComp ? `Connect one in ${anyComp}'s Connect tab.` : 'This network has no companion.'}</p>
+    {#if anyComp}<Fix status="No companion connected" why="An app has to hold {anyComp}'s companion port, as a phone would." icon="links" word="Connect" verb="companion.connect" go={async () => toast((await B.Do('companion.connect', { node: anyComp })).said)} />
+    {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />{/if}
   {:else}
     <label class="row"><span class="n">Node</span><select bind:value={rawNode}>{#each connected as n}<option>{n}</option>{/each}</select></label>
     <input class="mono" bind:value={bytes} placeholder="3c 05 00 01 ff" aria-label="Bytes, in hex" />
@@ -124,24 +124,24 @@
 </div>
 
 <div class="card">
-  <b>A companion gets rubbish it never asked for</b>
+  <b>Rubbish to a companion</b>
   {#if anyComp}
-    <p class="d">A frame no app would send, to the first companion in the network: {anyComp}.</p>
-    <button type="button" class="btn" style="justify-self:start" onclick={stray}>Send rubbish</button>
-  {:else}<p class="why">This network has no companion.</p>{/if}
+    <p class="d tell">A frame no app would send, to the first companion in the network: {anyComp}.</p>
+    <button type="button" class="btn" style="justify-self:start" data-verb="bench.stray" onclick={stray}>Send</button>
+  {:else}<Fix status="No companion here" why="This network has no companion. Add one and it can be tested." icon="add" word="Add" verb="nodes.place" go={() => openForm('nodes.place')} />{/if}
 </div>
 
 <style>
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin:10px 0 0}
+  .card{border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2);display:grid;gap:7px;margin:10px 0 0}
   .card b{font-weight:600}
   .d{margin:0;color:var(--dim);font-size:13px}.why{margin:0;color:var(--warn);font-size:12.5px}
   .n{color:var(--faint);font-size:12.5px}
   .card,.row{min-width:0}
   .row{display:flex;gap:8px;align-items:center}
-  select,input{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  select,input{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px}
   .mono{font-family:var(--mono);font-size:12.5px}
-  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
-  .seg button{border:0;background:none;padding:4px 9px;border-radius:6px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+  .seg{display:flex;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:min(9px,var(--round));padding:3px;gap:2px}
+  .seg button{border:0;background:none;padding:4px 9px;border-radius:min(6px,var(--round));color:var(--dim);font-size:12.5px;white-space:nowrap}
   .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
   .lnk{border:0;background:none;color:var(--crest);padding:0;text-decoration:underline;font-size:12.5px;justify-self:start}
 </style>

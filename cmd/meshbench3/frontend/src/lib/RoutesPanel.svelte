@@ -2,6 +2,8 @@
   // Paths a message could take between two nodes, picked from lists rather
   // than by clicking two dots on a crowded map. The map draws them too.
   import { D, S, toast } from './store.svelte';
+  import Act from './Act.svelte';
+  import Prop from './Prop.svelte';
   import { findRoutes, brk, spot, build, type Gap, type Route } from './routes';
 
   const names = $derived(D.nodes.map(n => n.name));
@@ -40,24 +42,20 @@
 </script>
 
 {#if names.length < 2}
-  <p class="dim">Routes need at least two nodes.</p>
+  <p class="dim">Needs two nodes</p>
 {:else}
-  <label class="row"><span class="n">From</span><select bind:value={from}>{#each names as n}<option>{n}</option>{/each}</select></label>
-  <label class="row"><span class="n">To</span><select bind:value={to} onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></label>
-  <button type="button" class="btn pri" disabled={busy || !to} onclick={plan}>{busy ? 'Working them out…' : 'Find routes'}</button>
+  <Prop name="From"><select bind:value={from} aria-label="From" title="Where a message starts.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
+  <Prop name="To"><select bind:value={to} aria-label="To" title="Where it has to arrive." onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></Prop>
+  <div class="btns"><Act icon="routes" word={busy ? 'Finding…' : 'Find'} long="Find routes" pri tip="The paths a message could take, fewest hops first, and where a mast would join them if there is none. Selecting two nodes on the map does the same." disabled={busy || !to} onclick={plan} />{#if asked === `${from}|${to}` && !busy && routes.length}<Act icon="map" word="Draw" long="Draw them on the map" tip="Draws these routes on the map." onclick={draw} />{/if}</div>
   {#if gap && asked === `${from}|${to}`}<p>{brk(gap)}{busy ? ' Looking for places a new mast would join them…' : ''}</p>{/if}
   {#if asked === `${from}|${to}` && !busy}
     {#if routes.length}
       <ol>{#each routes as r, k}<li><b>{r.Hops} {r.Hops === 1 ? 'hop' : 'hops'}</b>{via(r.Through) ? ` via ${via(r.Through)}` : ' direct'}{k === 0 ? ` · best: ${r.Why}` : ''}<span class="n">{r.NewSites ? `needs ${r.NewSites} new ${r.NewSites === 1 ? 'mast' : 'masts'} · ` : ''}longest hop {r.LongestHopKm.toFixed(1)} km</span>{#each r.Masts ?? [] as m}<span class="n">{spot(m)}</span>{/each}{#if r.NewSites}<button type="button" class="btn" onclick={() => put(r)}>{r.NewSites === 1 ? 'Put a repeater there' : 'Put repeaters there'}</button>{/if}</li>{/each}</ol>
-      <button type="button" class="btn" onclick={draw}>Draw them on the map</button>
     {:else}<p class="dim">New masts do not join them either: try a taller one, or a site nearer the gap.</p>{/if}
   {/if}
-  <p class="note">Also on the map: select two nodes (Shift-click the second) and the routes appear there.</p>
 {/if}
 
 <style>
-  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row .n{width:3em}
-  select{flex:1 1 0;width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
   .n{display:block;color:var(--faint);font-size:12.5px}
   ol{padding-left:20px;margin:10px 0}li{margin-bottom:6px}li b{font-weight:600}
 </style>

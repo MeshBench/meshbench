@@ -8,15 +8,14 @@ package study
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"github.com/MeshBench/meshbench/internal/diag/plain"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -45,6 +44,10 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		// The ground before the rasters. Gaps and redundancy are read as
 		// answers about where to put the next mast, and over free space every
 		// one of them is somewhere a hill would have made pointless.
+		infra := infrastructure(s.Nodes())
+		if len(infra) == 0 {
+			return nil, fmt.Errorf("no repeaters or room servers to ask about")
+		}
 		under := s.GroundUnder(s.Nodes())
 		if err := session.StudyGround(w, "coverage.start", under); err != nil {
 			return nil, err
@@ -53,8 +56,6 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		// combined differently. Rasterising 311 of them takes minutes, so this
 		// runs as a job and reports rather than blocking the store.
 		id := "coverage-" + mode
-		w.StartJob(state.Job{
-			ID: id, What: "coverage: " + mode, Total: len(w.Nodes)})
 		// One shared grid for every node: rasters over per-node boxes do not
 		// share ground, and Combine rightly refuses them - which is why this
 		// job could never finish on a spread-out network before.
@@ -64,10 +65,17 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		}
 		// Its own copy of the network: minutes later this one may have been
 		// edited, or another opened in its place.
-		go runCoverage(st, coverageJob{mode: mode, nodes: slices.Clone(s.Nodes()), env: s.Environment(),
+		study, stop := context.WithCancel(context.Background())
+		w.StartJob(state.Job{
+			ID: id, What: "coverage: " + mode, Total: len(infra) * gh, Cancel: stop})
+		job := coverageJob{mode: mode, nodes: slices.Clone(infra), network: s.Network(), env: s.Environment(),
 			ground: s.Terrain(), cached: s.TerrainCached(), excessLossDB: s.ExcessLossDB(),
-			south: south, north: north, west: west, east: east, w: gw, h: gh})
-		return map[string]any{"mode": mode, "nodes": len(w.Nodes), "started": true,
+			south: south, north: north, west: west, east: east, w: gw, h: gh}
+		go func() {
+			defer stop()
+			runCoverage(study, st, job)
+		}()
+		return map[string]any{"mode": mode, "nodes": len(infra), "started": true,
 			"ground": under.Map()}, nil
 	})
 
@@ -90,11 +98,11 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 					"saved into %s and are named without separators", name, dir)
 		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, notWritten(filepath.Dir(dir), err)
+			return nil, plain.NotWritten(dir, err)
 		}
 		path := filepath.Join(dir, name+".json")
 		if err := writeNetwork(path, w, s); err != nil {
-			return nil, notWritten(dir, err)
+			return nil, plain.NotWritten(path, err)
 		}
 		w.Say("saved " + name)
 		return map[string]any{"saved": name, "path": path, "nodes": len(s.Nodes())}, nil
@@ -109,7 +117,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 			return nil, session.BadParams("project.copy needs the full path to write to")
 		}
 		if err := writeNetwork(path, w, s); err != nil {
-			return nil, notWritten(filepath.Dir(path), err)
+			return nil, plain.NotWritten(path, err)
 		}
 		return map[string]any{"path": path}, nil
 	})
@@ -163,6 +171,13 @@ func savedProjects(dir string) ([]string, error) {
 
 // coverage.combined lands the network-wide answer.
 func registerCoverageCombined(st *state.Store, s *session.Sim) {
+	st.Handle("coverage.totals", func(w *state.World, _ any) (any, error) {
+		if w.Coverage == nil || w.Coverage.Totals == nil {
+			return nil, fmt.Errorf("nothing to add up yet: draw the whole network or a planning question first")
+		}
+		return totalsAnswer(w.Coverage.Totals), nil
+	})
+
 	st.HandleInternal("coverage.combined", func(w *state.World, p any) (any, error) {
 		m, ok := p.(map[string]any)
 		if !ok {
@@ -173,24 +188,27 @@ func registerCoverageCombined(st *state.Store, s *session.Sim) {
 		if c == nil {
 			return nil, fmt.Errorf("no combined coverage")
 		}
-		gaps, known := c.GapCells()
-		out := map[string]any{
-			"mode": mode, "gap_cells": gaps, "known_cells": known,
-			"redundancy":              c.Redundancy(),
-			"single_point_of_failure": c.SinglePointOfFailure(),
-		}
+		sum := totalsOf(c)
+		gaps, known := sum.GapCells, sum.KnownCells
+		out := totalsAnswer(sum)
+		out["mode"] = mode
 		w.Jobs = session.FinishJob(w.Jobs, "coverage-"+mode)
 		switch mode {
 		case "gaps":
 			w.Say(fmt.Sprintf("%d of %d cells reach nobody", gaps, known))
 		case "redundancy":
 			w.Say(fmt.Sprintf("%.1f servers per covered cell; %d cells depend on one",
-				c.Redundancy(), c.SinglePointOfFailure()))
+				sum.Redundancy, sum.SinglePoint))
 		default:
 			w.Say(fmt.Sprintf("coverage combined over %d cells", known))
 		}
 		return out, nil
 	})
+}
+
+func totalsAnswer(t *state.CoverageTotals) map[string]any {
+	return map[string]any{"gap_cells": t.GapCells, "known_cells": t.KnownCells,
+		"redundancy": t.Redundancy, "single_point_of_failure": t.SinglePoint}
 }
 
 // usableAsProjectName reports whether a name stays inside the projects
@@ -204,19 +222,6 @@ func usableAsProjectName(name string) bool {
 		return false
 	}
 	return name == filepath.Base(name)
-}
-
-// notWritten is why a folder would not take a file, in words.
-func notWritten(dir string, err error) error {
-	switch {
-	case plain.DiskFull(err):
-		return fmt.Errorf("the disk %s is on is full; make some room, or save it somewhere else", dir)
-	case errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "read-only"):
-		return fmt.Errorf("MeshBench is not allowed to write in %s; save it somewhere else", dir)
-	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("there is no folder %s", dir)
-	}
-	return err
 }
 
 // writeNetwork writes the whole study as the file project.open reads. The format

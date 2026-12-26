@@ -13,7 +13,7 @@
 
 <style>
   .ctxscrim{position:fixed;inset:0;z-index:50;background:none;border:0}
-  .ctx{position:fixed;z-index:51;width:260px;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-  .ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px}
+  .ctx{position:fixed;z-index:51;width:260px;background:var(--s1);border:1px solid var(--line2);border-radius:min(12px,var(--round));padding:5px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  .ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:min(7px,var(--round))}
   .ctx button:hover{background:var(--s3)}.ctx code{color:var(--faint);font-size:10.5px}
 </style>

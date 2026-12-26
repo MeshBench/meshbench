@@ -4,10 +4,12 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast, openForm } from './store.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
-  import { MT, setMap, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
+  import MapStrip from './MapStrip.svelte';
+  import { BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
+  import { MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
 
   const solo = new URLSearchParams(location.search).has('show');
@@ -18,38 +20,18 @@
   let zoom = $state(9);
   let now = $state(performance.now());
   let ready = $state(false);
-  let mounted = $state(false);
+  let mounted = $state(false), moved = false;
   const simple = ['Links', 'Labels', 'Coverage', 'Terrain', 'Buildings'];
-  // Map styles. The style is this machine's, remembered across networks.
-  const STYLES: Record<string, [string, string | maplibregl.StyleSpecification]> = {
-    dark: ['Dark', 'https://tiles.openfreemap.org/styles/dark'],
-    topo: ['Topographic', raster('https://tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors', 17)],
-    sat: ['Satellite', raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Imagery © Esri', 19)],
-  };
-  function raster(url: string, attribution: string, maxzoom: number): maplibregl.StyleSpecification {
-    return { version: 8, sources: { base: { type: 'raster', tiles: [url], tileSize: 256, attribution, maxzoom } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
-  }
-  let style = $state(STYLES[localStorage.getItem('mb3.basemap') ?? ''] ? localStorage.getItem('mb3.basemap')! : 'dark');
   let styleOpen = $state(false);
   // away is the background map not arriving. Bare ground goes under
   // everything else then: coverage and shading ride on a style, so without
   // one of any kind they could not be drawn either.
-  let away = $state(false);
   const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#0B0A12' } }] };
   const OURS = ['shade', 'cov'];
-  function askAgain() { away = false; ready = false; map.setStyle(STYLES[style][1], { diff: false }); }
-  const LAYER_TIPS: Record<string, string> = {
-    Buildings: 'Building outlines from the base map, once zoomed in to streets. Drawing only: what the radio model knows of buildings is under Build › Terrain and buildings.',
-  };
-  function flip(k: string) {
-    (layers as any)[k] = !(layers as any)[k];
-    run('map.layer', { name: k, on: String((layers as any)[k]) });
-    // Where the toggle cannot be seen to do anything, say why rather than nothing.
-    if (k !== 'Buildings' || !(layers as any)[k]) return;
-    if (style !== 'dark') toast(`The ${STYLES[style][0].toLowerCase()} map has its buildings in the picture, so they cannot be hidden or shown. Dark, under Map ▾, can.`);
-    else if (map && map.getZoom() < 13) toast('Buildings are drawn once zoomed in to streets.');
-  }
-  function pickStyle(k: string) { styleOpen = false; if (k === style) return; style = k; localStorage.setItem('mb3.basemap', k); askAgain(); }
+  function askAgain() { BM.away = false; ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
+  // A style picked here, in the View menu or in another part of the window.
+  let asked = 0;
+  $effect(() => { if (BM.asked !== asked && map) { asked = BM.asked; askAgain(); } });
   let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
 
   // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
@@ -67,13 +49,13 @@
   $effect(() => {
     const key = `${D.view?.project ?? ''}|${D.view?.name ?? ''}`;
     if (!map || !D.nodes.length || key === shown) return;
-    if (shown) fit();
-    shown = key;
+    if (shown || !moved) fit();
+    shown = key; moved = false;
   });
 
   onMount(() => {
     map = new maplibregl.Map({
-      container: el, style: STYLES[style][1], boxZoom: false, attributionControl: { compact: true },
+      container: el, style: STYLES[BM.style][1], boxZoom: false, attributionControl: { compact: true },
       bounds: bounds(), fitBoundsOptions: { padding: 50 }, dragRotate: false, pitchWithRotate: false,
     });
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
@@ -86,19 +68,23 @@
       map.addSource('shade', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 15, attribution: 'Hillshade © Esri' });
       const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
       map.addLayer({ id: 'hills', type: 'raster', source: 'shade', paint: { 'raster-opacity': 0.55, 'raster-brightness-max': 0.75, 'raster-saturation': -0.3, 'raster-fade-duration': 0 } }, first);
-      if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
+      if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
       ready = true;
     });
     map.on('error', e => {
       const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
-      if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : away) return;
-      away = true;
+      if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : BM.away) return;
+      BM.away = true;
       if (!ready) setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
     });
-    map.on('sourcedata', e => { if (away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') away = false; });
+    map.on('sourcedata', e => { if (BM.away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') BM.away = false; });
     map.on('mousedown', boxStart);
-    const bump = () => { rev++; zoom = map.getZoom(); };
+    const bump = () => { rev++; zoom = map.getZoom(); seen(); };
     map.on('move', bump); map.on('resize', bump); map.on('load', bump);
+    // Until somebody moves it, the whole network stays in view as the window
+    // and its panels change size round it.
+    map.on('resize', () => { if (!moved && D.nodes.length) map.fitBounds(bounds(), { padding: 50, duration: 0 }); });
+    map.on('movestart', e => { if ((e as { originalEvent?: Event }).originalEvent) moved = true; });
     map.on('click', e => {
       if (S.flow === 'site' && S.step === 0) { S.ghost = [e.lngLat.lat, e.lngLat.lng]; return; }
       if (MT.tool === 'measure') { addPoint([e.lngLat.lat, e.lngLat.lng]); return; }
@@ -109,7 +95,7 @@
       const r = el.getBoundingClientRect();
       S.ctx = { x: r.left + e.point.x, y: r.top + e.point.y, items: [
         { label: 'Try a new repeater here', act: () => { S.guided = true; S.home = false; S.flow = 'site'; S.step = 1; S.ghost = ll; } },
-        { label: 'Place a node here', verb: 'nodes.place' },
+        { label: 'Place a node here', act: () => openForm('nodes.place', { lat: ll[0].toFixed(5), lon: ll[1].toFixed(5) }) },
         { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
         { label: 'Fit the whole network', act: fit },
         { label: 'Coverage of this view', verb: 'coverage.map' },
@@ -155,7 +141,7 @@
   function nodeMenu(e: MouseEvent, i: number) {
     e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
     S.ctx = { x: e.clientX, y: e.clientY, items: [
-      { label: 'Send a message from here', act: () => { S.ntab = 'Overview'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
+      { label: 'Send a message from here', act: () => { S.ntab = S.guided ? 'Overview' : 'Messages'; S.panel = 'props'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
       { label: 'Coverage from here', verb: 'coverage.compute' },
       { label: 'Link to another node…', act: () => { S.flow = 'link'; S.step = 0; S.guided = true; } },
       { label: 'Show only who hears it', act: () => { MT.only = i; } },
@@ -180,7 +166,7 @@
   // The session's coverage raster, fetched when a new one lands and shown
   // under the overlay. Turned on by itself, because asking for coverage and
   // then having to find a switch to see it is one step too many.
-  let covNote = $state(''), footH = $state(0);
+  let footH = $state(0);
   $effect(() => {
     const key = D.view?.covKey;
     if (!ready || !key) return;
@@ -193,19 +179,21 @@
       if (!ready) return;
       const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
       if (src) src.updateImage({ url: r.url, coordinates: coords });
-      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
-      layers.Coverage = true;
-      covNote = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
+      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
+      layers.Coverage = true; MT.covKey = r.key ?? [];
+      MT.coverage = (r.title || `Coverage from ${r.node || 'every node'}`) + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
     });
   });
   $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
-  async function clearCoverage() {
-    await run('coverage.clear');
+  const clearCoverage = () => run('coverage.clear');
+  // Cleared from here, the strip, a panel or a script, it comes off the map.
+  $effect(() => {
+    if (D.view?.covKey || !lastCov) return;
     if (ready && map.getLayer('cov')) map.removeLayer('cov');
     if (ready && map.getSource('cov')) map.removeSource('cov');
-    lastCov = null; covNote = ''; layers.Coverage = false;
-  }
+    lastCov = null; MT.coverage = ''; MT.covKey = []; layers.Coverage = false;
+  });
   // Search asks for the map to come to a node by bumping MT.centre; a
   // selection made any other way leaves the map where it is.
   let centred = 0;
@@ -220,7 +208,7 @@
   const dim = $derived(D.nodes.map((_, i) => dimmed(i, near)));
 </script>
 
-<div class="wrap" bind:clientWidth={w} bind:clientHeight={h}>
+<div class="wrap" class:over={!S.guided} bind:clientWidth={w} bind:clientHeight={h}>
   <div class="map" bind:this={el} class:aim={S.flow === 'site' && S.step === 0}></div>
   {#if mounted}
   <svg width={w} height={h} class="ov" aria-hidden="true" onmousedown={pass} onwheel={pass}>
@@ -260,6 +248,9 @@
         {/if}
       {/each}
     {/if}
+    {#if layers.Regions}
+      {#each D.nodes as n, i}{#if n.regions?.length && !dim[i]}{@const p = P(n.lat, n.lon)}<text x={p[0]} y={p[1] + 18} text-anchor="middle" font-size="10.5" fill="#C3B0FF" paint-order="stroke" stroke="#0B0A12" stroke-width="3">{n.regions.join(' ')}</text>{/if}{/each}
+    {/if}
     {#if S.ghost}
       {@const g = P(S.ghost[0], S.ghost[1])}
       <circle cx={g[0]} cy={g[1]} r="10" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-dasharray="3 2" />
@@ -268,8 +259,10 @@
     {/if}
   </svg>
   {/if}
+  {#if mounted}<MapTools {P} {w} {h} foot={footH} />{/if}
+  {#if S.guided}
   <div class="layers">
-    {#each Object.keys(layers).filter(k => !S.guided || simple.includes(k)) as k}
+    {#each Object.keys(layers).filter(k => simple.includes(k)) as k}
       <button type="button" aria-pressed={(layers as any)[k]} title={LAYER_TIPS[k] ?? ''} onclick={() => flip(k)}>{k}</button>
     {/each}
     <button type="button" title="Fit the whole network" onclick={fit}>Fit</button>
@@ -279,47 +272,51 @@
     {#if styleOpen}
       <div class="sty" role="menu">
         <small>What is drawn under the network</small>
-        {#each Object.entries(STYLES) as [k, [label]]}<button type="button" role="menuitemradio" aria-checked={style === k} onclick={() => pickStyle(k)}>{label}</button>{/each}
+        {#each Object.entries(STYLES) as [k, [label]]}<button type="button" role="menuitemradio" aria-checked={BM.style === k} onclick={() => { styleOpen = false; pickStyle(k); }}>{label}</button>{/each}
       </div>
     {/if}
     </span>
   </div>
-  {#if mounted}<MapTools {P} {w} {h} foot={footH} />{/if}
   <div class="foot" bind:clientHeight={footH}>
-  {#if away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={askAgain}>Try again</button></div>{/if}
-  {#if layers.Coverage && covNote}
-    <div class="hint key"><span title="{covNote}. Best case: {bestCase(D.view)}.">{covNote}. Best case: {bestCase(D.view)}.</span><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+  {#if BM.away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
+  {#if layers.Coverage && MT.coverage}
+    <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}
   </div>
+  {/if}
 </div>
+{#if !S.guided && mounted}<MapStrip {solo} layersOf={() => el.parentElement!} />{/if}
 
 <style>
   .popw{display:contents}
   /* What lies over the map answers to the map's own size, not the window's:
      a wide window with panels open can leave the map small. */
   .wrap{position:absolute;inset:0;container:map / size}
+  /* Full keeps everything but the network off it, in the strip along its foot. */
+  .wrap.over{bottom:30px}
+  .wrap.over .map :global(.maplibregl-ctrl-attrib),.wrap.over :global(.maplibregl-ctrl-scale),.wrap.over :global(.maplibregl-ctrl-group){display:none}
   .map{position:absolute;inset:0;background:#0B0A12}
   .map.aim :global(canvas){cursor:crosshair}
   .ov{position:absolute;inset:0;pointer-events:none}
   .ov :global(.hit){pointer-events:auto;cursor:pointer}
   .ov line.hit.off{pointer-events:none}
   .layers{position:absolute;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;z-index:2}
-  .layers button{font-size:12px;border:1px solid var(--line);background:rgba(19,17,29,.92);color:var(--dim);padding:4px 10px;border-radius:999px;min-height:28px}
-  .layers button[aria-pressed=true]{color:var(--ink);border-color:#4a4370}
+  .layers button{font-size:12px;border:1px solid var(--line);background:var(--over);color:var(--dim);padding:4px 10px;border-radius:min(999px,var(--round));min-height:28px}
+  .layers button[aria-pressed=true]{color:var(--ink);border-color:var(--edge)}
   .foot{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
-  .hint{font-size:12px;color:var(--dim);background:rgba(19,17,29,.88);border:1px solid var(--line);border-radius:8px;padding:5px 10px;pointer-events:none}
+  .hint{font-size:12px;color:var(--dim);background:var(--over);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 10px;pointer-events:none}
   .ov :global(.hit.move){cursor:grab}
   .away{bottom:82px}
-  .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px}
+  .sty{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:2px;background:var(--s2);border:1px solid var(--line2);border-radius:min(10px,var(--round));padding:6px;min-width:180px}
   .sty small{color:var(--faint);padding:2px 6px 4px}
-  .sty button{text-align:left;border:0 !important;border-radius:6px !important;background:none !important}
-  .sty button[aria-checked=true]{color:var(--ink);background:#251d4a !important}
+  .sty button{text-align:left;border:0 !important;border-radius:min(6px,var(--round)) !important;background:none !important}
+  .sty button[aria-checked=true]{color:var(--ink);background:var(--tint) !important}
   .hint.key{pointer-events:auto;display:flex;gap:10px;align-items:center}
   .hint.key button{flex:none;border:0;background:none;color:var(--crest);padding:0;font-size:12px}
   .wrap :global(.maplibregl-ctrl-bottom-right){margin-bottom:4px}
-  .wrap :global(.maplibregl-ctrl-scale){background:rgba(19,17,29,.85);color:var(--dim);border-color:var(--dim)}
+  .wrap :global(.maplibregl-ctrl-scale){background:var(--over);color:var(--dim);border-color:var(--dim)}
   .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
   .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
   .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}

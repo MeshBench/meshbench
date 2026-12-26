@@ -79,15 +79,15 @@
 </div>
 
 <style>
-  .imp{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s2)}
-  .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}
+  .imp{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:min(10px,var(--round));padding:10px 12px;background:var(--s2)}
+  .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:min(13.5px,var(--ctl))}
   .dim{color:var(--dim)}.bad{color:var(--bad, #d55);margin:0}
   .tbl{display:flex;flex-direction:column;font-size:13px;overflow-x:auto}
   .th,.tr{display:grid;grid-template-columns:22px minmax(180px,2fr) minmax(120px,1fr) minmax(110px,1fr) minmax(110px,1fr) minmax(110px,1.2fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
   .th{color:var(--dim);font-size:12px}
   .tr.off .f code{opacity:.6}
   .f{display:flex;flex-direction:column;gap:2px;min-width:0}.f code{overflow-wrap:anywhere;font-size:12.5px}.f small{font-size:12px}
-  select,.lbl{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--ink);font-size:12.5px}
+  select,.lbl{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:min(6px,var(--round));padding:4px 6px;color:var(--ink);font-size:12.5px}
   .foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}.sp{flex:1}
   .pad{padding:8px 0;margin:0}
   .taken{display:block;font-size:12px}

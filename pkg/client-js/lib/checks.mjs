@@ -26,6 +26,12 @@ export class Schedule {
     return ((await this._wb.call("schedule.add", params)) || {}).sends || 0;
   }
 
+  /** Take one off, by its place in the list counted from 0. The others keep
+   *  what they have already sent. */
+  async remove(index) {
+    return ((await this._wb.call("schedule.remove", { index })) || {}).sends || 0;
+  }
+
   /** Forget all of them. */
   async clear() {
     return ((await this._wb.call("schedule.clear")) || {}).cleared || 0;
@@ -158,6 +164,11 @@ export class Assertions {
     if (maxPct) params.max_pct = maxPct;
     if (withinMs) params.within_ms = withinMs;
     return ((await this._wb.call("assert.add", params)) || {}).assertions || 0;
+  }
+
+  /** Take one off, by its place in the list counted from 0. */
+  async remove(index) {
+    return ((await this._wb.call("assert.remove", { index })) || {}).assertions || 0;
   }
 
   /** Measure every assertion against the run so far.

@@ -107,7 +107,7 @@ func (m *MapView) coverageLegend(t *theme.Theme, gtx layout.Context, sz image.Po
 	kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				paint.FillShape(gtx.Ops, color.NRGBA{R: 210, G: 120, B: 40, A: 200},
+				paint.FillShape(gtx.Ops, color.NRGBA{R: coverage.OneWay.R, G: coverage.OneWay.G, B: coverage.OneWay.B, A: 200},
 					clip.Rect{Max: image.Pt(sw, sw)}.Op())
 				return layout.Dimensions{Size: image.Pt(sw+pad, sw)}
 			}),
