@@ -160,6 +160,9 @@ func registerValidate(st *state.Store, s *session.Sim) {
 		}
 		s.SetExcessLoss(db, true)
 		w.ExcessLossDB, w.Calibrated = db, true
+		// Spent: the term now carries it. Left standing, correcting twice
+		// added the same difference twice. The new links bring the next one.
+		w.Residuals = nil
 		if len(s.Nodes()) > 0 {
 			if err := s.Rebuild(w); err != nil {
 				return nil, err
@@ -174,6 +177,7 @@ func registerValidate(st *state.Store, s *session.Sim) {
 	st.Handle("validate.uncalibrate", func(w *state.World, _ any) (any, error) {
 		s.SetExcessLoss(session.DefaultExcessLossDB, false)
 		w.ExcessLossDB, w.Calibrated = session.DefaultExcessLossDB, false
+		w.Residuals = nil
 		if len(s.Nodes()) > 0 {
 			if err := s.Rebuild(w); err != nil {
 				return nil, err

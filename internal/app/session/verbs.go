@@ -355,6 +355,11 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
+		// What was heard is compared with these links now, not with the ones
+		// it was fetched against.
+		if len(w.Observed) > 0 {
+			w.Residuals = s.residualsOf(w.Observed, links, w.Nodes)
+		}
 		if len(w.Nodes) > 0 {
 			w.Say(counted(len(links), "link") + " measured")
 		}
