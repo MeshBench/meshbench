@@ -176,11 +176,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 				w.Nodes[i].Regions = append([]string(nil), regions...)
 			}
 		}
-		say := fmt.Sprintf("%d nodes now hold %s", n, strings.Join(regions, " "))
-		if live > 0 {
-			say += fmt.Sprintf("; %d re-provisioned live", live)
-		}
-		w.Say(say)
+		w.Say(regionsSaid(p, n, live, regions))
 		return map[string]any{"nodes": n, "regions": regions, "live": live}, nil
 	})
 
@@ -333,4 +329,29 @@ func answerOnly(lines []string, cmd string) string {
 		}
 	}
 	return strings.TrimSpace(strings.Join(out, " "))
+}
+
+// regionsSaid is what became of the regions somebody just set.
+func regionsSaid(p any, n, live int, regions []string) string {
+	who := fmt.Sprintf("%d nodes", n)
+	one, _ := session.StringField(p, "node")
+	if one != "" && n == 1 {
+		who = one
+	}
+	said := who + " now hold"
+	if who == one {
+		said += "s"
+	}
+	if len(regions) == 0 {
+		said += " no region"
+	} else {
+		said += " " + strings.Join(regions, " ")
+	}
+	switch {
+	case live > 0 && live == n:
+		said += ", told while running"
+	case live > 0:
+		said += fmt.Sprintf(", %d told while running", live)
+	}
+	return said
 }

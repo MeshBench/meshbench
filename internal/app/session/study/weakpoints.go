@@ -27,11 +27,6 @@ func registerWeakPoints(st *state.Store, s *session.Sim) {
 		m := meshOf(nodes, w.Links)
 		weak, spare := m.weakPoints()
 		alone := m.names(m.outside(m.groups(-1), nil))
-		if len(weak) == 0 {
-			w.Say("no single repeater cuts any node off")
-		} else {
-			w.Say(fmt.Sprintf("%s matters most: without it %d nodes are cut off", weak[0].Node, len(weak[0].CutOff)))
-		}
 		return map[string]any{"weak": weak, "spare": spare, "alone": alone}, nil
 	})
 }

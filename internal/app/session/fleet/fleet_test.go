@@ -113,3 +113,22 @@ func TestFleetSendRefusesWithNoNetworkLoaded(t *testing.T) {
 		t.Fatal("wanted a refusal with no network built yet")
 	}
 }
+
+// Clearing a node's regions answered "1 nodes now hold " and stopped there.
+func TestWhatIsSaidAboutRegionsIsASentence(t *testing.T) {
+	one := map[string]any{"node": "Hub"}
+	for _, c := range []struct {
+		p       any
+		n, live int
+		regions []string
+		want    string
+	}{
+		{one, 1, 1, nil, "Hub now holds no region, told while running"},
+		{one, 1, 0, []string{"hills"}, "Hub now holds hills"},
+		{nil, 9, 7, []string{"hills", "coast"}, "9 nodes now hold hills coast, 7 told while running"},
+	} {
+		if got := regionsSaid(c.p, c.n, c.live, c.regions); got != c.want {
+			t.Errorf("said %q, not %q", got, c.want)
+		}
+	}
+}

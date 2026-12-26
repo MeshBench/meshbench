@@ -27,13 +27,17 @@
 
   // Regions and the any-region flood switch, for every node at once: the
   // verbs answer the whole network when no node is named.
-  let regions = $state('#sco #ioi #wls');
+  // The box starts from what the network holds now.
+  const held = $derived([...new Set(D.nodes.flatMap(n => n.regions ?? []))].join(' '));
+  let typed = $state<string | null>(null);
+  const regions = $derived(typed ?? held);
   async function setRegions(e: Event) {
     e.preventDefault();
     const rs = regions.split(/[\s,]+/).filter(Boolean);
     if (!rs.length) return;
     const r = await B.Do('nodes.regions', { regions: JSON.stringify(rs) });
     toast(r.said);
+    if (r.ok) typed = null;
   }
   async function anyFlood(on: boolean) { const r = await B.Do('nodes.allow_flood', { on: String(on) }); toast(r.said); }
 
@@ -66,7 +70,7 @@
 </form>
 <h4>Regions</h4>
 <form class="row" onsubmit={setRegions}>
-  <input bind:value={regions} aria-label="Regions every node holds" title="Region names with a space or comma between them, given to every node at once." />
+  <input value={regions} oninput={e => (typed = e.currentTarget.value)} placeholder="hills coast" aria-label="Regions every node holds" title="Region names with a space or comma between them, given to every node at once." />
   <button type="submit" class="btn" data-verb="nodes.regions" title="Gives every node these regions, in place of what each holds. A running node is told straight away." disabled={!regions.trim()}>Set on all</button>
 </form>
 <h4>Floods with no region</h4>
