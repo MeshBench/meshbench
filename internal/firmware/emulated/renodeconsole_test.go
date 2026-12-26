@@ -151,17 +151,17 @@ func waitForConsole(ctx context.Context, t *testing.T, n *emulated.EmulatedNode,
 func TestTheRenodeScriptCarriesAConsole(t *testing.T) {
 	got := renode.ConsoleTerminal(41234, false)
 	for _, want := range []string{
-		"CreateServerSocketTerminal 41234",
+		"CreateMeshBenchTerminal 41234",
 		"connector Connect sysbus.uart0 console",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console fragment is missing %q:\n%s", want, got)
 		}
 	}
-	// Telnet negotiation bytes are not something the board said, and the
-	// console log cannot tell the difference.
-	if !strings.Contains(got, "\"console\" false") {
-		t.Errorf("the terminal was not asked to stay quiet:\n%s", got)
+	// Renode's own terminal listens on every address: the board's command line
+	// on the network, and a firewall question on Windows at every start.
+	if strings.Contains(got, "ServerSocketTerminal") {
+		t.Errorf("the console is open to the network:\n%s", got)
 	}
 }
 

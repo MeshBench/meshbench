@@ -129,10 +129,10 @@ func ConsolePort(onUSB bool) string {
 // terminal is created before the machine starts, so what the board says from
 // its first instruction has somewhere to go.
 //
-// TCP rather than a socket file because Renode offers nothing else, and the
-// last argument is what makes it usable: with it true the terminal greets a
-// client with telnet negotiation bytes, which are not something the board said
-// and would land in the console log as though it had.
+// Our own terminal rather than Renode's, which listens on every address the
+// computer has: a board's command line open to the network, and on Windows a
+// firewall question each time a board starts. MeshBenchTerminal.cs listens on
+// this computer alone, and says nothing the board did not.
 //
 // Port zero is a board whose firmware prints somewhere this machine has not
 // got, and it gets no terminal at all rather than one nothing answers on.
@@ -140,7 +140,7 @@ func ConsoleTerminal(port int, onUSB bool) string {
 	if port == 0 {
 		return ""
 	}
-	return fmt.Sprintf("emulation CreateServerSocketTerminal %d \"console\" false\n"+
+	return fmt.Sprintf("emulation CreateMeshBenchTerminal %d \"console\"\n"+
 		"connector Connect sysbus.%s console\n", port, ConsolePort(onUSB))
 }
 
