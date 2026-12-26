@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -246,5 +248,35 @@ func TestBuildingsFetchedBeforeANodeDoNotCoverIt(t *testing.T) {
 	}
 	if covers(dir, append(near, at(57, -4))) || covers("", near) {
 		t.Error("they cover ground nobody fetched")
+	}
+}
+
+// The buildings on this computer were offered by the hash their folder is
+// named with, in no useful order.
+func TestTheBuildingsForHereAreOfferedFirstByName(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
+	t.Setenv("HOME", cache)
+	n := scenario.Node{Name: "a", Kind: scenario.SimpleRepeater}
+	n.Position.Lat, n.Position.Lon = 56, -3
+	patches, err := environPatches([]scenario.Node{n})
+	if err != nil {
+		t.Fatal(err)
+	}
+	here, err := environCacheDir("osm", patches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := filepath.Join(filepath.Dir(here), "merged-00000000")
+	for _, dir := range []string{here, elsewhere} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := pullsOnDisk([]scenario.Node{n})
+	if len(got) != 2 || got[0]["dir"] != here || got[0]["source"] != "OpenStreetMap" || got[0]["covers"] != true ||
+		got[1]["source"] != "Microsoft and OpenStreetMap" || got[1]["covers"] != false {
+		t.Errorf("offered %v", got)
 	}
 }

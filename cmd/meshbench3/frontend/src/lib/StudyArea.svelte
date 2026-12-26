@@ -22,7 +22,7 @@
     const r = await B.Do('boundary.set', { query: q.trim() });
     looking = false;
     if (!r.ok) return toast(r.said);
-    found = (r.value as any)?.names ?? [];
+    found = (r.value as any)?.labels ?? [];
     if (!found.length) toast(`Nothing called ${q.trim()} was found`);
   }
   async function add(name: string) { const r = await B.Do('boundary.accept', { name }); toast(r.said); found = []; q = ''; }
@@ -35,7 +35,7 @@
   <input bind:value={q} placeholder="A place: Fife, Perth and Kinross…" aria-label="Place to add to the study area" title="A council, county, town or island. Its boundary comes from OpenStreetMap." />
   <button type="submit" class="btn" title="Looks the place up. Nothing changes until you add one." disabled={looking || !q.trim()}>{looking ? 'Looking…' : 'Find'}</button>
 </form>
-{#each found as f}<div class="li"><span>{f}</span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
+{#each found as f}<div class="li"><span>{f.split(', ')[0]}<small>{f.split(', ').slice(1).join(', ')}</small></span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
 {#if areas.length}
   <div class="chips">{#each areas as a}<span class="chip">{a}<button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
   {#if out}
@@ -49,6 +49,7 @@
   .find{display:flex;gap:6px}
   .find input{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 10px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
   .li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid var(--line)}
+  .li small{display:block;color:var(--dim)}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:min(999px,var(--round));padding:3px 10px;font-size:13px}
   .chip button{border:0;background:none;color:var(--dim);padding:0;font-size:min(14px,var(--ctl))}

@@ -10,7 +10,8 @@
   type Job = { id: string; what: string; done: number; total: number; finished: boolean; failed: boolean; cancellable: boolean };
   type Est = { tiles: number; to_fetch: number; bytes_rough: number; allowed: boolean };
   let est = $state<Est | null>(null);
-  let pulls = $state<string[]>([]);
+  type Pull = { dir: string; source: string; fetched: string; covers: boolean };
+  let pulls = $state<Pull[]>([]);
   let pick = $state('');
   let source = $state('merged');
   let jobs = $state<Job[]>([]);
@@ -23,8 +24,8 @@
     const e = await B.Do('terrain.prefetch', { estimate: 'true' });
     est = e.ok ? (e.value as Est) : null;
     const l = await B.Do('environ.list', {});
-    pulls = ((l.value as any)?.dirs ?? []) as string[];
-    if (!pick || !pulls.includes(pick)) pick = pulls[0] ?? '';
+    pulls = ((l.value as any)?.pulls ?? []) as Pull[];
+    if (!pulls.some(p => p.dir === pick)) pick = D.view?.buildings || (pulls[0]?.dir ?? '');
   }
   // Again whenever a download ends, so the counts follow it.
   let was = 0;
@@ -37,7 +38,9 @@
   $effect(() => { if (nodes) look(); });
 
   const mb = (b: number) => (b < 1 << 20 ? 'under 1 MB' : `about ${Math.round(b / (1 << 20))} MB`);
-  const name = (dir: string) => leaf(dir);
+  // A download is known by where it came from, when, and whether it is for here.
+  const name = (p: Pull) => `${p.source}, ${new Date(p.fetched).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}${p.covers ? '' : ', another area'}`;
+  const inUse = $derived(pulls.find(p => p.dir === D.view?.buildings));
   // The verdict is the session's own, from the tiles the links actually
   // cross. The estimate is the whole study area with its margin, which only
   // coverage maps and nodes not placed yet will reach into.
@@ -77,10 +80,10 @@
   </div>
 
   <div class="card">
-    <div class="row"><i class="dot" class:ok={!!D.view?.buildings}></i><b>Buildings: {D.view?.buildings ? `on, ${name(D.view.buildings)}` : 'off'}</b></div>
+    <div class="row"><i class="dot" class:ok={!!D.view?.buildings}></i><b>Buildings: {D.view?.buildings ? `on${inUse ? '' : `, ${leaf(D.view.buildings)}`}` : 'off'}</b></div>
     <p class="d tell">{D.view?.buildings ? 'Links through towns lose what the walls cost them.' : 'Without them a link through a town is priced as open ground.'}</p>
     {#if pulls.length}
-      <div class="row"><select bind:value={pick} aria-label="Buildings already on this machine">{#each pulls as p}<option value={p}>{name(p)}</option>{/each}</select>
+      <div class="row"><select bind:value={pick} aria-label="Buildings already on this machine">{#each pulls as p (p.dir)}<option value={p.dir}>{name(p)}</option>{/each}</select>
         {#if D.view?.buildings === pick}<button type="button" class="btn" onclick={noBuildings}>Turn off</button>{:else}<button type="button" class="btn" onclick={() => useBuildings(pick)}>Use these</button>{/if}</div>
     {/if}
     {#if fetching}

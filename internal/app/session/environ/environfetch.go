@@ -11,8 +11,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"sort"
 	"sync/atomic"
 	"time"
@@ -213,21 +211,14 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 	})
 
 	st.Handle("environ.list", func(_ *state.World, _ any) (any, error) {
-		// No cache directory and no pulls yet are both an empty list, not
-		// an error: the dropdown's honest answer is "nothing downloaded".
-		var root string
-		if cache, err := os.UserCacheDir(); err == nil {
-			root = filepath.Join(cache, "meshbench", "environment")
-		}
-		entries, _ := os.ReadDir(root)
-		var dirs []string
-		for _, e := range entries {
-			if e.IsDir() {
-				dirs = append(dirs, filepath.Join(root, e.Name()))
-			}
+		pulls := pullsOnDisk(s.Nodes())
+		dirs := []string{}
+		for _, p := range pulls {
+			dirs = append(dirs, p["dir"].(string))
 		}
 		sort.Strings(dirs)
-		return map[string]any{"dirs": dirs, "current": s.EnvDir(), "covers": covers(s.EnvDir(), s.Nodes())}, nil
+		return map[string]any{"dirs": dirs, "pulls": pulls, "current": s.EnvDir(),
+			"covers": covers(s.EnvDir(), s.Nodes())}, nil
 	})
 
 	// The jobs and the journal belong to the store's goroutine, so the worker

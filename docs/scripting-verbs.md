@@ -448,7 +448,7 @@ Two verbs are **not** in this table:
 | `environ.failed` | *a bare string*, `reason` string | — | *none* — the building fetch reporting a failure |
 | `environ.fetch` | *a bare string*, `source` string | `source`, `started` | `wb.rf.fetch_environment(source)` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `environ.fetched` | *a bare string*, `note` string | — | *none* — the building fetch reporting success |
-| `environ.list` | — | `dirs`, `current`, `covers` | `wb.rf.environments` - *planned*, no client defines `wb.rf` yet; call the verb |
+| `environ.list` | — | `dirs`, `pulls`, `current`, `covers` | `wb.rf.environments` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.environment` | *a bare string*, `dir` string, `on` bool | `environment` | `wb.rf.environment = dir` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.excess_loss` | *a bare string*, `db` number | `db`, `links` | `wb.rf.excess_loss_db = n` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.mode` | *a bare string*, `mode` string | `mode` | `wb.rf.mode = 'calculated'\|'waveform'` - *planned*, no client defines `wb.rf` yet; call the verb |

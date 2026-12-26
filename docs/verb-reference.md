@@ -5672,7 +5672,7 @@ Name every building pull already on this disk, so moving between environments is
 
 **Takes** nothing.
 
-**Answers** `dirs`, `current`, `covers`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.
+**Answers** `dirs`, `pulls`, `current`, `covers`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `pulls` is the same downloads as rows for a person to pick from, those made for these nodes first and then the newest: `dir`, the `source` by name, when it was `fetched`, and whether it `covers` the nodes as they stand. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.
 
 **Example** - see which environments are already downloaded
 

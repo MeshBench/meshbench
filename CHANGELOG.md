@@ -266,6 +266,9 @@ Espressif's QEMU fork at -33.
   (`height_m` in `nodes.antenna`). It could be set only when placing the node
 - **Aim at** in a node's Antenna group picks the node to turn towards, and the
   group follows an undo or a script that changes the antenna
+- Downloading the hills measures the links again over them, as its button says
+- Downloaded buildings are listed by source, date and whether they are for this
+  area, not by a folder name; places found for a study area say where they are
 - Moving a node measures its links again by itself, as every other change does
 - One node's coverage is drawn again when the node is moved, raised or re-aimed
 - **Count the buildings**, beside the answer in Will a repeater here work? and in

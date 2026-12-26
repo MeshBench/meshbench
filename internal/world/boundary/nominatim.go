@@ -44,6 +44,8 @@ type Found struct {
 	DisplayName string
 	// Kind is what the place is: country, state, administrative...
 	Kind string
+	// sort is the plainer word for it, county or town, where one is given.
+	sort string
 	// Boundaries is the polygon set, already parsed.
 	Boundaries []scenario.Boundary
 
@@ -54,6 +56,22 @@ type Found struct {
 	// of its extent is open ocean off west Africa. A geocoder answers "where
 	// is this" and that is the answer to use for pointing a camera.
 	Lat, Lon float64
+}
+
+// tellApart puts what each place is in the full name of any that share one: a
+// county and the town it is named after are otherwise the same words twice.
+func tellApart(found []Found) {
+	same := map[string]int{}
+	for _, f := range found {
+		same[f.DisplayName]++
+	}
+	for i, f := range found {
+		if same[f.DisplayName] < 2 || f.sort == "" {
+			continue
+		}
+		first, rest, _ := strings.Cut(f.DisplayName, ",")
+		found[i].DisplayName = strings.TrimSuffix(first+" ("+f.sort+"),"+rest, ",")
+	}
 }
 
 // Client searches and caches.
@@ -104,6 +122,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		DisplayName string          `json:"display_name"`
 		Category    string          `json:"category"`
 		Type        string          `json:"type"`
+		Sort        string          `json:"addresstype"`
 		GeoJSON     json.RawMessage `json:"geojson"`
 		Lat         string          `json:"lat"`
 		Lon         string          `json:"lon"`
@@ -132,7 +151,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 			bounds[i].Name = name
 			bounds[i].Source = "osm"
 		}
-		f := Found{Name: name, DisplayName: r.DisplayName, Kind: r.Type, Boundaries: bounds}
+		f := Found{Name: name, DisplayName: r.DisplayName, Kind: r.Type, sort: r.Sort, Boundaries: bounds}
 		// Strings on the wire; a place whose point will not parse still has
 		// its outline, so this is not a reason to drop the result.
 		f.Lat, _ = strconv.ParseFloat(r.Lat, 64)
@@ -146,6 +165,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 	if len(out) == 0 {
 		return nil, fmt.Errorf("no town, hill or area called %q was found; check the spelling, or try a bigger place nearby", query)
 	}
+	tellApart(out)
 	return out, nil
 }
 

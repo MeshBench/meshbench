@@ -122,7 +122,8 @@ func registerTerrainPrefetch(st *state.Store, s *Sim) {
 		south, north = south-margin, north+margin
 		west, east = west-margin, east+margin
 
-		return s.fetchGround(st, w, [4]float64{south, north, west, east}, estimateOnly, nil)
+		return s.fetchGround(st, w, [4]float64{south, north, west, east}, estimateOnly,
+			func(ctx context.Context) { _, _ = st.Do(ctx, "links.recompute", nil) })
 	})
 }
 
