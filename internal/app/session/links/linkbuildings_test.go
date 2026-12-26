@@ -8,7 +8,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/environ"
 )
 
-// The view read "bare earth" and left the buildings out while the run it stood
+// The view left the buildings out while the run it stood
 // beside was charged for them, so it promised a link the run did not have.
 func TestALinkIsPricedThroughTheBuildingsLoaded(t *testing.T) {
 	st, ctx, cancel := pairStore(t)
@@ -44,7 +44,7 @@ func TestALinkIsPricedThroughTheBuildingsLoaded(t *testing.T) {
 		}
 	}
 	after := waitProfile(t, st, b.Name, a.Name)
-	if !strings.Contains(after.Assumed, "buildings") || strings.Contains(before.Assumed, "buildings") {
+	if !strings.Contains(after.Assumed, "terrain and buildings") || !strings.Contains(before.Assumed, "no buildings") {
 		t.Errorf("said %q before and %q after", before.Assumed, after.Assumed)
 	}
 	if after.BtoA >= before.AtoB-1 {

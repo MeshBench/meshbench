@@ -264,6 +264,8 @@ Espressif's QEMU fork at -33.
   draws it again. **Use the real hills** did nothing there
 - **Height** in a node's Antenna group raises or lowers the antenna
   (`height_m` in `nodes.antenna`). It could be set only when placing the node
+- **Aim at** in a node's Antenna group picks the node to turn towards, and the
+  group follows an undo or a script that changes the antenna
 - Moving a node measures its links again by itself, as every other change does
 - One node's coverage is drawn again when the node is moved, raised or re-aimed
 - **Count the buildings**, beside the answer in Will a repeater here work? and in

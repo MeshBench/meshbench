@@ -3,11 +3,10 @@
   // here is a parameter nodes.antenna takes and node.antenna answers with.
   import { untrack } from 'svelte';
   import { B } from './api';
-  import { act, toast } from './store.svelte';
+  import { D, toast } from './store.svelte';
   import Group from './Group.svelte';
   import Prop from './Prop.svelte';
   import Num from './Num.svelte';
-  import Act from './Act.svelte';
 
   let { node }: { node: string } = $props();
   type Ant = { pattern: string; gain_dbi_peak: number; beamwidth_deg: number; front_to_back_db: number; bearing_deg: number; downtilt_deg: number; polarisation: string; feedline_db: number; height_m: number };
@@ -19,9 +18,18 @@
     if (fresh) { first = ant; changed = false; }
   }
   const named = $derived(node);
-  $effect(() => { void named; untrack(() => { void read(true); }); });
+  // Read again as it goes, for what undo, a script or another panel changes.
+  $effect(() => { void named; untrack(() => { void read(true); }); const t = setInterval(() => { void read(); }, 3000); return () => clearInterval(t); });
   async function set(p: Partial<Ant>) {
     const r = await B.Do('nodes.antenna', { node, ...p });
+    toast(r.said);
+    if (r.ok) changed = true;
+    await read();
+  }
+  async function aim(el: HTMLSelectElement) {
+    const at = el.value;
+    el.value = '';
+    const r = await B.Do('node.aim', { node, at });
     toast(r.said);
     if (r.ok) changed = true;
     await read();
@@ -49,6 +57,6 @@
   {#if ant?.pattern}
     {#key node}{#each shown as x (x.k)}<Prop name={x.name}><Num label={x.name} value={ant[x.k] as number} unit={x.unit} step={x.step} min={x.min} max={x.max} places={x.places} tip={x.tip} verb="nodes.antenna" params={v => ({ node, [x.k]: v })} onset={v => set({ [x.k]: v })} /></Prop>{/each}{/key}
     <Prop name="Polarisation"><select aria-label="Polarisation" data-verb="nodes.antenna" title="Two antennas that differ lose signal between them." value={ant.polarisation} onchange={e => set({ polarisation: e.currentTarget.value })}>{#each ['vertical', 'horizontal', 'circular'] as p}<option value={p}>{p[0].toUpperCase() + p.slice(1)}</option>{/each}</select></Prop>
+    <Prop name="Aim at"><select aria-label="Aim at" data-verb="node.aim" title="Turns it towards another node, and says how strong it is that way." value="" onchange={e => { void aim(e.currentTarget); }}><option value="" disabled>Choose…</option>{#each D.nodes.filter(x => x.name !== node) as x (x.name)}<option value={x.name}>{x.name}</option>{/each}</select></Prop>
   {/if}
-  <div class="btns"><Act icon="aim" word="Aim" long="Aim antenna" tip="Turn it towards another node." verb="node.aim" onclick={() => act('node.aim', { node })} /></div>
 </Group>
