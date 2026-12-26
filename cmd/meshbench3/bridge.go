@@ -257,7 +257,7 @@ func (b *Bridge) refresh(force bool) bool {
 	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		Factor: session.SpeedFactor(s.StepMs), Warnings: slices.Clone(s.Warnings), Session: b.frontID(),
-		Undo: s.Undo, Redo: s.Redo, StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
+		Undo: s.Undo, Redo: s.Redo, Area: areaBox(s.Areas), StaleLinks: b.staleLinks, RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),
 		Starting: b.starting.Load() && !s.Playing, Others: b.others(), Order: b.frontOrder(),
 		Ground: s.Ground.State, GroundNote: s.Ground.Note, Buildings: s.RFEnvironment, RFMode: s.RFMode, EventTotal: s.EventTotal, KeepAbove: s.KeepAbove}
 	for _, n := range s.Nodes {

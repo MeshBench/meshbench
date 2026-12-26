@@ -112,6 +112,9 @@ type View struct {
 	// Undo and Redo are what each would act on, in words, or empty.
 	Undo string `json:"undo"`
 	Redo string `json:"redo"`
+	// Area is the box round the study area, west, south, east, north, or
+	// empty: where the map opens while there are no nodes to fit.
+	Area []float64 `json:"area"`
 	// StaleLinks is a change made since the links were last measured that
 	// they do not reflect yet.
 	StaleLinks bool `json:"staleLinks"`

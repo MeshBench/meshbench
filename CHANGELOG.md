@@ -247,6 +247,7 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- An empty network opens over the place it was started for, not the whole country
 - Reading nodes from a Beacon server asked for its web page rather than its API
 - A selection stays on its node when nodes before it are taken away
 

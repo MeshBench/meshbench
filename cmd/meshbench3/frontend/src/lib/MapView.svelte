@@ -208,6 +208,10 @@
     const n = S.sel.kind === 'node' ? D.nodes[untrack(() => (S.sel as any).i)] : null;
     if (n) map.easeTo({ center: [n.lon, n.lat], zoom: Math.max(map.getZoom(), 11) });
   });
+  // An empty network opens over the place it was started for, which is looked
+  // up after the map is already drawn.
+  const area = $derived(D.nodes.length ? '' : (D.view?.area ?? []).join());
+  $effect(() => { if (area && ready) untrack(fitAll); });
   const near = $derived(MT.only >= 0 ? hearers(MT.only) : null);
   const dim = $derived(D.nodes.map((_, i) => dimmed(i, near)));
 </script>

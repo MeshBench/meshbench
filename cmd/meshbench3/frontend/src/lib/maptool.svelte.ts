@@ -28,13 +28,16 @@ export const MT = $state({
 let map: maplibregl.Map | null = null;
 export function setMap(m: maplibregl.Map | null) { map = m; MT.up = !!m; }
 
-// bounds is every node, or Scotland when there are none to fit.
+// bounds is every node; with none, the study area; with neither, Scotland.
 export function bounds(): [[number, number], [number, number]] {
-  if (!D.nodes.length) return [[-7.6, 54.6], [-0.7, 58.7]];
+  const a = D.view?.area;
+  if (!D.nodes.length) return a?.length ? [[a[0], a[1]], [a[2], a[3]]] : [[-7.6, 54.6], [-0.7, 58.7]];
   const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
   return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
 }
-const WHOLE = { padding: 50 };
+// A village's own outline is a few streets, so nothing is fitted closer than
+// the hills round it.
+const WHOLE = { padding: 50, maxZoom: 13 };
 export const zoomNow = () => map?.getZoom() ?? 0;
 export const theMap = () => map;
 // seen keeps where the camera is for the strip under the map.
