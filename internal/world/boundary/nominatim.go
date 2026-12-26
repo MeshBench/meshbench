@@ -136,7 +136,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		c.cache(name, r.GeoJSON)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("boundary: nothing with an area matches %q", query)
+		return nil, fmt.Errorf("no town or area called %q was found; check the spelling, or try a bigger place nearby", query)
 	}
 	return out, nil
 }
@@ -230,7 +230,7 @@ func (c *Client) ReverseSearch(ctx context.Context, lat, lon float64) ([]Found, 
 		return nil, fmt.Errorf("boundary: unparseable reverse result: %w", err)
 	}
 	if len(row.GeoJSON) == 0 {
-		return nil, fmt.Errorf("boundary: nothing with an area covers %.4f, %.4f", lat, lon)
+		return nil, fmt.Errorf("no town or area covers %.4f, %.4f", lat, lon)
 	}
 	bounds, err := scenario.ParseGeoJSON(row.GeoJSON, "")
 	if err != nil || len(bounds) == 0 {

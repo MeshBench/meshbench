@@ -2,15 +2,8 @@
 import { MB, W, PARTS, DEVICES, INSTRUMENTS, BOARD_DEV, attachPhone, buildFor, addWidget, nearestNode } from './bench.svelte';
 import { runOn, images, profileOf, boardLabel } from './emu.svelte';
 import { toast } from './store.svelte';
-import { freeSpot } from './place';
+import { clearOf, freeSpot } from './place';
 
-// clearOf moves a dropped instrument off any already standing there: three
-// dropped on one spot were one pile that could not be read.
-function clearOf(p: { x: number; y: number }) {
-  const taken = (q: { x: number; y: number }) => W.list.some(w => Math.abs(w.x - q.x) < 150 && Math.abs(w.y - q.y) < 90);
-  for (let i = 0; i < 24 && taken(p); i++) p = { x: p.x + (i % 4 === 3 ? -480 : 160), y: p.y + (i % 4 === 3 ? 100 : 0) };
-  return p;
-}
 // addPart puts one part from the shelf on the bench: at a point, or in the
 // nearest free spot when it was added by a click.
 export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
@@ -22,7 +15,7 @@ export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
     // Added by a click it goes to the selected node; dropped, it is wired
     // only if it landed on one. Never to whatever happens to be nearest.
     const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-    const at = clearOf(on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y });
+    const at = clearOf(on >= 0 && near ? { x: near.x + 90, y: near.y + 110 } : { x, y }, k, W.list);
     addWidget(k, at.x, at.y, on); return;
   }
   // Any board from the shelf's full list: placed in the first role it has a

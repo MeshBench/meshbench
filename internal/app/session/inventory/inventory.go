@@ -14,6 +14,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 // registerInventory adds the read-only verbs.
@@ -71,7 +72,7 @@ func registerInventory(st *state.Store, s *session.Sim) {
 		}
 		f, err := os.Create(path)
 		if err != nil {
-			return nil, err
+			return nil, plain.NotWritten(path, err)
 		}
 		defer func() { _ = f.Close() }()
 		// The engine's own ledger, not the snapshot's.

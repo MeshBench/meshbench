@@ -2,6 +2,7 @@
 
 <script lang="ts">
   // A breadboard instrument, wired by a jumper to one node.
+  import { SIZES } from './place';
   import { MB, W, INSTRUMENTS, supply, fed, fmtHour, type Widget } from './bench.svelte';
   import { chosen } from './recording.svelte';
   import { SERIES, valueOf } from './channels.svelte';
@@ -30,7 +31,6 @@
   // hundredths of a percent an hour, and a whole-percent figure looked stuck.
   const used = $derived(ch('batt_used') ?? 0);
   const hrs = $derived(ch('batt_hours'));
-  const dims: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
   // A recorder on the bench draws its first unit's channels; the rest are in
   // its window.
   const rec = $derived(w.type === 'graph' ? chosen(w) : []);
@@ -47,7 +47,7 @@
     const k = Object.entries(g?.kinds ?? {}), all = k.reduce((a, [, v]) => a + v, 0);
     return all ? k.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, v]) => `${t} ${Math.round((v / all) * 100)}%`).join(' · ') : '';
   });
-  const wh = $derived(dims[w.type]);
+  const wh = $derived(SIZES[w.type]);
   const x0 = $derived(w.x - wh[0] / 2), y0 = $derived(w.y - wh[1] / 2);
   // A socket on each side; the jumper leaves from the one it was dragged
   // from, or from the side facing its node until somebody chooses.
@@ -98,7 +98,7 @@
   {:else if w.type === 'airtime'}
     <text x={x0 + 10} y={y0 + 18} font-size="8.5" fill="#9A93B8">Airtime, this run</text>
     <rect x={x0 + 10} y={y0 + 26} width={wh[0] - 20} height="10" rx="3" fill="#24212F" />
-    <rect x={x0 + 10} y={y0 + 26} width={(wh[0] - 20) * air / 10} height="10" rx="3" fill="#7C5CFF" />
+    <rect x={x0 + 10} y={y0 + 26} width={(wh[0] - 20) * Math.min(1, air / 10)} height="10" rx="3" fill={air > 10 ? '#E23D4E' : '#7C5CFF'} />
     <line x1={x0 + 10 + (wh[0] - 20)} y1={y0 + 22} x2={x0 + 10 + (wh[0] - 20)} y2={y0 + 40} stroke="#E23D4E" stroke-width="1.5" />
     <text x={x0 + 10} y={y0 + 53} font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{air.toFixed(1)}%</text>
     <text x={x0 + wh[0] - 10} y={y0 + 53} text-anchor="end" font-size="8.5" fill="#9A93B8">limit 10%</text>

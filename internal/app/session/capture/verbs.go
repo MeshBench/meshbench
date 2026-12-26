@@ -12,6 +12,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerCapture(st *state.Store, s *session.Sim) {
@@ -27,7 +28,7 @@ func registerCapture(st *state.Store, s *session.Sim) {
 			path = filepath.Join(os.TempDir(), "meshbench-capture.pcapng")
 		}
 		if err := s.Engine().StartCapture(path); err != nil {
-			return nil, err
+			return nil, plain.NotWritten(path, err)
 		}
 		s.SetCapturePath(path)
 		s.RefreshCapture(w)

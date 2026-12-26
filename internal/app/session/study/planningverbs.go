@@ -8,15 +8,14 @@ package study
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"github.com/MeshBench/meshbench/internal/diag/plain"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -99,11 +98,11 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 					"saved into %s and are named without separators", name, dir)
 		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, notWritten(filepath.Dir(dir), err)
+			return nil, plain.NotWritten(dir, err)
 		}
 		path := filepath.Join(dir, name+".json")
 		if err := writeNetwork(path, w, s); err != nil {
-			return nil, notWritten(dir, err)
+			return nil, plain.NotWritten(path, err)
 		}
 		w.Say("saved " + name)
 		return map[string]any{"saved": name, "path": path, "nodes": len(s.Nodes())}, nil
@@ -118,7 +117,7 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 			return nil, session.BadParams("project.copy needs the full path to write to")
 		}
 		if err := writeNetwork(path, w, s); err != nil {
-			return nil, notWritten(filepath.Dir(path), err)
+			return nil, plain.NotWritten(path, err)
 		}
 		return map[string]any{"path": path}, nil
 	})
@@ -223,19 +222,6 @@ func usableAsProjectName(name string) bool {
 		return false
 	}
 	return name == filepath.Base(name)
-}
-
-// notWritten is why a folder would not take a file, in words.
-func notWritten(dir string, err error) error {
-	switch {
-	case plain.DiskFull(err):
-		return fmt.Errorf("the disk %s is on is full; make some room, or save it somewhere else", dir)
-	case errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "read-only"):
-		return fmt.Errorf("MeshBench is not allowed to write in %s; save it somewhere else", dir)
-	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("there is no folder %s", dir)
-	}
-	return err
 }
 
 // writeNetwork writes the whole study as the file project.open reads. The format

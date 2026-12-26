@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/diag/plain"
 )
 
 func registerTestResults(st *state.Store, _ *Sim) {
@@ -69,7 +70,7 @@ func writeResults(path string, rs []state.TestResult) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(b, '\n'), 0o644)
+	return plain.NotWritten(path, os.WriteFile(path, append(b, '\n'), 0o644))
 }
 
 func resultCounts(rs []state.TestResult) map[string]any {

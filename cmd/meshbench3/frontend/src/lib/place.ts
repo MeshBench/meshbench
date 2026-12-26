@@ -17,3 +17,15 @@ export function freeSpot(on: Standing[], tall = false): { x: number; y: number }
     }
   return { x: 500 + on.length * 30, y: 280 };
 }
+
+// How big each instrument is drawn on the breadboard.
+export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
+
+// clearOf moves an instrument to the first place near p where it stands on no
+// other: two dropped on one spot could not be read.
+export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[]) {
+  const [w, h] = SIZES[type] ?? [140, 90];
+  const onto = (x: number, y: number) => others.some(o => { const [ow, oh] = SIZES[o.type] ?? [140, 90]; return Math.abs(o.x - x) < (w + ow) / 2 + 16 && Math.abs(o.y - y) < (h + oh) / 2 + 26; });
+  for (let r = 0; r < 12; r++) for (let c = 0; c < 14; c++) { const x = p.x + c * 40, y = p.y + r * 40; if (!onto(x, y)) return { x, y }; }
+  return p;
+}

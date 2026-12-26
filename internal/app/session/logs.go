@@ -58,5 +58,5 @@ func exportLog(from, to string) error {
 	head := fmt.Sprintf("MeshBench %s on %s/%s, exported %s\n\n",
 		version.String(), runtime.GOOS, runtime.GOARCH, time.Now().Format(time.RFC3339))
 	//nolint:gosec // G703: where the person asked for it to be saved
-	return os.WriteFile(to, []byte(head+text), 0o644)
+	return plain.NotWritten(to, os.WriteFile(to, []byte(head+text), 0o644))
 }
