@@ -39,7 +39,7 @@
 
   const mb = (b: number) => (b < 1 << 20 ? 'under 1 MB' : `about ${Math.round(b / (1 << 20))} MB`);
   // A download is known by where it came from, when, and whether it is for here.
-  const name = (p: Pull) => `${p.source}, ${new Date(p.fetched).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}${p.covers ? '' : ', another area'}`;
+  const name = (p: Pull) => `${p.covers ? '' : 'Another area, '}${new Date(p.fetched).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${p.source}`;
   const inUse = $derived(pulls.find(p => p.dir === D.view?.buildings));
   // The verdict is the session's own, from the tiles the links actually
   // cross. The estimate is the whole study area with its margin, which only

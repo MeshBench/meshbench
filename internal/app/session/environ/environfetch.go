@@ -214,7 +214,7 @@ func registerEnvironFetch(st *state.Store, s *session.Sim) {
 		pulls := pullsOnDisk(s.Nodes())
 		dirs := []string{}
 		for _, p := range pulls {
-			dirs = append(dirs, p["dir"].(string))
+			dirs = append(dirs, p.Dir)
 		}
 		sort.Strings(dirs)
 		return map[string]any{"dirs": dirs, "pulls": pulls, "current": s.EnvDir(),

@@ -258,6 +258,7 @@ func TestTheBuildingsForHereAreOfferedFirstByName(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", cache)
 	t.Setenv("LOCALAPPDATA", cache)
 	t.Setenv("HOME", cache)
+	t.Setenv("MESA_SHADER_CACHE_DISABLE", "true")
 	n := scenario.Node{Name: "a", Kind: scenario.SimpleRepeater}
 	n.Position.Lat, n.Position.Lon = 56, -3
 	patches, err := environPatches([]scenario.Node{n})
@@ -275,8 +276,8 @@ func TestTheBuildingsForHereAreOfferedFirstByName(t *testing.T) {
 		}
 	}
 	got := pullsOnDisk([]scenario.Node{n})
-	if len(got) != 2 || got[0]["dir"] != here || got[0]["source"] != "OpenStreetMap" || got[0]["covers"] != true ||
-		got[1]["source"] != "Microsoft and OpenStreetMap" || got[1]["covers"] != false {
+	if len(got) != 2 || got[0].Dir != here || got[0].Source != "OpenStreetMap" || !got[0].Covers ||
+		got[1].Source != "Microsoft and OpenStreetMap" || got[1].Covers {
 		t.Errorf("offered %v", got)
 	}
 }

@@ -18,20 +18,29 @@ var databases = map[string]string{
 	"microsoft": "Microsoft",
 }
 
+// pull is one building download on this computer.
+type pull struct {
+	Dir     string `json:"dir"`
+	Source  string `json:"source"`
+	Fetched string `json:"fetched"`
+	// Covers is whether it was fetched for these nodes where they stand.
+	Covers bool `json:"covers"`
+}
+
 // pullsOnDisk is every building download on this computer, those fetched for
 // these nodes first and then the newest: the folder's own name is a hash, and
 // says nothing about where its buildings are.
 //
 // No cache directory and no pulls yet are both an empty list, not an error:
 // the honest answer is "nothing downloaded".
-func pullsOnDisk(nodes []scenario.Node) []map[string]any {
+func pullsOnDisk(nodes []scenario.Node) []pull {
 	cache, err := os.UserCacheDir()
 	if err != nil {
-		return []map[string]any{}
+		return []pull{}
 	}
 	root := filepath.Join(cache, "meshbench", "environment")
 	entries, _ := os.ReadDir(root)
-	pulls := []map[string]any{}
+	pulls := []pull{}
 	for _, e := range entries {
 		info, err := e.Info()
 		if err != nil || !e.IsDir() {
@@ -43,14 +52,14 @@ func pullsOnDisk(nodes []scenario.Node) []map[string]any {
 		if name == "" {
 			name = e.Name()
 		}
-		pulls = append(pulls, map[string]any{"dir": dir, "source": name,
-			"fetched": info.ModTime().UTC().Format(time.RFC3339), "covers": covers(dir, nodes)})
+		pulls = append(pulls, pull{Dir: dir, Source: name,
+			Fetched: info.ModTime().UTC().Format(time.RFC3339), Covers: covers(dir, nodes)})
 	}
 	sort.SliceStable(pulls, func(i, j int) bool {
-		if a, b := pulls[i]["covers"].(bool), pulls[j]["covers"].(bool); a != b {
-			return a
+		if pulls[i].Covers != pulls[j].Covers {
+			return pulls[i].Covers
 		}
-		return pulls[i]["fetched"].(string) > pulls[j]["fetched"].(string)
+		return pulls[i].Fetched > pulls[j].Fetched
 	})
 	return pulls
 }
