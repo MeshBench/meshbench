@@ -32,7 +32,7 @@ func TestLinkResultAnswersBothDirections(t *testing.T) {
 		w.LinkProfile = &state.Profile{
 			From: "Ben Nevis", To: "Fort William", DistanceKm: 12.5,
 			AtoB: 9.5, BtoA: -2.5, Verdict: "one way only",
-			Assumed: "bare earth + 3.0 dB excess",
+			Assumed: "no buildings + 3.0 dB excess",
 			Edges:   make([]state.ProfileEdge, 2),
 			Samples: make([]state.ProfileSample, 256),
 		}
@@ -80,7 +80,7 @@ func TestLinkResultAnswersBothDirections(t *testing.T) {
 	}
 	// The provenance travels with the numbers: a margin whose model is silent
 	// reads as measured.
-	if s, _ := m["assumed"].(string); !strings.Contains(s, "bare earth") {
+	if s, _ := m["assumed"].(string); !strings.Contains(s, "no buildings") {
 		t.Errorf("the loss model was not reported: %q", s)
 	}
 }

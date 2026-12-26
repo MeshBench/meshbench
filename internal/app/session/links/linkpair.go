@@ -156,7 +156,7 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 		ba := linkbudget.OneWayDB(b.n, a.n, loss)
 		p := session.StateProfile(cut, a.label, b.label, ab, ba,
 			a.n.HeightAGLm, b.n.HeightAGLm, freq)
-		ground := "bare earth"
+		ground := "no buildings"
 		if priced {
 			ground = "terrain and buildings"
 		}

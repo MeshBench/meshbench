@@ -140,7 +140,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	total := hh + gh
 	w.StartJob(state.Job{
 		ID: id, What: "coverage: " + painted, Total: total})
-	with := "bare earth"
+	with := "no buildings"
 	if env != nil {
 		with = "buildings priced"
 	}
