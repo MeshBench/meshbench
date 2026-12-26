@@ -43,12 +43,22 @@ func OpenSerial(s Serial) (*PTYLink, error) {
 	}
 	path := string(bytes.TrimRight(name[:bytes.IndexByte(name, 0)+1], "\x00"))
 
-	if err := setRaw(int(fd)); err != nil {
+	// The settings live on the client's side here: asked of this one, macOS
+	// answers "inappropriate ioctl for device" until something has the other
+	// open. It is held open for as long as the link is, because the last to
+	// close it puts the settings back and ends the read on this side.
+	held, err := os.OpenFile(path, os.O_RDWR|unix.O_NOCTTY, 0)
+	if err != nil {
+		_ = m.Close()
+		return nil, fmt.Errorf("companion: open %s: %w", path, err)
+	}
+	if err := setRaw(int(held.Fd())); err != nil {
+		_ = held.Close()
 		_ = m.Close()
 		return nil, fmt.Errorf("companion: raw mode: %w", err)
 	}
 
-	l := &PTYLink{master: m, path: path, pipe: NewPipe(s)}
+	l := &PTYLink{master: m, held: held, path: path, pipe: NewPipe(s)}
 	l.pipe.attach(m)
 	return l, nil
 }

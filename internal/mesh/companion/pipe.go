@@ -258,6 +258,7 @@ func (l *TCPLink) Close() error {
 // is plugged in.
 type PTYLink struct {
 	master *os.File
+	held   *os.File // the client's side, where the system needs it kept open
 	path   string
 	pipe   *Pipe
 }
@@ -280,5 +281,8 @@ func (l *PTYLink) OnStall(f func()) { l.pipe.OnStall = f }
 
 func (l *PTYLink) Close() error {
 	_ = l.pipe.Close()
+	if l.held != nil {
+		_ = l.held.Close()
+	}
 	return l.master.Close()
 }
