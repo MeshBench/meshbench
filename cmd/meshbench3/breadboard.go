@@ -60,6 +60,9 @@ type BoardNode struct {
 	// Board is the hardware it runs on under emulation, as the board profile
 	// names it; empty runs MeshCore built for this machine.
 	Board string `json:"board,omitempty"`
+	// Role is which of the board's images it runs, where a build has more than
+	// one: a companion's for USB or for Bluetooth. Empty is the kind's own.
+	Role string `json:"role,omitempty"`
 	// Linux is the node's own command line and radio wiring, where its build
 	// is a program for a Linux board; nil runs it as its build says.
 	Linux *firmware.LinuxLaunch `json:"linux,omitempty"`

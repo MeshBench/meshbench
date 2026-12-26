@@ -33,9 +33,9 @@ func registerBenchVerbs(st *state.Store, s *Sim) {
 		)
 		if kind == "ble" {
 			local, _ := m["name"].(string)
-			ep, moved, err = s.serveBLE(name, local)
+			ep, moved, err = s.serveBLE(st, name, local)
 		} else {
-			ep, moved, err = s.serve(name, kind, int(port))
+			ep, moved, err = s.serve(st, name, kind, int(port))
 		}
 		if err != nil {
 			w.Say("could not serve " + name + ": " + err.Error())

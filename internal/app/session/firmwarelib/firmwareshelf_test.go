@@ -84,6 +84,27 @@ func TestTheFleetSaysWhichNodesAreBehind(t *testing.T) {
 	}
 }
 
+// A node given the Bluetooth companion is on that build, not on the USB one of
+// the same release: it is here when that one is, and fetched as that one.
+func TestTheFleetKnowsANodesTransport(t *testing.T) {
+	image := func(variant string) shelfBuild {
+		b := sources.Build{Source: sources.Official, Device: "Heltec_v3", Role: "companion_radio", Variant: variant, Version: "v1.19.0"}
+		return shelfBuild{Build: b, device: "Heltec_v3", label: "v1.19.0", fetch: map[string]any{"file": variant}}
+	}
+	all := []shelfBuild{image("usb"), image("ble")}
+	nodes := []scenario.Node{{Name: "a", Kind: scenario.Companion, Firmware: scenario.FirmwareRef{Version: "v1.19.0", Board: "Heltec_v3", Role: scenario.RoleCompanionRadioBLE}}}
+	group := func(role string) map[string]any {
+		return fleetGroups(nodes, all, nil, []firmware.Installed{{Role: role, Version: "v1.19.0", Board: "Heltec_v3"}})[0]
+	}
+	if g := group("companion_radio_ble"); g["on_disk"] != true || g["app"] != "companion_radio" || g["variant"] != "ble" {
+		t.Errorf("with the Bluetooth build here: %v", g)
+	}
+	g := group("companion_radio_usb")
+	if f, _ := g["fetch"].(map[string]any); g["on_disk"] != false || f["file"] != "ble" {
+		t.Errorf("with only the USB build here: %v", g)
+	}
+}
+
 func TestLinesPutRepeatersFirstAndYourOwnLast(t *testing.T) {
 	mk := func(source, role, version string) shelfBuild {
 		return shelfBuild{Build: sources.Build{Source: source, Role: role, Version: version}, device: "Heltec_v3", label: version}

@@ -73,8 +73,9 @@ async function keepUp() {
     const s = stateOf(n.name);
     // A board still choosing its image is asked about there, and
     // 'stopped' is down on purpose - by hand, or out of power - and the
-    // session starts it again itself once it has power.
-    if (s === 'running' || s === 'starting' || s === 'stopped' || (n.board && !n.bbuild) || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing) { delete down[n.name]; continue; }
+    // session starts it again itself once it has power. A node the session has
+    // not been handed yet is not down either.
+    if (s === 'running' || s === 'starting' || s === 'stopped' || (n.board && !n.bbuild) || !(n.bbuild ?? n.build) || n.k === 'o' || BV.syncing || !BV.view?.nodes?.some(v => v.name === n.name)) { delete down[n.name]; continue; }
     down[n.name] ??= t;
     if (await waitsOn(n.name)) continue;
     if (t - down[n.name] < 15000) continue;

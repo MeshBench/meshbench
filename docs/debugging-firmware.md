@@ -46,7 +46,8 @@ emulator's GDB stub. `node.debug` restarts the board with one:
 node.debug {"node": "Deck", "wait": true}
 ```
 
-- `gdb_port` is where the stub listens. Pass `port` to choose it.
+- `gdb_port` is where the stub listens. Pass `port` to choose it. Without one
+  it is 3333, or a free port where that is taken.
 - `wait` holds the CPU at reset until a debugger continues, so boot can be
   stepped through.
 - `debugger` is the gdb that speaks the board's architecture:
@@ -69,3 +70,6 @@ QEMU's stub listens on loopback only. Renode's listens on every interface, so
 only ask for one on a machine you trust the network around.
 
 `node.debug {"node": ..., "off": true}` restarts the board without the stub.
+
+`node.debug {"node": ..., "show": true}` answers how to attach, and whether a
+debugger is let in at all, and changes nothing.

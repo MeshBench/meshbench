@@ -1,6 +1,8 @@
 package main
 
 import (
+	"cmp"
+
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
@@ -18,9 +20,9 @@ func (bb *Breadboard) build(n *BoardNode, have BoardNode) (bool, Result) {
 	}
 	p := map[string]any{"node": inward(n.Name), "version": n.Build}
 	if n.Board != "" {
-		p["board"], p["role"] = n.Board, boardRole[n.Kind]
+		p["board"], p["role"] = n.Board, cmp.Or(n.Role, boardRole[n.Kind])
 	}
-	changed := have.Build != n.Build || have.Board != n.Board
+	changed := have.Build != n.Build || have.Board != n.Board || have.Role != n.Role
 	if changed {
 		if r := bb.call("node.set_firmware", p); !r.OK {
 			return false, r

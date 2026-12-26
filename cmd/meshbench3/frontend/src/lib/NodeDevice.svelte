@@ -7,11 +7,10 @@
   import { S, toast } from './store.svelte';
   import { F } from './files.svelte';
   import { B } from './api';
-  import { pickSave } from './parts.svelte';
   import { boardLabel, type Profile } from './emu.svelte';
-  import BoardHands from './BoardHands.svelte';
+  import BoardScreen from './BoardScreen.svelte';
+  import Debugger from './Debugger.svelte';
   import NodeLinux from './NodeLinux.svelte';
-  import { debugAsk, debugWords } from './debugask';
 
   let { node, api, board = '', full = false, emulated = false, running = false }: { node: string; api: any; board?: string; full?: boolean; emulated?: boolean; running?: boolean } = $props();
   // How the board is put together, as its profile records it: the session's
@@ -26,32 +25,8 @@
     }));
   });
   const WIRED: [string, string][] = [['usb_chip', 'USB chip'], ['usb_id', 'USB id'], ['reset', 'Reset'], ['serial', 'Serial goes to'], ['radio', 'Radio'], ['psram', 'PSRAM'], ['emulator', 'Emulated by']];
-  // The emulated board's own display, read from its framebuffer a few times
-  // a second while this tab is open and the board runs; a read still in
-  // flight is not doubled up, and a hidden window reads nothing.
-  let shot = $state(''), paused = $state(false), busy = false;
-  async function look() {
-    if (busy || document.hidden) return;
-    busy = true;
-    try {
-      const r = await api.Do('board.screenshot', { node });
-      const path = r.ok ? (r.value as any)?.path : '';
-      if (path) shot = await B.ImageData(path);
-    } finally { busy = false; }
-  }
-  $effect(() => {
-    if (!emulated || !running || paused) return;
-    look();
-    const t = setInterval(look, 400);
-    return () => clearInterval(t);
-  });
-  async function keep() {
-    const p = await pickSave(`Save ${node}'s screen`, `${node.replace(/[^\w .-]+/g, '-')}-screen.png`, '*.png');
-    if (p) { const v = await ask('board.screenshot', { to: p }); if (v?.path) toast(`Saved to ${v.path}`); }
-  }
   let card = $state<any>(null);
   let boot = $state<string[]>([]);
-  let dbg = $state<any>(null);
   // What the board holds beneath its application, asked of the node while it
   // runs: a refusal (not running, not an nRF52) leaves the section away.
   let held = $state<any>(null), sure = $state(false);
@@ -88,18 +63,10 @@
     untrack(() => {
       ask('node.card').then(v => (card = v));
       ask('node.provisioning').then(v => (boot = v?.commands ?? []));
-      dbg = null; shot = ''; paused = false;
+      
     });
   });
   async function setCard(p: Record<string, string>) { const v = await ask('node.card', p); if (v) card = v; }
-  const dbgWords = $derived(debugWords(emulated, running));
-  // A refusal puts the switch back: the tick is what the session says, not
-  // what was pressed.
-  async function debug(box: HTMLInputElement) {
-    const v = await ask('node.debug', debugAsk(box.checked, emulated));
-    if (v) dbg = v;
-    box.checked = !!dbg?.debugging;
-  }
   const kb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(0)} MB` : `${Math.round(n / 1024)} kB`);
 </script>
 
@@ -116,7 +83,7 @@
 {#if emulated}
   <section>
     <h4>Its screen</h4>
-    <BoardHands {node} {api} {prof} {running} {shot} screen>{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></BoardHands>
+    <BoardScreen {node} {api} {prof} {running} />
   </section>
 {/if}
 {#if held}
@@ -152,15 +119,7 @@
   {#if boot.length}<pre>{boot.join('\n')}</pre>{:else}<p class="note">Nothing: it boots as the build left it.</p>{/if}
   <p class="note">From the network's boot settings.{#if api === B} <button type="button" class="lnk" onclick={() => (F.system = 'boot')}>Change them for every node</button>{/if}</p>
 </section>
-{#if full}
-  <section>
-    <h4>Debugger</h4>
-    <label class="sw"><input type="checkbox" checked={!!dbg?.debugging} disabled={!running && !dbg?.debugging} onchange={e => debug(e.currentTarget as HTMLInputElement)} /> {dbgWords.name}</label>
-    {#if dbg?.attach}<p class="row"><code>{dbg.attach}</code><button type="button" class="btn ghost" onclick={() => navigator.clipboard?.writeText(dbg.attach)}>Copy</button></p>{/if}
-    {#if dbg?.note}<p class="note">{dbg.note}</p>{/if}
-    {#if !dbg?.debugging}<p class="note">{dbgWords.note}</p>{/if}
-  </section>
-{/if}
+{#if full}<section><h4>Debugger</h4><Debugger {node} {api} {emulated} {running} /></section>{/if}
 
 <style>
   .lnx:not(:has(dl)){display:none}

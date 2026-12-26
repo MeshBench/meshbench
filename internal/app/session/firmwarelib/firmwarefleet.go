@@ -5,6 +5,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/sources"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -14,11 +15,19 @@ type fleetGroup struct {
 	nodes                []string
 }
 
+// runs is whether a build filed under role is one the group's nodes start. A
+// node given the Bluetooth companion starts that and no other; one given the
+// companion alone starts it in whichever transport is here.
+func (g fleetGroup) runs(role string) bool {
+	base, _ := splitRole(role)
+	return role == g.role || base == g.role
+}
+
 // installedIn is whether the group's build is on this computer, for the board
 // it names: a host build of the same version starts no emulated node.
 func (g fleetGroup) installedIn(installed []firmware.Installed) bool {
 	for _, b := range installed {
-		if base, _ := splitRole(b.Role); base == g.role && b.Version == g.version && boardKey(b.Board) == boardKey(g.board) {
+		if g.runs(b.Role) && b.Version == g.version && boardKey(b.Board) == boardKey(g.board) {
 			return true
 		}
 	}
@@ -46,7 +55,8 @@ func fleetGroups(nodes []scenario.Node, all []shelfBuild, read map[string]bool, 
 	out := make([]map[string]any, 0, len(groups))
 	for _, g := range groups {
 		have := g.installedIn(installed)
-		row := map[string]any{"role": g.role, "board": g.board, "version": g.version, "nodes": g.nodes, "on_disk": have}
+		app, variant := splitRole(g.role)
+		row := map[string]any{"role": g.role, "app": app, "variant": variant, "board": g.board, "version": g.version, "nodes": g.nodes, "on_disk": have}
 		if cur, newer, ok := lineOf(all, *g); ok {
 			row["source"], row["checked"] = cur.Source, read[cur.Source]
 			if cur.fetch != nil && !have {
@@ -77,7 +87,7 @@ func lineOf(all []shelfBuild, g fleetGroup) (cur shelfBuild, newer *shelfBuild, 
 		device = hostDevice
 	}
 	for _, l := range shelfLines(all, device, nil) {
-		if l.role != g.role {
+		if !g.runs(sources.Build{Role: l.role, Variant: l.variant}.LibraryRole()) {
 			continue
 		}
 		for i, b := range l.builds {

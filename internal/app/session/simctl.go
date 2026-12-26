@@ -162,9 +162,17 @@ func registerSimControl(st *state.Store, s *Sim) {
 			}
 			st.SetStepMs(uint32(step))
 		}
-		w.Say(fmt.Sprintf("%d ms per tick", st.StepMs()))
+		w.Say(speedLine(st.StepMs()))
 		return map[string]any{"step_ms": st.StepMs()}, nil
 	})
+}
+
+// speedLine says how fast a run is asked to go, as the speed control offers it.
+func speedLine(step uint32) string {
+	if step >= state.MaxStepMs {
+		return "speed: as fast as it can"
+	}
+	return fmt.Sprintf("speed: %gx", float64(step)/baseStepMs)
 }
 
 // baseStepMs is what a factor of one means.

@@ -75,13 +75,13 @@ func registerClockVerbs(st *state.Store, s *Sim) {
 
 	st.Handle("sim.faster", func(w *state.World, _ any) (any, error) {
 		st.SetStepMs(st.StepMs() * 2)
-		w.Say(fmt.Sprintf("%d ms per tick", st.StepMs()))
+		w.Say(speedLine(st.StepMs()))
 		return map[string]any{"step_ms": st.StepMs()}, nil
 	})
 
 	st.Handle("sim.slower", func(w *state.World, _ any) (any, error) {
 		st.SetStepMs(st.StepMs() / 2)
-		w.Say(fmt.Sprintf("%d ms per tick", st.StepMs()))
+		w.Say(speedLine(st.StepMs()))
 		return map[string]any{"step_ms": st.StepMs()}, nil
 	})
 }

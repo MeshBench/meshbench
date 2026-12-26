@@ -78,7 +78,7 @@ func startsWithBootloader(img []byte) bool {
 
 // keepFlashed puts what was flashed onto a blank board into the library as a
 // build for that board.
-func keepFlashed(st *state.Store, w *state.World, b *blankBoard, f flashed, role, version string) (any, error) {
+func keepFlashed(st *state.Store, w *state.World, b *cabledBoard, f flashed, role, version string) (any, error) {
 	if role == "" {
 		role = blankRole(f.img)
 	}

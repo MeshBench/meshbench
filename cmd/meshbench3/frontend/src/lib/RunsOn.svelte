@@ -10,12 +10,13 @@
   import DownloadBar from './DownloadBar.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import { F } from './files.svelte';
-  import { EMU, loadProfiles, loadLibrary, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage } from './emu.svelte';
+  import { EMU, loadProfiles, loadLibrary, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage, offered } from './emu.svelte';
+  import { imageKey, imageOf, imageSays, takeImage } from './boardimage';
 
   let { n, builds }: { n: BNode; builds: string[] } = $props();
   const prof = $derived(profileOf(n.board));
   const here = $derived(onDisk(n.board ?? '', n.k));
-  const newest = $derived(images(n.board ?? '', n.k).find(r => !r.on_disk && !here.some(h => h.version === r.version)));
+  const all = $derived(images(n.board ?? '', n.k)), more = $derived(offered(n.board ?? '', n.k)), on = $derived(imageOf(n, here));
   const pic = $derived(n.board ? devOf(n) : undefined);
   // Choosing to emulate opens the boards; nothing changes until one is picked.
   let picking = $state(false);
@@ -60,17 +61,17 @@
     </div>
     {#if n.board}
     <label class="fld">Build for this board
-      <select bind:value={n.bbuild} disabled={!here.length}>
-        {#if !here.length}<option value={undefined}>None downloaded yet</option>{/if}
-        {#each here as r}<option value={r.version}>{r.version}</option>{/each}
+      <select value={on ? imageKey(on) : ''} disabled={!here.length} onchange={e => takeImage(n, here.find(r => imageKey(r) === e.currentTarget.value)!)}>
+        {#if !here.length}<option value="">None downloaded yet</option>{/if}
+        {#each here as r}<option value={imageKey(r)}>{imageSays(r, all)}</option>{/each}
       </select>
     </label>
-    {#if newest}
+    {#each more as newest (imageKey(newest))}
       {@const k = dlKey(newest.role, newest.version, newest.board)}
       {@const busy = DL[k] && !DL[k].finished}
-      <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${newest.version}…` : `Download ${newest.version} for this board`}</button>
+      <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${imageSays(newest, all)}…` : `Download ${imageSays(newest, all)} for this board`}</button>
       <DownloadBar {k} retry={() => fetchImage(n, newest)} />
-    {/if}
+    {/each}
     {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
     <p class="note">Boots when you press Play, in about twenty seconds. Two emulated boards run at once at most, so putting a third node on a board moves the first back to this computer.</p>
     {#if pic}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its {pic.screen === 'led' ? 'LEDs' : 'screen'} on the breadboard</label>{/if}

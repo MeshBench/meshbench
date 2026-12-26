@@ -23,6 +23,11 @@
         "name": "off",
         "type": "bool",
         "what": "stop debugging: a native node is given its tick deadline back, an emulated board is restarted without the stub"
+      },
+      {
+        "name": "show",
+        "type": "bool",
+        "what": "say whether the node is being debugged and how to attach, changing nothing"
       }
     ],
     "returns": [
@@ -38,9 +43,10 @@
       "image",
       "attach",
       "vscode",
+      "native_debug",
       "note"
     ],
-    "answers": "`attach` is a debugger command line and `vscode` a launch configuration to paste. A native node has `pid`, `binary` and `symbols`: `debug` with DWARF, `symbols` with a symbol table only, `stripped` with neither. An emulated board has `gdb_port`, `wait`, the `debugger` for its architecture and the `image` it runs, which has no symbols: the debugger wants the firmware.elf the same build produced. From the first call, `sim.state` reports the run as not reproducible, because a debugger stopping a node moves its clock.",
+    "answers": "`attach` is a debugger command line and `vscode` a launch configuration to paste, for Microsoft's C/C++ extension. An emulated board has `native_debug` too, the same for the Native Debug extension VSCodium uses. A native node has `pid`, `binary` and `symbols`: `debug` with DWARF, `symbols` with a symbol table only, `stripped` with neither. An emulated board has `gdb_port`, `wait`, the `debugger` for its architecture and the `image` it runs, which has no symbols: the debugger wants the firmware.elf the same build produced. From the first call, `sim.state` reports the run as not reproducible, because a debugger stopping a node moves its clock.",
     "example": {
       "params": {
         "node": "West Lomond"

@@ -14,6 +14,16 @@ import (
 
 // ---- act ----
 
+// fieldText is what a form's field says. A field is tidied of the spaces round
+// it, except text: those are somebody's words, and on a board's keyboard a
+// space is a key like any other.
+func fieldText(name, said string) string {
+	if name == "text" {
+		return said
+	}
+	return strings.TrimSpace(said)
+}
+
 // Do runs a verb on the session. Fields arrive as the form's text and are
 // typed here from the verb's own documentation, so the store receives what a
 // script on the socket would have sent.
@@ -28,7 +38,7 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 	var miss []string
 	typed := map[string]any{}
 	for _, p := range v.Params {
-		raw := strings.TrimSpace(params[p.Name])
+		raw := fieldText(p.Name, params[p.Name])
 		if raw == "" {
 			if p.Required {
 				miss = append(miss, p.Name)

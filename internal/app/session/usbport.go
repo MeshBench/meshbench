@@ -30,12 +30,14 @@ type usbHub struct {
 	failed   map[string]string
 	// blank is the board powered up empty for a flasher, if there is one:
 	// one at a time, because it is an emulated board like any other.
-	blank *blankBoard
+	blank *cabledBoard
+	// boards is the others served over USB as the hardware they emulate.
+	boards map[string]*cabledBoard
 }
 
 func (s *Sim) usb() *usbHub {
 	return DomainState(s, "usb", func() *usbHub {
-		return &usbHub{plugging: map[string]bool{}, failed: map[string]string{}}
+		return &usbHub{plugging: map[string]bool{}, failed: map[string]string{}, boards: map[string]*cabledBoard{}}
 	})
 }
 

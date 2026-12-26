@@ -3,6 +3,7 @@
 // own profiles and the builds from its firmware library, so nothing here
 // offers a board that cannot boot or a build that does not exist for it.
 import { boardWords, listArrived } from './fwwords';
+import { newestMissing, takeImage, usualImage } from './boardimage';
 import { BB } from './api';
 import { toast, offer, type Need } from './store.svelte';
 import { download } from './downloads.svelte';
@@ -73,8 +74,8 @@ export function settle(last = false) {
   const listed = looked || listArrived(EMU.lib);
   for (const n of MB.nodes) {
     if (!n.board || n.bbuild) { asking.delete(n.name); continue; }
-    const v = onDisk(n.board, n.k)[0]?.version;
-    if (v) { n.bbuild = v; asking.delete(n.name); continue; }
+    const r = usualImage(onDisk(n.board, n.k));
+    if (r) { takeImage(n, r); asking.delete(n.name); continue; }
     if (asking.has(n.name) || !listed) continue;
     asking.add(n.name);
     runOn(n, n.board);
@@ -88,6 +89,7 @@ export function images(board: string, k: string) {
   return EMU.lib.filter(r => r.board === board && r.role.includes(roleWord[k] ?? '?'))
     .sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }));
 }
+export const offered = (board: string, k: string) => newestMissing(images(board, k));
 export const onDisk = (board: string, k: string) => images(board, k).filter(r => r.on_disk);
 
 // boardsFor is the boards worth offering for a role: those with a build of it,
@@ -122,7 +124,7 @@ export function runOn(n: BNode, board: string) {
   const others = MB.nodes.filter(o => o !== n && o.board);
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
-  n.bbuild = undefined;
+  n.bbuild = undefined; n.brole = undefined;
   // Which build it runs is the session's choice, the same one a script gets.
   // Not on disk: offer it, so the node runs on the board it shows; declined,
   // it stays on this computer rather than showing a board it is not running on.
@@ -163,7 +165,7 @@ export async function pairBoards() {
 }
 
 export function runHere(n: BNode) {
-  n.board = undefined; n.bbuild = undefined;
+  n.board = undefined; n.bbuild = undefined; n.brole = undefined;
   n.dev = undefined; n.devOpen = false;
 }
 
@@ -173,7 +175,7 @@ export async function fetchImage(n: BNode, row: Row) {
   const r = await download('board', row.role, row.version, row.board);
   if (!r.ok) return;
   await loadLibrary(1);
-  if (n.board === row.board && !n.bbuild) n.bbuild = row.version;
+  if (n.board === row.board && !n.bbuild) takeImage(n, row);
 }
 
 // fitCells makes node i's battery the cells fitted in its board's slots: a

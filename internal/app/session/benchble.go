@@ -22,11 +22,11 @@ import (
 
 // serveBLE serves a node over TCP and puts a Bluetooth peripheral in front of
 // it.
-func (s *Sim) serveBLE(name, local string) (state.Endpoint, string, error) {
+func (s *Sim) serveBLE(st *state.Store, name, local string) (state.Endpoint, string, error) {
 	if err := s.companionReachable(name); err != nil {
 		return state.Endpoint{}, "", err
 	}
-	ep, moved, err := s.serve(name, "tcp", 0)
+	ep, moved, err := s.serve(st, name, "tcp", 0)
 	if err != nil {
 		return state.Endpoint{}, "", err
 	}

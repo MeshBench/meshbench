@@ -21,10 +21,13 @@ import (
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
-// blankBoard is the board that was powered up blank, by node and hardware.
-type blankBoard struct {
+// cabledBoard is an emulated board on a USB cable, by node and hardware.
+type cabledBoard struct {
 	name, board string
 	loading     loading
+	// before is the application the flash held as the board went into its
+	// bootloader, to tell afterwards whether another was written.
+	before []byte
 }
 
 // appOffset is where an ESP32 application sits after its bootloader and
@@ -81,25 +84,6 @@ func (s *Sim) isBlankBoard(name string) bool {
 	return h.blank != nil && h.blank.name == name && s.hasNode(name)
 }
 
-// boardName is the board's name, and nothing for no blank board.
-func (b *blankBoard) boardName() string {
-	if b == nil {
-		return ""
-	}
-	return b.board
-}
-
-// blankNamed is the blank board of this name, or nil.
-func (s *Sim) blankNamed(name string) *blankBoard {
-	h := s.usb()
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.blank == nil || h.blank.name != name {
-		return nil
-	}
-	return h.blank
-}
-
 // serveBlank puts the blank board on its USB cable: its chip's own ids, and
 // control lines that reset it as a flasher expects.
 func (s *Sim) serveBlank(st *state.Store, name string) error {
@@ -112,21 +96,12 @@ func (s *Sim) serveBlank(st *state.Store, name string) error {
 	if err != nil {
 		return err
 	}
-	srv, err := s.usb().server()
+	srv, err := h.server()
 	if err != nil {
 		return err
 	}
 	dev := blankUSB(b, name)
-	restart := func(download bool) {
-		_, _ = st.Do(context.Background(), "usb.blank.reset", map[string]any{"node": name, "download": download})
-	}
-	if b.QEMU != nil {
-		dev.FromNode = blank.loading.heard
-		dev.Lines = (&resetLines{bridge: b.QEMU.USBBridge != "", restart: restart, mute: dev.Mute}).set
-	} else {
-		t := &touch{send: func() { s.touchUSB(name, restart) }}
-		dev.Lines, dev.Baud = t.lines, t.baud
-	}
+	s.wireReset(st, dev, name, b, blank)
 	link, err := s.eng.ServeUSB(name, srv, dev)
 	if err != nil {
 		return err
@@ -199,7 +174,7 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		}
 		h := s.usb()
 		h.mu.Lock()
-		h.blank = &blankBoard{name: name, board: b.Name}
+		h.blank = &cabledBoard{name: name, board: b.Name}
 		h.mu.Unlock()
 		if err := s.serveBlank(st, name); err != nil {
 			return nil, err
@@ -217,12 +192,17 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		if s.eng == nil {
 			return nil, nil
 		}
-		blank := s.blankNamed(name)
-		if download && blank != nil && blank.loading.still(time.Now()) {
+		cabled := s.cabled(name)
+		if cabled == nil || (download && cabled.loading.still(time.Now())) {
 			return nil, nil
 		}
 		s.eng.SetBootloader(name, download)
 		_ = s.stopNode(name)
+		if download {
+			cabled.before = appOnFlash(firmware.NodeWorkDir(name))
+		} else {
+			noteFlash(name, cabled.before)
+		}
 		if err := s.startNode(context.Background(), name, s.seed); err != nil {
 			w.Say(name + " did not start again: " + err.Error())
 			return nil, nil //nolint:nilerr // the failure is reported above; the callback itself did its job
@@ -232,8 +212,8 @@ func registerUSBBlankVerbs(st *state.Store, s *Sim) {
 		}
 		// An nRF52's bootloader answers in another protocol, and starts what it
 		// was given without a reset, so each of its resets is a real one.
-		if bd, err := hw.BoardByName(blank.boardName()); err == nil && bd.QEMU != nil {
-			blank.loading.started(download, time.Now())
+		if bd, err := hw.BoardByName(cabled.board); err == nil && bd.QEMU != nil {
+			cabled.loading.started(download, time.Now())
 		}
 		if download {
 			w.Say(name + " reset into its bootloader")

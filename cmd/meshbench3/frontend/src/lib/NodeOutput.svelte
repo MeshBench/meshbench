@@ -4,7 +4,7 @@
   // scroll away under the reader.
   import { B } from './api';
 
-  let { node, api = B, tall = false }: { node: string; api?: any; tall?: boolean } = $props();
+  let { node, api = B, tall = false, fill = false }: { node: string; api?: any; tall?: boolean; fill?: boolean } = $props();
   const SOURCES: [string, string][] = [['serial', 'Serial port'], ['rom', 'Boot'], ['emulator', 'Emulator'], ['radio', 'Radio model']];
   let source = $state('serial');
   let lines = $state<string[]>([]);
@@ -39,9 +39,9 @@
   <input bind:value={q} placeholder="Search the log" aria-label="Search the output" />
   <button type="button" class="pill" aria-pressed={follow} onclick={() => { follow = true; fetchOnce(); }}>{follow ? 'Following' : 'Paused · follow'}</button>
 </div>
-<pre class="out" class:tall bind:this={box} onscroll={scrolled} tabindex="-1" onkeydown={e => { if (e.key === 'End') { follow = true; fetchOnce(); } }}>{#each shown as l}{#if q.trim()}{@const k = l.toLowerCase().indexOf(q.trim().toLowerCase())}{l.slice(0, k)}<mark>{l.slice(k, k + q.trim().length)}</mark>{l.slice(k + q.trim().length)}{'\n'}{:else}{l}{'\n'}{/if}{/each}</pre>
-<p class="note">{note || `${shown.length} of ${lines.length} lines`}{path ? ` · ${path}` : ''}. Scrolling up pauses; End resumes.</p>
-{#if !tall}<button type="button" class="lnk" onclick={() => (api === B ? B.OpenWindow(node, 'output') : B.OpenBenchNode(node, 'output'))}>Open in its own window</button>{/if}
+<pre class="out" class:tall class:fill bind:this={box} onscroll={scrolled} tabindex="-1" onkeydown={e => { if (e.key === 'End') { follow = true; fetchOnce(); } }}>{#each shown as l}{#if q.trim()}{@const k = l.toLowerCase().indexOf(q.trim().toLowerCase())}{l.slice(0, k)}<mark>{l.slice(k, k + q.trim().length)}</mark>{l.slice(k + q.trim().length)}{'\n'}{:else}{l}{'\n'}{/if}{/each}</pre>
+<p class="note" title={path}>{note || `${shown.length} of ${lines.length} lines`}{path && !fill ? ` · ${path}` : ''}. Scrolling up pauses; End resumes.</p>
+{#if !tall && !fill}<button type="button" class="lnk" onclick={() => (api === B ? B.OpenWindow(node, 'output') : B.OpenBenchNode(node, 'output'))}>Open in its own window</button>{/if}
 
 <style>
   .bar{display:flex;gap:6px;align-items:center}
@@ -51,6 +51,7 @@
   .pill[aria-pressed=true]{color:var(--ink);border-color:var(--crest)}
   .out{margin:0;height:220px;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:8px 10px;font:12px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
   .out.tall{height:calc(100vh - 150px)}
+  .out.fill{flex:1;height:auto;min-height:0}
   mark{background:#4a3d8c;color:var(--ink)}
   .note{overflow-wrap:anywhere}
   .lnk{border:0;background:none;color:var(--crest);text-decoration:underline;padding:0;text-align:left}

@@ -22,13 +22,13 @@
 <div class="kits">
   <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'ble' })}><b>Phone, over Bluetooth</b><span>{comp?.serving?.startsWith('ble ') ? `In the app's device list as ${comp.serving.slice(4)}` : "Advertised on this computer's own Bluetooth"}</span></button>
   <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'tcp' })}><b>Phone or computer, over Wi-Fi</b><span>{comp?.serving?.startsWith('tcp ') ? comp.serving.slice(4) : 'A TCP port on this machine'}</span></button>
-  <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>A USB serial device, as a board on a cable: browsers and flashers see it</span></button>
+  <button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'usb' })}><b>Computer, plugged in over USB</b><span>{n.emulated ? 'A serial port your editor can upload firmware to, and flashers and browsers see' : 'A USB serial device, as a board on a cable: browsers and flashers see it'}</span></button>
   {#if !WINDOWS}<button type="button" class="kit" onclick={() => doit('bench.serve', { node: n.name, kind: 'serial' })}><b>Computer, over a serial port</b><span>A virtual serial port, for desktop apps (not browsers)</span></button>{/if}
 </div>
+<UsbPlug node={n.name} {api} flash={n.emulated} />
 {#if comp?.serving?.startsWith('tcp ')}<LanAccess {api} />{/if}
 <BoardBluetooth node={n.name} {api} />
 <BoardWiFi node={n.name} {api} />
-<UsbPlug node={n.name} {api} />
 
 <style>
   .plain{margin:0;font-size:min(14px,var(--ctl))}

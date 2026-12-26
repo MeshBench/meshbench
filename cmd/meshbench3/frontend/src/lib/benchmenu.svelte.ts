@@ -32,10 +32,13 @@ function freeSpot(x: number, y: number) {
 
 const BANDS: [string, number][] = [['Strong', 120], ['OK', 131], ['Weak', 137]];
 
+const focusOn = (i: number) => () => { MB.sel = i; MB.link = ''; MB.focus = true; };
+
 function nodeItems(v: View, i: number): Item[] {
   const n = MB.nodes[i];
   const tab = (t: string) => () => { MB.sel = i; MB.link = ''; S.ntab = t; };
   const items: Item[] = [
+    ...(n.k === 'o' ? [] : [{ label: 'Focus on it', act: focusOn(i) }]),
     { label: 'Link to another node…', act: () => v.link(i) },
     { label: 'Power and batteries', act: tab('Power') },
     { label: n.board ? 'Run it on this computer instead' : 'Run it on a real board, emulated…', act: n.board ? () => runHere(n) : tab('Overview') },
@@ -76,7 +79,7 @@ function deviceItems(i: number, phone: boolean): Item[] {
   const n = MB.nodes[i];
   return phone
     ? [{ label: 'Put it back beside the companion', act: () => (n.phone = { ox: n.x > 500 ? 60 : -60, oy: -170 }) }, { label: 'Disconnect the phone', act: () => (n.phone = undefined) }]
-    : [{ label: 'Put it back beside the node', act: () => { n.ox = 0; n.oy = -150; } }, { label: 'Hide the device', act: () => (n.devOpen = false) }];
+    : [{ label: 'Focus on it', act: focusOn(i) }, { label: 'Put it back beside the node', act: () => { n.ox = 0; n.oy = -150; } }, { label: 'Hide the device', act: () => (n.devOpen = false) }];
 }
 
 function boardItems(v: View, x: number, y: number): Item[] {
