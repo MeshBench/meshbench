@@ -49,6 +49,12 @@ func (s Schedule) Add(ctx context.Context, send Send) error {
 	return s.w.Do(ctx, "schedule.add", p)
 }
 
+// Remove takes one off, by its place in the list counted from zero. The
+// others keep what they have already sent.
+func (s Schedule) Remove(ctx context.Context, index int) error {
+	return s.w.Do(ctx, "schedule.remove", map[string]any{"index": float64(index)})
+}
+
 // Clear forgets all of them.
 func (s Schedule) Clear(ctx context.Context) error {
 	return s.w.Do(ctx, "schedule.clear", nil)
@@ -234,6 +240,11 @@ func (a Assertions) Delivered(ctx context.Context, atLeast int) error {
 func (a Assertions) Sent(ctx context.Context, node string, atLeast, atMost int) error {
 	return a.Add(ctx, Assertion{
 		Kind: AssertSent, Node: node, AtLeast: atLeast, AtMost: atMost})
+}
+
+// Remove takes one off, by its place in the list counted from zero.
+func (a Assertions) Remove(ctx context.Context, index int) error {
+	return a.w.Do(ctx, "assert.remove", map[string]any{"index": float64(index)})
 }
 
 // Check measures every assertion against the run so far.

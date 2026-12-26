@@ -68,7 +68,7 @@ func TestReachIsAsymmetric(t *testing.T) {
 		South: 56.7, North: 56.71, West: -3.9, East: -1.9,
 		Width: 1200, Height: 1, FreqMHz: 869.525,
 	}
-	if err := coverage.Compute(station(), flat{100}, r, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, r, opts()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -104,11 +104,11 @@ func TestReachIsAsymmetric(t *testing.T) {
 // with extra steps.
 func TestTerrainBlocks(t *testing.T) {
 	obstructed := grid()
-	if err := coverage.Compute(station(), ridge{atLon: -3.8, widthDe: 0.03, heightM: 400}, obstructed, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), ridge{atLon: -3.8, widthDe: 0.03, heightM: 400}, obstructed, opts()); err != nil {
 		t.Fatal(err)
 	}
 	clear := grid()
-	if err := coverage.Compute(station(), flat{100}, clear, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, clear, opts()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -127,7 +127,7 @@ func TestTerrainBlocks(t *testing.T) {
 // draw confident coverage across water the DEM never described.
 func TestNoDataIsNotNoCoverage(t *testing.T) {
 	r := grid()
-	if err := coverage.Compute(station(), ridge{atLon: -3.8, widthDe: 0.03, heightM: 200, noDataWestOf: -4.0}, r, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), ridge{atLon: -3.8, widthDe: 0.03, heightM: 200, noDataWestOf: -4.0}, r, opts()); err != nil {
 		t.Fatal(err)
 	}
 	var noData int
@@ -147,7 +147,7 @@ func TestNoDataIsNotNoCoverage(t *testing.T) {
 func TestComputeRefusesAStationOffTheMap(t *testing.T) {
 	s := station()
 	s.Lon = -4.5
-	err := coverage.Compute(s, ridge{atLon: -3.8, widthDe: 0.03, heightM: 100, noDataWestOf: -4.2}, grid(), opts())
+	err := coverage.Compute(t.Context(), s, ridge{atLon: -3.8, widthDe: 0.03, heightM: 100, noDataWestOf: -4.2}, grid(), opts())
 	if err == nil {
 		t.Fatal("a station with no terrain under it was accepted")
 	}
@@ -162,7 +162,7 @@ func TestCombineCountsRedundancy(t *testing.T) {
 		s := station()
 		s.Lon = lon
 		r := grid()
-		if err := coverage.Compute(s, flat{100}, r, opts()); err != nil {
+		if err := coverage.Compute(t.Context(), s, flat{100}, r, opts()); err != nil {
 			t.Fatal(err)
 		}
 		rasters = append(rasters, r)
@@ -191,7 +191,7 @@ func TestCombineCountsRedundancy(t *testing.T) {
 // doubt — which is the same mistake as reporting one direction as "in range".
 func TestCombineUsesTheWeakerDirection(t *testing.T) {
 	r := grid()
-	if err := coverage.Compute(station(), flat{100}, r, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, r, opts()); err != nil {
 		t.Fatal(err)
 	}
 	c, err := coverage.Combine([]*coverage.Raster{r})
@@ -212,10 +212,10 @@ func TestCombineUsesTheWeakerDirection(t *testing.T) {
 func TestCombineRefusesMismatchedGrids(t *testing.T) {
 	a, b := grid(), grid()
 	b.Width = 10
-	if err := coverage.Compute(station(), flat{100}, a, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, a, opts()); err != nil {
 		t.Fatal(err)
 	}
-	if err := coverage.Compute(station(), flat{100}, b, opts()); err != nil {
+	if err := coverage.Compute(t.Context(), station(), flat{100}, b, opts()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := coverage.Combine([]*coverage.Raster{a, b}); err == nil {

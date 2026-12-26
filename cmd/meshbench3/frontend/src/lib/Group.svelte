@@ -2,7 +2,7 @@
   // One fold of a property list: its name, a word on how it stands while it is
   // shut, and a Reset once something in it has been changed.
   import type { Snippet } from 'svelte';
-  import { G, fold } from './groups.svelte';
+  import { ABOUT, G, fold } from './groups.svelte';
   import { S } from './store.svelte';
 
   let { id, name = id, says = '', reset, extra, children }: { id: string; name?: string; says?: string; reset?: () => unknown; extra?: Snippet; children: Snippet } = $props();
@@ -18,7 +18,7 @@
 </script>
 
 <section class="group" bind:this={el}>
-  <div class="head"><button type="button" class="fold" aria-expanded={open} onclick={() => fold(id, !open)}><i aria-hidden="true"></i><b>{name}</b>{#if !open && says}<span>{says}</span>{/if}</button>{@render extra?.()}{#if reset}<button type="button" class="reset" title="Put this group back to what it was when you opened it" onclick={() => reset()}>Reset</button>{/if}</div>
+  <div class="head"><button type="button" class="fold" aria-label={!open && says ? `${name}, ${says}` : name} aria-expanded={open} title={ABOUT[id]} onclick={() => fold(id, !open)}><i aria-hidden="true"></i><b>{name}</b>{#if !open && says}<span>{says}</span>{/if}</button>{@render extra?.()}{#if reset}<button type="button" class="reset" title="Put this group back to what it was when you opened it" onclick={() => reset()}>Reset</button>{/if}</div>
   {#if open}<div class="rows">{@render children()}</div>{/if}
 </section>
 

@@ -51,9 +51,9 @@
 </script>
 
 <form class="row" onsubmit={send}>
-  <input bind:value={command} list="fleet-suggest" aria-label="The command" />
+  <input bind:value={command} list="fleet-suggest" aria-label="The command" title="A MeshCore command, as you would type it at one node's console." />
   <datalist id="fleet-suggest">{#each SUGGEST as c}<option value={c}></option>{/each}</datalist>
-  <select bind:value={to} aria-label="To whom">
+  <select bind:value={to} aria-label="To whom" title="Which of the running nodes it is typed at.">
     <option value="">every node</option>
     {#each Object.entries(KINDS) as [k, label]}<option value={k}>{label}</option>{/each}
     {#each D.nodes as n}<option value={n.name}>{n.name}</option>{/each}
@@ -62,7 +62,7 @@
 </form>
 <h4>Regions</h4>
 <form class="row" onsubmit={setRegions}>
-  <input bind:value={regions} aria-label="Regions every node holds" />
+  <input bind:value={regions} aria-label="Regions every node holds" title="Region names with a space or comma between them, given to every node at once." />
   <button type="submit" class="btn" data-verb="nodes.regions" title="Gives every node these regions, in place of what each holds. A running node is told straight away." disabled={!regions.trim()}>Set on all</button>
 </form>
 <h4>Floods with no region</h4>

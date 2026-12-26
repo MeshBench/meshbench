@@ -1,9 +1,10 @@
 <script lang="ts">
   // A node's own console, and what its firmware printed.
-  import { D } from './store.svelte';
+  import { D, S } from './store.svelte';
+  import Fix from './Fix.svelte';
   import NodeOutput from './NodeOutput.svelte';
   import NodeUnsaved from './NodeUnsaved.svelte';
-  import { apiOf, typeAt, type Info } from './nodeinfo';
+  import { apiOf, doit, typeAt, type Info } from './nodeinfo';
 
   let { n, bench, onstartup }: { n: Info; bench: boolean; onstartup?: (lines: string[]) => void } = $props();
   const api = $derived(apiOf(bench));
@@ -25,15 +26,16 @@
   });
 </script>
 
-<div class="chans"><button type="button" aria-pressed={!out} onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} onclick={() => (out = true)}>Output</button></div>
+<div class="chans"><button type="button" aria-pressed={!out} title="Commands typed here and what the firmware answered." onclick={() => (out = false)}>Console</button><button type="button" aria-pressed={out} title="Everything the firmware prints by itself." onclick={() => (out = true)}>Output</button></div>
 {#if out}<NodeOutput node={n.name} {api} />
 {:else}
+  {#if !S.guided && n.state !== 'running' && n.state !== 'starting'}<Fix status="Not running" why="{n.name} is off, so there is nothing to answer a command." word="Start" verb="node.start" go={() => doit(bench, 'node.start', { node: n.name, wait: 'false' })} />{/if}
   <NodeUnsaved {n} {bench} {onstartup} />
   <pre class="con">{consoleLines.slice(-40).join('\n') || 'Nothing said yet.'}</pre>
   {#if admins.length}
     <label class="via">Typed <select bind:value={via} aria-label="Where the command is typed"><option value="">at its own serial port</option>{#each admins as c}<option value={c}>over the air from {c}</option>{/each}</select></label>
   {/if}
-  <input class="cmd" aria-label="Command" placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
+  <input class="cmd" aria-label="Command" title="A MeshCore command, such as ver or get name. Enter sends it." placeholder={via ? `A command for ${n.name}, sent from ${via}, then Enter` : 'Type a MeshCore command, then Enter'} onkeydown={e => { if (e.key === 'Enter') { const el = e.currentTarget as HTMLInputElement; command(el.value); el.value = ''; } }} />
   {#if via}<p class="note tell">Goes as a remote-admin message, as a phone administers a repeater it cannot plug into; the answer comes back in {via}'s chat. {via} needs {n.name} among its contacts, from an advert it heard, and an admin login on it first.</p>{/if}
 {/if}
 

@@ -136,7 +136,7 @@ func registerAim(st *state.Store, s *session.Sim) {
 // like it does nothing.
 func commit(st *state.Store, s *session.Sim, w *state.World, nodes []scenario.Node) {
 	s.BuildSeeded(nodes, s.FreqMHz(), s.Seed())
-	w.Nodes = session.StateNodes(nodes)
+	session.Relist(w, nodes)
 	w.Links = nil
 	s.Warm(st, len(nodes))
 }

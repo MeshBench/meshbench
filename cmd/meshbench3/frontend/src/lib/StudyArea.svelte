@@ -32,8 +32,8 @@
 </script>
 
 <form class="find" onsubmit={look}>
-  <input bind:value={q} placeholder="A place: Fife, Perth and Kinross…" aria-label="Place to add to the study area" />
-  <button type="submit" class="btn" disabled={looking || !q.trim()}>{looking ? 'Looking…' : 'Find'}</button>
+  <input bind:value={q} placeholder="A place: Fife, Perth and Kinross…" aria-label="Place to add to the study area" title="A council, county, town or island. Its boundary comes from OpenStreetMap." />
+  <button type="submit" class="btn" title="Looks the place up. Nothing changes until you add one." disabled={looking || !q.trim()}>{looking ? 'Looking…' : 'Find'}</button>
 </form>
 {#each found as f}<div class="li"><span>{f}</span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
 {#if areas.length}

@@ -33,15 +33,16 @@
     missing = []; refused = ''; open = ''; showAll = false;
     // Only another command starts the form afresh: following the selection and
     // the network too, a node changing state emptied what was half typed.
-    const ctx = untrack(() => { got = S.answer; S.answer = null; return { selected: selectedNames(), mode: S.mode }; });
+    let given: Record<string, string> = {};
+    const ctx = untrack(() => { got = S.answer; S.answer = null; given = S.given; S.given = {}; return { selected: selectedNames(), mode: S.mode }; });
     B.Form(v, ctx).then(fs => {
       if (S.form !== v) return;
-      fields = fs;
+      fields = fs.map(f => (f.name in given ? { ...f, value: given[f.name], source: 'you picked' } : f));
       // An example is a hint to type over, never a value: filled in, it was run
       // as if somebody had meant it.
-      vals = Object.fromEntries(fs.map(f => [f.name, f.source === 'example' ? '' : f.value]));
-      src = Object.fromEntries(fs.map(f => [f.name, f.source === 'example' ? '' : f.source]));
-      const first = fs.find(f => !vals[f.name] && f.required) ?? fs[0];
+      vals = Object.fromEntries(fields.map(f => [f.name, f.source === 'example' ? '' : f.value]));
+      src = Object.fromEntries(fields.map(f => [f.name, f.source === 'example' ? '' : f.source]));
+      const first = fields.find(f => !vals[f.name] && f.required) ?? fields[0];
       if (first) setTimeout(() => (document.getElementById('vf-' + first.name) as HTMLInputElement | null)?.focus(), 30);
     });
   });
@@ -105,7 +106,7 @@
                 onfocus={e => suggest(f, '')}
                 oninput={e => { moved = false; vals[f.name] = (e.currentTarget as HTMLInputElement).value; src[f.name] = 'you picked'; suggest(f, vals[f.name]); }}
                 onblur={() => setTimeout(() => { if (open === f.name) open = ''; }, 150)}
-                onkeydown={e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && open === f.name && opts.length) { at = moved ? (at + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length : 0; moved = true; e.preventDefault(); } if (e.key === 'Enter') { e.preventDefault(); if (moved && open === f.name && opts[at]) choose(f, opts[at]); else { open = ''; go(); } } if (e.key === 'Escape' && open) { open = ''; e.stopPropagation(); } }} />
+                onkeydown={e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && open === f.name && opts.length) { at = moved ? (at + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length : 0; moved = true; e.preventDefault(); } if (e.key === 'Enter') { e.preventDefault(); if (moved && open === f.name && opts[at]) choose(f, opts[at]); else { open = ''; go(); } } if (e.key === 'Escape' && open && opts.length) { open = ''; e.stopPropagation(); } }} />
               {#if pathOf(f.name)}<button type="button" class="btn choose" onclick={async () => { const p = await choosePath(f.name); if (p) { vals[f.name] = p; src[f.name] = 'you picked'; } }}>Choose…</button>{/if}
               {#if open === f.name && opts.length}
                 <div class="opts">{#each opts as o, i}<button type="button" class:at={moved && at === i} onmousedown={e => { e.preventDefault(); choose(f, o); }}><span>{o.label}</span>{#if o.why}<small>{o.why}</small>{/if}</button>{/each}</div>

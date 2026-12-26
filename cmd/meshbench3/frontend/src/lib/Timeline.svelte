@@ -88,7 +88,7 @@
     </div>
   </div>
   {#if find}<!-- svelte-ignore a11y_autofocus --><input class="find" bind:value={q} autofocus placeholder="Rows of nodes named…" aria-label="Rows of nodes named" onkeydown={e => { if (e.key === 'Escape') { find = false; q = ''; e.stopPropagation(); } }} />{/if}
-  <div class="rows" bind:this={box} bind:clientHeight={tall} onscroll={() => (top = box!.scrollTop)}>
+  <div class="rows" bind:this={box} bind:clientHeight={tall} onscroll={e => (top = e.currentTarget.scrollTop)}>
     <div style:height="{rows.length * ROW}px" class="all">
       <div class="line" style:left="calc(var(--col) + (100% - var(--col)) * {at(head ?? S.t) / 100})"></div>
       {#each shown as r, k (r.name + r.part)}

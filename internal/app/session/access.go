@@ -167,6 +167,13 @@ func NamedField(p any, name string) (string, bool)  { return namedField(p, name)
 func BadParams(format string, args ...any) error    { return badParams(format, args...) }
 func StateNodes(nodes []scenario.Node) []state.Node { return stateNodes(nodes) }
 
+// Relist publishes a changed list of nodes, keeping what was selected selected:
+// the window follows the session's selection, so a list rebuilt without it took
+// the panel being used away.
+func Relist(w *state.World, nodes []scenario.Node) {
+	w.Nodes = keepSelected(w.Nodes, stateNodes(nodes))
+}
+
 // AreaOf is the one way a set of boundaries becomes a study area, rings and
 // holes together, for the boundary domain as well as for a fixture load.
 func AreaOf(name string, boundaries []scenario.Boundary) state.Area {

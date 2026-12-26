@@ -250,6 +250,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		}
 		cov := paintCoverage(r, painted)
 		cov.Network = network
+		if painted == "the whole network" {
+			cov.Totals = totalsOf(combined)
+		}
 		_, _ = st.Do(ctx, "coverage.set", cov)
 		_, _ = st.Do(ctx, "coverage.combined",
 			map[string]any{"mode": "map", "combined": combined})

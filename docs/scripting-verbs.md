@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**292**<!--verbdoc:public--> public verbs a script can call and
-**52**<!--verbdoc:internal--> internal callbacks it cannot, **344**<!--verbdoc:total-->
+**295**<!--verbdoc:public--> public verbs a script can call and
+**52**<!--verbdoc:internal--> internal callbacks it cannot, **347**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **292**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
-  the workbench keeps to itself, **344**<!--verbdoc:total--> registered in
+- **295**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
+  the workbench keeps to itself, **347**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -370,6 +370,7 @@ Two verbs are **not** in this table:
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
+| `coverage.totals` | — | `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | `wb.study.totals()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.routes` | `from` string, `to` string | `from`, `to`, `gap` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
@@ -452,6 +453,7 @@ Two verbs are **not** in this table:
 |---|---|---|---|
 | `assert.add` | *a bare string*, `kind` string, `node` string, `at_least` number, `at_most` number, `max_pct` number, `within_ms` number | `assertions` | `wb.assertions.add(kind, ...)` |
 | `assert.check` | — | `passed`, `total`, `results` | `wb.assertions.check()  ->  Report` |
+| `assert.remove` | *a bare string*, `index` number | `assertions` | `wb.assertions.remove(index)` |
 | `provisioning.apply` | — | `nodes` | `wb.provisioning.apply()` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.get` | — | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.settings` - *planned*, no client defines `wb.provisioning` yet; call the verb |
 | `provisioning.set` | `set_name` bool, `set_position` bool, `set_clock` bool, `region_from_area` bool, `default_scope` bool, `advert_hops` number, `advert_minutes` number, `stagger_ms` number, `flood_max_advert` number, `path_hash_mode` number, `comp_path_hash_mode` number, `loop_detect` string, `cad` string, `extra` string | `set_name`, `set_position`, `set_clock`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra` | `wb.provisioning.set(...)` - *planned*, no client defines `wb.provisioning` yet; call the verb |
@@ -459,6 +461,7 @@ Two verbs are **not** in this table:
 | `run.save` | *a bare string*, `name` string | `path` | `wb.save_run(path)` |
 | `schedule.add` | *a bare string*, `node` string, `at_ms` number, `every_ms` number, `command` string | `sends` | `wb.schedule.add(node, command, at=, every=)` |
 | `schedule.clear` | — | `cleared` | `wb.schedule.clear()` |
+| `schedule.remove` | *a bare string*, `index` number | `sends` | `wb.schedule.remove(index)` |
 | `test.clear` | — | `cleared` | `wb.tests.clear()` - *planned*, no client defines `wb.tests` yet; call the verb |
 | `test.record` | *a bare string*, `name` string, `pass` bool, `want` string, `got` string, `note` string | `recorded`, `passed`, `failed`, `total`, `sidecar`, `sidecar_error` | `wb.tests.record(name, passed, want=, got=, note=)` - *planned*, no client defines `wb.tests` yet; call the verb |
 | `test.results` | — | `results`, `passed`, `failed`, `total` | `wb.tests.results()` - *planned*, no client defines `wb.tests` yet; call the verb |

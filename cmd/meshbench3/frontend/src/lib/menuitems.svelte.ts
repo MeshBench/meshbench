@@ -2,7 +2,7 @@
 // window does, through the same function, so the two never disagree.
 import { D, S, SPEEDS, UI, act, look, openForm, resetLayout, run, setScale, toast } from './store.svelte';
 import { B, BB } from './api';
-import { F, closeFront, fieldOpen, mine, openNet, quit, save, saveRun, title } from './files.svelte';
+import { F, closeFront, fieldOpen, mine, momentName, openNet, quit, save, saveRun, title } from './files.svelte';
 import { MB } from './bench.svelte';
 import { clock, drive, nothingOpen, onBoard, playing, reset, setSpeed, speedWords, starting, toggle } from './drive.svelte';
 import { flip, pickStyle, BM, STYLES } from './basemap.svelte';
@@ -74,7 +74,7 @@ const runItems = (): Item[] => {
     rule,
     { label: 'Record packets to a file…', off: !field() || !!D.view?.capture, act: packetsToFile },
     { label: 'Packets into Wireshark', off: !field() || !!D.view?.capture, act: packetsLive },
-    { label: 'Keep a checkpoint', off: !field(), act: () => act('session.checkpoint') },
+    { label: 'Keep a checkpoint', off: !field(), tip: 'Named after the time on the clock. Checkpoints and undo has a box for a name of your own.', act: () => run('session.checkpoint', { name: momentName() }) },
     { label: 'Events and jobs…', act: () => goTo('run', 'jobs') },
   ];
 };

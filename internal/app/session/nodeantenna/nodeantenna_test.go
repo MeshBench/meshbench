@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
+	_ "github.com/MeshBench/meshbench/internal/app/session/mapview"
 	_ "github.com/MeshBench/meshbench/internal/app/session/nodeantenna"
 	"github.com/MeshBench/meshbench/internal/app/state"
 )
@@ -241,5 +242,18 @@ func TestAYagiAnswersTheBeamItIsWorkedOutWith(t *testing.T) {
 	a := got(t, st, ctx, "node.antenna", "Mast")
 	if a["beamwidth_deg"] != 50.0 || a["front_to_back_db"] != 20.0 {
 		t.Errorf("answered a beam of %v degrees and %v dB front to back, wanted 50 and 20", a["beamwidth_deg"], a["front_to_back_db"])
+	}
+}
+
+// Changing the antenna of the node being looked at used to deselect it, and
+// its panel went with the selection.
+func TestTheNodeWhoseAntennaChangedIsStillSelected(t *testing.T) {
+	st, ctx := newSim(t)
+	got(t, st, ctx, "nodes.select", map[string]any{"node": "Mast"})
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "pattern": "dipole"})
+	for _, n := range st.Snapshot().Nodes {
+		if n.Selected != (n.Name == "Mast") {
+			t.Errorf("%s selected: %v", n.Name, n.Selected)
+		}
 	}
 }

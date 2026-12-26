@@ -184,7 +184,7 @@ func registerBoundary(st *state.Store, s *session.Sim) {
 			return map[string]any{"removed": 0, "nodes": len(kept)}, nil
 		}
 		s.BuildSeeded(kept, s.FreqMHz(), s.Seed())
-		w.Nodes = session.StateNodes(kept)
+		session.Relist(w, kept)
 		w.Links = nil
 		s.Warm(st, len(kept))
 		w.Say(fmt.Sprintf("removed %d nodes outside the study area", removed))

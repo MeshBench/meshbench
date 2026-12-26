@@ -29,7 +29,7 @@
 {#if names.length < 2}
   <p class="dim">Needs two nodes</p>
 {:else}
-  <Prop name="From"><select bind:value={a} aria-label="From">{#each names as n}<option>{n}</option>{/each}</select></Prop>
+  <Prop name="From"><select bind:value={a} aria-label="From" title="The node that sends.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
   <Prop name="To"><select bind:value={b} aria-label="To" title="The nodes the first one hears come first, strongest first.">{#each others as n}<option>{n}</option>{/each}</select></Prop>
   {#if l}
     <dl class="kv" title="Spare signal above what the far end needs to decode; below 0 it can't. A best case: bare earth unless the ground is downloaded, no multipath."><dt>Distance</dt><dd>{l[2].toFixed(1)} km</dd><dt>{b} hears {a}</dt><dd>{db(ab)}</dd><dt>{a} hears {b}</dt><dd>{db(ba)}</dd><dt>Overall</dt><dd>{band(l[3])}</dd></dl>

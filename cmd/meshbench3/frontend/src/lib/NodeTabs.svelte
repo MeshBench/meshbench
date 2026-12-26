@@ -17,6 +17,7 @@
   import NodeConnect from './NodeConnect.svelte';
   import NodeDevicePage from './NodeDevicePage.svelte';
   import { typeAt, type Info } from './nodeinfo';
+  import { wipe } from './wipe';
 
   let { n, onsend, bench = false, children, power, onstartup, named = $bindable(undefined) }: {
     named?: string;
@@ -105,7 +106,7 @@
   {:else if S.ntab === 'Device'}
     <NodeDevicePage {n} {bench} />
   {:else}
-    <div class="vlist">{#if !solo}<button type="button" onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => more(v, { node: n.name })}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
+    <div class="vlist">{#if !solo}<button type="button" onclick={() => (bench ? B.OpenBenchNode(n.name, 'node') : B.OpenWindow(n.name, 'node'))}>Open in its own window<code>for a second screen</code></button>{/if}{#each ['node.stop', 'node.start', 'node.wipe', 'node.debug', 'nodes.delete'] as v}<button type="button" onclick={() => (v === 'node.wipe' ? wipe(bench, n.name, n.state === 'running') : more(v, { node: n.name }))}>{label(v)}<code>{v}</code></button>{/each}{#each [['Card in the slot', 'node.card', 'Device'], ['What it is told at boot', 'node.provisioning', 'Device'], ['Waterfall and SDR', 'waterfall.capture', 'Radio']] as [t, v, to]}<button type="button" onclick={() => (S.ntab = to)}>{t}<code>{v}</code></button>{/each}</div>
   {/if}
 </div>
 

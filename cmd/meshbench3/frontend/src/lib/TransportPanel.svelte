@@ -28,7 +28,7 @@
 </div>
 {#if sure}<div class="ask" role="alert"><span>Start the run again, every node fresh?</span><button type="button" class="btn pri" onclick={() => { sure = false; v('sim.reset'); }}>Start again</button><button type="button" class="btn" onclick={() => (sure = false)}>Cancel</button></div>{/if}
 {#if !D.view?.playing && D.nodes.some(n => n.state === 'running')}<Fix status="Paused, so commands wait" why="Commands and settings sent to the firmware now wait for the clock to move. This moves it just far enough to deliver them." icon="ok" word="Deliver" verb="sim.settle" go={settle} />{/if}
-<Prop name="Speed"><select aria-label="Speed" data-verb="sim.speed" value={String(S.speed)} onchange={e => setSpeed(+e.currentTarget.value)}>{#each SPEEDS as x}<option value={String(x)}>{x >= FASTEST ? 'As fast as it can' : `${x}x`}</option>{/each}</select></Prop>
+<Prop name="Speed"><select aria-label="Speed" title="How fast simulated time runs. Emulated boards may hold it back." data-verb="sim.speed" value={String(S.speed)} onchange={e => setSpeed(+e.currentTarget.value)}>{#each SPEEDS as x}<option value={String(x)}>{x >= FASTEST ? 'As fast as it can' : `${x}x`}</option>{/each}</select></Prop>
 {#if D.view?.playing && D.view?.speed}<Prop name="Measured" tip="How fast it is running just now, against real time.">{D.view.speed.toFixed(1)}x</Prop>{/if}
 <h4>Run to a time</h4>
 <RunTo now={S.t} onBoard={false} />

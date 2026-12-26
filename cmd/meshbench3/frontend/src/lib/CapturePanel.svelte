@@ -17,7 +17,7 @@
 {:else}
   <p class="n" role="status">Not recording</p>
   <div class="btns">
-    <Act icon="capture" word="Record…" long="Record to a file" tip="A pcapng file, one entry per receiver per frame, with how strong it was. Only what is sent while recording is kept. Opens in Wireshark." verb="capture.start" onclick={packetsToFile} />
+    <Act icon="capture" word="Record…" long="Record to a file" tip="A pcapng file, one entry per receiver per frame, with how strong it was. Only what is sent while recording is kept. Opens in Wireshark." verb="capture.file" onclick={packetsToFile} />
     <Act icon="look" word="Watch" long="Watch live in Wireshark" tip="Opens Wireshark with MeshBench's dissector, so each field is named as it arrives." onclick={packetsLive} />
   </div>
 {/if}

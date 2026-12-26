@@ -2,7 +2,7 @@
   // Every node by name, the ones selected marked, and what can be done to
   // several at once. The map's own tools are on the toolbar.
   import { B } from './api';
-  import { D, S, toast } from './store.svelte';
+  import { D, S, did } from './store.svelte';
   import { MT } from './maptool.svelte';
   import Act from './Act.svelte';
 
@@ -25,7 +25,7 @@
   async function apply(verb: 'nodes.keep' | 'nodes.delete_many') {
     sure = '';
     const r = await B.Do(verb, { nodes: JSON.stringify(chosen) });
-    toast(r.said); if (r.ok) { S.sel = { kind: 'none' }; S.multi = []; }
+    did(verb, r); if (r.ok) { S.sel = { kind: 'none' }; S.multi = []; }
   }
 </script>
 

@@ -21,6 +21,7 @@
   import PowerYear from './PowerYear.svelte';
   import Prop from './Prop.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
+  import { wipe } from './wipe';
   import { apiOf, doit as run, typeAt, type Info } from './nodeinfo';
 
   let { n, onsend, bench = false, children, power, onstartup, named = $bindable(undefined) }: {
@@ -69,13 +70,13 @@
     <div class="btns">
       {#if on}<Act icon="advert" word="Advert" long="Send an advert" tip="Its own firmware tells the mesh it is here." verb={holds ? 'companion.advert' : 'console.type'} onclick={() => (holds ? doit('companion.advert', { node: n.name, flood: 'true' }) : doit('console.type', { node: n.name, command: 'advert' }))} />
         <Act icon="reset" word="Restart" verb="node.start" tip="Stops its firmware and starts it again. What it saved is kept." onclick={again} /><Act icon="stop" word="Stop" verb="node.stop" tip="Turns it off, so it is not on the air." onclick={() => doit('node.stop', { node: n.name })} />{/if}
-      <Act icon="wipe" word="Wipe…" verb="node.wipe" tip="Puts it back to a fresh node: its keys, settings and messages go." onclick={() => more('node.wipe')} />
+      <Act icon="wipe" word="Wipe…" verb="node.wipe" tip="Puts it back to a fresh node: its keys, settings and messages go." onclick={() => wipe(bench, n.name, on)} />
     </div>
   </Group>
 {/if}
 
 <Group id="Overview" name="Node" says="Hears {n.hears}">
-  <Prop name="Name">{#if named !== undefined}<input aria-label="Name" bind:value={named} />{:else}<input aria-label="Name" data-verb="node.rename" value={n.name} onblur={e => rename(e.currentTarget)} onkeydown={e => keys(e, n.name)} />{/if}</Prop>
+  <Prop name="Name">{#if named !== undefined}<input aria-label="Name" title="What it is called on this bench and on the air." bind:value={named} />{:else}<input aria-label="Name" title="What it is called here and on the air. Enter keeps it." data-verb="node.rename" value={n.name} onblur={e => rename(e.currentTarget)} onkeydown={e => keys(e, n.name)} />{/if}</Prop>
   {#if place}
     {#key n.name}
       <Prop name="Latitude"><Num label="Latitude" value={place.lat} unit="°" step={0.0005} min={-90} max={90} places={5} tip="Where it stands. Moving it measures its links again." verb="nodes.move" params={v => ({ node: n.name, lat: v, lon: place.lon })} onset={v => doit('nodes.move', { node: n.name, lat: String(v), lon: String(place.lon) })} /></Prop>

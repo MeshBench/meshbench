@@ -4,7 +4,7 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast, openForm } from './store.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import MapStrip from './MapStrip.svelte';
@@ -68,7 +68,7 @@
       map.addSource('shade', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 15, attribution: 'Hillshade © Esri' });
       const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
       map.addLayer({ id: 'hills', type: 'raster', source: 'shade', paint: { 'raster-opacity': 0.55, 'raster-brightness-max': 0.75, 'raster-saturation': -0.3, 'raster-fade-duration': 0 } }, first);
-      if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
+      if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
       ready = true;
     });
     map.on('error', e => {
@@ -95,7 +95,7 @@
       const r = el.getBoundingClientRect();
       S.ctx = { x: r.left + e.point.x, y: r.top + e.point.y, items: [
         { label: 'Try a new repeater here', act: () => { S.guided = true; S.home = false; S.flow = 'site'; S.step = 1; S.ghost = ll; } },
-        { label: 'Place a node here', verb: 'nodes.place' },
+        { label: 'Place a node here', act: () => openForm('nodes.place', { lat: ll[0].toFixed(5), lon: ll[1].toFixed(5) }) },
         { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
         { label: 'Fit the whole network', act: fit },
         { label: 'Coverage of this view', verb: 'coverage.map' },
@@ -179,9 +179,9 @@
       if (!ready) return;
       const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
       if (src) src.updateImage({ url: r.url, coordinates: coords });
-      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.6, 'raster-fade-duration': 0 } }); }
-      layers.Coverage = true;
-      MT.coverage = `Coverage from ${r.node || 'every node'}` + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
+      else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
+      layers.Coverage = true; MT.covKey = r.key ?? [];
+      MT.coverage = (r.title || `Coverage from ${r.node || 'every node'}`) + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
     });
   });
   $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
@@ -192,7 +192,7 @@
     if (D.view?.covKey || !lastCov) return;
     if (ready && map.getLayer('cov')) map.removeLayer('cov');
     if (ready && map.getSource('cov')) map.removeSource('cov');
-    lastCov = null; MT.coverage = ''; layers.Coverage = false;
+    lastCov = null; MT.coverage = ''; MT.covKey = []; layers.Coverage = false;
   });
   // Search asks for the map to come to a node by bumping MT.centre; a
   // selection made any other way leaves the map where it is.

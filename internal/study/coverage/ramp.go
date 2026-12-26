@@ -21,11 +21,15 @@ import "image/color"
 // Zero decibels is the floor and 20 is the top, because more margin than that
 // is not a distinction anybody acts on. Alpha is the caller's: the overlay has
 // an opacity slider and the legend does not.
-// rampStops are the brand's five. Interpolating between them rather than
+// OneWay is a place that hears a node and cannot answer it. A colour no
+// margin has, because it is a different fact and not a weaker signal.
+var OneWay = color.RGBA{R: 0x5f, G: 0xd0, B: 0xc5, A: 0xff}
+
+// rampStops are the brand's, without its near-black: over a dark map that
+// looked the same as nowhere at all. Interpolating between them rather than
 // across the whole run keeps the mid band violet instead of letting it wash
 // through grey, which is what a straight floor-to-top lerp would do.
 var rampStops = [...]color.RGBA{
-	{R: 0x14, G: 0x0a, B: 0x3e, A: 0xff},
 	{R: 0x3a, G: 0x25, B: 0x97, A: 0xff},
 	{R: 0x6b, G: 0x45, B: 0xd8, A: 0xff},
 	{R: 0xe8, G: 0x50, B: 0x0f, A: 0xff},

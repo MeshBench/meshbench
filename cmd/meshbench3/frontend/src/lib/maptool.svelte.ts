@@ -19,6 +19,7 @@ export const MT = $state({
   zoom: 9, whole: 9, lat: 56, // where the camera is, and the zoom that fits every node
   measured: null as null | { km: number; bearing: number },
   coverage: '', // what the coverage drawn is of, empty when there is none
+  covKey: [] as { colour: string; says: string }[], // what its colours mean
   centre: 0, // bumped to ease the map onto the selected node
   // What the map draws, by the names its buttons show.
   layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,

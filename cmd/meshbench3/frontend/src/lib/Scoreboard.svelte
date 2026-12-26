@@ -26,10 +26,11 @@
   function sortBy(k: Key) { if (by === k) down = !down; else { by = k; down = k !== 'name'; } }
   const shown = $derived([...rows].sort((a, b) => { const x = a[by], y = b[by]; const c = x < y ? -1 : x > y ? 1 : 0; return down ? -c : c; }));
   const WINS: [number, string][] = [[60, 'Last minute'], [600, 'Last 10 minutes'], [0, 'Whole run']];
+  const COUNTED = 'How much of the run the figures below count.';
 </script>
 
 <div class="top">
-  {#each WINS as [s, label]}<button type="button" class="pill" aria-pressed={win === s} onclick={() => (win = s)}>{label}</button>{/each}
+  {#each WINS as [s, label]}<button type="button" class="pill" aria-pressed={win === s} title={COUNTED} onclick={() => (win = s)}>{label}</button>{/each}
   <span class="note" title="Duty is the share of the time a node spends sending.">Duty limit {limit}%</span>
 </div>
 {#if rows.length}

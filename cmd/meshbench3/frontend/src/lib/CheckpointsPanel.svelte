@@ -4,7 +4,7 @@
   // through those minutes again to be where it was, so it says how long.
   import { B } from './api';
   import { D, toast } from './store.svelte';
-  import { F, save, title, clock } from './files.svelte';
+  import { F, clock, momentName, save, title } from './files.svelte';
 
   type Row = { file: string; name: string; saved?: string; now_ms?: number; nodes?: number; here?: boolean; project?: string };
   let rows = $state<Row[]>([]);
@@ -13,7 +13,7 @@
   let going = $state('');
 
   const label = $derived(D.view?.name ? title(D.view.name) : title(D.project));
-  const suggest = $derived(`${label} at ${clock((D.view?.now ?? 0) / 1000)}`);
+  const suggest = $derived(momentName());
   let typed = false;
   $effect(() => { if (!typed) name = suggest; });
 
@@ -70,7 +70,7 @@
   <p class="dim">No network open</p>
 {:else}
   <form class="row" onsubmit={keep}>
-    <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" />
+    <input bind:value={name} oninput={() => (typed = true)} aria-label="What to call this moment" title="A name to know it by in the list below. Left as it is, it is the time on the clock." />
     <button type="submit" class="btn pri" data-verb="session.checkpoint" title="Keeps every node, every setting and the clock, on this computer. Saving the network itself is File, Save.">Keep</button>
   </form>
 {/if}
@@ -87,7 +87,7 @@
 {#snippet item(c: Row)}
     <div class="li">
       <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}{c.project && !c.here ? ` · ${title(c.project)}` : ''}</span></div>
-      <button type="button" class="btn" disabled={!!going} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
+      <button type="button" class="btn" disabled={!!going} title={c.here ? 'Puts the network back as it was then, and runs on to the same moment.' : 'Opens the network it was kept from, as it was then.'} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
     </div>
 {/snippet}
 {#if mine.length}

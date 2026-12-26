@@ -1,7 +1,6 @@
 <script lang="ts">
   // This run's plan: what happens on its own, and what has to be true for
-  // the run to pass. Written from pickers, not typed commands. The session
-  // has no single-send remove, so removing one clears and re-adds the rest.
+  // the run to pass. Written from pickers, not typed commands.
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { poll } from './parts.svelte';
@@ -31,11 +30,10 @@
     const r = await B.Do('schedule.add', { node, command, at_ms: String(Number(at) * 1000), ...(every !== '0' ? { every_ms: String(Number(every) * 1000) } : {}) });
     toast(r.ok ? `${node} ${said(command)} at ${clock(Number(at) * 1000)}, ${often(Number(every) * 1000)}` : r.said);
   }
-  async function removeSend(k: number) {
-    const keep = sends.filter((_, i) => i !== k);
-    await B.Do('schedule.clear', {});
-    for (const s of keep) await B.Do('schedule.add', { node: s.Node, command: s.Command, at_ms: String(s.AtMs), ...(s.EveryMs ? { every_ms: String(s.EveryMs) } : {}) });
-    toast('Removed it');
+  async function remove(verb: string, k: number) {
+    const r = await B.Do(verb, { index: k });
+    if (r.ok) verdicts = [];
+    toast(r.ok ? 'Removed it' : r.said);
   }
 
   // A new pass condition, from pickers: what is measured, of whom, and the
@@ -83,7 +81,7 @@
 <section>
   <h4>Happens</h4>
   {#each sends as s, k}
-    <div class="li"><code>{clock(s.AtMs)}</code><span><b>{s.Node}</b> {said(s.Command)} {often(s.EveryMs)}</span><button type="button" class="x" aria-label="Remove this" onclick={() => removeSend(k)}>×</button></div>
+    <div class="li"><code>{clock(s.AtMs)}</code><span><b>{s.Node}</b> {said(s.Command)} {often(s.EveryMs)}</span><button type="button" class="x" aria-label="Remove this" title="Takes this one off." onclick={() => remove('schedule.remove', k)}>×</button></div>
   {:else}<p class="note">Nothing scheduled</p>{/each}
   <div class="add">
     <select bind:value={node} aria-label="Who">{#each D.nodes as n}<option>{n.name}</option>{/each}</select>
@@ -98,7 +96,7 @@
   <h4>Passes if</h4>
   {#each asserts as a, k}
     {@const v = verdicts[k]}
-    <div class="li"><span class="v" class:ok={v?.pass} class:bad={v && !v.pass}>{v ? (v.pass ? '✓' : '✗') : '·'}</span><span>{claim(a)}</span>{#if v}<em>{v.got}</em>{/if}</div>
+    <div class="li"><span class="v" class:ok={v?.pass} class:bad={v && !v.pass}>{v ? (v.pass ? '✓' : '✗') : '·'}</span><span>{claim(a)}</span><em>{v?.got ?? ''}</em><button type="button" class="x" aria-label="Remove this" title="Takes this condition off." onclick={() => remove('assert.remove', k)}>×</button></div>
   {:else}<p class="note">No conditions, so the run cannot fail</p>{/each}
   <div class="add">
     <select value={kind} onchange={e => pick((e.currentTarget as HTMLSelectElement).value)} aria-label="Condition">{#each Object.entries(KINDS) as [k, x]}<option value={k}>{x.label}</option>{/each}</select>
@@ -114,7 +112,7 @@
 <style>
   section{display:flex;flex-direction:column;gap:6px}
   h4{margin:0;font-size:13px;font-weight:600}
-  .li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}
+  .li{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}
   .li code{font-size:12px;color:var(--dim)}.li em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--dim)}
   .x{border:0;background:none;color:var(--dim);font-size:16px}
   .v{width:16px;text-align:center;color:var(--faint)}.v.ok{color:var(--pass)}.v.bad{color:var(--fail)}

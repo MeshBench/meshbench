@@ -16,6 +16,7 @@ import (
 )
 
 func registerSchedule(st *state.Store, s *Sim) {
+	registerScheduleRemove(st, s)
 	st.Handle("schedule.add", func(w *state.World, p any) (any, error) {
 		node, _ := stringField(p, "node")
 		if node == "" {

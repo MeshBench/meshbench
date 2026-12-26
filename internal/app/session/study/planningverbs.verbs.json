@@ -26,12 +26,26 @@
       "started",
       "ground"
     ],
-    "answers": "It answers as soon as the job starts, with `ground` saying what it stood on in the shape `terrain.ground` returns; over bare earth nobody chose it is refused rather than answered, because a gap found over free space is somewhere a hill would have made pointless. The answer itself - gap cells, servers per covered cell, cells depending on one - arrives later through the internal `coverage.combined`, and a failure through `coverage.failed`. `nodes` is every node in the scenario, companions included, because this rasterises the lot over one shared grid rather than the infrastructure alone that `coverage.map` picks out. Mode node answers with `coverage.compute`'s keys instead of these. Each raster is a best case in both directions, with gain evaluated towards each cell and any position uncertainty carried into it.",
+    "answers": "It answers as soon as the job starts, with `ground` saying what it stood on in the shape `terrain.ground` returns; over bare earth nobody chose it is refused rather than answered, because a gap found over free space is somewhere a hill would have made pointless. The answer itself - gap cells, servers per covered cell, cells depending on one - is drawn on the map when the job ends, and `coverage.totals` answers it as numbers, and a failure through `coverage.failed`. `nodes` is how many repeaters and room servers went into it, the same ones `coverage.map` picks out. Mode node answers with `coverage.compute`'s keys instead of these. Each raster is a best case in both directions, with gain evaluated towards each cell and any position uncertainty carried into it.",
     "example": {
       "params": {
         "mode": "gaps"
       },
       "what": "find the ground nobody reaches"
+    }
+  },
+  "coverage.totals": {
+    "what": "add up the coverage picture on the map: how much of it nobody reaches, how many repeaters a place hears, and how much hangs on one",
+    "returns": [
+      "gap_cells",
+      "known_cells",
+      "redundancy",
+      "single_point_of_failure"
+    ],
+    "answers": "`gap_cells` is out of `known_cells`, the cells with ground to answer for. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.",
+    "example": {
+      "params": {},
+      "what": "how much of the area is dark"
     }
   },
   "project.copy": {

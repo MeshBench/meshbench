@@ -64,7 +64,7 @@ func runLink(ctx context.Context, args []string) error {
 		RemoteHeightAGLm: *toH, RemoteTxPowerDBm: *toTx, RemoteGainDBi: *toGain,
 		RemoteSensitivityDBm: *sens, ProfileStepM: 30, ExcessLossDB: *excess,
 	}
-	if err := coverage.Compute(fixed, t, r, opts); err != nil {
+	if err := coverage.Compute(ctx, fixed, t, r, opts); err != nil {
 		return err
 	}
 	cell := r.At(0, 0)
@@ -213,7 +213,7 @@ func runCoverage(ctx context.Context, args []string) error {
 		RemoteHeightAGLm: *remoteH, RemoteTxPowerDBm: *remoteTx, RemoteGainDBi: -2,
 		RemoteSensitivityDBm: *sens, ProfileStepM: 30, ExcessLossDB: *excess,
 	}
-	if err := coverage.Compute(station, t, r, opts); err != nil {
+	if err := coverage.Compute(ctx, station, t, r, opts); err != nil {
 		return err
 	}
 

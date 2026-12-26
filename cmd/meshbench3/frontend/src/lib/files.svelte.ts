@@ -172,3 +172,5 @@ export function clock(t: number) {
   const s = Math.max(0, Math.round(t));
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':');
 }
+// momentName is what a checkpoint is called when nobody names it.
+export const momentName = () => `${D.view?.name ? title(D.view.name) : title(D.project)} at ${clock((D.view?.now ?? 0) / 1000)}`;

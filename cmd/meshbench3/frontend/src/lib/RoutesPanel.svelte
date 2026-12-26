@@ -44,8 +44,8 @@
 {#if names.length < 2}
   <p class="dim">Needs two nodes</p>
 {:else}
-  <Prop name="From"><select bind:value={from} aria-label="From">{#each names as n}<option>{n}</option>{/each}</select></Prop>
-  <Prop name="To"><select bind:value={to} aria-label="To" onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></Prop>
+  <Prop name="From"><select bind:value={from} aria-label="From" title="Where a message starts.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
+  <Prop name="To"><select bind:value={to} aria-label="To" title="Where it has to arrive." onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></Prop>
   <div class="btns"><Act icon="routes" word={busy ? 'Finding…' : 'Find'} long="Find routes" pri tip="The paths a message could take, fewest hops first, and where a mast would join them if there is none. Selecting two nodes on the map does the same." disabled={busy || !to} onclick={plan} />{#if asked === `${from}|${to}` && !busy && routes.length}<Act icon="map" word="Draw" long="Draw them on the map" tip="Draws these routes on the map." onclick={draw} />{/if}</div>
   {#if gap && asked === `${from}|${to}`}<p>{brk(gap)}{busy ? ' Looking for places a new mast would join them…' : ''}</p>{/if}
   {#if asked === `${from}|${to}` && !busy}

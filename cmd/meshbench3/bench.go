@@ -155,7 +155,7 @@ var dirtying = map[string]bool{
 	"link.pin": true, "link.unpin": true, "node.set_firmware": true, "node.set_firmware_only": true,
 	"node.set_board": true, "node.aim": true, "radio.preset": true, "import.commit": true,
 	"boundary.prune": true, "boundary.accept": true, "boundary.load": true, "boundary.remove": true,
-	"schedule.add": true, "schedule.clear": true, "assert.add": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
+	"schedule.add": true, "schedule.clear": true, "schedule.remove": true, "assert.add": true, "assert.remove": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
 }
 
 // moving are the verbs after which the measured links no longer describe the

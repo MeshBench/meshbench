@@ -28,9 +28,13 @@ async function script(verb: string, given?: Record<string, unknown>) {
 
 export function controlMenu(root: HTMLElement, panel: string) {
   let id = panel;
+  // A box somebody is typing in keeps its own menu, to paste from. The press
+  // itself puts the cursor in it, so what counts is where the cursor was before.
+  let typing: Element | null = null;
+  const before = () => { typing = document.activeElement; };
   const open = (e: MouseEvent) => {
     const el = (e.target as Element).closest('button,input,select,textarea,summary,label,[role=slider],[data-verb]');
-    if (!el || !root.contains(el) || (el.matches('input:not([type=checkbox]):not([type=radio]),textarea') && document.activeElement === el)) return;
+    if (!el || !root.contains(el) || (el.matches('input:not([type=checkbox]):not([type=radio]),textarea') && typing === el)) return;
     e.preventDefault(); e.stopPropagation();
     const own = el.closest('[data-verb]'), verb = own?.getAttribute('data-verb') ?? '';
     let said: Said | undefined;
@@ -41,6 +45,7 @@ export function controlMenu(root: HTMLElement, panel: string) {
       { label: 'Show in manual', act: () => { void manual(pageOf(id === 'props' ? 'node' : itemOf(id))); } },
     ] };
   };
+  root.addEventListener('pointerdown', before, true); root.addEventListener('keydown', before, true);
   root.addEventListener('contextmenu', open);
-  return { update(p: string) { id = p; }, destroy() { root.removeEventListener('contextmenu', open); } };
+  return { update(p: string) { id = p; }, destroy() { root.removeEventListener('pointerdown', before, true); root.removeEventListener('keydown', before, true); root.removeEventListener('contextmenu', open); } };
 }

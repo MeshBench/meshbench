@@ -52,6 +52,14 @@ class Schedule:
         got = self._wb.call("schedule.add", params) or {}
         return got.get("sends", 0)
 
+    def remove(self, index: int) -> int:
+        """Take one off, by its place in the list counted from 0.
+
+        The others keep what they have already sent.
+        """
+        got = self._wb.call("schedule.remove", {"index": index}) or {}
+        return got.get("sends", 0)
+
     def clear(self) -> int:
         """Forget all of them."""
         return (self._wb.call("schedule.clear") or {}).get("cleared", 0)
@@ -153,6 +161,11 @@ class Assertions:
 
     def __init__(self, wb: Workbench) -> None:
         self._wb = wb
+
+    def remove(self, index: int) -> int:
+        """Take one off, by its place in the list counted from 0."""
+        got = self._wb.call("assert.remove", {"index": index}) or {}
+        return got.get("assertions", 0)
 
     def delivered(self, at_least: int, within: timedelta | None = None) -> None:
         """At least this many nodes received something."""

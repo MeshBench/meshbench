@@ -4,6 +4,7 @@ package state
 
 import (
 	"image"
+	"image/color"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
@@ -314,7 +315,10 @@ type ProfileEdge struct {
 // order to paint a picture is one that will eventually disagree with the panel
 // printing the number.
 type Coverage struct {
-	Node                     string
+	Node string
+	// Title is what the picture shows, where that is not simply coverage
+	// from Node.
+	Title                    string
 	Image                    *image.RGBA
 	South, North, West, East float64
 	// NoDataCells of Cells had no elevation to answer with. Carried because
@@ -324,6 +328,26 @@ type Coverage struct {
 	// Network is which network it was worked out for, as Sim.Network counts
 	// them: one that finishes after another was opened belongs to neither map.
 	Network int
+	// Key is what each colour in it means.
+	Key []CoverageKey
+	// Totals sum up a picture of the whole network; nil for one node's.
+	Totals *CoverageTotals
+}
+
+// CoverageKey is one colour of a coverage picture, and what it says.
+type CoverageKey struct {
+	Colour color.NRGBA
+	Says   string
+}
+
+// CoverageTotals is a picture of the whole network as numbers.
+type CoverageTotals struct {
+	// GapCells of KnownCells are reached by nobody.
+	GapCells, KnownCells int
+	// Redundancy is how many repeaters a reached cell hears, on average.
+	Redundancy float64
+	// SinglePoint is the cells one repeater alone reaches.
+	SinglePoint int
 }
 
 // Trail is one transmission recently on the air, for the map to fade out.

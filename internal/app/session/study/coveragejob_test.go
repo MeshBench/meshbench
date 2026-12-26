@@ -1,11 +1,13 @@
 package study
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/rf/antenna"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -41,5 +43,40 @@ func TestOpeningAnotherNetworkDoesNotStopACoverageStudy(t *testing.T) {
 		}
 	case <-time.After(60 * time.Second):
 		t.Fatal("the study never finished")
+	}
+}
+
+type level struct{}
+
+func (level) ElevationM(_, _ float64) (float64, bool) { return 100, true }
+
+// A study of a big network runs for minutes, so its bar moves inside a node
+// rather than between them, and pressing Stop ends it with nothing drawn.
+func TestACoverageStudyMovesAndCanBeStopped(t *testing.T) {
+	st := state.New(10)
+	study, stop := context.WithCancel(t.Context())
+	var bars []state.Job
+	var ended, drawn bool
+	st.HandleInternal("job.progress", func(_ *state.World, p any) (any, error) {
+		if j, ok := p.(state.Job); ok {
+			bars = append(bars, j)
+			stop()
+		}
+		return nil, nil
+	})
+	st.HandleInternal("job.done", func(_ *state.World, _ any) (any, error) { ended = true; return nil, nil })
+	st.HandleInternal("coverage.combined", func(_ *state.World, _ any) (any, error) { drawn = true; return nil, nil })
+	go st.Run(t.Context())
+	nodes := []scenario.Node{nodeAt("A", scenario.SimpleRepeater, 56.2, -3.2), nodeAt("B", scenario.SimpleRepeater, 56.3, -3.2)}
+	for i := range nodes {
+		nodes[i].Antenna = antenna.Mounted{Pattern: antenna.Dipole{}, Polarisation: "vertical"}
+	}
+	runCoverage(study, st, coverageJob{mode: "gaps", ground: level{}, nodes: nodes,
+		south: 56, north: 56.5, west: -3.5, east: -3, w: 64, h: 64})
+	if len(bars) == 0 || bars[0].Done == 0 || bars[0].Total != 128 {
+		t.Errorf("the bar said %+v", bars)
+	}
+	if !ended || drawn {
+		t.Errorf("stopped: ended %v, drawn %v", ended, drawn)
 	}
 }

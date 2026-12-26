@@ -61,6 +61,28 @@
       "what": "did this run pass"
     }
   },
+  "assert.remove": {
+    "what": "take one assertion off the run",
+    "params": [
+      {
+        "name": "index",
+        "type": "number",
+        "required": true,
+        "primary": true,
+        "what": "its place in the list, counted from 0; absent is refused, and so is a place past the end"
+      }
+    ],
+    "returns": [
+      "assertions"
+    ],
+    "answers": "`assertions` is how many the scenario still carries.",
+    "example": {
+      "params": {
+        "index": 0
+      },
+      "what": "drop the first assertion"
+    }
+  },
   "schedule.add": {
     "what": "have a node originate traffic on its own at a stated moment of simulated time, so a run reproduces without anybody watching it for the moment to press send",
     "params": [
@@ -103,7 +125,7 @@
     }
   },
   "schedule.clear": {
-    "what": "empty the schedule, which is what editing it amounts to: nothing removes a single send, so a schedule is rebuilt rather than amended",
+    "what": "empty the schedule in one go; schedule.remove takes a single send off",
     "returns": [
       "cleared"
     ],
@@ -111,6 +133,28 @@
       "params": {},
       "what": "start the schedule again",
       "runnable": true
+    }
+  },
+  "schedule.remove": {
+    "what": "take one send off the schedule; the others keep what they have already sent, so a one-off does not go out twice",
+    "params": [
+      {
+        "name": "index",
+        "type": "number",
+        "required": true,
+        "primary": true,
+        "what": "its place in the list, counted from 0; absent is refused, and so is a place past the end"
+      }
+    ],
+    "returns": [
+      "sends"
+    ],
+    "answers": "`sends` is how many the schedule still holds.",
+    "example": {
+      "params": {
+        "index": 0
+      },
+      "what": "drop the first send"
     }
   }
 }

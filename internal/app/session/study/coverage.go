@@ -6,8 +6,10 @@
 package study
 
 import (
+	"context"
 	"image"
 	"image/color"
+	"sync"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/environ"
@@ -20,7 +22,7 @@ import (
 // rasterOnBox is one node's raster over a caller-chosen box and grid - the
 // shape the network-wide questions need, because rasters can only be combined
 // when every node answered over the same ground.
-func rasterOnBox(ground propagation.Terrain, excessLossDB float64, n scenario.Node,
+func rasterOnBox(ctx context.Context, rowDone func(), ground propagation.Terrain, excessLossDB float64, n scenario.Node,
 	south, north, west, east float64, w, h int, built *environ.PathIndex) (*coverage.Raster, error) {
 	r := &coverage.Raster{
 		South: south, North: north, West: west, East: east,
@@ -41,15 +43,17 @@ func rasterOnBox(ground propagation.Terrain, excessLossDB float64, n scenario.No
 	opts := coverage.Options{
 		RemoteHeightAGLm: 1.5, RemoteTxPowerDBm: 20, RemoteGainDBi: 0,
 		RemoteSensitivityDBm: linkbudget.SensitivityDBm(n), ProfileStepM: 120,
-		ExcessLossDB: excessLossDB,
+		ExcessLossDB: excessLossDB, RowDone: rowDone,
 	}
 	if built != nil {
-		sc := &environ.PathScratch{}
+		pool := sync.Pool{New: func() any { return &environ.PathScratch{} }}
 		opts.BuildingLossDB = func(lat, lon, txAslM, rxAslM, distM float64) float64 {
+			sc := pool.Get().(*environ.PathScratch) //nolint:forcetypeassert // sync.Pool with a typed New
+			defer pool.Put(sc)
 			return built.PathLossDB(sc, fixed.Lat, fixed.Lon, txAslM, lat, lon, rxAslM, distM, r.FreqMHz)
 		}
 	}
-	if err := coverage.Compute(fixed, ground, r, opts); err != nil {
+	if err := coverage.Compute(ctx, fixed, ground, r, opts); err != nil {
 		return nil, err
 	}
 	return r, nil
@@ -73,41 +77,42 @@ func paintCoverage(r *coverage.Raster, name string) *state.Coverage {
 	for y := 0; y < r.Height; y++ {
 		for x := 0; x < r.Width; x++ {
 			c := r.At(x, y)
-			var col color.RGBA
+			var col color.NRGBA
 			switch {
 			case c.NoData:
 				noData++
-				col = color.RGBA{} // transparent: ignorance is not a result
+				// Left clear: ignorance is not a result.
 			case c.Workable():
 				// The pessimistic end of the band, so a node nobody has
 				// surveyed does not paint the same green as a mast that has
 				// been.
 				col = rampFor(c.WorstCaseDB())
 			case c.OneWay():
-				// Heard but cannot answer. Its own amber, apart from the
-				// ramp: asymmetry is a different fact, not a weaker margin.
-				col = color.RGBA{R: 210, G: 120, B: 40, A: 150}
-			default:
-				col = color.RGBA{}
+				col = overlay(coverage.OneWay)
 			}
-			img.SetRGBA(x, y, col)
+			img.Set(x, y, col) // Set, because the image holds its colours premultiplied
 		}
 	}
 	return &state.Coverage{
 		Node:  name,
 		Image: img,
 		South: r.South, North: r.North, West: r.West, East: r.East,
-		NoDataCells: noData, Cells: r.Width * r.Height,
+		NoDataCells: noData, Cells: r.Width * r.Height, Key: []state.CoverageKey{
+			{Colour: rampFor(20), Says: "20 dB to spare, or more"},
+			{Colour: rampFor(10), Says: "10 dB to spare"},
+			{Colour: rampFor(0), Says: "Only just works"},
+			{Colour: overlay(coverage.OneWay), Says: "Can hear it, cannot answer"},
+		},
 	}
 }
 
 // rampFor is the coverage overlay's colour, from the shared ramp so the
 // picture and the legend beside it cannot drift.
-//
-// The alpha is this caller's: the overlay sits on a map and the operator's
-// opacity slider owns how much of it shows.
-func rampFor(marginDB float64) color.RGBA {
-	c := coverage.Ramp(marginDB)
-	c.A = 150
-	return c
+func rampFor(marginDB float64) color.NRGBA {
+	return overlay(coverage.Ramp(marginDB))
+}
+
+// overlay is a colour as it goes over the map.
+func overlay(c color.RGBA) color.NRGBA {
+	return color.NRGBA{R: c.R, G: c.G, B: c.B, A: 150}
 }

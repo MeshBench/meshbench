@@ -14,7 +14,8 @@
   function choose(i: number) {
     const it = items[i];
     if (!isLine(it) || it.off) return;
-    if (it.sub) { sub = sub === i ? -1 : i; return; }
+    // Pointing at it opened it already, so a click, or a touch, leaves it open.
+    if (it.sub) { sub = i; return; }
     close(); it.act?.();
   }
   function key(e: KeyboardEvent) {
