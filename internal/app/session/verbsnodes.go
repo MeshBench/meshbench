@@ -51,7 +51,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		// that was up but paused reported nought running - which is what the
 		// status line said while fifty-six processes answered their consoles.
 		w.FirmwareRunning = n
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		if s.startedFor == weak.Make(s.eng) {
 			s.comeBack = false
 		}
@@ -114,7 +114,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 	st.Handle("nodes.stats", func(w *state.World, _ any) (any, error) {
 		// Also on demand, because a paused simulation still costs memory and
 		// somebody looking at the node view has usually just paused it.
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		// And the rows, not only how many there are.
 		//
 		// It answered with a count and put the rows in the snapshot, where
@@ -131,7 +131,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		if err := s.stopNode(name); err != nil {
 			return nil, err
 		}
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		w.Say("stopped " + name)
 		return map[string]any{"stopped": name}, nil
 	})
@@ -144,16 +144,16 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		if err := s.startNode(context.Background(), name, w.Seed); err != nil {
 			return nil, err
 		}
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		w.Say("started " + name)
 		return map[string]any{"started": name}, nil
 	})
 
 	st.HandleInternal("node.start_done", func(w *state.World, p any) (any, error) {
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		name, _ := stringField(p, "node")
 		if why, _ := namedField(p, "failed"); why != "" {
-			w.Warn(name + " did not start: " + why)
+			w.WarnNotStarted(name, name+" did not start: "+why)
 			return nil, nil
 		}
 		w.Say("started " + name)
@@ -222,7 +222,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 		m, _ := p.(map[string]any)
 		name, _ := m["node"].(string)
 		msg, _ := m["message"].(string)
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		// The node's own window reads the node list rather than the stats, so
 		// a change that stopped at the stats showed in the table and nowhere
 		// else.
@@ -247,7 +247,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 
 	st.HandleInternal("node.reflash_failed", func(w *state.World, p any) (any, error) {
 		msg := primaryString(p, "reason")
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		w.Say("firmware change failed: " + msg)
 		return nil, nil
 	})

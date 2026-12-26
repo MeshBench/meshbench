@@ -199,7 +199,7 @@ func registerBoardReset(st *state.Store, s *Sim) {
 		if l, ok := s.servedLink(name); ok {
 			l.Reattach()
 		}
-		w.Stats = s.nodeStats(w.Events)
+		s.refreshStats(w)
 		// Said, because a board that comes back in two seconds looks like a
 		// board that did nothing.
 		w.Say("reset " + name)

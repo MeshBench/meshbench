@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"net"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -105,6 +106,10 @@ func TestSerialLinkIsByteTransparent(t *testing.T) {
 	fs := &fakeSerial{}
 	l, err := companion.OpenSerial(fs)
 	if err != nil {
+		// A Mac has them, and skipping here hid that it could not open one.
+		if runtime.GOOS == "darwin" {
+			t.Fatal(err)
+		}
 		t.Skipf("no pty available here: %v", err)
 	}
 	defer func() { _ = l.Close() }()

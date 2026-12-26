@@ -28,7 +28,7 @@ var journalPolls = []string{
 	"fleet.replies", "import.describe", "link.result", "log.path", "map.layers",
 	"node.heard", "packet.journey", "provisioning.get", "resource.licence",
 	"session.checkpoints", "session.list", "ui.state", "boundary.list", "environ.list",
-	"replay.observers", "view.list", "ui.said",
+	"replay.observers", "view.list", "ui.said", "nodes.scores", "firmware.shelf",
 	"firmware.watching", "firmware.inspect", "firmware.pick", "firmware.build_result",
 	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning",
 	"panels.list", "replay.source", "replay.status", "session.describe",
@@ -40,11 +40,11 @@ var journalPolls = []string{
 // something somebody did, and the page kept its own list of them to hide,
 // which was a second copy of this one that had already fallen behind.
 var journalReads = []string{
-	"sim.kind", "sim.seed", "rf.mode", "rf.excess_loss",
+	"sim.kind", "sim.seed", "sim.unverified_wiring", "rf.mode", "rf.excess_loss",
 	"coverage.resolution", "gpu.state", "emu.lockstep",
 	"terrain.cache", "terrain.ground", "terrain.allow",
 	"firmware.needed", "firmware.library", "firmware.installed",
-	"firmware.published", "firmware.devices", "firmware.shelf",
+	"firmware.published", "firmware.devices",
 	"firmware.fleet", "board.profiles", "board.matrix",
 	"project.list", "update.status", "resource.list", "setup.check",
 	"emu.esp32_half_speed", "node.linux", "node.card",

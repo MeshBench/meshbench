@@ -390,12 +390,15 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	}
 	e.flashFile = flash
 
+	// The board waits for its console to be connected before it runs. Left to
+	// start on its own it could print its whole boot chain first, and a board
+	// that had restarted showed an empty output.
 	conPath := filepath.Join(e.Dir, "console.sock")
 	args := []string{
 		"-machine", machine,
 		"-nographic", "-monitor", "none",
 		"-drive", "file=" + flash + ",if=mtd,format=raw",
-		"-chardev", "socket,id=con,path=" + conPath + ",server=on,wait=off",
+		"-chardev", "socket,id=con,path=" + conPath + ",server=on,wait=on",
 	}
 	args = append(args, e.serialPorts()...)
 	if e.CardPath != "" {

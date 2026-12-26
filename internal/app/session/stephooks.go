@@ -14,12 +14,20 @@ func (s *Sim) AddStepHook(f func(w *state.World)) {
 	s.stepHooks = append(s.stepHooks, f)
 }
 
+// refreshStats reads what every node is doing, and puts away the notice that
+// one did not start once it is running: the notice stayed on screen over the
+// board it named, working.
+func (s *Sim) refreshStats(w *state.World) {
+	w.Stats = s.nodeStats(w.Events)
+	w.DismissStarted()
+}
+
 // StopFirmware takes a node's firmware down, as node.stop does, saying why.
 func (s *Sim) StopFirmware(w *state.World, name, why string) error {
 	if err := s.stopNode(name); err != nil {
 		return err
 	}
-	w.Stats = s.nodeStats(w.Events)
+	s.refreshStats(w)
 	w.Say(name + " stopped: " + why)
 	return nil
 }
@@ -29,7 +37,7 @@ func (s *Sim) StartFirmware(w *state.World, name, why string) error {
 	if err := s.startNode(context.Background(), name, w.Seed); err != nil {
 		return err
 	}
-	w.Stats = s.nodeStats(w.Events)
+	s.refreshStats(w)
 	w.Say(name + " started: " + why)
 	return nil
 }

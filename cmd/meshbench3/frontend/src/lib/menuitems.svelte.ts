@@ -107,7 +107,7 @@ const helpItems = (): Item[] => [
   { label: 'Help and support…', act: () => (F.system = 'help') },
   { label: 'Script commands', tip: 'Every command, by the menu its control is under', sub: D.modes.map(m => ({ label: m.name, sub: m.groups.flatMap(g => g.items).map(i => ({ label: i.name, sub: i.verbs.map(v => ({ label: v, tip: D.verbs.find(z => z.name === v)?.title, act: () => look(v) })) })) })) },
   rule,
-  { label: 'What is new…', act: () => (F.system = 'history') },
+  { label: 'History of this session…', act: () => (F.system = 'history') },
   { label: 'Updates…', act: () => (F.system = 'machine') },
   { label: 'Licences…', act: () => (F.system = 'licences') },
 ];
