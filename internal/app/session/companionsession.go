@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/companion"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 )
@@ -22,6 +23,8 @@ import (
 type compSession struct {
 	node    string
 	release func()
+	// fw is the process the claim is on, to tell when another has replaced it.
+	fw *firmware.Node
 
 	mu       sync.Mutex
 	self     *proto.SelfInfo

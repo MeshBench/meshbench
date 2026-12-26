@@ -39,9 +39,29 @@ func (s *Sim) relinkCompanion(node string) string {
 	c.mu.Lock()
 	c.messages = append(messages, c.messages...)
 	c.last = append(append([]string(nil), last...), c.last...)
-	c.note("link reopened on the new firmware")
+	c.note("link reopened: the node was started again")
 	c.mu.Unlock()
 	return node + "'s app link reopened on the new firmware"
+}
+
+// relinkRestarted reopens every link whose node has been started again since.
+//
+// Adding a node, a reset and a replay each remake the whole network, and every
+// process with it. The links stayed claimed on processes that had gone: they
+// read as connected, took what was typed, and heard nothing.
+func (s *Sim) relinkRestarted() {
+	if s.eng == nil {
+		return
+	}
+	for node, c := range s.comps {
+		en, ok := s.eng.NodeByName(node)
+		if !ok {
+			continue
+		}
+		if fw := s.eng.FirmwareOf(en); fw != nil && fw != c.fw {
+			s.relinkCompanion(node)
+		}
+	}
 }
 
 // linkState says whether a client's link is live: "connected" once the

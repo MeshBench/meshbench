@@ -137,6 +137,7 @@ func silentCompanion(c *compSession, node string, playing bool) error {
 }
 
 func (s *Sim) companionFor(node string) (*compSession, *engine.Node, error) {
+	s.relinkRestarted()
 	c, ok := s.comps[node]
 	if !ok {
 		return nil, nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
@@ -175,7 +176,7 @@ func (s *Sim) connectCompanion(node string) error {
 		return s.noCompanion(node)
 	}
 	stream := s.eng.CompanionStream(en)
-	c := &compSession{node: node, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}
+	c := &compSession{node: node, fw: en.Firmware, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}
 	c.release = stream.Claim(c)
 	s.comps[node] = c
 	return s.typeOpening(node, en, stream)

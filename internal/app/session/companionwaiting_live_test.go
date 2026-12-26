@@ -57,10 +57,29 @@ func TestLiveAMessageWaitsForThePhone(t *testing.T) {
 	for range 6 {
 		run(1000)
 	}
+	heardOnListener(t, s, 2)
+	// Adding a node or a reset remakes the network under an open chat, and
+	// the chat went on listening to the process that had gone.
+	s.buildSeeded(s.nodes, s.freqMHz, 1)
+	if err := s.eng.AttachNative(ctx, 4419); err != nil {
+		t.Fatal(err)
+	}
+	for range 4 {
+		run(1000)
+	}
+	do("companion.send", map[string]any{"node": "Teller", "text": "three"})
+	for range 8 {
+		run(1000)
+	}
+	heardOnListener(t, s, 3)
+}
+
+func heardOnListener(t *testing.T, s *Sim, want int) {
+	t.Helper()
 	l := s.comps["Listener"]
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if len(l.messages) != 2 {
-		t.Fatalf("the phone was handed %d messages, not the 2 that were waiting; its transcript:\n%v", len(l.messages), l.last)
+	if len(l.messages) != want {
+		t.Fatalf("the phone was handed %d messages, not the %d it was sent; its transcript:\n%v", len(l.messages), want, l.last)
 	}
 }
