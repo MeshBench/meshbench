@@ -7,12 +7,15 @@
   import Num from './Num.svelte';
   import PowerDraw from './PowerDraw.svelte';
 
-  let { node }: { node: string } = $props();
+  // changed counts what was set here, so a year already run can be run again.
+  let { node, changed = $bindable(0) }: { node: string; changed?: number } = $props();
   let p = $state<any>(null);
   const named = $derived(node);
   async function ask(set: Record<string, unknown> = {}) {
     const r = await B.Do('node.power', { node, ...set });
-    if (r.ok) p = r.value; else toast(r.said);
+    if (!r.ok) return toast(r.said);
+    p = r.value;
+    if (Object.keys(set).length) changed++;
   }
   $effect(() => { void named; untrack(() => { p = null; void ask(); }); const t = setInterval(() => { void ask(); }, 3000); return () => clearInterval(t); });
   const CHEMS: [string, string][] = [['li-ion', 'Li-ion'], ['lifepo4', 'LiFePO4'], ['alkaline', 'Alkaline']];

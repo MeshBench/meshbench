@@ -383,7 +383,7 @@ Two verbs are **not** in this table:
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
 | `plan.weak_points` | — | `weak`, `spare`, `alone` | `wb.study.weak_points()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `power.weather` | — | — | *none* — the weather fetch handing its year back |
-| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
+| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
 
 ### Boundary, import and feeds
 

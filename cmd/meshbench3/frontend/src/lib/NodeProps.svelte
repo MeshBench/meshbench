@@ -47,6 +47,7 @@
     const r = await doit('node.rename', { node: n.name, to });
     if (r.ok) { if (i >= 0) S.sel = { kind: 'node', i }; } else el.value = n.name;
   }
+  let powered = $state(0);
   async function regions(el: HTMLInputElement) {
     const r = await B.Do('nodes.regions', { node: n.name, regions: el.value.split(/[\s,]+/).filter(Boolean) });
     toast(r.said);
@@ -106,7 +107,7 @@
 </Group>
 {#if !bench}<AntennaProps node={n.name} />{/if}
 {#if !mute}<Group id="Console"><NodeConsole {n} {bench} {onstartup} /></Group>{/if}
-<Group id="Power">{@render power?.()}{#if !bench}<PowerProps node={n.name} /><PowerYear node={n.name} />{/if}</Group>
+<Group id="Power">{@render power?.()}{#if !bench}<PowerProps node={n.name} bind:changed={powered} /><PowerYear node={n.name} changed={powered} />{/if}</Group>
 {#if !mute}<Group id="Connect"><NodeConnect {n} {bench} /></Group>
 <Group id="Device"><NodeDevicePage {n} {bench} /></Group>{/if}
 

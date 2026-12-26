@@ -91,4 +91,7 @@ func TestAYearAtTheMeasuredDrawWantsARunFirst(t *testing.T) {
 	if m := v.(map[string]any); m["measured_by"] != "duty" || len(m["soc"].([]float64)) != 365 {
 		t.Errorf("a year at a named duty: %v", m["measured_by"])
 	}
+	if m := v.(map[string]any); m["autonomy_days"].(float64) <= 0 {
+		t.Errorf("how long a full pack lasts was left out: %v", m["autonomy_days"])
+	}
 }
