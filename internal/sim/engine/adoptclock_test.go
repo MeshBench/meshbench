@@ -16,7 +16,7 @@ func TestANodeStartedMidRunCountsFromItsOwnStart(t *testing.T) {
 	n.state.Store(&nodeState{spec: scenario.Node{Name: "Obs"}})
 	e := &Engine{nodes: []*Node{n}, firmwareAt: 900_000,
 		firmwareDown: map[string]string{"Obs": "it exited"}}
-	if !e.adopt(0, &firmware.Node{}, 0) {
+	if !e.adopt(0, &firmware.Node{}, 0, scenario.FirmwareRef{}) {
 		t.Fatal("not adopted")
 	}
 	got := e.firmwareTargets(900_050)
@@ -25,5 +25,17 @@ func TestANodeStartedMidRunCountsFromItsOwnStart(t *testing.T) {
 	}
 	if got[0].atMs != 50 {
 		t.Errorf("asked for %d ms on its first tick, want 50", got[0].atMs)
+	}
+}
+
+// A build chosen while a board was still starting was recorded as the one it
+// had started on, so nothing saw that the board was on the build before it.
+func TestANodeIsRecordedOnTheBuildItStartedOn(t *testing.T) {
+	n := &Node{}
+	n.state.Store(&nodeState{spec: scenario.Node{Name: "R5", Firmware: scenario.FirmwareRef{Version: "chosen since"}}})
+	e := &Engine{nodes: []*Node{n}, firmwareDown: map[string]string{}}
+	e.adopt(0, &firmware.Node{}, 0, scenario.FirmwareRef{Version: "started on"})
+	if with, up := e.StartedWith(n); !up || with.Version != "started on" {
+		t.Errorf("recorded on %+v", with)
 	}
 }

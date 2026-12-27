@@ -264,6 +264,8 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A build chosen while a board is still starting is the one it ends up running.
+  The board stayed on the build before it, and MeshBench named the new one
 - **Computer, over a serial port** says which port it opened, as the network one
   says its address
 - A companion offered to an app on the network or a serial port stays offered.

@@ -81,9 +81,20 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 		// refreshed a node called "GM0KVE", which is nothing, and the node
 		// list kept the build it had before.
 		_, _ = st.Do(ctx, "node.reflashed", map[string]any{
-			"node": name, "message": name + " now runs " + b.Describe()})
+			"node": name, "message": name + " now runs " + s.runningBuild(eng, name, b)})
 	}()
 	return nil
+}
+
+// runningBuild names the build a node came up on, which is a later choice than
+// asked where one was made while it was starting.
+func (s *Sim) runningBuild(eng *engine.Engine, name string, asked Build) string {
+	if n, ok := eng.NodeByName(name); ok {
+		if with, up := eng.StartedWith(n); up && with.Version != "" {
+			asked.Version, asked.Board = with.Version, with.Board
+		}
+	}
+	return asked.Describe()
 }
 
 // runsBuild is whether a node is up on the build it is now set to run.
@@ -100,12 +111,20 @@ func runsBuild(eng *engine.Engine, name string) bool {
 }
 
 // bringUpOn starts a node on the build it is now set to run, stopping it first
-// if it is up on another.
+// if it is up on another. A start already under way when the build was chosen
+// brings the node up on the build before it, so what came up is looked at
+// again; a few turns are enough, and somebody choosing builds faster than a
+// board boots is left on the last start rather than waited on for ever.
 func (s *Sim) bringUpOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
-	if runsBuild(eng, name) {
-		eng.KeepDown(name, false) // up, so its radio is on
-		return nil
+	for range 4 {
+		if runsBuild(eng, name) {
+			break
+		}
+		_ = stopNodeOn(eng, name) // not running is not a failure: see Reflash
+		if err := s.startNodeOn(ctx, eng, name, seed); err != nil {
+			return err
+		}
 	}
-	_ = stopNodeOn(eng, name) // not running is not a failure: see Reflash
-	return s.startNodeOn(ctx, eng, name, seed)
+	eng.KeepDown(name, false) // up, so its radio is on
+	return nil
 }
