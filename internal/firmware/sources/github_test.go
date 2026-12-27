@@ -63,6 +63,29 @@ func TestAFolderOfBuildsIsRead(t *testing.T) {
 	}
 }
 
+// An application on its own needs its build's other parts to start a board.
+func TestAFoldersApplicationRunsWithItsPartsBeside(t *testing.T) {
+	d := t.TempDir()
+	env := filepath.Join(d, "Heltec_v3_repeater")
+	_ = os.MkdirAll(env, 0o755)
+	_ = os.WriteFile(filepath.Join(env, "firmware.bin"), []byte("x"), 0o644)
+	runs := func() Runs {
+		bs, err := Folder(Source{ID: "mine", Path: d})
+		if err != nil || len(bs) != 1 {
+			t.Fatalf("folder: %v %+v", err, bs)
+		}
+		return bs[0].Runs
+	}
+	if got := runs(); got != RunsFlashOnly {
+		t.Errorf("alone it reads as %q", got)
+	}
+	_ = os.WriteFile(filepath.Join(env, "bootloader.bin"), []byte("x"), 0o644)
+	_ = os.WriteFile(filepath.Join(env, "partitions.bin"), []byte("x"), 0o644)
+	if got := runs(); got != RunsEmulated {
+		t.Errorf("with its parts it reads as %q", got)
+	}
+}
+
 // Sources are added once, by repository or folder; the listed ones stay.
 func TestSourcesAreAddedOnceAndListedOnesStay(t *testing.T) {
 	st := Store{Path: filepath.Join(t.TempDir(), "sources.json")}

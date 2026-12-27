@@ -37,6 +37,10 @@ Espressif's QEMU fork at -33.
   are under the map
 - **What is connected** lists every app, port, phone and network on every node, on
   the map and the Breadboard, with **End** for each (`connect.list`)
+- An ESP32 build made with PlatformIO loads as `pio run` leaves it: where
+  `bootloader.bin` and `partitions.bin` are beside `firmware.bin`, the three are
+  joined, on import, on a reload and in a folder that is followed. Its board and
+  application are read from the folder it was built in
 - **Import a network** from a Beacon server or from a CSV, KML, KMZ or GPX file of
   positions, as well as from CoreScope (`import.file`)
 - Networks, firmware, positions and areas open by dropping the file on the window

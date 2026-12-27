@@ -140,9 +140,12 @@ func boardOrHost(b string) string {
 func replaceBuild(src, dst string, f emulated.FileFacts, executable bool) error {
 	tmp := dst + ".new"
 	var err error
-	if f.Converted() {
+	switch {
+	case f.Converted():
 		err = emulated.WriteBoardUF2(src, tmp)
-	} else {
+	case f.Joined:
+		err = emulated.WriteJoined(src, tmp)
+	default:
 		err = copyOut(src, tmp)
 	}
 	if err == nil && executable {

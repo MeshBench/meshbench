@@ -135,6 +135,9 @@ func expand(path string) []browseItem {
 			}
 			return nil
 		}
+		if p != path && emulated.IsESPPart(p) {
+			return nil // part of the build beside it
+		}
 		if p == path || browseExts[strings.ToLower(filepath.Ext(p))] {
 			out = append(out, browseItem{path: p})
 		}
@@ -146,7 +149,7 @@ func expand(path string) []browseItem {
 func inspectRow(nodes []scenario.Node, it browseItem) browseRow {
 	f := emulated.InspectFile(it.path)
 	r := browseRow{Path: it.path, File: filepath.Base(it.path), Facts: f, Nodes: []string{}}
-	named, _ := sources.ParseName(strings.TrimSuffix(r.File, filepath.Ext(r.File)) + ".bin")
+	named, _ := sources.NameOf(strings.TrimSuffix(it.path, filepath.Ext(it.path)) + ".bin")
 	r.Boards = boardsFor(f)
 	r.Board = it.board
 	if r.Board == "" && !f.Host {
@@ -162,6 +165,9 @@ func inspectRow(nodes []scenario.Node, it browseItem) browseRow {
 	r.Label = it.label
 	if r.Label == "" {
 		r.Label = named.Version
+	}
+	if r.Label == "" && named.Board != "" && strings.HasPrefix(r.File, "firmware") {
+		r.Label = "local" // named by the environment it was built in, which is its board and role
 	}
 	if r.Label == "" {
 		r.Label = strings.TrimSuffix(r.File, filepath.Ext(r.File))

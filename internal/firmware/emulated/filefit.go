@@ -37,7 +37,7 @@ func (f FileFacts) WhyNotOn(mcu string) string {
 	case f.Format != "bin":
 		return "an ESP32 board starts from a whole flash image (.bin), and this is a ." + f.Format
 	case !f.Partitions:
-		return "the application on its own, with no partition table: the release publishes the whole flash beside it, named -merged.bin or .factory.bin"
+		return "the application on its own, with no partition table: the release publishes the whole flash beside it, named -merged.bin or .factory.bin, and a build of your own runs with its bootloader.bin and partitions.bin beside it"
 	}
 	return ""
 }

@@ -96,6 +96,12 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 			// already out in the world.
 			label, _ = session.NamedField(p, "version")
 		}
+		chosen := path
+		path, done, err := wholeFlash(path, board)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
 		if err := session.RefuseHalfAnImage(path, board); err != nil {
 			return nil, err
 		}
@@ -113,7 +119,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 		}
 		set.Source, _ = session.NamedField(p, "source")
 		if set.Source == "" {
-			set.Source = path
+			set.Source = chosen
 		}
 		if abs, err := filepath.Abs(set.Source); err == nil {
 			set.Source = abs

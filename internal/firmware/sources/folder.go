@@ -45,6 +45,10 @@ func Folder(src Source) ([]Build, error) {
 	return out, err
 }
 
+// NameOf is what a build's path says it is: its own name, or for the file
+// PlatformIO always calls firmware, the environment it was built in.
+func NameOf(path string) (Build, bool) { return folderBuild(path, filepath.Base(path)) }
+
 // folderBuild is one file as a build: by its own name, or by the PlatformIO
 // environment it was built in.
 func folderBuild(p, name string) (Build, bool) {
@@ -60,7 +64,18 @@ func folderBuild(p, name string) (Build, bool) {
 	if m == nil {
 		return Build{}, false
 	}
-	b := Build{Board: m[1], File: name, Format: ext, Merged: strings.Contains(name, "merged")}
+	b := Build{Board: m[1], File: name, Format: ext, Merged: strings.Contains(name, "merged") || partsBeside(p)}
 	b.Role, b.Variant = role(strings.ToLower(m[2]), strings.ToLower(strings.TrimPrefix(m[3], "_")))
 	return b, true
+}
+
+// partsBeside is whether an ESP32 build left its bootloader and partition table
+// next to the application, which together are the whole flash.
+func partsBeside(p string) bool {
+	for _, part := range []string{"bootloader.bin", "partitions.bin"} {
+		if _, err := os.Stat(filepath.Join(filepath.Dir(p), part)); err != nil {
+			return false
+		}
+	}
+	return true
 }

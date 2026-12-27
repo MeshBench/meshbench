@@ -132,8 +132,13 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		if f.b.Runs == sources.RunsHere {
 			board = ""
 		}
+		path, done, err := wholeFlash(f.path, board)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
-		if _, err := cat.Import(f.path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
+		if _, err := cat.Import(path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
 			return nil, fmt.Errorf("it could not go in the library: %s", plain.Why(err))
 		}
 		fillLibrary(s, w)
