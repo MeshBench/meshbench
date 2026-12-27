@@ -3,6 +3,7 @@
   // times each is repeated, then run it. Everything shown is read back from
   // experiment.state, so what is listed here is what will run, not what was
   // typed; each control is one experiment verb.
+  import { untrack } from 'svelte';
   import { comparable } from './fwwords';
   import { B } from './api';
   import { D, openForm, toast } from './store.svelte';
@@ -43,7 +44,9 @@
   const OTHER = 'set:';
   let named = $state('');
   let values = $state('');
-  $effect(() => { const v = vary.find(x => x.Name === param); if (v) values = v.Defaults; else if (param === OTHER) values = ''; });
+  // Only when the setting changes: the list is read again every few seconds, and
+  // that put the defaults back over values somebody had typed.
+  $effect(() => { const name = param; untrack(() => { values = vary.find(x => x.Name === name)?.Defaults ?? ''; }); });
   // One arm per build, in one call: adding them one at a time crosses each
   // into the last and leaves a single arm claiming every build at once.
   const useBuilds = () => go('experiment.define', { arms: JSON.stringify(picked.map(b => ({ label: b.replace(/^repeater-/, ''), repeater_version: b }))) });

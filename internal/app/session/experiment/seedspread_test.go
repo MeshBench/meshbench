@@ -70,3 +70,19 @@ func TestIdenticalSeedsInWaveformAreNotToldToSwitchToWaveform(t *testing.T) {
 		t.Errorf("the advice ignores the mode that ran: %q", got)
 	}
 }
+
+// Three companions sending at once was told its seeds would not differ, and
+// then they did.
+func TestOnlyOneSenderIsToldItsSeedsMayAgree(t *testing.T) {
+	e := &experiment{Seeds: []uint64{1, 2, 3, 4}, Senders: []string{"Ana"}}
+	if e.seedsMayAgree(false) == "" {
+		t.Error("one sender over four seeds is not told they may agree")
+	}
+	if e.seedsMayAgree(true) != "" {
+		t.Error("waveform mode, where each seed has its own noise, is told they may agree")
+	}
+	e.Senders = append(e.Senders, "Bo", "Cai")
+	if say := e.seedsMayAgree(false); say != "" {
+		t.Errorf("three senders are told %q", say)
+	}
+}

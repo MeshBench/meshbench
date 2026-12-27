@@ -347,3 +347,14 @@ func spreadOf(rs []Result) float64 {
 	}
 	return (hi - lo) / 2 / mean
 }
+
+// seedsMayAgree is what to say as a sweep starts whose seeds are likely to give
+// one another's numbers. One sender only: several contend for the channel, and
+// which of them wins changes with the seed.
+func (e *experiment) seedsMayAgree(waveform bool) string {
+	if len(e.Seeds) < 2 || len(e.Senders) > 1 || waveform {
+		return ""
+	}
+	return "Running. With one sender the seeds may all give the same numbers: " +
+		"add another sender, or use waveform mode, to see how much is luck"
+}

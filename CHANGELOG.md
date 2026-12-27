@@ -258,6 +258,10 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Values typed for an experiment's setting stay as typed. The defaults came back
+  over them every few seconds
+- Starting an experiment says the seeds may agree only where one companion sends.
+  It said so for every one, and then the seeds differed
 - An experiment's verdict leads with how far the message got, where the arms
   differ on it. It gave whichever figure moved most, so a setting that reached a
   third more of the mesh was reported as a rise in redundant relays. It also
