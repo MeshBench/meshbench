@@ -168,7 +168,7 @@ func (e *EmulatedNode) buildBootloaderHeld(base uint32) BootloaderState {
 	}
 	st := BootloaderState{Bootloader: bootloaderIn(flash), From: "build", Fits: boardFits(flash, base),
 		Protocol: dfuProtocolIn(flash),
-		Note:     "The pinned build comes with this bootloader and SoftDevice, as its publisher has it installed on a real board before the build itself."}
+		Note:     "The pinned build needs this bootloader and SoftDevice, so the board is given them in place of its maker's before the build itself."}
 	if sd, ok := softDeviceIn(flash); ok {
 		st.SoftDevice = sd.Name()
 	}

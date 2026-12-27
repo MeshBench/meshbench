@@ -47,6 +47,9 @@ func written(flash []byte) []byte {
 type flashed struct {
 	img  []byte
 	base uint32
+	// dir is where an nRF52's board is kept, whose bootloader may have been
+	// flashed too.
+	dir string
 }
 
 // flashedESP32 is what a flasher wrote onto a blank ESP32, as the merged
@@ -101,10 +104,31 @@ func keepFlashed(st *state.Store, w *state.World, b *cabledBoard, f flashed, rol
 		return nil, err
 	}
 	cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
-	if _, err := cat.Import(path, b.board, role, version); err != nil {
+	img, err := cat.Import(path, b.board, role, version)
+	if err != nil {
+		return nil, err
+	}
+	boot, err := keepItsBootloader(img.URL, b.board, f)
+	if err != nil {
 		return nil, err
 	}
 	go func() { _, _ = st.Do(context.Background(), "firmware.rescan", nil) }()
 	w.Say(fmt.Sprintf("what was flashed onto %s is in the library as %s %s for %s", b.name, role, version, b.board))
-	return map[string]any{"kept": true, "board": b.board, "role": role, "version": version, "bytes": len(f.img)}, nil
+	return map[string]any{"kept": true, "board": b.board, "role": role, "version": version, "bytes": len(f.img), "bootloader": boot}, nil
+}
+
+// keepItsBootloader keeps the bootloader flashed onto the board with the build
+// that was flashed through it, so a node given the build starts behind the same
+// one. Empty where the board still holds its maker's.
+func keepItsBootloader(image, board string, f flashed) (string, error) {
+	if f.base == 0 {
+		return "", nil
+	}
+	boot, err := emulated.KeepInstalledBootloader(f.dir, board)
+	if err != nil || boot == "" {
+		return "", err
+	}
+	set := firmware.LoadBuildSettings(image)
+	set.Bootloader = boot
+	return boot, firmware.SaveBuildSettings(image, set)
 }

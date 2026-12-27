@@ -17,6 +17,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
 func registerFirmwareDetail(st *state.Store, s *session.Sim) {
@@ -122,6 +123,11 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			}
 			set.Symbols = sym
 		}
+		if boot, ok := session.NamedField(p, "bootloader"); ok {
+			if err := emulated.SetBootloader(&set, boot, in.Path); err != nil {
+				return nil, err
+			}
+		}
 		if on, ok := session.BoolOf(p, "card_required"); ok {
 			set.CardRequired = on
 		}
@@ -144,7 +150,7 @@ func registerFirmwareUpdate(st *state.Store, s *session.Sim) {
 			"role": in.Role, "version": in.Version, "board": in.Board,
 			"path": in.Path, "renamed": renamed, "repinned": repinned,
 			"settings": map[string]any{
-				"notes": set.Notes, "symbols": set.Symbols,
+				"notes": set.Notes, "symbols": set.Symbols, "bootloader": set.Bootloader,
 				"card_required": set.CardRequired, "dialect": dialectName(set),
 				"linux": set.Linux,
 			},

@@ -374,6 +374,7 @@
     "firmware.source.fetched": "",
     "node.bootloader": "node.bootloader()",
     "node.bootloader_restore": "node.restore_bootloader()",
+    "node.bootloader_use": "node.use_bootloader(path)",
     "node.linux": "node.linux(launch=)",
     "edit.undo": "wb.call(\"edit.undo\")",
     "edit.redo": "wb.call(\"edit.redo\")",

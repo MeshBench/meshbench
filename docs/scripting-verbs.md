@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**308**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **362**<!--verbdoc:total-->
+**309**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **363**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **308**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **362**<!--verbdoc:total--> registered in
+- **309**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **363**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -135,6 +135,7 @@ Two verbs are **not** in this table:
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
 | `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note` | `node.bootloader()` |
 | `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored` | `node.restore_bootloader()` |
+| `node.bootloader_use` | *a bare string*, `node` string, `path` string | `node`, `chosen` | `node.use_bootloader(path)` |
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool, `show` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `native_debug`, `note` | `node.debug(wait=, port=, off=)` |
@@ -278,7 +279,7 @@ Two verbs are **not** in this table:
 | `firmware.start` | — | `starting` | `wb.firmware.start()` |
 | `firmware.started` | — | `running`, `playing` | *none* — the firmware starter reporting back |
 | `firmware.state` | — | `running`, `nodes`, `total`, `starting`, `failed` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
-| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `dialect` string, `linux` object, `notes` string, `symbols` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|notes=\|linux=)` |
+| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `dialect` string, `linux` object, `notes` string, `symbols` string, `bootloader` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|notes=\|linux=)` |
 | `firmware.watch` | *a bare string*, `version` string, `role` string, `board` string, `on` bool | `version`, `board`, `source`, `watching` | `wb.firmware.watch(version, board=None, on=True)` |
 | `firmware.watching` | — | `builds`, `count` | `wb.firmware.watching()` |
 | `firmware.window` 🪟 | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board` | `wb.firmware.window(build)` |
@@ -328,7 +329,7 @@ Two verbs are **not** in this table:
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
 | `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
 | `usb.blank.boards` | `board` string | `boards`, `needs` | `wb.firmware.blank_boards()` |
-| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
+| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes`, `bootloader` | `wb.firmware.keep_blank(role, version)` |
 | `usb.blank.reset` | — | — | *none* — a blank board's control lines restarting it, through the store |
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |

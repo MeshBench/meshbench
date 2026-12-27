@@ -3253,6 +3253,11 @@
           "name": "symbols",
           "type": "string",
           "what": "the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF"
+        },
+        {
+          "name": "bootloader",
+          "type": "string",
+          "what": "the bootloader an nRF52 build is installed behind on a real board, where that is not the board maker's: a .zip update package or a .hex, with the SoftDevice in it. Empty goes back to the maker's. Refused where the file holds no bootloader or no SoftDevice, where its SoftDevice is not the one the build is made for, and for an ESP32 build, whose bootloader is part of its image"
         }
       ],
       "returns": [
@@ -3305,7 +3310,7 @@
         "source",
         "watching"
       ],
-      "answers": "The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
+      "answers": "The file is looked at every two seconds, and so is the file its bootloader was chosen from, where it has one. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
       "example": {
         "params": {
           "board": "Xiao_nrf52",
@@ -4299,6 +4304,34 @@
       "example": {
         "params": {
           "node": "West Lomond"
+        }
+      }
+    },
+    "node.bootloader_use": {
+      "what": "run the build a node is on behind a bootloader of your own, for a firmware that does not run behind the maker's",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the emulated nRF52 node"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "what": "the bootloader: the .zip update package or the .hex its maker publishes, with the SoftDevice in it. Absent or empty takes a chosen one away. Refused where it holds no bootloader or no SoftDevice, and where its SoftDevice is not the one the build is made for"
+        }
+      ],
+      "returns": [
+        "node",
+        "chosen"
+      ],
+      "answers": "Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated nRF52 board.",
+      "example": {
+        "params": {
+          "node": "West Lomond",
+          "path": "/home/me/fleet_bootloader_signed.zip"
         }
       }
     },
@@ -7922,9 +7955,10 @@
         "board",
         "role",
         "version",
-        "bytes"
+        "bytes",
+        "bootloader"
       ],
-      "answers": "When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds.",
+      "answers": "When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds. A bootloader flashed onto the board in place of its maker's is kept with the build, so every node given the build starts behind it: `bootloader` names it, and is empty where the board still holds its maker's.",
       "example": {
         "params": "simple_repeater",
         "what": "keep the repeater the web flasher wrote"

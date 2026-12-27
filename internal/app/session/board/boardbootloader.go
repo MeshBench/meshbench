@@ -14,6 +14,8 @@ import (
 type heldBootloader interface {
 	BootloaderHeld() emulated.BootloaderState
 	RestoreBootloader() error
+	ChooseBootloader(file string) error
+	CheckBootloader(file string) error
 }
 
 // registerBoardBootloader: what a board holds beneath its application, and
@@ -48,6 +50,33 @@ func registerBoardBootloader(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		return map[string]any{"node": name, "restored": true}, nil
+	})
+}
+
+// registerBoardBootloaderUse: a bootloader of somebody's own beneath the build
+// a node runs. It is the build's from then on, whichever node runs it.
+func registerBoardBootloaderUse(st *state.Store, s *session.Sim) {
+	st.Handle("node.bootloader_use", func(w *state.World, p any) (any, error) {
+		name, held, err := bootloaderOf(s, p, "node.bootloader_use")
+		if err != nil {
+			return nil, err
+		}
+		path, _ := session.StringField(p, "path")
+		// Judged before the board is stopped, so a file that will not do leaves
+		// it running.
+		if err := held.CheckBootloader(path); err != nil {
+			return nil, err
+		}
+		if err := s.StopFirmware(w, name, "changing its bootloader"); err != nil {
+			return nil, err
+		}
+		if err := held.ChooseBootloader(path); err != nil {
+			return nil, err
+		}
+		if err := s.StartFirmware(w, name, "behind its bootloader"); err != nil {
+			return nil, err
+		}
+		return map[string]any{"node": name, "chosen": path != ""}, nil
 	})
 }
 

@@ -434,7 +434,9 @@ while LoRa traffic is heavy. The workbench connects to a board's Bluetooth as a
 phone would, and a repeater's only for an update, which it takes through the
 board maker's own bootloader. That bootloader is fetched for the RAK4631, the
 Heltec T114, the Seeed XIAO nRF52840 and the SenseCAP Solar P1, and not for the
-Heltec T096 or Mesh Solar, whose maker publishes none; a board that has it
+Heltec T096 or Mesh Solar, whose maker publishes none. A bootloader of
+somebody's own goes beneath a build in its place when it is chosen for the
+build, flashed over USB or installed by an update. A board that has one
 boots MBR, bootloader, then the application, and its
 settings page is written as a `.uf2` flash leaves it, with the application's
 CRC left unchecked. An update over Bluetooth runs at the emulated radio's
@@ -895,6 +897,11 @@ its screens, takes the trackball and its button, transmits and receives, plays
 its tones to nobody, and pairs over Bluetooth. Touching the screen has shown no
 reaction, and whether that build reads the touch panel at all has not been
 established.
+
+Its XIAO ESP32-S3 companion starts and advertises over Bluetooth, and no
+pairing with it has completed: it asks for a PIN, the board has no screen, and
+the connection is dropped for 123456. Its USB port carries its log and answers
+every companion command as unsupported, so there is no other way in.
 
 ### 3.5e wadamesh, and the state of the third-party bring-ups
 

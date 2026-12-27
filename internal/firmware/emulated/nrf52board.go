@@ -229,6 +229,28 @@ func (e *EmulatedNode) forgetOtherBoard() error {
 	return os.WriteFile(mark, []byte(e.BoardName), 0o644)
 }
 
+// forgetOtherBootloader drops what is kept when the pinned build brings a
+// bootloader other than the one the board was last given, so a developer's
+// rebuilt bootloader is on the board as it would be programmed there. An update
+// the board took since stays, while the build's own is the same.
+func (e *EmulatedNode) forgetOtherBootloader() error {
+	mark := filepath.Join(e.Dir, "board.boot")
+	if !e.BuildBootloader {
+		if err := os.Remove(mark); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	name := filepath.Base(e.BoardBootloader)
+	if was, err := os.ReadFile(mark); err == nil && string(was) == name {
+		return nil
+	}
+	if err := e.RestoreBootloader(); err != nil {
+		return fmt.Errorf("firmware: clearing the last bootloader: %w", err)
+	}
+	return os.WriteFile(mark, []byte(name), 0o644)
+}
+
 // updateUnfinished reports a bootloader that erased this build's application
 // for an update and has had no application since.
 func (e *EmulatedNode) updateUnfinished() bool {

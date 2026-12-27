@@ -115,7 +115,7 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		set := firmware.LoadBuildSettings(src)
 		if own := set.BootloaderPath(); own != "" {
 			if _, err := os.Stat(own); err != nil {
-				return nil, fmt.Errorf("%s runs behind its own bootloader, which is no longer on this computer: download the build again", spec.Firmware.Version)
+				return nil, fmt.Errorf("%s runs behind its own bootloader, which is no longer on this computer: choose it again on the build's page under Firmware, or download the build again", spec.Firmware.Version)
 			}
 			node.BoardBootloader, node.BuildBootloader = own, true
 		}

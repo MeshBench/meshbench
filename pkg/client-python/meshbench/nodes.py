@@ -325,6 +325,15 @@ class Node:
         """
         self._wb.call("node.bootloader_restore", {"node": self.name})
 
+    def use_bootloader(self, path: str = "") -> None:
+        """Restart this node with its build behind the bootloader in the file
+        at path, a .zip update package or a .hex with the SoftDevice in it,
+        for a firmware that does not run behind the maker's. An empty path
+        takes a chosen one away. The choice belongs to the build."""
+        self._wb.call(
+            "node.bootloader_use", {"node": self.name, "path": str(path)}
+        )
+
     def linux(self, launch=None) -> dict:
         """Read, or with ``launch`` set, this node's own command line and
         wiring for a build that is a program for a Linux board. ``launch`` is

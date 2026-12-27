@@ -34,7 +34,13 @@ Espressif's QEMU fork at -35.
 - **mesh-rs** is a firmware source, read from its own downloads page. Its
   nRF52 builds arrive as update packages with the bootloader and SoftDevice
   they need, and a node pinned to one starts behind that bootloader, as the
-  board does. Its ESP32 companions run too, on the T-Deck and the XIAO ESP32-S3
+  board does. Its T-Deck companion runs too, Bluetooth included
+- **A build can name the bootloader it needs**: **Choose bootloader…** under
+  **Needs** in a build's details, or in a node's Device controls, takes a `.zip`
+  or a `.hex`, and every node given the build starts behind it. Auto-reload
+  watches it too, and a board flashed over USB with a bootloader and then a
+  firmware is kept as both (`node.bootloader_use`, `firmware.update` with
+  `bootloader`)
 - **A PIN a board shows only while it pairs** can be typed when it appears:
   press **Connect** with no PIN, as on a phone (`bluetooth.connect` with `ask`,
   then `bluetooth.pin`)
@@ -310,7 +316,7 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
-- `mesh-rs`'s companions run on the emulated T-Deck and XIAO ESP32-S3. The
+- `mesh-rs`'s companion runs on the emulated T-Deck. The
   emulator did not know how firmware on `esp-radio` calls the Bluetooth
   controller, could not copy to or from external memory by DMA, did not report
   the end of what a peripheral sent, and never said the sound output had run

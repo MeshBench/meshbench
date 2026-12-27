@@ -59,7 +59,7 @@ func flashedNRF52(dir string) (flashed, string, error) {
 	if !ok {
 		return flashed{}, "nothing has been flashed onto it yet: the bootloader records an application only once a flasher's update has finished", nil
 	}
-	return flashed{img: img, base: base}, "", nil
+	return flashed{img: img, base: base, dir: dir}, "", nil
 }
 
 // forgetFlash makes a board out of the box: whatever a board of this name
@@ -67,6 +67,8 @@ func flashedNRF52(dir string) (flashed, string, error) {
 // does not.
 func forgetFlash(dir string) {
 	_ = os.Remove(filepath.Join(dir, "flash.bin.src"))
+	// And whatever bootloader it was given in place of its maker's.
+	_ = os.Remove(filepath.Join(dir, "board.bin"))
 	kept, _ := filepath.Glob(filepath.Join(dir, "flash-*.bin"))
 	for _, f := range kept {
 		_ = os.Remove(f)

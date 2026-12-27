@@ -26,6 +26,34 @@
       }
     }
   },
+  "node.bootloader_use": {
+    "what": "run the build a node is on behind a bootloader of your own, for a firmware that does not run behind the maker's",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the emulated nRF52 node"
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "what": "the bootloader: the .zip update package or the .hex its maker publishes, with the SoftDevice in it. Absent or empty takes a chosen one away. Refused where it holds no bootloader or no SoftDevice, and where its SoftDevice is not the one the build is made for"
+      }
+    ],
+    "returns": [
+      "node",
+      "chosen"
+    ],
+    "answers": "Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated nRF52 board.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "path": "/home/me/fleet_bootloader_signed.zip"
+      }
+    }
+  },
   "node.bootloader_restore": {
     "what": "put the maker's bootloader and SoftDevice back on the board",
     "params": [

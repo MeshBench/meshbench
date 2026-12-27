@@ -2,8 +2,6 @@ package firmwarelib
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -74,12 +72,14 @@ func registerFirmwareWatch(st *state.Store, s *session.Sim) {
 			if !r.OnDisk || !r.Settings.Watch {
 				continue
 			}
-			if _, ok := wt.took[r.Path]; !ok {
-				wt.took[r.Path] = r.Settings.SourceSum
+			key := takenFrom(r.Path, r.Settings)
+			if _, ok := wt.took[key]; !ok {
+				wt.took[key] = r.Settings.SourceSum
 			}
 			out = append(out, map[string]any{
 				"version": r.Version, "role": r.Role, "board": r.Board,
-				"source": r.Settings.Source, "source_sum": wt.took[r.Path],
+				"source": r.Settings.Source, "bootloader_source": r.Settings.BootloaderSource,
+				"source_sum": wt.took[key],
 			})
 		}
 		return map[string]any{"builds": out, "count": len(out)}, nil
@@ -117,12 +117,19 @@ func reload(st *state.Store, s *session.Sim, w *state.World, p any) (any, error)
 	if err := replaceBuild(set.Source, row.Path, f, row.Board == ""); err != nil {
 		return nil, err
 	}
-	set.SourceSum, _ = fileSum(set.Source)
+	was := set.Bootloader
+	if set.BootloaderSource != "" {
+		if set.Bootloader, err = emulated.KeepBootloader(set.BootloaderSource, row.Path); err != nil {
+			return nil, fmt.Errorf("its bootloader: %w", err)
+		}
+	}
+	set.SourceSum, _ = set.Sum()
 	if err := firmware.SaveBuildSettings(row.Path, set); err != nil {
 		return nil, err
 	}
-	watcherOf(s).took[row.Path] = set.SourceSum
+	watcherOf(s).took[takenFrom(row.Path, set)] = set.SourceSum
 	fillLibrary(s, w)
+	dropBootloader(w, was)
 	restarted := []string{}
 	for _, n := range s.Nodes() {
 		if n.Firmware.Version != row.Version || n.Firmware.Board != row.Board || s.Engine() == nil {
@@ -139,6 +146,25 @@ func reload(st *state.Store, s *session.Sim, w *state.World, p any) (any, error)
 	}
 	w.Say(fmt.Sprintf("took %s again from %s; restarting %d running nodes on it", row.Version, filepath.Base(set.Source), len(restarted)))
 	return map[string]any{"version": row.Version, "board": row.Board, "source": set.Source, "restarted": restarted}, nil
+}
+
+// takenFrom names a build with the files it is taken from, so choosing it
+// another bootloader starts from that file as it was when chosen.
+func takenFrom(path string, set firmware.BuildSettings) string {
+	return path + "\x00" + set.BootloaderSource
+}
+
+// dropBootloader removes a kept bootloader no build uses any more, so one
+// rebuilt all day does not leave a file behind for every rebuild.
+func dropBootloader(w *state.World, name string) {
+	for _, r := range w.Library {
+		if r.Settings.Bootloader == name {
+			return
+		}
+	}
+	if emulated.ChosenBootloader(name) {
+		_ = os.Remove(firmware.BuildSettings{Bootloader: name}.BootloaderPath())
+	}
 }
 
 func boardOrHost(b string) string {
@@ -190,20 +216,4 @@ func copyOut(src, dst string) error {
 		return err
 	}
 	return out.Close()
-}
-
-// fileSum is a file's SHA-256, which is what decides that a build changed: a
-// build tool touches its output on a build that changed nothing, and that is
-// not a reason to restart a bench.
-func fileSum(path string) (string, error) {
-	f, err := os.Open(path) //nolint:gosec // the file a build was imported from
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
 }

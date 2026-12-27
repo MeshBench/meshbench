@@ -75,7 +75,7 @@ func (e *EmulatedNode) underApplication(family string) (flashPlan, error) {
 // the bootloader, where only a SoftDevice goes on a blank board.
 func carriesSoftDevice(rs []Region) bool {
 	for _, r := range rs {
-		if r.Addr >= nrf52MBREnd && r.Addr < nrf52BootloaderBase {
+		if r.Addr < nrf52BootloaderBase && r.Addr+uint32(len(r.Data)) > nrf52MBREnd {
 			return true
 		}
 	}

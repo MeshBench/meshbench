@@ -2,6 +2,7 @@
   // The parts of a node that are about the device rather than the mesh: the
   // card in its slot, what it is told when it boots, and the debugger. Each
   // is asked of the node when the tab opens, not assumed.
+  import { pickOpen } from './parts.svelte';
   import { leaf } from './paths';
   import { untrack } from 'svelte';
   import { S, toast } from './store.svelte';
@@ -42,6 +43,13 @@
     sure = false;
     const v = await ask('node.bootloader_restore');
     if (v) toast(`${node} restarted behind its maker's bootloader`);
+  }
+  async function useBootloader() {
+    const path = await pickOpen('Bootloader (.zip or .hex)', '*.zip;*.hex');
+    if (!path) return;
+    if (await ask('node.bootloader_use', { path })) toast(`${node} restarted behind the bootloader you chose`);
+    const r = await api.Do('node.bootloader', { node });
+    if (r.ok) held = r.value;
   }
   const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', build: 'Comes with its build', none: 'None' };
   const PROTOCOL: Record<string, string> = {
@@ -103,7 +111,8 @@
         <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
       {/if}
     {/if}
-    <p class="note tell">The board keeps these when its build changes; only an update replaces them.</p>
+    <p class="row"><button type="button" class="btn" title="For a firmware that needs its own. The choice stays with the build, and what the board stored is kept." onclick={useBootloader}>Choose bootloader…</button></p>
+    <p class="note tell">The board keeps these when its build changes. An update replaces them, and so does a bootloader you choose.</p>
   </section>
 {/if}
 {#if wiring && Object.keys(wiring).length}

@@ -30,6 +30,12 @@
     const p = await pickOpen('Symbols (ELF)', '*');
     if (p) await update({ symbols: p });
   }
+  const leaf = (p: string) => p.split(/[\\/]/).pop();
+  // The bootloader the build goes behind, where that is not the board maker's.
+  async function bootloader() {
+    const p = await pickOpen('Bootloader (.zip or .hex)', '*.zip;*.hex');
+    if (p) await update({ bootloader: p });
+  }
   // Taking it again from the file it came from, now or whenever that file
   // changes: firmware.reload and firmware.watch.
   async function watch(on: boolean) {
@@ -58,10 +64,10 @@
     <dl>
       <dt>Role</dt><dd>{row.role.replace(/_/g, ' ')}</dd>
       <dt>Runs as</dt><dd>{d.native ? (d.linux ? (d.linux_runs_in === 'a Linux VM' ? 'a Linux VM on this computer' : 'this machine, as a Linux board') : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
-      {#if d.bootloader}<dt>Bootloader</dt><dd title="Installed on the board before this build, in place of its maker's">its own, <span class="p">{d.bootloader}</span></dd>{/if}
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
-      <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>
+      <dt>Needs</dt><dd class="needs"><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> A card to start</label>
+        {#if d.bootloader || /\.uf2$/i.test(d.path)}<div class="symrow" title="What the board starts this build behind. Every node running the build gets it.">{#if d.bootloader}<span>Its own bootloader <span class="p">{leaf(d.bootloader)}</span></span><button type="button" class="btn ghost" onclick={() => update({ bootloader: '' })}>Use the maker's</button>{:else}<span class="dim">The maker's bootloader</span>{/if}<button type="button" class="btn" onclick={bootloader}>Choose bootloader…</button></div>{/if}</dd>
       {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
         <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}
@@ -81,6 +87,7 @@
   label{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;font-size:13px}label span{color:var(--dim)}
   input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
   dl{display:grid;grid-template-columns:70px 1fr;gap:4px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
+  .needs{display:flex;flex-direction:column;gap:6px}
   .p{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;color:var(--dim)}
   .symrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}
   .sw{display:flex;gap:6px;align-items:center}

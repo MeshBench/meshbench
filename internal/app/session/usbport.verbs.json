@@ -137,9 +137,10 @@
       "board",
       "role",
       "version",
-      "bytes"
+      "bytes",
+      "bootloader"
     ],
-    "answers": "When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds.",
+    "answers": "When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds. A bootloader flashed onto the board in place of its maker's is kept with the build, so every node given the build starts behind it: `bootloader` names it, and is empty where the board still holds its maker's.",
     "example": {
       "params": "simple_repeater",
       "what": "keep the repeater the web flasher wrote"
