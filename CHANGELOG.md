@@ -264,6 +264,12 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- An nRF52 board asked to restart into its bootloader, or to reboot, no longer
+  hangs now and then: the emulator kept the interrupt mask the old program had
+  set, and the bootloader stopped at its first call (Renode
+  `meshbench-20261227`)
+- A board's Bluetooth card gives one time left for an update, and its text the
+  width of the panel
 - A build chosen while a board is still starting is the one it ends up running.
   The board stayed on the build before it, and MeshBench named the new one
 - **Computer, over a serial port** says which port it opened, as the network one

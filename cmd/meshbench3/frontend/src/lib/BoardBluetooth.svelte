@@ -70,7 +70,7 @@
       {:else if working}
         <span>The board has to advertise, accept the connection and check the PIN. On an emulated board that takes a few seconds.</span>
       {:else if updating}
-        <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader${link.left_s != null ? `, about ${link.left_s < 90 ? `${Math.max(1, link.left_s)} seconds` : `${Math.round(link.left_s / 60)} minutes`} left` : ''}. A whole image takes around ten minutes, as Bluetooth is slow.` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
+        <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader${link.left_s != null ? `, about ${link.left_s < 90 ? `${Math.max(1, link.left_s)} seconds` : `${Math.round(link.left_s / 60)} minutes`} left` : ''}.${link.left_s == null ? ' A whole image takes around ten minutes, as Bluetooth is slow.' : ''}` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
       {:else if link.state === 'updated'}
         <span>The bootloader took the whole image, checked it and started the new build. It does that without resetting the board, so the board's USB console stays quiet until a reset.</span>
       {:else if link.companion}
@@ -98,12 +98,12 @@
         <button type="button" class="btn pri" onclick={async () => toast((await api.Do('board.reset', { node })).said)}>Reset the board</button>
       {/if}
       {#if link.update === 'ready'}
-        <div class="row">
+        <div class="act">
           <button type="button" class="btn" onclick={update}>Update over Bluetooth…</button>
           <span>Sends an update package, the .zip MeshCore publishes beside each nRF52 build, as a phone's DFU app does.</span>
         </div>
       {:else if link.update === 'bootloader'}
-        <div class="row">
+        <div class="act">
           <button type="button" class="btn" onclick={fetchBootloader}>Fetch the bootloader</button>
           <span>Updates over Bluetooth go to the board's own bootloader, which {node} booted without. Fetch it, then restart the node.</span>
         </div>
@@ -123,6 +123,7 @@
   i.on{background:var(--pass)}
   i.busy{background:var(--warn)}
   .row{display:flex;gap:8px;align-items:center}
+  .act{display:flex;flex-direction:column;gap:6px}
   .pin{width:7.5em;font:13px var(--mono);letter-spacing:.12em;padding:5px 8px;border:1px solid var(--line);border-radius:min(6px,var(--round));background:var(--sunk);color:inherit}
   progress{width:100%;height:6px}
   .err{color:var(--fail)}
