@@ -15,7 +15,7 @@
 
   let { tab }: { tab: string } = $props();
   const evs = $derived(FR.events);
-  const pk = $derived(opened(FR.view?.packet));
+  const pk = $derived(opened(FR.view?.packet) as any);
   function open(id: number) { if (id) { FR.do('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
   // Events can be held still to read while the run goes on, and searched by
   // node, outcome or detail; held, the list says how many have come since.
