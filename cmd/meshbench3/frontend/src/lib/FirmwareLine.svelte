@@ -22,10 +22,12 @@
   async function get(b: Build) {
     if (!b.fetch) return;
     const r = await fetchFor(B, b.fetch.verb, b.fetch.params, k(b));
-    toast(r.ok ? `Downloaded ${plainVersion(b.version)}` : r.said);
+    toast(r.ok ? `${local(b) ? 'Added' : 'Downloaded'} ${plainVersion(b.version)}` : r.said);
     await onchange();
   }
   const own = $derived(line.source === 'yours');
+  // A build in a followed folder is already on this computer: it is added to the library, not downloaded.
+  const local = (b: Build) => !b.url;
 </script>
 
 <div class="line">
@@ -37,12 +39,12 @@
       <div class="b">
         <span class="v" class:quiet={!b.newest && !b.on_disk}>{plainVersion(b.version)}</span>
         <span class="m">{[b.newest ? 'newest' : b.pre ? 'pre-release' : '', day(b.released), size(b.bytes)].filter(Boolean).join(', ')}</span>
-        <span class="s">{#if b.in_use}<em>{b.in_use} {b.in_use === 1 ? 'node runs' : 'nodes run'} it</em>{:else if b.on_disk && !own}Downloaded{/if}</span>
+        <span class="s">{#if b.in_use}<em>{b.in_use} {b.in_use === 1 ? 'node runs' : 'nodes run'} it</em>{:else if b.on_disk && !own}{local(b) ? 'Added' : 'Downloaded'}{/if}</span>
         <span class="a">
           {#if b.on_disk}
             <button type="button" class="btn ghost" aria-expanded={open === id(b) && what === 'more'} onclick={() => show(b, 'more')}>Details</button>
             <button type="button" class="btn" aria-expanded={open === id(b) && what === 'use'} onclick={() => show(b, 'use')}>Use on…</button>
-          {:else if b.fetch}<button type="button" class="btn" disabled={going(b)} title={b.sha256 ? 'Checked against the published checksum' : undefined} onclick={() => get(b)}>{going(b) ? 'Downloading…' : 'Download'}</button>
+          {:else if b.fetch}<button type="button" class="btn" disabled={going(b)} title={b.sha256 ? 'Checked against the published checksum' : undefined} onclick={() => get(b)}>{local(b) ? 'Add' : going(b) ? 'Downloading…' : 'Download'}</button>
           {:else}<span class="why" title={b.why}>Real hardware only</span>{/if}
         </span>
       </div>

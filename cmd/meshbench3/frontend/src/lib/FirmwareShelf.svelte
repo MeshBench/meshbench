@@ -45,7 +45,7 @@
 </script>
 
 {#snippet dev(d: Device)}
-  <button type="button" class="d" aria-current={!finding && device === d.device} onclick={() => pick(d.device)}>
+  <button type="button" class="d" aria-label={d.on_disk ? `${name(d.device)}, ${d.on_disk} downloaded` : name(d.device)} aria-current={!finding && device === d.device} onclick={() => pick(d.device)}>
     <BoardGlyph host={d.device === HOST} screen={profiles[d.device]?.screen} size={24} />
     <span>{name(d.device)}</span>{#if d.on_disk}<small title={`${d.on_disk} downloaded`}>{d.on_disk}</small>{/if}
   </button>
