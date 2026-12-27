@@ -20,6 +20,9 @@ func TestNewerOrdersPreReleasesTheWaySemverDoes(t *testing.T) {
 		{"0.0.11-dev.4", "0.0.11-dev.3", false},
 		{"0.0.11-dev.9", "0.0.11-dev.10", true}, // numbers as numbers
 		{"0.0.11-dev.3", "0.0.11-dev.3", false},
+		{"0.5.0", "3.0.0-alpha.1", true},
+		{"3.0.0-alpha.1", "3.0.0-alpha.2", true},
+		{"3.0.0-alpha.2", "3.0.0", true},
 		{"", "0.0.11-dev.1", false}, // a working copy is never behind
 		{"0.0.11-dev.3", "0.0.12", true},
 	} {

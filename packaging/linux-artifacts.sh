@@ -18,6 +18,10 @@ set -euo pipefail
 tree=${1:?the assembled tree to package}
 variant=${2:?bundled or compact}
 version=${3:?the version, for the deb}
+# Debian reads what follows a dash as a packaging revision, which makes
+# 3.0.0-alpha.1 newer than the 3.0.0 it leads to. A tilde sorts before nothing
+# at all, so the finished release is offered to somebody on its alpha.
+debversion=${version/-/\~}
 out=${4:?where the artifacts go}
 
 case "$variant" in
@@ -168,7 +172,7 @@ cp "$here/packaging/io.github.meshbench.meshbench.metainfo.xml" "$deb/usr/share/
 
 cat > "$deb/DEBIAN/control" <<CONTROL
 Package: ${pkg}
-Version: ${version}
+Version: ${debversion}
 Section: science
 Priority: optional
 Architecture: amd64

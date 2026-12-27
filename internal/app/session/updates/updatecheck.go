@@ -66,7 +66,7 @@ func registerCheck(st *state.Store, s *session.Sim) {
 	// everything else the store is doing.
 	st.Handle("update.status", func(w *state.World, _ any) (any, error) {
 		w.Update.Allowed, w.Update.Asked = s.UpdateConsent()
-		return statusWire(w.Update, w.Update.Allowed, w.Update.Asked), nil
+		return statusWire(w.Update, s.UpdateChannel(), w.Update.Allowed, w.Update.Asked), nil
 	})
 
 	st.Handle("update.check", func(w *state.World, _ any) (any, error) {
@@ -78,7 +78,7 @@ func registerCheck(st *state.Store, s *session.Sim) {
 			w.Update = workingCopy()
 			w.Update.Allowed, w.Update.Asked = allowed, asked
 			w.Say(w.Update.Why)
-			return statusWire(w.Update, allowed, asked), nil
+			return statusWire(w.Update, s.UpdateChannel(), allowed, asked), nil
 		}
 		startCheck(st, s)
 		return map[string]any{"checking": true, "build": version.Release()}, nil
@@ -93,7 +93,7 @@ func registerCheck(st *state.Store, s *session.Sim) {
 		w.Update = u
 		s.SetUpdateChecked(w, time.Now())
 		w.Say(checkWords(u))
-		return statusWire(u, u.Allowed, u.Asked), nil
+		return statusWire(u, s.UpdateChannel(), u.Allowed, u.Asked), nil
 	})
 }
 

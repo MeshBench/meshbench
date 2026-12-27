@@ -22,13 +22,15 @@ func available(u state.Update) bool {
 	return update.Newer(version.Release(), u.Latest) && u.Asset != ""
 }
 
-// statusWire is the whole answer, in the shape the socket carries.
-func statusWire(u state.Update, allowed, asked bool) map[string]any {
+// statusWire is the whole answer, in the shape the socket carries. channel is
+// the one chosen, which is what the next check asks for: the one the last check
+// asked is empty until there has been one, and stale once somebody switches.
+func statusWire(u state.Update, channel string, allowed, asked bool) map[string]any {
 	return map[string]any{
 		"build":     version.Release(),
 		"latest":    u.Latest,
 		"tag":       u.Tag,
-		"channel":   u.Channel,
+		"channel":   channel,
 		"newer":     update.Newer(version.Release(), u.Latest),
 		"available": available(u),
 		"notes":     u.Notes,

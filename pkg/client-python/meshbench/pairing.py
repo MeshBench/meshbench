@@ -35,13 +35,17 @@ def release() -> str:
 
 
 def tag_spelling(version: str) -> str:
-    """PEP 440's ``X.Y.Z.devN`` as the tag spells it, ``X.Y.Z-dev.N``.
+    """PEP 440's ``X.Y.Z.devN`` as the tag spells it, ``X.Y.Z-dev.N``, and its
+    ``X.Y.ZaN`` as ``X.Y.Z-alpha.N``.
 
     Anything else, a plain release included, is returned as it came.
     """
     base, dot, dev = version.rpartition(".dev")
     if dot and base and dev.isdigit():
         return f"{base}-dev.{dev}"
+    base, letter, alpha = version.rpartition("a")
+    if letter and base[-1:].isdigit() and alpha.isdigit():
+        return f"{base}-alpha.{alpha}"
     return version
 
 

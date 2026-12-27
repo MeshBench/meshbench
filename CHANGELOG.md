@@ -28,6 +28,8 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Alphas**, on the development channel: `X.Y.Z-alpha.N`, with clients to match.
+  The version running is shown above the update controls
 - **A Breadboard skill for coding agents**, which places nodes, sets the links,
   sends a message and puts firmware on an emulated board. The skills open the
   window and ask first, and run without one only when somebody wants that
@@ -271,6 +273,11 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **The update channel can be changed from the window.** The button for early
+  releases asked for a channel the session does not have, and the panel showed
+  the channel of the last check rather than the one chosen
+- **One pre-release installs over another on Windows**, and a finished release
+  over its own pre-release on Debian and Ubuntu
 - **A command typed in a Breadboard console finds a contact by the name on
   screen.** `msg Bob hello` was refused as an unknown contact while `contacts`
   listed Bob
