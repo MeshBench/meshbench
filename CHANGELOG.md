@@ -277,6 +277,9 @@ Espressif's QEMU fork at -33.
 - **Ground that has been downloaded is all used.** Now and then the last few
   squares under the links were skipped, and the network went on saying part of
   its ground was missing.
+- **Emulated boards and Linux builds start on Windows in developer mode**, or
+  where MeshBench runs as an administrator. A fetched emulator was found by a
+  link with no `.exe` on it, which Windows cannot start.
 - **Connecting an app to a node that is not running** says to press Play first,
   and the Info box names a two-line button by its first line.
 - **Guided steps name their button.** Sending a message is **Send**, placing a

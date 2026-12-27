@@ -220,11 +220,22 @@ func findIn(dir string, candidates []string) (string, bool) {
 	for _, sub := range subdirs {
 		for _, cand := range candidates {
 			if p := filepath.Join(dir, sub, cand); fileExists(p) && whole(p) {
-				return p, true
+				return behind(p), true
 			}
 		}
 	}
 	return "", false
+}
+
+// behind is the file a link leads to. A fetch leaves a link named for the tool,
+// with no extension, and Windows starts no program by a name without one: where
+// it allows the link at all, in developer mode or to an administrator, every
+// start through it failed with the emulator installed.
+func behind(p string) string {
+	if real, err := filepath.EvalSymlinks(p); err == nil {
+		return real
+	}
+	return p
 }
 
 // whole is whether an unpacked Renode has its own files beside it. A download
