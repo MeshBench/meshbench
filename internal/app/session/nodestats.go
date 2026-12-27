@@ -277,9 +277,11 @@ func stopNodeOn(eng *engine.Engine, name string) error {
 	if fw == nil {
 		return fmt.Errorf("%s is not running firmware", name)
 	}
-	err := fw.Close()
+	// Marked before the close, which can take seconds. Marked after it, a
+	// start that ran meanwhile brought the node up and then had it called off:
+	// it sent, answered its console, and heard nothing again.
 	eng.KeepDown(name, true)
-	return err
+	return fw.Close()
 }
 
 // startNode brings one node's firmware up again.

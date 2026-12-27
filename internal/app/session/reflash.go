@@ -103,6 +103,7 @@ func runsBuild(eng *engine.Engine, name string) bool {
 // if it is up on another.
 func (s *Sim) bringUpOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
 	if runsBuild(eng, name) {
+		eng.KeepDown(name, false) // up, so its radio is on
 		return nil
 	}
 	_ = stopNodeOn(eng, name) // not running is not a failure: see Reflash

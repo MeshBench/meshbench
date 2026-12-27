@@ -261,6 +261,8 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A node given another build while the run plays goes on hearing the mesh. It could
+  send and answer its console, and was never offered another message
 - Values typed for an experiment's setting stay as typed. The defaults came back
   over them every few seconds
 - Starting an experiment says the seeds may agree only where one companion sends.

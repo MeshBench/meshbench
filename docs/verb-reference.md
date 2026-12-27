@@ -2734,7 +2734,7 @@ Put somebody's own build into the library, which is how a change is tested again
 
 | parameter | type | | what |
 |---|---|---|---|
-| `path` | string | required, primary | the file to import; refused when absent, and an ESP32 board's application-only .bin is refused too, because a board starts from the whole flash image |
+| `path` | string | required, primary | the file to import; refused when absent, and an ESP32 board's application-only .bin too, unless the bootloader and partition table PlatformIO leaves beside it are there to join it to, because a board starts from the whole flash image |
 | `role` | string | required | the role it is imported as; refused when absent |
 | `board` | string | optional | the board it is for; absent means a build for this machine |
 | `label` | string | optional | what the library will know it by and what a node pins; absent, it is stamped with a timestamp so a second import does not replace the first in place |

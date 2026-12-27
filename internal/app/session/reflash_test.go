@@ -43,6 +43,29 @@ func TestANodeAlreadyUpOnItsNewBuildIsNotAFailure(t *testing.T) {
 	}
 }
 
+// A start that brought the node up while the build change was still closing its
+// old program left it marked as switched off: it sent, answered its console,
+// and was never offered another message.
+func TestANodeUpAfterItsBuildChangedIsNotLeftDeaf(t *testing.T) {
+	t.Setenv(fakenative.EnvMode, fakenative.ModeAttach)
+	t.Setenv(firmware.EnvNativeBinary, fakenative.Path())
+	t.Setenv(firmware.EnvNodeFS, t.TempDir())
+	st, s := state.New(10), &Sim{gpuAsked: true}
+	Register(st, s)
+	s.build([]scenario.Node{repeaterNode("R5")}, 869.618)
+	t.Cleanup(s.Close)
+	if err := s.eng.AttachNative(t.Context(), 1); err != nil {
+		t.Fatal(err)
+	}
+	s.eng.KeepDown("R5", true)
+	if err := s.bringUpOn(t.Context(), s.eng, "R5", 1); err != nil {
+		t.Fatal(err)
+	}
+	if s.eng.IsKeptDown("R5") {
+		t.Error("the node is running, and the engine still counts it as switched off")
+	}
+}
+
 // A build chosen while the bench was still being put together lost its engine
 // to the next part dropped, and the status line called that a failure.
 func TestABuildChosenOnANetworkSinceReplacedIsNotCalledAFailure(t *testing.T) {
