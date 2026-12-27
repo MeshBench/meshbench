@@ -3,6 +3,8 @@ package emulated
 import (
 	"context"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -39,6 +41,31 @@ func TestWiFiStateFollowsTheEmulatorLog(t *testing.T) {
 		"esp32_wifi: the station's password is not the network's - x\n")
 	if refused.Joined || refused.Why == "" {
 		t.Errorf("a refused board must say why and not be joined: %+v", refused)
+	}
+}
+
+// The page opened is the one the board named, since its root need not lead to
+// it; one that named none opens at its root.
+func TestTheBoardsPageIsTheOneItNamed(t *testing.T) {
+	for _, c := range []struct{ console, want string }{
+		{"", ""},
+		{"  -> v1.19.0\r\n", ""},
+		{"  -> Started: http://192.168.4.1/update\r\n", "update"},
+		{"see http://192.168.4.1:80/setup.\"x\" then http://192.168.4.1/\r\n", ""},
+		{"broker http://192.168.1.4/update\r\n", ""},
+	} {
+		dir := t.TempDir()
+		write := func(name, body string) {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		write(emulatorLogName, "esp32_wifi: guest SoftAP MeshCore-OTA up\n")
+		write(consoleLogName, c.console)
+		st, ok := (&EmulatedNode{Dir: dir, WiFi: &WiFi{PagePort: 4100}}).WiFiState()
+		if want := "http://127.0.0.1:4100/" + c.want; !ok || st.Page != want {
+			t.Errorf("%q: page %q, want %q", c.console, st.Page, want)
+		}
 	}
 }
 

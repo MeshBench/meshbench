@@ -264,6 +264,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Open web page** on a board's own Wi-Fi opens the page the board says it
+  serves. After `start ota` it opened a repeater's greeting, which has no link to
+  the update page
 - A program built for a Linux board imports on Windows and macOS. The import
   table turned it away as a program for Linux, though both run one in the Linux
   virtual machine, and it now arrives with **Linux program** ticked
