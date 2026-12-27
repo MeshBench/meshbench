@@ -226,3 +226,52 @@ func TestAWatchedBuildFollowsItsFile(t *testing.T) {
 		t.Fatal("a file that is no longer firmware was taken")
 	}
 }
+
+// The map and the Breadboard are two sessions on one library, and a changed
+// build is for the nodes of both: one taking it does not settle it for the
+// other.
+func TestEverySessionTakesAWatchedBuildForItself(t *testing.T) {
+	first, _, ctx := browseBench(t)
+	second := state.New(10)
+	sim := &session.Sim{}
+	sim.BuildSeeded(nil, 869.618, 1)
+	registerFirmwareLibrary(second, sim)
+	registerFirmwareWatch(second, sim)
+	go second.Run(ctx)
+	src := filepath.Join(t.TempDir(), "mine.uf2")
+	if err := emulated.WriteUF2(src, 0x27000, make([]byte, 4096)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.Do(ctx, "firmware.import_many", map[string]any{"watch": true, "items": []any{
+		map[string]any{"path": src, "board": "Xiao_nrf52", "role": "simple_repeater", "label": "dev"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	took := func() any {
+		if _, err := second.Do(ctx, "firmware.library", nil); err != nil {
+			t.Fatal(err)
+		}
+		v, err := second.Do(ctx, "firmware.watching", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.(map[string]any)["builds"].([]map[string]any)[0]["source_sum"]
+	}
+	before := took()
+	if err := emulated.WriteUF2(src, 0x27000, bytes.Repeat([]byte{7}, 4096)); err != nil {
+		t.Fatal(err)
+	}
+	reload := map[string]any{"version": "dev", "board": "Xiao_nrf52"}
+	if _, err := first.Do(ctx, "firmware.reload", reload); err != nil {
+		t.Fatal(err)
+	}
+	if after := took(); after != before {
+		t.Fatal("the second session thinks it has a build only the first took")
+	}
+	if _, err := second.Do(ctx, "firmware.reload", reload); err != nil {
+		t.Fatal(err)
+	}
+	if took() == before {
+		t.Fatal("the second session did not record what it took")
+	}
+}

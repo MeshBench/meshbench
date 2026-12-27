@@ -128,6 +128,7 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 		if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
 			return nil, err
 		}
+		watcherOf(s).took[img.URL] = set.SourceSum
 		fillLibrary(s, w)
 		w.Say("imported " + img.Version + " as " + role)
 		return map[string]any{

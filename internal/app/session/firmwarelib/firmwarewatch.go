@@ -25,10 +25,21 @@ const watchKey = "firmwarelib.watch"
 type watcher struct {
 	st   *state.Store
 	once sync.Once
+	// took is the sum of the file this session last took for each build, by
+	// the build's path. The library's own record is shared by every session
+	// open on it - the map's and the Breadboard's - so the first to take a new
+	// file moved it on, and the other's nodes were left on the old build.
+	// Touched only from the store's goroutine.
+	took map[string]string
+}
+
+func watcherOf(s *session.Sim) *watcher {
+	return session.DomainState(s, watchKey, func() *watcher { return &watcher{took: map[string]string{}} })
 }
 
 func registerFirmwareWatch(st *state.Store, s *session.Sim) {
-	session.DomainState(s, watchKey, func() *watcher { return &watcher{st: st} })
+	wt := watcherOf(s)
+	wt.st = st
 	st.Handle("firmware.watch", func(w *state.World, p any) (any, error) {
 		row, err := findBuildRow(w, s, p)
 		if err != nil {
@@ -63,9 +74,12 @@ func registerFirmwareWatch(st *state.Store, s *session.Sim) {
 			if !r.OnDisk || !r.Settings.Watch {
 				continue
 			}
+			if _, ok := wt.took[r.Path]; !ok {
+				wt.took[r.Path] = r.Settings.SourceSum
+			}
 			out = append(out, map[string]any{
 				"version": r.Version, "role": r.Role, "board": r.Board,
-				"source": r.Settings.Source, "source_sum": r.Settings.SourceSum,
+				"source": r.Settings.Source, "source_sum": wt.took[r.Path],
 			})
 		}
 		return map[string]any{"builds": out, "count": len(out)}, nil
@@ -77,7 +91,7 @@ func registerFirmwareWatch(st *state.Store, s *session.Sim) {
 
 // startWatching begins the poll, once.
 func startWatching(s *session.Sim) {
-	wt := session.DomainState(s, watchKey, func() *watcher { return &watcher{} })
+	wt := watcherOf(s)
 	if wt.st == nil {
 		return
 	}
@@ -107,6 +121,7 @@ func reload(st *state.Store, s *session.Sim, w *state.World, p any) (any, error)
 	if err := firmware.SaveBuildSettings(row.Path, set); err != nil {
 		return nil, err
 	}
+	watcherOf(s).took[row.Path] = set.SourceSum
 	fillLibrary(s, w)
 	restarted := []string{}
 	for _, n := range s.Nodes() {

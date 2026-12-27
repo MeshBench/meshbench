@@ -255,6 +255,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Auto-reload on change** restarts the nodes on the map and on the
+  Breadboard. Whichever took the new build first could leave the other's on the
+  old one
 - A build imported, deleted or fetched in **Settings > Firmware** is in the
   Breadboard's **Build** list straight away, not only after the window is opened
   again
