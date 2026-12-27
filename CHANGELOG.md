@@ -274,6 +274,16 @@ Espressif's QEMU fork at -33.
 - **Bytes to a companion suggests a command, not a whole frame.** The framing is
   added, so the example it showed was read as another command, and an answer it
   had no name for was shown as a number.
+- **A check made in the window works in a pipeline.** `meshbench test` knew only
+  four kinds of check, by other names, so one made under Schedule and checks and
+  saved failed there as an unknown assertion. Both now ask the same judge.
+  `delivered` counts the nodes that heard something in both; `meshbench test`
+  used to count deliveries, so a floor higher than the number of nodes needs
+  lowering.
+- **`meshbench test` repeats what is scheduled to repeat.** A message sent every
+  minute went out once unless something else was scheduled after it.
+- **`meshbench test` no longer says PASS when it checked nothing.** It says
+  NOTHING CHECKED, and still exits 0.
 - **A copied history does what you did, when you did it.** History's Copy as a
   script made every call at once: messages sent minutes apart all went in the
   first instant, and three runs became one. The script now waits for firmware,

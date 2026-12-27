@@ -23,21 +23,17 @@ type Assertion struct {
 	MaxPct float64
 }
 
-// AssertKind enumerates the claims worth making.
+// AssertKind names what a claim measures. The counting kinds are Judge's;
+// these are the ones named elsewhere in the tree.
 type AssertKind string
 
 const (
 	// AssertReceives is "node X receives something within N ms".
 	AssertReceives AssertKind = "receives"
-	// AssertDelivered is "at least N unique deliveries happened".
-	AssertDelivered AssertKind = "delivered"
 	// AssertDutyBelow is "no node exceeded N% duty cycle" — the compliance one,
 	// and the one people most want to find out about before a deployment
 	// rather than after a letter.
 	AssertDutyBelow AssertKind = "duty-below"
-	// AssertRelaysAtMost caps a node's transmissions, for catching a change
-	// that turns a repeater into a shouter.
-	AssertRelaysAtMost AssertKind = "relays-at-most"
 )
 
 // Result is one assertion's verdict, with the evidence for it.
@@ -50,78 +46,83 @@ type Result struct {
 }
 
 func (a Assertion) String() string {
-	switch a.Kind {
-	case AssertReceives:
-		return fmt.Sprintf("%s receives within %.1f s", a.Node, float64(a.WithinMs)/1000)
-	case AssertDelivered:
-		return fmt.Sprintf("at least %d unique deliveries", a.AtLeast)
-	case AssertDutyBelow:
-		return fmt.Sprintf("no node above %.2f%% duty cycle", a.MaxPct)
-	case AssertRelaysAtMost:
-		return fmt.Sprintf("%s transmits at most %d times", a.Node, a.AtMost)
-	default:
-		return string(a.Kind)
+	who := func(all string) string {
+		if a.Node != "" {
+			return a.Node
+		}
+		return all
 	}
+	switch strings.ToLower(string(a.Kind)) {
+	case "receives":
+		return fmt.Sprintf("%s receives within %.1f s", nameOrAny(a.Node), float64(a.WithinMs)/1000)
+	case "delivered", "deliveries", "unique_deliveries":
+		return fmt.Sprintf("at least %d nodes hear something", a.AtLeast)
+	case "sent", "transmissions", "relays-at-most":
+		if a.AtMost > 0 || a.Kind == "relays-at-most" {
+			return fmt.Sprintf("%s sends at most %s", who("every node together"), counted(a.AtMost, "time"))
+		}
+		return fmt.Sprintf("%s sends at least %s", who("every node together"), counted(a.AtLeast, "time"))
+	case "heard":
+		return fmt.Sprintf("%s hears at least %s", who("every node"), counted(a.AtLeast, "packet"))
+	case "duty", "duty_cycle", "duty-below":
+		limit := a.MaxPct
+		if limit <= 0 {
+			limit = DutyLimitPct
+		}
+		return fmt.Sprintf("%s is on the air at most %g%% of the run", who("every node"), limit)
+	case "missed", "lost":
+		return fmt.Sprintf("at most %d receptions are lost", a.AtMost)
+	case "battery":
+		return fmt.Sprintf("%s keeps at least %d%% charge", who("every node with power set"), a.AtLeast)
+	}
+	return string(a.Kind)
+}
+
+func counted(n int, of string) string {
+	if n == 1 {
+		return "1 " + of
+	}
+	return fmt.Sprintf("%d %ss", n, of)
 }
 
 // Check evaluates assertions against the run so far.
 func (e *Engine) Check(assertions []Assertion) []Result {
-	events := e.Events()
-	board := e.Scoreboard()
-
+	events, board, lost := e.Events(), e.Scoreboard(), e.lost()
 	out := make([]Result, 0, len(assertions))
 	for _, a := range assertions {
-		out = append(out, e.checkOne(a, events, board))
+		out = append(out, checkOne(a, events, board, lost))
 	}
 	return out
 }
 
-func (e *Engine) checkOne(a Assertion, events []Event, board []Score) Result {
-	switch a.Kind {
-	case AssertReceives:
-		for _, ev := range events {
-			if ev.Kind == "rx" && (a.Node == "" || ev.To == a.Node) {
-				if ev.AtMs <= a.WithinMs {
-					return Result{a, true, fmt.Sprintf("%s received at %.2f s", ev.To,
-						float64(ev.AtMs)/1000)}
-				}
-			}
-		}
-		return Result{a, false, fmt.Sprintf("%s received nothing within %.1f s",
-			nameOrAny(a.Node), float64(a.WithinMs)/1000)}
+// lost is every reception this run did not get, whatever took it.
+func (e *Engine) lost() int {
+	c := e.EventCounts()
+	return c[ClassHalfDuplex] + c[ClassInterference] + c[ClassCollision] +
+		c[ClassReceiverBusy] + c[ClassFloor] + c[ClassUnclassified]
+}
 
-	case AssertDelivered:
-		total := 0
-		for _, s := range board {
-			total += s.UniqueDelivery
-		}
-		return Result{a, total >= a.AtLeast,
-			fmt.Sprintf("%d unique deliveries, wanted at least %d", total, a.AtLeast)}
-
-	case AssertDutyBelow:
-		worst, who := 0.0, ""
-		for _, s := range board {
-			if s.DutyCyclePct > worst {
-				worst, who = s.DutyCyclePct, s.Name
-			}
-		}
-		if worst <= a.MaxPct {
-			return Result{a, true, fmt.Sprintf("worst was %s at %.2f%%", who, worst)}
-		}
-		return Result{a, false, fmt.Sprintf("%s reached %.2f%%, over the %.2f%% allowed",
-			who, worst, a.MaxPct)}
-
-	case AssertRelaysAtMost:
-		for _, s := range board {
-			if s.Name != a.Node {
-				continue
-			}
-			return Result{a, s.Sent <= a.AtMost,
-				fmt.Sprintf("%s transmitted %d times, allowed %d", s.Name, s.Sent, a.AtMost)}
-		}
-		return Result{a, false, fmt.Sprintf("no node named %q", a.Node)}
+func checkOne(a Assertion, events []Event, board []Score, lost int) Result {
+	if a.Kind == AssertReceives {
+		return receives(a, events)
 	}
-	return Result{a, false, "unknown assertion"}
+	if ok, got, want, known := Judge(a, board, lost); known {
+		return Result{a, ok, got + ", wanted " + want}
+	}
+	if a.Kind == "battery" {
+		return Result{a, false, "the battery is not measured here: check it in the window, or in a headless session"}
+	}
+	return Result{a, false, fmt.Sprintf("%q is not a check this build understands", a.Kind)}
+}
+
+func receives(a Assertion, events []Event) Result {
+	for _, ev := range events {
+		if ev.Kind == "rx" && (a.Node == "" || ev.To == a.Node) && ev.AtMs <= a.WithinMs {
+			return Result{a, true, fmt.Sprintf("%s received at %.2f s", ev.To, float64(ev.AtMs)/1000)}
+		}
+	}
+	return Result{a, false, fmt.Sprintf("%s received nothing within %.1f s",
+		nameOrAny(a.Node), float64(a.WithinMs)/1000)}
 }
 
 func nameOrAny(n string) string {

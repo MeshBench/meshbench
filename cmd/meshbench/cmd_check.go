@@ -128,7 +128,7 @@ func runTest(ctx context.Context, args []string) error {
 		// than a property of the network.
 		sends = advertSchedule(fx, 30000)
 	}
-	if err := runSends(ctx, e, sends, uint32(*forMs), *quiet); err != nil {
+	if err := runSends(ctx, running{e}, sends, uint32(*forMs), *quiet); err != nil {
 		return err
 	}
 
@@ -143,6 +143,10 @@ func runTest(ctx context.Context, args []string) error {
 	if failed > 0 {
 		// An error, so main exits 1: a pipeline reads the code, not the prose.
 		return fmt.Errorf("%d of %s failed", failed, comp.Count(len(results), "assertion"))
+	}
+	if len(results) == 0 {
+		fmt.Printf("NOTHING CHECKED: the network has no checks in it, %v\n", time.Since(started).Round(time.Second))
+		return nil
 	}
 	fmt.Printf("PASS: %s, %v\n", comp.Count(len(results), "assertion"),
 		time.Since(started).Round(time.Second))
@@ -185,18 +189,20 @@ func serveEndpoint(e *engine.Engine, spec string) (*engine.CompanionLink, error)
 }
 
 // runSends plays the fixture's traffic schedule and then lets the run finish.
-func runSends(ctx context.Context, e *engine.Engine, sends []fixture.Send, forMs uint32, quiet bool) error {
+func runSends(ctx context.Context, e mesh, sends []fixture.Send, forMs uint32, quiet bool) error {
 	sch := newSchedule(sends, quiet)
 	for {
 		now := e.NowMs()
 		if now >= forMs {
 			return nil
 		}
-		// The next thing due, or the end of the run - whichever comes first.
-		until := sch.nextDue(now, forMs)
 		if err := sch.fire(e, now); err != nil {
 			return err
 		}
+		// The next thing due, or the end of the run - whichever comes first.
+		// Asked after firing, because firing is what sets a repeat's next time:
+		// asked before, a message sent every minute went out once.
+		until := sch.nextDue(now, forMs)
 		if err := e.Run(ctx, until); err != nil {
 			return err
 		}

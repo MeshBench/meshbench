@@ -7,7 +7,7 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
+        "what": "what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power; `receives` is whether a node, or any node, had received something by `within_ms`. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
       },
       {
         "name": "node",
@@ -32,7 +32,7 @@
       {
         "name": "within_ms",
         "type": "number",
-        "what": "recorded on the assertion and carried in the fixture, and read by no kind this build checks"
+        "what": "the time `receives` is given, from the start of the run; no other kind reads it"
       }
     ],
     "returns": [
