@@ -267,7 +267,7 @@ Espressif's QEMU fork at -33.
 - An nRF52 board asked to restart into its bootloader, or to reboot, no longer
   hangs now and then: the emulator kept the interrupt mask the old program had
   set, and the bootloader stopped at its first call (Renode
-  `meshbench-20261227`)
+  `meshbench-20261227-f3f5fcd`)
 - A board's Bluetooth card gives one time left for an update, and its text the
   width of the panel
 - A build chosen while a board is still starting is the one it ends up running.
