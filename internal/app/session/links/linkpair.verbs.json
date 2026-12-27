@@ -58,7 +58,7 @@
       "note",
       "cut"
     ],
-    "answers": "why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right. cut is the cut-through to draw: samples along the path in metres (ground, ground with the earth's curve in it, line of sight, first Fresnel radius), the obstructions with each one's own loss, the height range, and the worst point with its clearance and how much of the Fresnel zone is clear; edges and samples beside it are their counts.",
+    "answers": "why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right. cut is the cut-through to draw: samples along the path in metres (ground, ground with the earth's curve in it, line of sight, first Fresnel radius), the obstructions with each one's own loss, the height range, and the worst point with its clearance and how much of the Fresnel zone is clear, `blocked` where the ground is above the line and `grazing` where it only just clears; edges and samples beside it are their counts.",
     "example": {
       "params": {},
       "what": "read back the cut-through and both margins of the link just analysed"

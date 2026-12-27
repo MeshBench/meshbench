@@ -86,7 +86,7 @@
     {/if}
   </span>
   {#if MT.layers.Coverage && MT.coverage}<span class="say chip" title="{MT.coverage}. Best case: {bestCase(D.view)}."><span class="cut">{MT.coverage}</span><GetHills small /><button type="button" aria-label="Clear the coverage" title="Clear the coverage" onclick={() => run('coverage.clear')}>×</button></span>{/if}
-  {#if RT.pair}
+  {#if RT.pair && !S.routesListed}
     <button type="button" class="stripm lit" aria-expanded={routing} title="Routes from {RT.pair[0]} to {RT.pair[1]}" onclick={() => (routing = !routing)}><Icon name="routes" size={14} /> {RT.busy ? 'Finding routes…' : `${RT.list.length} ${RT.list.length === 1 ? 'route' : 'routes'}`} ▾</button>
     {#if routing}<div class="pop routes" role="region" aria-label="Routes"><RouteList /></div>{/if}
   {/if}

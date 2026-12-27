@@ -1,3 +1,4 @@
+import { toggled } from './picking';
 import { B } from './api';
 import type { Node, Verb, Mode, Goal, View, Comp } from './api';
 import { Events } from '@wailsio/runtime';
@@ -25,6 +26,9 @@ export const S = $state({
   // Which of the two Full shows on the right: what is selected, or the tool.
   panel: 'tool' as 'tool' | 'props', lens: 'map' as 'map' | 'bench' | 'board',
   sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
+  // The two ends somebody asked to see between, how far along the pointer is,
+  // and where the ground is worst. Drawn on the map while it is open.
+  sight: null as null | { a: string; b: string; at: number | null; worst: number | null; blocked: boolean },
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
   // focus is the selected node filling the map, its developer's view.
@@ -33,6 +37,8 @@ export const S = $state({
   // A pair whose routes the map draws without them being selected, so the
   // Routes panel can show them without the inspector leaving it.
   routePair: null as null | [string, string],
+  // The list of selected nodes has the routes in it, so the map does not repeat them.
+  routesListed: false,
   playing: false, t: 0, speed: 1, said: 'Opening the network…',
   flow: '' as string, step: 0, ghost: null as null | [number, number], kit: 1, test: 0,
   finder: false, query: '', form: '' as string, given: {} as Record<string, string>, answer: null as null | { value: unknown; said: string }, flash: '' as string,
@@ -118,6 +124,18 @@ function follow(names: string[]) {
   if (!idx.length) { if (S.sel.kind === 'node') { S.sel = { kind: 'none' }; S.multi = []; } return; }
   S.sel = { kind: 'node', i: idx[0] }; S.multi = idx.slice(1);
 }
+
+// inList is set by a list of nodes as one is picked in it: the list stays in
+// front, ready for the next, where a click on the map brings the node forward.
+export const inList = { pick: false };
+
+// chosen is every node selected, in the order they were picked.
+export const chosen = () => (S.sel.kind === 'node' ? [S.sel.i, ...S.multi.filter(i => i !== (S.sel as { i: number }).i)] : []);
+export function choose(is: number[]) {
+  S.sel = is.length ? { kind: 'node', i: is[0] } : { kind: 'none' }; S.multi = is.slice(1); S.ntab = 'Overview';
+}
+// pickMore is a click with Ctrl, Cmd or Shift held.
+export const pickMore = (i: number) => choose(toggled(chosen(), i));
 
 export function selectedNames(): string[] {
   if (S.sel.kind === 'node') return [D.nodes[S.sel.i].name, ...S.multi.filter(i => i !== (S.sel as any).i).map(i => D.nodes[i].name)];

@@ -2,6 +2,7 @@
   // The run laid out on time: a row for every node from the start, a ruler,
   // and the playhead at the clock. Bars are transmissions and ticks are
   // receptions, all from the session's own event log.
+  import { adds } from './picking';
   import { KIND, toast } from './store.svelte';
   import { FR } from './frontrun.svelte';
   import { doit } from './nodeinfo';
@@ -102,7 +103,7 @@
               <button type="button" class="on" class:off={!running(r.i)} disabled={silent(r.i)} aria-label="{running(r.i) ? 'Stop' : 'Start'} {r.name}" title={silent(r.i) ? 'It runs no firmware' : running(r.i) ? 'Running: click to stop it' : 'Not running: click to start it'} onclick={() => flip(r.i)}></button>
               <span class="n">{r.i + 1}</span>
               <button type="button" class="tw" aria-expanded={!!unfolded[r.name]} aria-label="What {r.name} sent and heard" onclick={() => (unfolded[r.name] = !unfolded[r.name])}>{unfolded[r.name] ? '▾' : '▸'}</button>
-              <button type="button" class="nm" title="{r.name}, {KIND[FR.nodes[r.i]?.kind]?.[0] ?? ''}" onclick={e => FR.pick(r.name, e.shiftKey)}>{r.name}</button>
+              <button type="button" class="nm" title="{r.name}, {KIND[FR.nodes[r.i]?.kind]?.[0] ?? ''}" onclick={e => FR.pick(r.name, adds(e))}>{r.name}</button>
             {/if}
           </div>
           <div class="track">

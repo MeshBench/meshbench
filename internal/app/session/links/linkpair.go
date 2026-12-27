@@ -317,5 +317,5 @@ func cutOf(p *state.Profile) map[string]any {
 	}
 	return map[string]any{"samples": samples, "edges": edges, "low_m": p.LowM, "high_m": p.HighM,
 		"worst": map[string]any{"dist_m": p.Worst.DistM, "clearance_m": p.Worst.ClearanceM,
-			"fresnel_pct": p.Worst.FresnelPct, "blocked": p.Worst.Blocked}}
+			"fresnel_pct": p.Worst.FresnelPct, "blocked": p.Worst.Blocked, "grazing": p.Worst.Grazing}}
 }

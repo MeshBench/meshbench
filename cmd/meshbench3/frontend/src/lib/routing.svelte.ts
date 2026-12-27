@@ -12,4 +12,4 @@ export function planFor(p: null | (string | undefined)[]) {
   if (!pair) return;
   findRoutes(pair[0], pair[1], g => { if (asked === k) RT.gap = g; }).then(r => { if (asked === k) { RT.list = r.routes; RT.busy = false; } });
 }
-export function dropRoutes() { S.multi = []; S.routePair = null; }
+export function dropRoutes() { S.routePair = null; }

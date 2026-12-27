@@ -306,6 +306,9 @@ type ProfileWorst struct {
 	// percent; below 60 the link starts paying for the ground.
 	FresnelPct float64
 	Blocked    bool
+	// Grazing is clear, but with too little of the Fresnel zone clear to be free
+	// space.
+	Grazing bool
 }
 
 // ProfileEdge is one obstruction and its own Bullington contribution -

@@ -4,7 +4,9 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast, choose, chosen, pickMore } from './store.svelte';
+  import { adds as addsTo } from './picking';
+  import SightLine from './SightLine.svelte';
   import GetHills from './GetHills.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
@@ -96,7 +98,8 @@
     map.on('click', e => {
       if (S.flow === 'site' && S.step === 0) { S.ghost = [e.lngLat.lat, e.lngLat.lng]; return; }
       if (MT.tool === 'measure') { addPoint([e.lngLat.lat, e.lngLat.lng]); return; }
-      if (!S.flow) { S.sel = { kind: 'none' }; S.multi = []; }
+      // A Ctrl-click that misses keeps what has been picked so far.
+      if (!S.flow && !addsTo(e.originalEvent)) { S.sel = { kind: 'none' }; S.multi = []; }
     });
     map.on('contextmenu', e => {
       const ll: [number, number] = [e.lngLat.lat, e.lngLat.lng];
@@ -143,11 +146,17 @@
   function pickNode(i: number, add: boolean) {
     if (MT.tool === 'measure') { addPoint([D.nodes[i].lat, D.nodes[i].lon]); return; }
     if (MT.routeFrom >= 0 && MT.routeFrom !== i) { S.sel = { kind: 'node', i: MT.routeFrom }; S.multi = [i]; MT.routeFrom = -1; return; }
-    if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
+    if (add) { pickMore(i); S.panel = 'props'; return; }
     S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview';
   }
   function nodeMenu(e: MouseEvent, i: number) {
-    e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
+    e.preventDefault(); e.stopPropagation();
+    if (S.multi.length && chosen().includes(i)) { S.panel = 'props'; S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: `Line of sight between these ${chosen().length}…`, act: () => { S.panel = 'props'; } },
+      { label: 'Duplicate', act: duplicate },
+      { label: 'Only this one', act: () => choose([i]) },
+    ] }; return; }
+    pickNode(i, false); const n = D.nodes[i].name;
     S.ctx = { x: e.clientX, y: e.clientY, items: [
       { label: 'Send a message from here', act: () => { S.ntab = S.guided ? 'Overview' : 'Messages'; S.panel = 'props'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
       { label: 'Coverage from here', verb: 'coverage.compute' },
@@ -237,6 +246,7 @@
           onclick={e => { e.stopPropagation(); if (held(e)) return; S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
       {/if}{/each}
     {/if}
+    {#if S.sight}<SightLine {P} />{/if}
     {#if layers.Traffic}
       {#each S.pulses.filter(p => D.nodes[p.a] && D.nodes[p.b]) as p}
         {@const a = P(D.nodes[p.a].lat, D.nodes[p.a].lon)}{@const c = P(D.nodes[p.b].lat, D.nodes[p.b].lon)}{@const f = Math.min(1, (now - p.t0) / 600)}
@@ -246,7 +256,7 @@
     {/if}
     {#each D.nodes as n, i}
       {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
-      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, addsTo(e)); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
         {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
         {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
         {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />

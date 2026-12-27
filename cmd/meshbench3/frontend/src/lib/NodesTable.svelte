@@ -2,6 +2,7 @@
   // Every node in the network as one table: who is there and how each is
   // doing. Selecting rows selects nodes, so the panel and the right-click menu
   // act on them as they would from the map.
+  import { adds } from './picking';
   import { KIND } from './store.svelte';
   import { FR } from './frontrun.svelte';
   import NextStep from './NextStep.svelte';
@@ -51,7 +52,7 @@
   <thead><tr>{#each COLS as [k, label, num]}<th class:num aria-sort={by === k ? (down ? 'descending' : 'ascending') : 'none'}><button type="button" onclick={() => sortBy(k)}>{label}{by === k ? (down ? ' ↓' : ' ↑') : ''}</button></th>{/each}</tr></thead>
   <tbody>
     {#each rows as { n } (n.name)}
-      <tr class:on={FR.picked(n.name)} onclick={e => FR.pick(n.name, e.shiftKey)}>
+      <tr class:on={FR.picked(n.name)} onclick={e => FR.pick(n.name, adds(e))}>
         <td><button type="button" class="nm" aria-pressed={FR.picked(n.name)}>{n.name}</button></td><td>{kindName(n.kind)}</td><td class:warn={why(n) === 'no build'}>{why(n)}</td>
         <td class="num">{n.sent.toLocaleString()}</td><td class="num">{n.heard.toLocaleString()}</td><td class="num">{clockOf(n.lastHeard)}</td>
       </tr>

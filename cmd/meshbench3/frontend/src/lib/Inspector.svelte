@@ -8,6 +8,7 @@
   import { BV } from './board.svelte';
   import FieldNode from './FieldNode.svelte';
   import BenchPart from './BenchPart.svelte';
+  import Selected from './Selected.svelte';
   import LinkProps from './LinkProps.svelte';
   import TestResults from './TestResults.svelte';
   import Flows from './Flows.svelte';
@@ -34,6 +35,9 @@
     <header><small>Breadboard</small><h3>A network with no map</h3></header>
     <div class="pad"><p class="dim">Drag parts in from the left. Pull two nodes together and they hear each other; push them apart and the link weakens. Click a link to pin its strength.</p><p class="note">The breadboard is its own bench: nothing here changes your real network.</p></div>
     {#if (BV.view?.results ?? []).length}<div class="pad"><h4>Checks recorded</h4><TestResults results={BV.view?.results ?? []} api={BB} /></div>{/if}
+  {:else if S.sel.kind === 'node' && S.multi.length}
+    <header><small>Selected</small><h3>{S.multi.length + 1} nodes</h3></header>
+    <div class="pad"><Selected acts /></div>
   {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}
     <FieldNode i={S.sel.i} />
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}

@@ -139,6 +139,10 @@ func Analyse(t Terrain, fromLat, fromLon, fromHeightM, toLat, toLon, toHeightM, 
 	return c, nil
 }
 
+// Grazing is a path whose line of sight is clear but whose first Fresnel zone
+// is not clear enough for it to behave like free space.
+func (c CutThrough) Grazing() bool { return !c.Blocked && c.WorstF1Pct < 60 }
+
 // Verdict is the sentence to put under the picture.
 //
 // Three outcomes, because there are three different actions. Blocked means
@@ -160,7 +164,7 @@ func (c CutThrough) Verdict() string {
 				"clear it, is what changes this - more power will not.",
 			atKm, -w.ClearanceM)
 
-	case c.WorstF1Pct < 60:
+	case c.Grazing():
 		return fmt.Sprintf(
 			"GRAZING. Line of sight is clear by %.0f m at %.1f km, but that is only %.0f%% of "+
 				"the first Fresnel radius (%.0f m). Below 60%% a path stops behaving like free "+

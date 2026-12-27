@@ -3,11 +3,12 @@
   import { brk } from './routes';
   import { RT, dropRoutes } from './routing.svelte';
   import Act from './Act.svelte';
+  let { inList = false }: { inList?: boolean } = $props();
   const via = (t: string) => t.split(' -> ').slice(1, -1).join(', ');
 </script>
 
 {#if RT.pair}
-  <b>Routes from {RT.pair[0]} to {RT.pair[1]}</b>
+  {#if !inList}<b>Routes from {RT.pair[0]} to {RT.pair[1]}</b>{/if}
   {#if RT.gap}<p class="note">{brk(RT.gap)}</p>{/if}
   {#if RT.busy}<p class="note">{RT.gap ? 'Looking for places a new mast would join them…' : 'Working them out over the terrain…'}</p>
   {:else if RT.list.length}
@@ -16,7 +17,7 @@
     {/each}</ol>
     <p class="note">Best first: {RT.list[0].Why}. Hover one to draw it.</p>
   {:else}<p class="note">New masts do not join them either: try a taller one, or a site nearer the gap.</p>{/if}
-  <div class="btns"><Act icon="close" word="Close" onclick={dropRoutes} /></div>
+  {#if !inList}<div class="btns"><Act icon="close" word="Close" onclick={dropRoutes} /></div>{/if}
 {/if}
 
 <style>

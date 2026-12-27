@@ -21,7 +21,7 @@ export const picked = () => (S.lens === 'bench' ? !!MB.nodes[MB.sel] : (S.sel.ki
 export function panelLabel(id: string): string {
   if (id !== PROPS) return toolOf(id)?.name ?? id;
   if (S.lens === 'bench') return MB.nodes[MB.sel]?.name ?? 'Checks';
-  if (S.sel.kind === 'node') return `${D.nodes[S.sel.i]?.name ?? 'Properties'}${S.multi.length ? ` +${S.multi.length}` : ''}`;
+  if (S.sel.kind === 'node') return S.multi.length ? `${S.multi.length + 1} selected` : D.nodes[S.sel.i]?.name ?? 'Properties';
   if (S.sel.kind === 'link') { const l = D.links[S.sel.i]; return `${D.nodes[l?.[0]]?.name} – ${D.nodes[l?.[1]]?.name}`; }
   return 'Properties';
 }
