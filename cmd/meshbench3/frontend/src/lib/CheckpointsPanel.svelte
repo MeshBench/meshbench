@@ -89,7 +89,7 @@
 {#snippet item(c: Row)}
     <div class="li">
       <div><b>{c.name}</b><span class="n">{[c.now_ms !== undefined ? (c.now_ms ? clock(c.now_ms / 1000) : 'the start') : '', c.nodes !== undefined ? `${c.nodes} nodes` : '', when(c.saved)].filter(Boolean).join(' · ')}{c.project && !c.here ? ` · ${title(c.project)}` : ''}</span></div>
-      <button type="button" class="btn" disabled={!!going} title={c.here ? 'Puts the network back as it was then, and runs on to the same moment.' : 'Opens the network it was kept from, as it was then.'} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
+      <button type="button" class="btn" disabled={!!going} title={c.here ? 'Puts the network back as it was then, and runs on to the same moment. Messages typed by hand are not sent again.' : 'Opens the network it was kept from, as it was then.'} onclick={() => goBack(c)}>{c.here ? 'Go back' : 'Open'}</button>
     </div>
 {/snippet}
 {#if mine.length}

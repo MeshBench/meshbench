@@ -3,6 +3,7 @@ package proto_test
 import (
 	"bytes"
 	"encoding/binary"
+	"strings"
 	"testing"
 	"time"
 
@@ -345,5 +346,15 @@ func TestSelfAdvertBytesMatchTheFirmware(t *testing.T) {
 	}
 	if got := proto.SendSelfAdvert(false); len(got) != 2 || got[1] != 0 {
 		t.Errorf("zero-hop advert = %v, want second byte 0", got)
+	}
+}
+
+// A reply a person reads is a name; one that says "26" is one they have to
+// look up. Every code the companion firmware defines has one.
+func TestEveryResponseHasAName(t *testing.T) {
+	for c := range uint8(30) {
+		if n := proto.Response(c).String(); strings.TrimLeft(n, "0123456789") == "" {
+			t.Errorf("response %d has no name", c)
+		}
 	}
 }

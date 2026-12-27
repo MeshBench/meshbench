@@ -156,6 +156,7 @@ var dirtying = map[string]bool{
 	"node.set_board": true, "node.aim": true, "radio.preset": true, "import.commit": true,
 	"boundary.prune": true, "boundary.accept": true, "boundary.load": true, "boundary.remove": true,
 	"schedule.add": true, "schedule.clear": true, "schedule.remove": true, "assert.add": true, "assert.remove": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
+	"session.restore": true,
 }
 
 // noteChange keeps the unsaved flag in step with one

@@ -268,6 +268,15 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A bad packet's result can be read where it was sent.** Fault injection said
+  the node's Console showed it, and nothing did: a repeater only counts what it
+  threw away. **Ask its counts** asks, and shows its answer.
+- **Bytes to a companion suggests a command, not a whole frame.** The framing is
+  added, so the example it showed was read as another command, and an answer it
+  had no name for was shown as a number.
+- **Going back to a checkpoint stays on the same network.** It took the
+  checkpoint's name instead, so its tab was renamed, its checkpoints were listed
+  as another network's, and the same moment could not be gone back to twice.
 - **A traffic generator with no recorded day says to choose one.** Its **Play
   the day** button could be pressed and sent nothing.
 - **Signal readings in Wireshark are in dB and dBm.** The packet list showed

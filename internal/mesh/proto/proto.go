@@ -63,9 +63,18 @@ const (
 	// v3 message variants: the firmware sends these instead of 7 and 8 once
 	// the client declares a high enough protocol version, and a client that
 	// only knows the old pair sees messages arrive and decodes none of them.
-	RespContactMsgRecvV3 Response = 16
-	RespChannelMsgRecvV3 Response = 17
-	RespChannelInfo      Response = 18
+	RespContactMsgRecvV3  Response = 16
+	RespChannelMsgRecvV3  Response = 17
+	RespChannelInfo       Response = 18
+	RespSignStart         Response = 19
+	RespSignature         Response = 20
+	RespCustomVars        Response = 21
+	RespAdvertPath        Response = 22
+	RespTuningParams      Response = 23
+	RespStats             Response = 24
+	RespAutoAddConfig     Response = 25
+	RespAllowedRepeatFreq Response = 26
+	RespChannelDataRecv   Response = 27
 )
 
 // String is the response's name as MeshCore's companion protocol spells it,
@@ -79,6 +88,16 @@ func (r Response) String() string {
 		RespDeviceInfo: "DEVICE_INFO", RespPrivateKey: "PRIVATE_KEY", RespDisabled: "DISABLED",
 		RespContactMsgRecvV3: "CONTACT_MSG_RECV_V3", RespChannelMsgRecvV3: "CHANNEL_MSG_RECV_V3", RespChannelInfo: "CHANNEL_INFO",
 		RespDefaultFloodScope: "DEFAULT_FLOOD_SCOPE",
+		RespSignStart:         "SIGN_START",
+		RespSignature:         "SIGNATURE",
+		RespCustomVars:        "CUSTOM_VARS",
+		RespAdvertPath:        "ADVERT_PATH",
+		RespTuningParams:      "TUNING_PARAMS",
+		RespStats:             "STATS",
+		RespAutoAddConfig:     "AUTOADD_CONFIG",
+		RespAllowedRepeatFreq: "ALLOWED_REPEAT_FREQ",
+		RespChannelDataRecv:   "CHANNEL_DATA_RECV",
+		RespCLIReply:          "CLI_REPLY",
 	}
 	if n, ok := names[r]; ok {
 		return n
