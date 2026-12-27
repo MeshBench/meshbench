@@ -114,7 +114,10 @@ func (c *Controller) command(op uint16, p []byte) {
 		c.advertising = len(p) > 0 && p[0] == 1 && c.link == nil
 		c.mu.Unlock()
 	case 0x201a, 0x201b: // LTK Request Reply, and the negative one
-		c.ltkReply(op, p)
+		// The key is handed on once this command is answered: the other end
+		// is waiting for it, and encryption reported on before the reply is
+		// complete is an order no controller sends and a host need not take.
+		defer c.ltkReply(op, p)
 		ok = append(ok, handleOf(p)...)
 	case 0x2022: // LE Set Data Length
 		ok = append(ok, handleOf(p)...)

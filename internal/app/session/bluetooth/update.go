@@ -62,7 +62,7 @@ func (cs *connections) startUpdate(eng *engine.Engine, name, path string, say fu
 		return nil, fmt.Errorf("%s is already connected over Bluetooth, or being updated; "+
 			"bluetooth.disconnect it first", name)
 	}
-	c := &connection{node: name, eng: eng, state: stateUpdating, total: pkg.Size()}
+	c := &connection{node: name, eng: eng, state: stateUpdating, total: pkg.Size(), bare: pkg.LeavesNoApplication()}
 	cs.links[name] = c
 	go c.update(air, board.EnterUpdateMode, pkg, say)
 	return c, nil
@@ -88,6 +88,10 @@ func (c *connection) update(air *ble.Air, enter func() error, pkg ble.DFUPackage
 		done += len(part.Image)
 	}
 	c.set(stateUpdated, "")
+	if c.bare {
+		say(fmt.Sprintf("%s: the new bootloader is on, and the board has no firmware until one is put back", c.node))
+		return
+	}
 	say(fmt.Sprintf("%s: updated over Bluetooth; it is restarting into what it now holds", c.node))
 }
 

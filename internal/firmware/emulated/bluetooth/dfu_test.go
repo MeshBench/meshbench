@@ -74,3 +74,24 @@ func TestASecureDFUPackageIsKnownForOne(t *testing.T) {
 		t.Fatalf("pkg = %+v, err = %v", pkg, err)
 	}
 }
+
+// A new bootloader arrives through the application's space, and the board was
+// said to have started a new build when it had none.
+func TestANewBootloaderLeavesNoApplication(t *testing.T) {
+	both, boot, app := DFUPart{Type: dfuSoftDevice | dfuBootloader}, DFUPart{Type: dfuBootloader}, DFUPart{Type: dfuApplication}
+	for name, c := range map[string]struct {
+		pkg  DFUPackage
+		none bool
+	}{
+		"a bootloader and SoftDevice": {DFUPackage{Parts: []DFUPart{both}}, true},
+		"a bootloader":                {DFUPackage{Parts: []DFUPart{boot}}, true},
+		"an application":              {DFUPackage{Parts: []DFUPart{app}}, false},
+		"everything":                  {DFUPackage{Parts: []DFUPart{both, app}}, false},
+		"a secure bootloader":         {DFUPackage{Parts: []DFUPart{boot}, Secure: true}, false},
+		"a secure SoftDevice":         {DFUPackage{Parts: []DFUPart{both}, Secure: true}, true},
+	} {
+		if got := c.pkg.LeavesNoApplication(); got != c.none {
+			t.Errorf("%s leaves no application: %v, want %v", name, got, c.none)
+		}
+	}
+}

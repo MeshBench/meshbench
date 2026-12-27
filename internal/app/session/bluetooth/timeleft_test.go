@@ -18,3 +18,19 @@ func TestAnUpdateSaysHowLongIsLeft(t *testing.T) {
 		t.Errorf("a quarter in two minutes leaves six; got %v, %v", got, ok)
 	}
 }
+
+// After a new bootloader the board has nothing to run, and only then.
+func TestAnUpdateSaysWhenTheBoardNeedsFirmware(t *testing.T) {
+	c := &connection{state: stateUpdating, bare: true}
+	if _, ok := c.view()["needs_firmware"]; ok {
+		t.Error("said so before the update was over")
+	}
+	c.set(stateUpdated, "")
+	if c.view()["needs_firmware"] != true {
+		t.Error("a board left with no firmware did not say so")
+	}
+	c.bare = false
+	if _, ok := c.view()["needs_firmware"]; ok {
+		t.Error("a board with its new build was said to need one")
+	}
+}

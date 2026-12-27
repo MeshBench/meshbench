@@ -268,6 +268,11 @@ Espressif's QEMU fork at -33.
   hangs now and then: the emulator kept the interrupt mask the old program had
   set, and the bootloader stopped at its first call (Renode
   `meshbench-20261227-f3f5fcd`)
+- A board given a new bootloader over Bluetooth says it has no firmware and what to
+  do about it, rather than that it started a new build (`needs_firmware` in
+  `bluetooth.state`)
+- An ESP32 board is told its Bluetooth is encrypted after its own key is
+  acknowledged, never before
 - A board's Bluetooth card gives one time left for an update, and its text the
   width of the panel
 - A build chosen while a board is still starting is the one it ends up running.
