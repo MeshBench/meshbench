@@ -5631,7 +5631,7 @@
         {
           "name": "seek",
           "type": "number",
-          "what": "step this many ids at a time until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing"
+          "what": "step this many ids at a time from the given id, itself included, until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing"
         }
       ],
       "returns": [

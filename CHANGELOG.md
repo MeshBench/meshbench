@@ -273,6 +273,8 @@ Espressif's QEMU fork at -33.
   `bluetooth.state`)
 - An ESP32 board is told its Bluetooth is encrypted after its own key is
   acknowledged, never before
+- **Previous** and **Next** in the Packet view step to the packet beside the open one,
+  and say so when there is none
 - A board's Bluetooth card gives one time left for an update, and its text the
   width of the panel
 - A build chosen while a board is still starting is the one it ends up running.

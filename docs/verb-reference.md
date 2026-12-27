@@ -4238,7 +4238,7 @@ Dissect one transmission and gather what every node did with it, and leave it as
 | parameter | type | | what |
 |---|---|---|---|
 | `id` | number | required, primary | the transmission's id; absent or zero is refused |
-| `seek` | number | optional | step this many ids at a time until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing |
+| `seek` | number | optional | step this many ids at a time from the given id, itself included, until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing |
 
 **Answers** `id`, `origin`, `heard`, `missed`, `transmissions`, `reached`. `id` is the transmission actually opened, which is not the one asked for when `seek` walked to a neighbouring one. `transmissions` counts every time the message was put on the air, so a relayed flood is told from a single advert without reading the header, and `reached` is how many distinct nodes heard any of them. Refused where no engine is built, and where nothing of that id is left in the event log.
 

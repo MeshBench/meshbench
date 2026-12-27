@@ -12,3 +12,7 @@ export const stampMs = (ms: number) => { const s = ms / 1000; return `${String(M
 export function opened<T extends Record<string, any>>(packet: T | null | undefined): T | null {
   return packet?.ID ? packet : null;
 }
+
+// beside asks for the packet before or after one: from the id next to it,
+// because the session starts looking at the id it is given.
+export const beside = (id: number, by: 1 | -1) => ({ id: String(id + by), seek: String(by) });

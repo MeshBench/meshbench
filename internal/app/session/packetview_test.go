@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -83,6 +84,17 @@ func TestPacketOpenBuildsTheView(t *testing.T) {
 	// An unknown id refuses rather than answering with an empty view.
 	if _, err := st.Do(ctx, "packet.open", map[string]any{"id": float64(1 << 60)}); err == nil {
 		t.Error("an unknown packet id opened a view")
+	}
+	// Stepping off either end says which end it is, not a missing id.
+	for seek, want := range map[float64]string{1: "after this one", -1: "before this one"} {
+		at := float64(0)
+		if seek > 0 {
+			at = 1 << 40
+		}
+		_, err := st.Do(ctx, "packet.open", map[string]any{"id": at, "seek": seek})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("stepping %v off the end answered %v, want %q", seek, err, want)
+		}
 	}
 }
 
