@@ -279,6 +279,8 @@ Espressif's QEMU fork at -33.
   its ground was missing.
 - **Connecting an app to a node that is not running** says to press Play first,
   and the Info box names a two-line button by its first line.
+- **Guided steps name their button.** Sending a message is **Send**, placing a
+  repeater **Place it** and starting a comparison **Run both**, not Next.
 - **"Download failed" goes when it is tried again.** It stayed across the window
   after the download had landed and the run had started.
 - **A proxy that refuses in its own words is named as the proxy.** The window

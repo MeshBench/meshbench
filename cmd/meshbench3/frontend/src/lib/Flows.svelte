@@ -144,6 +144,9 @@
     if (S.flow === 'compare' && S.step === 1) return startCompare();
     S.step++;
   }
+  // A step that does something is pressed by its name; the rest only move on.
+  const DOES: Record<string, string> = { site: 'Place it', msg: 'Send', compare: 'Run both' };
+  const go = $derived(S.step === 1 ? DOES[S.flow] ?? 'Next' : 'Next');
 </script>
 
 {#if goal}
@@ -224,7 +227,7 @@
     <div class="btns nav">
       {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
       {#if S.step < goal.steps.length - 1}
-        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length) || (S.flow === 'compare' && S.step === 0 && (!bA || bA === bB))} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : 'Next'}</button>
+        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length) || (S.flow === 'compare' && S.step === 0 && (!bA || bA === bB))} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : go}</button>
       {:else}<button type="button" class="btn pri" onclick={home}>Done</button>{/if}
       <button type="button" class="btn ghost" onclick={home}>Start over</button>
     </div>
