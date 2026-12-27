@@ -255,6 +255,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A build imported, deleted or fetched in **Settings > Firmware** is in the
+  Breadboard's **Build** list straight away, not only after the window is opened
+  again
 - An empty network opens over the place it was started for, not the whole country
 - The first node placed on an empty map had no firmware, so Play was refused
 - **Advert** on a companion was refused until something connected to it

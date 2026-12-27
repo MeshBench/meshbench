@@ -63,7 +63,7 @@
         <span><select aria-label={`Application of ${r.file}`} value={r.role} onchange={e => choose(i, 'role', (e.currentTarget as HTMLSelectElement).value)}>
           {#each ROLES as [v, l]}<option value={v}>{l}</option>{/each}</select></span>
         <span><input class="lbl" aria-label={`Label for ${r.file}`} value={r.label} onchange={e => choose(i, 'label', (e.currentTarget as HTMLInputElement).value)} /></span>
-        <span class="dim">{r.nodes.length ? r.nodes.join(', ') : r.runs && !r.taken ? 'none on this bench' : ''}
+        <span class="dim">{r.nodes.length ? r.nodes.join(', ') : r.runs && !r.taken ? 'none on the network' : ''}
           {#each byFile(r.taken) as [by, ns]}<small class="taken">{ns.join(', ')}: already given {by}, above</small>{/each}</span>
       </div>
     {:else}<p class="dim pad">Reading…</p>{/each}

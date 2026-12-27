@@ -17,12 +17,17 @@
   import FirmwareSources from './FirmwareSources.svelte';
   import BlankBoard from './BlankBoard.svelte';
   import { HOST, type Group } from './fwwords';
+  import { loadLibrary } from './emu.svelte';
 
   const TABS = [['builds', 'Builds'], ['sources', 'Sources'], ['blank', 'Blank board'], ['boards', 'Board checks']] as const;
   type Src = { id: string; reading: boolean; failed: string; name: string; read_at?: string; kind: string };
   let tab = $state<(typeof TABS)[number][0]>('builds');
   let groups = $state<Group[]>([]), srcs = $state<Src[]>([]);
   let device = $state(HOST), source = $state(''), turn = $state(0), menu = $state(false), branch = $state(false), adding = $state(false), picked = $state<string[]>([]);
+
+  // The Breadboard's lists of builds are read again on the way out, since
+  // anything here may have added one or taken one away.
+  $effect(() => () => { loadLibrary(1); });
 
   // turn is counted up whenever something here may have changed, and the
   // shelf reads again on it.
