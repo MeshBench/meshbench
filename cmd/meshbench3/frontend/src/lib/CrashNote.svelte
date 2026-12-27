@@ -1,6 +1,9 @@
 <script lang="ts">
   // What a board's own console said about falling over, or that it keeps
   // restarting without a word. The session decides: this only shows it.
+  import { BB } from './api';
+  import { MB } from './bench.svelte';
+  import { putBack } from './boardimage';
   import { toast } from './store.svelte';
 
   type Crash = { count: number; last: string; reason: string; quiet: boolean; before: string };
@@ -12,6 +15,8 @@
     fixing = true;
     const r = await api.Do('node.previous_firmware', { node });
     fixing = false;
+    const part = api === BB && r.ok ? MB.nodes.find(n => n.name === node) : undefined;
+    if (part) putBack(part, r.value as { version: string; board: string; role: string });
     toast(r.said);
   }
   // copy is what somebody who builds the firmware asks for: which build, how

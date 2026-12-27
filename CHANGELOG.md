@@ -261,6 +261,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Go back to** on the Breadboard keeps the build it went back to. The part's
+  **Build** still named the one that crashed, and the next change to the bench put
+  that back on the board
 - A node given another build while the run plays goes on hearing the mesh. It could
   send and answer its console, and was never offered another message
 - Values typed for an experiment's setting stay as typed. The defaults came back

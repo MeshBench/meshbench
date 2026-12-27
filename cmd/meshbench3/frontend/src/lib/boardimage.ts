@@ -7,6 +7,13 @@ export type Holds = { bbuild?: string; brole?: string };
 export const ble = (r: { role: string }) => /_ble$/.test(r.role);
 export const imageKey = (r: Image) => `${r.role}|${r.version}`;
 export function takeImage(n: Holds, r: Image) { n.bbuild = r.version; n.brole = ble(r) ? r.role : undefined; }
+// putBack records the build the session has put a node back on, so the bench
+// does not send it the one it was taken off with the next change to anything.
+export function putBack(n: Holds & { board?: string; build?: string }, r: { version: string; board: string; role: string }) {
+  n.board = r.board || undefined;
+  if (r.board) return takeImage(n, { role: r.role, version: r.version, on_disk: true });
+  n.build = r.version; n.bbuild = undefined; n.brole = undefined;
+}
 export const imageOf = <T extends Image>(n: Holds, rows: T[]) => rows.find(r => r.version === n.bbuild && ble(r) === !!n.brole);
 export const imageSays = (r: Image, rows: Image[]) => (rows.some(o => ble(o) !== ble(r)) ? `${r.version}, ${ble(r) ? 'Bluetooth' : 'USB'}` : r.version);
 
