@@ -39,13 +39,16 @@
   // What changes between runs.
   let picked = $state<string[]>([]);
   let param = $state('');
+  // OTHER asks for the setting by name: a repeater has more of them than a list should hold.
+  const OTHER = 'set:';
+  let named = $state('');
   let values = $state('');
-  $effect(() => { const v = vary.find(x => x.Name === param); if (v) values = v.Defaults; });
+  $effect(() => { const v = vary.find(x => x.Name === param); if (v) values = v.Defaults; else if (param === OTHER) values = ''; });
   // One arm per build, in one call: adding them one at a time crosses each
   // into the last and leaves a single arm claiming every build at once.
   const useBuilds = () => go('experiment.define', { arms: JSON.stringify(picked.map(b => ({ label: b.replace(/^repeater-/, ''), repeater_version: b }))) });
   const pick = (b: string) => (picked = picked.includes(b) ? picked.filter(x => x !== b) : [...picked, b]);
-  const addValues = () => go('experiment.vary', { parameter: param, values: JSON.stringify(values.split(',').map(x => x.trim()).filter(Boolean)) });
+  const addValues = () => go('experiment.vary', { parameter: param === OTHER ? OTHER + named.trim() : param, values: JSON.stringify(values.split(',').map(x => x.trim()).filter(Boolean)) });
   const dropArm = (label: string) => go('experiment.define', { arms: JSON.stringify((st?.arm_labels ?? []).filter(l => l !== label).map(l => ({ label: l }))) });
 
   // Who sends.
@@ -79,8 +82,9 @@
   <div class="chips">{#each st?.arm_labels ?? [] as a}<span class="chip">{a}<button type="button" aria-label="Remove arm {a}" onclick={() => dropArm(a)}>×</button></span>{:else}<span class="dim">No arms yet.</span>{/each}</div>
   <div class="row" role="group" aria-label="Repeater builds to compare">{#each builds as b}<label class="pick"><input type="checkbox" checked={picked.includes(b)} onchange={() => pick(b)} />{b.replace(/^repeater-/, '')}</label>{:else}<span class="dim">No repeater build here yet.</span>{/each}{#if builds.length < 2}<button type="button" class="btn" onclick={() => (F.system = 'firmware')}>{builds.length ? 'Get another release' : 'Get two builds'}</button>{/if}
     <button type="button" class="btn" disabled={!picked.length} onclick={useBuilds}>{picked.length > 1 ? `Compare these ${picked.length}` : 'Use this build'}</button></div>
-  <div class="row"><select bind:value={param} aria-label="Setting to try at several values"><option value="">Try a setting at several values…</option>{#each vary.filter(v => !v.Name.endsWith('_version')) as v}<option value={v.Name}>{v.Label}</option>{/each}</select>
-    {#if param}<input bind:value={values} aria-label="Values, comma separated" /><button type="button" class="btn" onclick={addValues}>Cross</button>{/if}</div>
+  <div class="row"><select bind:value={param} aria-label="Setting to try at several values"><option value="">Try a setting at several values…</option>{#each vary.filter(v => !v.Name.endsWith('_version')) as v}<option value={v.Name}>{v.Label}</option>{/each}<option value={OTHER}>Another setting…</option></select>
+    {#if param === OTHER}<input bind:value={named} aria-label="Setting, as the console names it" placeholder="rxdelay" title="The name you would type after set in a repeater's console" />{/if}
+    {#if param}<input bind:value={values} aria-label="Values, comma separated" placeholder="values, with commas" /><button type="button" class="btn" disabled={!values.trim() || (param === OTHER && !named.trim())} onclick={addValues}>Cross</button>{/if}</div>
   <p class="note tell">Builds start the list afresh. A setting then multiplies it: every arm here is tried at each value.</p>
 
   <h4>Who sends</h4>

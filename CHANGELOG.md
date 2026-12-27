@@ -41,6 +41,9 @@ Espressif's QEMU fork at -33.
   `bootloader.bin` and `partitions.bin` are beside `firmware.bin`, the three are
   joined, on import, on a reload and in a folder that is followed. Its board and
   application are read from the folder it was built in
+- An experiment can try any firmware setting at several values from its panel, not
+  only from a script: how long repeaters wait, the most hops, or **Another
+  setting…** by the name the console gives it
 - **Import a network** from a Beacon server or from a CSV, KML, KMZ or GPX file of
   positions, as well as from CoreScope (`import.file`)
 - Networks, firmware, positions and areas open by dropping the file on the window
