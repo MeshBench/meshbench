@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// fakeSite serves the given files under /docs/ and 404s the rest.
+// fakeSite serves the given files under /docs/3/ and 404s the rest.
 func fakeSite(t *testing.T, files map[string]string) *http.Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43,12 +43,12 @@ func (r rewrite) RoundTrip(req *http.Request) (*http.Response, error) {
 func TestManualCopiesTheSiteAndKeepsTheLastGoodCopy(t *testing.T) {
 	m := Manual{Dir: t.TempDir()}
 	good := fakeSite(t, map[string]string{
-		"/docs/index.html":          `<a href="board-view.html#top">b</a><a href="https://elsewhere/">x</a><a href="../escape.html">e</a><link href="brand/site.css"><a href="gone.html">404</a><script>x.href="' + o.u + '"</script>`,
-		"/docs/board-view.html":     `<img src="images/board.png"><a href="index.html">home</a>`,
-		"/docs/brand/site.css":      `@font-face{src:url("fonts/a.woff2")}`,
-		"/docs/brand/fonts/a.woff2": "font",
-		"/docs/images/board.png":    "png",
-		"/docs/search-index.json":   "[]",
+		"/docs/3/index.html":          `<a href="board-view.html#top">b</a><a href="https://elsewhere/">x</a><a href="../escape.html">e</a><link href="brand/site.css"><a href="gone.html">404</a><script>x.href="' + o.u + '"</script>`,
+		"/docs/3/board-view.html":     `<img src="images/board.png"><a href="index.html">home</a>`,
+		"/docs/3/brand/site.css":      `@font-face{src:url("fonts/a.woff2")}`,
+		"/docs/3/brand/fonts/a.woff2": "font",
+		"/docs/3/images/board.png":    "png",
+		"/docs/3/search-index.json":   "[]",
 	})
 	if err := m.Fetch(context.Background(), good); err != nil {
 		t.Fatal(err)

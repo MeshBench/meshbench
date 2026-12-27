@@ -137,7 +137,7 @@
         <p class="row"><button type="button" class="btn pri" onclick={() => manual('open')}>Open the manual</button><button type="button" class="btn" disabled={fetching} onclick={() => manual('fetch')}>{fetching ? 'Updating…' : 'Update the copy'}</button></p>
       {:else}
         <p>The manual is online. Keep a copy on this computer (about 12 MB) and Help opens it with no network.</p>
-        <p class="row"><a class="btn" href="https://meshbench.github.io/docs/" target="_blank" rel="noreferrer">Read it online</a><button type="button" class="btn" disabled={fetching} onclick={() => manual('fetch')}>{fetching ? 'Downloading…' : 'Keep a copy on this computer'}</button></p>
+        <p class="row"><a class="btn" href="https://meshbench.github.io/docs/3/" target="_blank" rel="noreferrer">Read it online</a><button type="button" class="btn" disabled={fetching} onclick={() => manual('fetch')}>{fetching ? 'Downloading…' : 'Keep a copy on this computer'}</button></p>
       {/if}
       <p><button type="button" class="lnk" onclick={() => (F.system = 'licences')}>Licences and credits</button></p>
     {:else if F.system === 'licences'}

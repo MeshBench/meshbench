@@ -5,15 +5,15 @@ Notable changes to MeshBench, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**MeshBench is 0.x deliberately, and there is no 1.0 scheduled.** While the
-major version is 0 the interface may change between releases, and this file is
-the only notice: there is no deprecation period behind it. Three things are the
+**The 3 in MeshBench 3 is the third interface, not a promise of stability.** The
+interface may change between releases, and this file is the only notice: there
+is no deprecation period behind it. Three things are the
 exception, because a mismatch there is refused at runtime rather than guessed
 at: the control protocol number, the rule that a client and the workbench it
 drives are the same release, and the fixture format, which refuses a file
 written by a later build. [`docs/compatibility.md`](docs/compatibility.md) says
-what each of those promises, and what would have to be true before 1.0 was
-worth cutting.
+what each of those promises, and what has to be true before stability is
+promised.
 
 **The 0.0.x entries below were reconstructed from the commit history.** Those
 four releases shipped with identical installation notes and no record of what
