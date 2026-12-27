@@ -52,3 +52,18 @@ func TestOneRunEachIsNotAVerdict(t *testing.T) {
 		t.Errorf("the verdict reads %q", v)
 	}
 }
+
+// How far the message got is what an experiment is run for, so where the arms
+// really differ on it the verdict says so, however much a smaller figure moved.
+func TestTheVerdictLeadsWithDeliveries(t *testing.T) {
+	e := branchAgainstRelease([3]int{40, 41, 42})
+	for i := range e.results {
+		e.results[i].Delivered = 10
+		if e.results[i].Arm == "dev" {
+			e.results[i].Delivered = 13
+		}
+	}
+	if v := e.verdict(); !strings.HasPrefix(v, "dev changed unique deliveries by +30.0%") {
+		t.Errorf("the verdict reads %q", v)
+	}
+}

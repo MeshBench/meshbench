@@ -5,6 +5,10 @@ import (
 	"math"
 )
 
+// deliveries is the figure an experiment is run for: how many nodes a message
+// reached. Where the arms really differ on it, that is the answer.
+const deliveries = "unique deliveries"
+
 // compared is every figure two arms are judged on, each with how one run reads.
 var compared = []struct {
 	said string
@@ -14,7 +18,7 @@ var compared = []struct {
 	{"transmissions", func(r Result) float64 { return float64(r.TX) }},
 	{"collisions", func(r Result) float64 { return float64(r.Collided) }},
 	{"airtime", func(r Result) float64 { return r.AirtimeMs }},
-	{"unique deliveries", func(r Result) float64 { return float64(r.Delivered) }},
+	{deliveries, func(r Result) float64 { return float64(r.Delivered) }},
 	{"redundant relays", func(r Result) float64 { return float64(r.Redundant) }},
 }
 
@@ -29,8 +33,11 @@ type change struct {
 	oneRun      bool
 }
 
-// largestChange is the biggest difference from the first arm that its seeds do
-// not explain, or the biggest of all where they explain every one. Not ok when
+// largestChange is the difference from the first arm worth telling somebody: in
+// deliveries, where the seeds do not explain it, then the biggest in any other
+// figure they do not explain, or the biggest of all where they explain every
+// one. Relays went first on size alone, and a setting that got the message to
+// a third more of the mesh was reported as a rise in redundant ones. Not ok when
 // fewer than two arms measured anything; an empty figure when all agree.
 func (e *experiment) largestChange() (change, bool) {
 	var ran []string
@@ -59,18 +66,23 @@ func (e *experiment) largestChange() (change, bool) {
 				continue
 			}
 			c.arm, c.base, c.what = arm, ran[0], m.said
-			if c.beyondSeeds != best.beyondSeeds {
-				if c.beyondSeeds {
-					best = c
-				}
-				continue
-			}
-			if math.Abs(c.by) > math.Abs(best.by) {
+			if c.outranks(best) {
 				best = c
 			}
 		}
 	}
 	return best, true
+}
+
+// outranks is whether this difference is the one to tell rather than b.
+func (c change) outranks(b change) bool {
+	if c.beyondSeeds != b.beyondSeeds {
+		return c.beyondSeeds
+	}
+	if c.beyondSeeds && (c.what == deliveries) != (b.what == deliveries) {
+		return c.what == deliveries
+	}
+	return math.Abs(c.by) > math.Abs(b.by)
 }
 
 // changeIn compares one figure over two arms' runs. Not ok where the first arm
