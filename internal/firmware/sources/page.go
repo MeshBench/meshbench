@@ -128,16 +128,8 @@ func readListed(a Asset, tag string) Build {
 	format := strings.TrimPrefix(path.Ext(a.Name), ".")
 	b := Build{Board: a.Board, Role: a.Role, Version: tag, File: a.Name, Format: format, Merged: format == "bin", Bootloader: a.Bootloader}
 	judge(&b)
-	if b.Runs != RunsEmulated {
-		return b
-	}
-	switch {
-	case format == "zip" && a.Bootloader == nil:
+	if b.Runs == RunsEmulated && format == "zip" && a.Bootloader == nil {
 		b.Runs, b.Why = RunsFlashOnly, "it needs its publisher's own bootloader, which the page does not list"
-	case format == "bin" && b.Role == "companion_radio":
-		// Written in Rust over Espressif's Bluetooth controller, without the
-		// framework calls the emulator answers in the controller's place.
-		b.Runs, b.Why = RunsFlashOnly, "it starts the ESP32's own Bluetooth in a way MeshBench does not emulate yet, and waits for it for ever"
 	}
 	return b
 }

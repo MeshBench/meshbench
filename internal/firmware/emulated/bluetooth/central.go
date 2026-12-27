@@ -67,7 +67,7 @@ func (c *Central) Advert() Advert { return c.adv }
 
 // Secure pairs with the board's PIN and encrypts the link, which MeshCore's
 // serial service and Nordic's DFU service both require before they answer.
-func (c *Central) Secure(pin uint32) error {
+func (c *Central) Secure(pin Passkey) error {
 	stk, err := c.smp.Pair(pin)
 	if err != nil {
 		return err
@@ -81,7 +81,7 @@ func (c *Central) Secure(pin uint32) error {
 // SecureConnections pairs with the PIN by LE Secure Connections, for a board
 // that answered Secure with ErrSecureOnly. The key it makes is the bond, so
 // there is none for the board to hand over after.
-func (c *Central) SecureConnections(pin uint32) error {
+func (c *Central) SecureConnections(pin Passkey) error {
 	ltk, err := c.smp.PairSecure(pin)
 	if err != nil {
 		return err

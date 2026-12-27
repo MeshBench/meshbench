@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**307**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **361**<!--verbdoc:total-->
+**308**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **362**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **307**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **361**<!--verbdoc:total--> registered in
+- **308**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **362**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -185,8 +185,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
-| `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
+| `bluetooth.connect` | *a bare string*, `node` string, `pin` string, `ask` bool | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)  /  .pair_bluetooth()` |
 | `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
+| `bluetooth.pin` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.type_bluetooth_pin(pin)` |
 | `bluetooth.state` | *a bare string*, `node` string | `count`, `connections`, `paused` | `node.device.bluetooth_state()` |
 | `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |

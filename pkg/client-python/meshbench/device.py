@@ -59,9 +59,21 @@ class Device:
             params["pin"] = str(pin)
         return self._wb.call("bluetooth.connect", params) or {}
 
+    def pair_bluetooth(self) -> dict:
+        """Connect as connect_bluetooth does, for a board that draws a new PIN
+        for each pairing: bluetooth_state's "state" becomes "pin" once the
+        board shows it, and type_bluetooth_pin hands it over."""
+        return (
+            self._wb.call("bluetooth.connect", {"node": self.name, "ask": True}) or {}
+        )
+
+    def type_bluetooth_pin(self, pin: str) -> None:
+        """Give a board that is waiting the PIN it shows."""
+        self._wb.call("bluetooth.pin", {"node": self.name, "pin": str(pin)})
+
     def bluetooth_state(self) -> dict:
         """What the board's Bluetooth connection is doing: its "state" is
-        connecting, pairing, open, failed or closed, with "why" if it
+        connecting, pairing, pin, open, failed or closed, with "why" if it
         failed. Empty when it has none."""
         got = self._wb.call("bluetooth.state", {"node": self.name}) or {}
         conns = got.get("connections") or []

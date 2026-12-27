@@ -35,9 +35,12 @@ type Controller struct {
 	advertising bool
 	ownRandom   bool
 	random      [6]byte
-	advData     []byte
-	scanData    []byte
-	link        *hciLink
+	private     privacy
+	// enhanced is a host that asked for LE Enhanced Connection Complete.
+	enhanced bool
+	advData  []byte
+	scanData []byte
+	link     *hciLink
 }
 
 // ListenHCI waits for the emulator's side of the controller on a socket at
@@ -177,10 +180,8 @@ func (c *Controller) Dial(ctx context.Context) (*Central, error) {
 		c.mu.Lock()
 		ready := c.advertising && c.conn != nil && c.link == nil
 		if ready {
-			adv := Advert{Address: c.address, Data: c.advData}
-			if c.ownRandom {
-				adv.Address, adv.Random = c.random, true
-			}
+			adv := Advert{Data: c.advData}
+			adv.Address, adv.Random = c.advertised()
 			link := &hciLink{c: c, handle: 1, done: make(chan struct{}), ltk: make(chan []byte, 1)}
 			c.link, c.advertising = link, false
 			c.mu.Unlock()
@@ -198,8 +199,18 @@ func (c *Controller) Dial(ctx context.Context) (*Central, error) {
 // connected is LE Connection Complete: the board the peripheral, the
 // workbench's random address the central, 30 ms apart.
 func (c *Controller) connected(l *hciLink) {
+	c.mu.Lock()
+	enhanced, local := c.enhanced, [6]byte{}
+	if c.private.own && c.private.ready {
+		local = c.private.resolvable
+	}
+	c.mu.Unlock()
 	p := []byte{0x01, 0x00, byte(l.handle), byte(l.handle >> 8), 0x01, 0x01}
 	p = append(p, centralAddress[:]...)
+	if enhanced { // the same, with each end's private address where it has one
+		p[0] = 0x0a
+		p = append(append(p, local[:]...), make([]byte, 6)...)
+	}
 	p = append(p, 0x18, 0x00, 0x00, 0x00, 0x48, 0x00, 0x00)
 	c.event(0x3e, p...)
 }

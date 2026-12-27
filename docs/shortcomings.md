@@ -697,49 +697,28 @@ same framework: arduino-esp32 2.0.17, which MeshCore's ESP32 builds use, the
 arduino-esp32 3.3 on ESP-IDF 5.5.5 that Meshtastic 2.8's use, and the Zephyr
 that ZephCore's use. A build published as a Bluetooth
 one on a framework with no signatures is refused before it boots, with the
-reason. Any other build with an unknown controller starts, has no Bluetooth
-here, and can stop when it turns its own on. MeshCore's BLE companions on the
-Heltec V3 and the T-Beam, and ZephCore's on the Heltec V3, V4 and Tracker V2,
-the LilyGo T3S3 and the T-Beam, pair with their PIN and answer the companion
-protocol over it.
+reason. Any other build with a controller nobody here has signatures for
+starts without Bluetooth, can stop when it turns its own on, and says so on its
+Bluetooth card (`bluetooth.state` answers `unknown`). MeshCore's BLE companions
+on the Heltec V3 and the T-Beam, ZephCore's on the Heltec V3, V4 and Tracker V2,
+the LilyGo T3S3 and the T-Beam, and `mesh-rs`'s on the T-Deck pair with their
+PIN and answer the companion protocol over it.
 
-Meshtastic's builds advertise and answer a pairing. They draw a new PIN for
-each pairing as it starts, where the workbench is given one beforehand, so the
-workbench cannot complete it, and it has no use for the link: the protocol over
-it is not MeshCore's.
+Firmware written in Rust on `esp-radio`, `mesh-rs` among it, calls the
+controller library itself rather than through ESP-IDF, and hands it a table of
+the operating system calls it may use. Those calls have signatures of their own,
+from one version of the library: a build on another can be one MeshBench does
+not know.
+
+A board may draw a new PIN for each pairing as it starts, as `mesh-rs` and
+Meshtastic do. The workbench then asks for it once the board shows it
+(`bluetooth.connect` with `ask`, then `bluetooth.pin`). Meshtastic's link leads
+nowhere here all the same: the protocol over it is not MeshCore's.
 
 What it is not: there is no air, so no signal strength, interference or range;
 the one central is the workbench, so the board never sees a scan request from
 anything else; and the link's encryption is done where the controller would do
 it, so a fault in the hardware's own path would not show.
-
-A firmware on another Bluetooth stack can still stop at the controller.
-A LilyGo T-Deck running the Rust `mesh-rs` build, NimBLE on a framework with
-no signatures here, is the measured case: it boots through
-ESP-IDF, emits one companion advert, issues the display's `SWRESET` — and then,
-about a second in, the whole executor freezes. Measured over ninety seconds:
-the console emits its single advert and never another byte, the panel's chip
-select is asserted exactly once (for that `SWRESET`) and never again, and there
-is no reboot and no panic. It is not spinning either — a thousand register
-touches, not fifteen million. It is *parked*: the last thing it did was sweep
-the BT controller and radio-PHY calibration registers (`0x60011xxx`,
-`0x60035084`+, the `r_rw_rf_init` path), and then it idled in `waiti` with
-nothing left to wake it — the way a NimBLE host waits on an HCI command-complete
-event from a controller that here has no silicon to raise it. The dev's own build reports
-BLE back-off loops for exactly this, and the emulator's `TIMG0` alarms halving
-in the background are those back-offs. So the panel never gets its `SLPOUT` and
-the LoRa radio is never touched: both are downstream of a boot that never
-returns from Bluetooth. The controller's exchange RAM is faked (at `0x3FC00000`,
-so the older `LoadStoreError` panic in `r_rw_rf_init` no longer reboots the
-board), which is why `mesh-rs` stays *alive* rather than crashing — but staying
-alive is as far as it gets. A companion build that talks over USB instead of
-BLE, MeshCore's own among them, never enters this path and boots to its
-interface.
-
-Closing it means signatures for that framework's controller entry points,
-taken from a symbol build of it, the way the arduino-esp32 ones were. Without a
-symbol build of the same framework there is nothing to take them from, so it is
-recorded, not attempted.
 
 ### 3.5a Which wire an application's console is on, and what happens when it is the wrong one
 
@@ -909,31 +888,13 @@ driven over USB (or BLE on the BLE build), and shows node ID, unread count and
 link state on the panel. On-screen navigation belongs to the GUI-first builds,
 which are a different image.
 
-### 3.5d mesh-rs on the emulated T-Deck: boots, does not draw
+### 3.5d mesh-rs on the emulated T-Deck
 
-mesh-rs is closed-source Rust firmware. Past the emulator faults documented
-above it boots, brings up PSRAM, resets the display controller, initialises a
-card completely, and — unlike MeshCore and Meshtastic — drives its display over
-SPI **DMA** rather than polled SPI. Two more emulator gaps were fixed to follow
-it that far: the general-purpose SPI controller had no DMA data path at all (a
-DMA transfer clocked nothing, because the model only read the CPU data
-registers), and the GDMA's channel lookup returned the wrong channel (its
-"peripheral matches AND is started" test was coded as OR). With both fixed, a
-DMA transfer moves its data and raises the end-of-list interrupt the driver
-waits on — verified: the transfer completes and the correct completion status
-is raised on the right channel.
-
-It still does not draw. After that first DMA completes it sleeps in a backoff
-of its own, not polling or waiting on any register this emulator can be shown
-to mishandle — the completion interrupt it asked for is delivered. The stall is
-inside the closed firmware. The stock MeshCore and Meshtastic images drive the
-same panel on the same machine and draw.
-
-Whose fault it is remains open. The emulator has since gained the I2C
-acknowledge, the sound hardware and the flash's write-enable behaviour, each of
-which stopped some other firmware, and the open-source `mesh_rs` repeater for
-the Heltec V3 draws its screen. That project has no T-Deck build to try again,
-and this one has not been.
+The open-source Rust `mesh_rs` companion runs on the emulated T-Deck: it draws
+its screens, takes the trackball and its button, transmits and receives, plays
+its tones to nobody, and pairs over Bluetooth. Touching the screen has shown no
+reaction, and whether that build reads the touch panel at all has not been
+established.
 
 ### 3.5e wadamesh, and the state of the third-party bring-ups
 
@@ -977,11 +938,10 @@ by the fixes above (no input, touch, keyboard or GPIO code was changed):
   the next boot mounts at once. A workbench boot-offset check can time out
   during that first format; the firmware keeps running behind it.
 
-The three third-party images now stand as: **MeshCore** works fully (companion
+The images tried on the T-Deck stand as: **MeshCore** works fully (companion
 flow, screen, identity); **Meshtastic** boots, mounts LittleFS on the second
 boot, and draws its full UI; **wadamesh** boots and runs with the rough edges
-above; **mesh-rs** boots and initialises everything but stops in a panic of its
-own before drawing (§3.5d). The remaining gaps are firmware-side or
+above; **mesh-rs** runs (§3.5d). The remaining gaps are firmware-side or
 emulation-fidelity limits rather than emulator faults on any path that could be
 verified.
 

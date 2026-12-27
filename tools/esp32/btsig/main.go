@@ -47,6 +47,27 @@ var functions = map[string][]string{
 	"task_delay":           {"vTaskDelay", "z_impl_k_sleep_ticks"},
 }
 
+// direct is the controller's own calls, for a framework that makes them itself
+// rather than through ESP-IDF's: esp-radio, in Rust. It hands the controller a
+// table of its operating system calls, so none of its own need finding. The
+// name is the emulator's, and what follows a colon only tells two apart.
+var direct = map[string][]string{
+	"osi_register":           {"btdm_osi_funcs_register"},
+	"init":                   {"btdm_controller_init"},
+	"enable":                 {"btdm_controller_enable"},
+	"deinit":                 {"btdm_controller_deinit"},
+	"check_send_available":   {"API_vhci_host_check_send_available"},
+	"send_packet":            {"API_vhci_host_send_packet"},
+	"register_callback":      {"API_vhci_host_register_callback"},
+	"yes:clock_source":       {"btdm_lpclk_select_src"},
+	"yes:clock_divider":      {"btdm_lpclk_set_div"},
+	"yes:awake":              {"btdm_power_state_active"},
+	"nothing:sleep":          {"btdm_controller_enable_sleep"},
+	"nothing:wake":           {"btdm_wakeup_request"},
+	"nothing:waking":         {"btdm_in_wakeup_requesting_set"},
+	"nothing:radio_priority": {"coex_pti_v2"},
+}
+
 // optional is what a linker drops from a build whose host never calls it.
 var optional = map[string]bool{
 	"get_status": true, "deinit": true, "disable": true, "tx_power_set": true, "tx_power_get": true,
@@ -66,7 +87,9 @@ type set struct {
 	// Task is the controller task's stack in bytes, its priority and how long
 	// it waits between looks, in the framework's ticks: ESP-IDF's own where
 	// absent.
-	Task      *task                `json:"task,omitempty"`
+	Task *task `json:"task,omitempty"`
+	// Direct is a set of the controller's own calls.
+	Direct    bool                 `json:"direct,omitempty"`
 	Functions map[string]signature `json:"functions"`
 }
 
@@ -84,16 +107,22 @@ func main() {
 	flag.IntVar(&t.Stack, "stack", 0, "the controller task's stack in bytes, where it is not ESP-IDF's")
 	flag.IntVar(&t.Prio, "prio", 0, "its priority")
 	flag.IntVar(&t.Wait, "wait", 0, "how many of the framework's ticks make a millisecond")
+	own := flag.Bool("direct", false, "sign the controller's own calls, from the vendor library linked by itself (linkblob.sh)")
 	flag.Parse()
 	if *chip == "" || *framework == "" || flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: btsig -chip esp32s3 -framework NAME firmware.elf")
 		os.Exit(2)
 	}
-	out, err := sign(flag.Arg(0), *chip, *framework)
+	names := functions
+	if *own {
+		names = direct
+	}
+	out, err := sign(flag.Arg(0), *chip, *framework, names)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "btsig:", err)
 		os.Exit(1)
 	}
+	out.Direct = *own
 	if t.Stack > 0 {
 		out.Task = &t
 	}
@@ -101,7 +130,7 @@ func main() {
 	fmt.Println(string(b))
 }
 
-func sign(path, chip, framework string) (set, error) {
+func sign(path, chip, framework string, functions map[string][]string) (set, error) {
 	f, err := elf.Open(path)
 	if err != nil {
 		return set{}, err

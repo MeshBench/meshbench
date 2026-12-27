@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 361 verbs: 307 a script may call and
+The store registers 362 verbs: 308 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-361 say what they are for and 0 do not yet; the ones that
+362 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1563,9 +1563,10 @@ Connect the workbench to a running board's Bluetooth the way a phone would, pair
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth, or (on an ESP32 board) its build's Bluetooth controller is not one the workbench can find |
-| `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
+| `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent, with `ask` off, connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
+| `ask` | bool | optional | where no pin is given, pair all the same and wait for `bluetooth.pin` once the board shows its PIN, as a phone does. For a firmware that draws a new PIN for every pairing, which nobody can know before it starts |
 
-**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.
+**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. With `ask`, `state` is pin while the board shows its PIN and waits for `bluetooth.pin`; a board gives up after about thirty seconds of its own time, which ends it in failed. A wrong PIN ends in `state` failed with the board's own reason.
 
 **Example** - pair with a board's companion and open it
 
@@ -1575,7 +1576,7 @@ Connect the workbench to a running board's Bluetooth the way a phone would, pair
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `node.device.connect_bluetooth(pin=None)`
+**Client** `node.device.connect_bluetooth(pin=None)  /  .pair_bluetooth()`
 
 ### `bluetooth.disconnect`
 
@@ -1599,6 +1600,29 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.device.disconnect_bluetooth()`
 
+### `bluetooth.pin`
+
+Type the PIN a board shows while it is pairing, for a connection started with ask.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the board that is waiting; refused when absent, when it has no Bluetooth connection, or when it is not waiting for a PIN |
+| `pin` | string | required | the six digits on the board's screen; anything else is refused |
+
+**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the PIN is handed over, with `state` pairing or still pin for an instant; `bluetooth.state` follows it to open, or to failed for a wrong one.
+
+**Example** - finish pairing with a board that shows a new PIN each time
+
+```json
+{"id":1,"method":"bluetooth.pin","params":{"node":"Deck","pin":"482910"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.type_bluetooth_pin(pin)`
+
 ### `bluetooth.state`
 
 List the running boards with Bluetooth to connect to, and the workbench's link to each.
@@ -1609,7 +1633,7 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 |---|---|---|---|
 | `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.
+**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, pin while the board shows a PIN and waits for `bluetooth.pin`, open, failed or closed; unknown for a build whose Bluetooth controller MeshBench does not know, with `why`; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.
 
 **Example** - see which boards can be connected over Bluetooth, and how each is
 

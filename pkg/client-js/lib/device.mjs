@@ -66,6 +66,20 @@ export class Device {
     return (await this._wb.call("bluetooth.connect", params)) ?? {};
   }
 
+  /**
+   * Connect as connectBluetooth does, for a board that draws a new PIN for each
+   * pairing: bluetoothState's `state` becomes "pin" once the board shows it,
+   * and typeBluetoothPin hands it over.
+   */
+  async pairBluetooth() {
+    return (await this._wb.call("bluetooth.connect", { node: this.name, ask: true })) ?? {};
+  }
+
+  /** Give a board that is waiting the PIN it shows. */
+  async typeBluetoothPin(pin) {
+    await this._wb.call("bluetooth.pin", { node: this.name, pin: String(pin) });
+  }
+
   /** What the board's Bluetooth connection is doing; empty when it has none. */
   async bluetoothState() {
     const got = (await this._wb.call("bluetooth.state", { node: this.name })) ?? {};

@@ -148,6 +148,10 @@ type EmulatedNode struct {
 	// not start where its controller cannot be found.
 	NeedsBluetooth bool
 
+	// bluetoothUnknown marks a build with a Bluetooth controller in it that
+	// matches no signature, so it runs with nothing at the other end.
+	bluetoothUnknown bool
+
 	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
 	WiFi *WiFi
 

@@ -25,18 +25,23 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -34.
+Espressif's QEMU fork at -35.
 
 ### Added
--- **More firmware**, beside a node's build, opens the Firmware page on every
+- **More firmware**, beside a node's build, opens the Firmware page on every
   build there is for its board and role, whoever publishes it. **Use on** the
   node downloads it where it has to and puts it on. **Change build** has it too.
 - **mesh-rs** is a firmware source, read from its own downloads page. Its
   nRF52 builds arrive as update packages with the bootloader and SoftDevice
   they need, and a node pinned to one starts behind that bootloader, as the
-  board does. Its ESP32 companions are marked real hardware only: they wait for
-  a Bluetooth controller MeshBench does not stand in for.
- **Ctrl-click selects several nodes**, on the map and in every list of them, and
+  board does. Its ESP32 companions run too, on the T-Deck and the XIAO ESP32-S3
+- **A PIN a board shows only while it pairs** can be typed when it appears:
+  press **Connect** with no PIN, as on a phone (`bluetooth.connect` with `ask`,
+  then `bluetooth.pin`)
+- **A build whose Bluetooth MeshBench does not know** says so on its Bluetooth
+  card, with what to do instead. It used to have no card, and could stop without
+  a reason
+- **Ctrl-click selects several nodes**, on the map and in every list of them, and
   takes one out again. What the panel shows is set on all of them at once: build,
   regions, preset, antenna and height, starting and stopping, and a command typed
   at every console. `nodes.antenna`, `radio.preset`, `nodes.regions` and
@@ -258,7 +263,8 @@ Espressif's QEMU fork at -34.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
-- The repeaters in both Fife networks run MeshCore 1.19.0 rather than 1.17.1
+- Every node in the Fife, Scotland and Ireland networks runs MeshCore 1.19.0
+  rather than 1.17.1
 - Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
   purple of the logo
 - A run starts at midnight on 21 December 2026 unless its clock is set, and a
@@ -304,6 +310,14 @@ Espressif's QEMU fork at -34.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- `mesh-rs`'s companions run on the emulated T-Deck and XIAO ESP32-S3. The
+  emulator did not know how firmware on `esp-radio` calls the Bluetooth
+  controller, could not copy to or from external memory by DMA, did not report
+  the end of what a peripheral sent, and never said the sound output had run
+  out, so the board stopped at its first notification tone. None of it is
+  particular to `mesh-rs`
+- A board that asks for pairing before it is ready to answer is asked again,
+  and one that gives itself a private Bluetooth address gets one
 -- Changing a network starts only the nodes that were on. It started every node
   when any had been.
  Backspace on an emulated T-Deck typed an "a" in firmware that reads the

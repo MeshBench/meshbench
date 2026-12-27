@@ -8,7 +8,7 @@ import (
 // BluetoothConnection is the workbench's Bluetooth link to one board.
 type BluetoothConnection struct {
 	Node string `json:"node"`
-	// State is connecting, pairing, open, failed or closed.
+	// State is connecting, pairing, pin, open, failed or closed.
 	State string `json:"state"`
 	// Why is the reason it failed.
 	Why     string `json:"why"`
@@ -34,6 +34,19 @@ func (b Device) ConnectBluetooth(ctx context.Context, pin string) (BluetoothConn
 	}
 	var c BluetoothConnection
 	return c, b.n.w.CallInto(ctx, "bluetooth.connect", params, &c)
+}
+
+// PairBluetooth connects as ConnectBluetooth does, for a board that draws a new
+// PIN for each pairing: State becomes pin once the board shows it, and
+// TypeBluetoothPIN hands it over.
+func (b Device) PairBluetooth(ctx context.Context) (BluetoothConnection, error) {
+	var c BluetoothConnection
+	return c, b.n.w.CallInto(ctx, "bluetooth.connect", map[string]any{"node": b.n.name, "ask": true}, &c)
+}
+
+// TypeBluetoothPIN gives a board that is waiting the PIN it shows.
+func (b Device) TypeBluetoothPIN(ctx context.Context, pin string) error {
+	return b.n.w.Do(ctx, "bluetooth.pin", map[string]any{"node": b.n.name, "pin": pin})
 }
 
 // BluetoothState is what the board's Bluetooth connection is doing.

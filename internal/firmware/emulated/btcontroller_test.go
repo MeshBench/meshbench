@@ -80,7 +80,8 @@ func TestControllerFoundWhereverTheLinkPutIt(t *testing.T) {
 			t.Fatalf("%s: %v", set.chip, err)
 		}
 		for name, f := range set.functions {
-			if want := fmt.Sprintf("%s=%#x", name, f.addr+shift); !strings.Contains(hooks, want) {
+			hook, _, _ := strings.Cut(name, ":")
+			if want := fmt.Sprintf("%s=%#x", hook, f.addr+shift); !strings.Contains(hooks, want) {
 				t.Errorf("%s: %s missing from %s", set.chip, want, hooks)
 			}
 		}

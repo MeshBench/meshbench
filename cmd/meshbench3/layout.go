@@ -165,7 +165,7 @@ var modes = []Mode{
 				[]string{"usb.blank", "usb.blank.boards", "usb.blank.state", "usb.blank.finish", "usb.plug", "usb.state"},
 				[]string{"flash a board", "web flasher", "flasher", "flash", "blank", "virtual usb", "usb driver", "usb", "com port", "serial port", "plug in"}, nil, false},
 			{"network", "What is connected", "Every app, port, phone and network on a node, and each board's own Bluetooth and Wi-Fi.",
-				[]string{"connect.list", "bluetooth.connect", "bluetooth.state", "bluetooth.disconnect", "bluetooth.update", "wifi.state"},
+				[]string{"connect.list", "bluetooth.connect", "bluetooth.pin", "bluetooth.state", "bluetooth.disconnect", "bluetooth.update", "wifi.state"},
 				[]string{"connected", "connections", "disconnect", "bluetooth", "pair", "pin", "network", "wireless", "ble", "nrf", "dfu", "ota", "update"}, nil, false},
 			{"faults", "Fault injection", "Frames a client was never sent, raw bytes, failed receptions.",
 				[]string{"bench.stray", "companion.raw", "radio.deliver"}, []string{"fuzz", "fault", "garbage", "raw bytes", "bad frame"}, nil, false},

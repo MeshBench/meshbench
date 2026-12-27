@@ -16,6 +16,8 @@ import (
 const (
 	stateConnecting = "connecting"
 	statePairing    = "pairing"
+	statePIN        = "pin"
+	stateUnknown    = "unknown"
 	stateOpen       = "open"
 	stateFailed     = "failed"
 	stateClosed     = "closed"
@@ -36,6 +38,8 @@ type connection struct {
 	why     string
 	address string
 	paired  bool
+	// typed takes the PIN somebody reads off the board while it waits for it.
+	typed   chan uint32
 	central *ble.Central
 	// sent and total are how far an update has got, in bytes of the image.
 	sent, total int
@@ -64,7 +68,7 @@ func (c *connection) closed() bool {
 func (c *connection) active() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.state == stateConnecting || c.state == statePairing || c.state == stateOpen ||
+	return c.state == stateConnecting || c.state == statePairing || c.state == statePIN || c.state == stateOpen ||
 		c.state == stateUpdating
 }
 
@@ -94,19 +98,19 @@ func (c *connection) view() map[string]any {
 	return v
 }
 
-// run connects, pairs where there is a PIN, and opens the board's serial
+// run connects, pairs, and opens the board's serial
 // service as the node's companion stream, so that every way the bench
 // serves a companion - TCP, a serial port, USB, the companion tab - reaches
 // this one over Bluetooth.
-func (c *connection) run(air ble.Radio, pin uint32, havePIN bool, say func(string)) {
+func (c *connection) run(air ble.Radio, passkey ble.Passkey, say func(string)) {
 	central, err := c.dial(air)
-	if err == nil && havePIN {
+	if err == nil && passkey != nil {
 		c.set(statePairing, "")
-		err = central.Secure(pin)
+		err = central.Secure(passkey)
 		if errors.Is(err, ble.ErrSecureOnly) {
 			central.Link.Close()
 			if central, err = c.dial(air); err == nil {
-				err = central.SecureConnections(pin)
+				err = central.SecureConnections(passkey)
 			}
 		}
 		if err == nil {

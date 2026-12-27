@@ -28,7 +28,7 @@ func TestAPageOfDownloadsBecomesBuilds(t *testing.T) {
 		device, role string
 		runs         Runs
 	}{
-		{"LilyGo_TDeck", "companion_radio", RunsFlashOnly},
+		{"LilyGo_TDeck", "companion_radio", RunsEmulated},
 		{"Heltec_v3", "simple_room_server", RunsEmulated},
 		{"Xiao_nrf52", "companion_radio", RunsEmulated},
 		{"SenseCap_Solar", "simple_repeater", RunsEmulated},
