@@ -1,4 +1,4 @@
-contextcheck 5
+contextcheck 4
 dupl 6
 gosec 19
 noctx 10
