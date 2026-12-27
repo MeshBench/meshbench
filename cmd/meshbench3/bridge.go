@@ -254,7 +254,7 @@ func (b *Bridge) refresh(force bool) bool {
 	for _, x := range s.Stats {
 		stats[x.Name] = x
 	}
-	v := View{Seq: s.Seq, NowMs: s.NowMs, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
+	v := View{Seq: s.Seq, NowMs: s.NowMs, Clock: Clock{Zero: float64(s.Clock.ZeroUnixMs), Zone: s.Clock.Zone}, Playing: s.Playing, Speed: s.RealtimeX, Project: s.Project,
 		Status: s.Status, Log: s.Log, Counts: map[string]int{}, Dirty: b.dirty, Name: b.name,
 		Factor: session.SpeedFactor(s.StepMs), Warnings: slices.Clone(s.Warnings), Session: b.frontID(),
 		Undo: s.Undo, Redo: s.Redo, Area: areaBox(s.Areas), Areas: areaNames(s.Areas), RunUntil: float64(s.RunUntilMs) / 1000, Capture: s.CapturePath, Results: resultsOf(s.Results),

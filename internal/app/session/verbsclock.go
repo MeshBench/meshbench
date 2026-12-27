@@ -38,6 +38,7 @@ func (s *Sim) playLine() string {
 }
 
 func registerClockVerbs(st *state.Store, s *Sim) {
+	registerWallTime(st, s)
 	st.Handle("sim.play", func(w *state.World, _ any) (any, error) {
 		w.Playing = true
 		w.Say(s.playLine())

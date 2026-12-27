@@ -65,7 +65,10 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 			_, _ = st.Do(ctx, "firmware.failed", err.Error())
 			return
 		}
-		if n := provisionAll(eng, nodes, s.provisionLines); n > 0 {
+		at := eng.WallTime()
+		if n := provisionAll(eng, nodes, func(n scenario.Node) []state.ProvisionLine {
+			return s.provisionLines(n, at)
+		}); n > 0 {
 			_, _ = st.Do(ctx, "job.progress", state.Job{
 				ID: "firmware", What: "telling every node what it is",
 				Done: n, Total: n})

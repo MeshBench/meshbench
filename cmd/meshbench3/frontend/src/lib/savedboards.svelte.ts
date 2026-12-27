@@ -3,7 +3,7 @@
 // works the same on both kinds of bench: Ctrl+S, named once.
 import { BB } from './api';
 import { S, toast } from './store.svelte';
-import { MB, W, TEMPLATES, byDistance, newGen, emptyBoard, loadTemplate, type BLink, type BNode } from './bench.svelte';
+import { MB, MIDWINTER, W, TEMPLATES, byDistance, newGen, emptyBoard, loadTemplate, type BLink, type BNode } from './bench.svelte';
 import { F, sure } from './files.svelte';
 import { sync } from './board.svelte';
 import { settle } from './emu.svelte';
@@ -32,7 +32,7 @@ export async function saveBoard(as = false) {
 
 // drawing is the board as saved: its parts, links and instruments.
 export function drawing(name = MB.name) {
-  return JSON.stringify({ format: 2, name, saved: BS.saved, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
+  return JSON.stringify({ format: 2, name, saved: BS.saved, starts: MB.starts, zone: MB.zone, nodes: MB.nodes, pins: MB.pins, widgets: W.list.map(w => ({ ...w, hist: [] as number[] })) });
 }
 
 export async function openSavedBoard(name: string) {
@@ -89,6 +89,10 @@ export function applyBoard(b: any, name = '') {
   // A generator keeps its capture in its settings; the rest starts again.
   for (const w of W.list) if (w.type === 'traffic') W.gen[w.id] = { ...newGen(), file: w.cfg?.file, from: w.cfg?.from, to: w.cfg?.to };
   W.seq = Math.max(W.seq, ...W.list.map(w => w.id + 1));
+  // A board saved before the bench had a clock kept its day on the panel and
+  // its hour on the generator.
+  const sun = W.list.find(w => w.type === 'solar' && w.cfg?.day), fly = Object.values(W.gen).find(g => g.from);
+  MB.starts = b.starts ?? `${sun?.cfg.day ?? MIDWINTER.slice(0, 10)}T${fly?.from ?? '00:00'}:00Z`; MB.zone = b.zone ?? '';
   // A board saved before links were drawn by hand linked by distance: keep
   // what it heard, as drawn links, and drop the deaf pins that are now the
   // same as no link.

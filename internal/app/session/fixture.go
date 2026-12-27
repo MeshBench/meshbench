@@ -29,6 +29,8 @@ type Loaded struct {
 	seed       uint64
 	freqMHz    float64
 	excessDB   *float64
+	starts     *time.Time
+	zone       string
 }
 
 func LoadFixture(path string) (Loaded, error) {
@@ -41,7 +43,7 @@ func LoadFixture(path string) (Loaded, error) {
 		margin: f.MarginKm,
 		nodes:  stateNodes(f.Nodes),
 		links:  f.Links,
-		seed:   f.Seed, freqMHz: f.FreqMHz, excessDB: f.ExcessLossDB,
+		seed:   f.Seed, freqMHz: f.FreqMHz, excessDB: f.ExcessLossDB, starts: f.Starts, zone: f.LocalTime,
 	}
 	for _, snd := range f.Sends {
 		out.sends = append(out.sends, state.Send{
@@ -72,6 +74,7 @@ func (s *Sim) FixtureOf(w *state.World, name string) fixture.Fixture {
 		db := s.excessLossDB
 		f.ExcessLossDB = &db
 	}
+	f.Starts, f.LocalTime = s.clock.saved()
 	f.Format = fixture.FormatFor(f.Links, f.ExcessLossDB)
 	for _, b := range boundariesOf(w.Areas) {
 		f.Areas = append(f.Areas, fixture.Area{Name: b.Name, Boundaries: []scenario.Boundary{b}})

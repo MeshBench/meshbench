@@ -14,6 +14,7 @@ package session
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
@@ -27,7 +28,7 @@ import (
 // is silent: a region that is defined but not allowed to flood relays nothing
 // and reports no error, which looks like broken RF rather than a missing line.
 func ProvisioningFor(n scenario.Node) []state.ProvisionLine {
-	return provisioningWith(DefaultProvisioning(), n)
+	return provisioningWith(DefaultProvisioning(), n, time.Unix(scenarioEpoch, 0))
 }
 
 // provisioningFor is the script under this session's own settings.
@@ -36,9 +37,9 @@ func ProvisioningFor(n scenario.Node) []state.ProvisionLine {
 // at start went through the defaults, so the Provisioning panel could be set
 // to anything at all and the nodes were told the same thing regardless - which
 // is worse than the panel not existing.
-func (s *Sim) provisionLines(n scenario.Node) []state.ProvisionLine {
+func (s *Sim) provisionLines(n scenario.Node, at time.Time) []state.ProvisionLine {
 	prov := *s.provisioning()
-	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n)))
+	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n), at))
 }
 
 // provisionLinesFor is the script for one cell of an experiment: the session's
@@ -46,7 +47,7 @@ func (s *Sim) provisionLines(n scenario.Node) []state.ProvisionLine {
 func (s *Sim) provisionLinesFor(n scenario.Node, arm ExpArm) []state.ProvisionLine {
 	prov := *s.provisioning()
 	arm.ApplyOver(&prov)
-	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n)))
+	return withDialect(n, provisioningWith(prov, s.withAreaRegion(prov, n), s.clock.startsAt()))
 }
 
 // withAreaRegion is the node carrying the study area's region as well as its
@@ -84,7 +85,7 @@ func regionToken(area string) string {
 }
 
 // provisioningWith is the script under a stated set of settings.
-func provisioningWith(prov Provisioning, n scenario.Node) []state.ProvisionLine {
+func provisioningWith(prov Provisioning, n scenario.Node, at time.Time) []state.ProvisionLine {
 	var out []state.ProvisionLine
 
 	out = append(out, state.ProvisionLine{
@@ -96,7 +97,7 @@ func provisioningWith(prov Provisioning, n scenario.Node) []state.ProvisionLine 
 	// The session's own settings first: name, position, clock, advert cap.
 	// They are what the node is told before anything about regions, and
 	// showing them here is the point of this panel.
-	for _, c := range prov.CommandsFor(n) {
+	for _, c := range prov.CommandsFor(n, at) {
 		out = append(out, state.ProvisionLine{
 			Command: c, Why: whyProvision(c),
 		})
@@ -135,7 +136,7 @@ func provisioningWith(prov Provisioning, n scenario.Node) []state.ProvisionLine 
 func (s *Sim) provisioningFor(name string) ([]state.ProvisionLine, error) {
 	for _, n := range s.nodes {
 		if n.Name == name {
-			return s.provisionLines(n), nil
+			return s.provisionLines(n, s.runTime()), nil
 		}
 	}
 	return nil, noSuchNode(name)

@@ -77,6 +77,18 @@ export class Sim {
    *  answered without starting the clock. */
   async settle(steps = 60) { await this._wb.call("sim.settle", { steps }); }
 
+  /** The date and time the run stands for, set first if `at` is given. The
+   *  nodes' own clocks, their satellite receivers and the sun follow it. `at`
+   *  is a Date, or text in UTC unless `local` says it is the time at `zone`.
+   *  During a run it only moves forward: MeshCore does not put a clock back. */
+  async clock({ at, zone, local = false } = {}) {
+    const params = {};
+    if (at !== undefined) params.at = at instanceof Date ? at.toISOString() : at;
+    if (zone !== undefined) params.zone = zone;
+    if (local) params.local = true;
+    return this._wb.call("sim.clock", params);
+  }
+
   /** Fix the run. Same seed, same scenario, same result - which is what makes a
    *  changed result mean something. */
   async setSeed(seed) { await this._wb.call("sim.seed", { seed }); }

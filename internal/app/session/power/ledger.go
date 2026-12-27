@@ -119,7 +119,7 @@ func (l *ledger) hardware(d energy.Draw, sp session.Supply, wr *wiring, n scenar
 // gives at this moment.
 func run(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) flow {
 	var f flow
-	at := func(t float64) time.Time { return wr.day.Add(time.Duration(t) * time.Millisecond) }
+	at := wr.sunAt
 	capMAh := sp.Battery.CapacityMAh
 	if wr.usb == "bank" {
 		capMAh += wr.bankMAh
@@ -198,7 +198,7 @@ func answer(name string, sp session.Supply, wr *wiring, l ledger) map[string]any
 		"node":    name,
 		"battery": map[string]any{"chemistry": string(sp.Battery.Chemistry), "capacity_mah": sp.Battery.CapacityMAh, "cells": sp.Battery.Cells, "cutoff_v": sp.Battery.CutoffV},
 		"panel":   panel, "usb": usb, "bank_mah": wr.bankMAh,
-		"day": wr.day.Format("2006-01-02"), "weather": wr.weather, "lat": sp.Lat, "lon": sp.Lon,
+		"day": wr.sunAt(0).Format("2006-01-02"), "weather": wr.weather, "lat": sp.Lat, "lon": sp.Lon,
 		"tx_ms": l.TxMs, "rx_ms": l.RxMs, "listen_ms": l.ListenMs,
 		"avg_ma": l.AvgMA, "mah_per_day": l.MAhPerDay, "span_ms": l.SpanMs,
 		"soc": l.SoC, "harvest_w": l.HarvestW, "flat": l.Flat, "volts": volts(sp, l),

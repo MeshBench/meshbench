@@ -112,10 +112,10 @@ func nodeNamed(nodes []scenario.Node, name string) scenario.Node {
 // companion build has: the repeater CLI that configures everything else does
 // not reach it. The clock first, since a message sent before it is set carries
 // a timestamp from an epoch nobody else is in.
-func companionSetup(n scenario.Node, arm session.ExpArm, e *experiment) [][]byte {
+func companionSetup(n scenario.Node, arm session.ExpArm, e *experiment, at time.Time) [][]byte {
 	r := n.Radio
 	out := [][]byte{
-		proto.SetDeviceTime(uint32(session.ScenarioEpoch)),
+		proto.SetDeviceTime(uint32(at.Unix())),
 		proto.SetRadioParams(uint32(r.CentreHz/1000), uint32(r.BandwidthHz),
 			uint8(r.SpreadFactor), uint8(r.CodingRate+4)),
 		proto.SetTxPower(uint8(n.TxPowerDBm)),

@@ -7,8 +7,10 @@
   import type { Profile } from './emu.svelte';
   import { finger, typed } from './hands';
 
-  let { node, api, prof, running, shot = '', screen = false, children }: { node: string; api: any; prof?: Profile; running: boolean; shot?: string; screen?: boolean; children?: Snippet } = $props();
-  let refused = $state(''), held = $state(-1), pic = $state<HTMLImageElement>();
+  let { node, api, prof, running, shot = '', screen = false, fit = false, children }: { node: string; api: any; prof?: Profile; running: boolean; shot?: string; screen?: boolean; fit?: boolean; children?: Snippet } = $props();
+  let refused = $state(''), held = $state(-1), pic = $state<HTMLImageElement>(), shape = $state(2);
+  // fit draws the screen as large as the room it is given allows, both ways.
+  const measure = (e: Event) => { const i = e.currentTarget as HTMLImageElement; if (i.naturalHeight) shape = i.naturalWidth / i.naturalHeight; };
 
   // One after another, so a release never overtakes the press before it.
   let line: Promise<unknown> = Promise.resolve();
@@ -36,12 +38,14 @@
 </script>
 
 {#if screen}
+  <div class="room" class:fit style:--shape={shape}>
   {#if shot && (prof?.touch || prof?.keyboard)}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-    <img bind:this={pic} class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type} />
-    {#if running}<p class="note tell">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
-  {:else if shot}<img class="shot" src={shot} alt="{node}'s display, live" />
+    <img bind:this={pic} class="shot live" src={shot} alt="{node}'s display, live" tabindex="0" draggable="false" onload={measure} onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type} />
+  {:else if shot}<img class="shot" onload={measure} src={shot} alt="{node}'s display, live" />
   {:else}<div class="shot blank">{running ? 'Reading its screen…' : 'It draws its screen once it is running.'}</div>{/if}
+  </div>
+  {#if shot && running && (prof?.touch || prof?.keyboard)}<p class="note tell">{how}.{#if prof?.touch && prof.buttons?.length}{' '}If it stops answering, its firmware has put the screen to sleep: press {prof.buttons[0]} to wake it.{/if}</p>{/if}
 {/if}
 {#if prof?.buttons?.length || children}
   <div class="row">
@@ -56,6 +60,8 @@
 
 <style>
   .shot{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:min(6px,var(--round));background:#000}
+  .room{display:contents}.room.fit{display:grid;place-items:center;flex:1;min-height:0;container-type:size}
+  .fit .shot{width:min(100cqw,100cqh * var(--shape))}
   .live{cursor:pointer;touch-action:none;user-select:none}.live:focus-visible,.live:focus{outline:2px solid var(--crest);outline-offset:2px}
   .blank{aspect-ratio:2/1;display:grid;place-items:center;color:var(--faint);font-size:12.5px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

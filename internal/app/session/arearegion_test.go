@@ -3,13 +3,14 @@ package session
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func told(s *Sim, n scenario.Node) string {
 	var out []string
-	for _, l := range s.provisionLines(n) {
+	for _, l := range s.provisionLines(n, time.Unix(scenarioEpoch, 0)) {
 		out = append(out, l.Command)
 	}
 	return strings.Join(out, "\n")

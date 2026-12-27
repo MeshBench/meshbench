@@ -99,6 +99,7 @@
     "sim.speed": "wb.sim.step_ms = n  /  wb.sim.faster(x)",
     "sim.faster": "wb.sim.faster()",
     "sim.slower": "wb.sim.slower()",
+    "sim.clock": "wb.sim.clock(at=None, zone=None, local=False)",
     "sim.state": "wb.sim.state()",
     "sim.kind": "wb.sim.real_firmware = bool",
     "emu.lockstep": "wb.sim.lockstep = bool",

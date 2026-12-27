@@ -75,6 +75,21 @@ export function shape() {
   return { nodes, links };
 }
 
+// tellClock gives the session the board's own start, once for each board and
+// session, and before its parts: a node that has started will not take an
+// earlier time. One that has all the same is started again at zero, where
+// nothing is lost by it. Part way through a run it waits for the next one: the
+// clock beside Play is how a run's own time is moved.
+let told = '';
+export async function tellClock() {
+  const k = `${BV.view?.session} ${MB.starts} ${MB.zone}`, p = { at: MB.starts, zone: MB.zone || 'UTC' };
+  if ((BV.view?.now ?? 0) > 0 || k === told) return;
+  told = k;
+  const r = await BB.Do('sim.clock', p);
+  if (r.ok || r.code !== 'conflict' || (BV.view?.now ?? 0) > 0) return;
+  if ((await BB.Do('sim.reset', {})).ok) await BB.Do('sim.clock', p);
+}
+
 let timer: any;
 let pending = '';
 // sync sends the board to its session, after the hand has stopped moving:
@@ -89,6 +104,7 @@ export function sync() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     BV.syncing = true;
+    await tellClock();
     const r = await untilTaken(() => BB.Sync(s.nodes, s.links), () => pending === k);
     // A newer drawing is on its way, and what it is told replaces this.
     if (pending !== k) return;

@@ -24,6 +24,7 @@ func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32, with scena
 	}
 	e.nodes[i].Firmware = fw
 	e.nodes[i].startedWith = with
+	setReceiver(fw.Backend, e.wallLocked())
 	// The node's own clock starts at its boot offset whenever it starts, and
 	// runs on from there with the run's. One started part-way through a run -
 	// restarted, or started on its own - was otherwise asked to catch up the

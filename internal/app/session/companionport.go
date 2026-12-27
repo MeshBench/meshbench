@@ -90,12 +90,11 @@ func rawReplyOf(f *proto.Frame, armed bool) map[string]any {
 // radio that had stopped receiving rather than one still on its factory
 // settings.
 //
-// The clock is the run's own epoch plus however much simulated time has
-// already passed, not the bare epoch: a companion connected after other
+// The clock is where the run has got to, not where it started: a companion connected after other
 // nodes have been running would otherwise set its clock behind theirs and
 // see every reply since as a replay.
-func companionBootFrames(en *engine.Node, nowMs uint32) [][]byte {
-	out := [][]byte{proto.SetDeviceTime(uint32(scenarioEpoch) + nowMs/1000)}
+func companionBootFrames(en *engine.Node, at time.Time) [][]byte {
+	out := [][]byte{proto.SetDeviceTime(uint32(at.Unix()))}
 	// Only what the scenario actually states. A zeroed radio sent anyway is
 	// ERR_CODE_ILLEGAL_ARG at best, and a zeroed TX power is worse: 0 dBm is
 	// a legal setting, so the firmware would take it and go quiet.
@@ -191,7 +190,7 @@ func (s *Sim) typeOpening(node string, en *engine.Node, stream engine.CompanionS
 	if err := stream.Type(compFrame(proto.AppStart("meshbench"))); err != nil {
 		return err
 	}
-	for _, f := range companionBootFrames(en, s.eng.NowMs()) {
+	for _, f := range companionBootFrames(en, s.runTime()) {
 		_ = stream.Type(compFrame(f))
 	}
 	// Named here too: the CLI can be the first thing to connect, not only

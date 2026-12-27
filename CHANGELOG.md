@@ -28,6 +28,10 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **The bench clock**: the date and time a run stands for, beside Play, with the
+  time since the start, UTC and the local time at a chosen place. The nodes'
+  clocks, GPS, message stamps and the sun on every panel follow it, and it can
+  be moved forward during a run (`sim.clock`)
 - **Alphas**, on the development channel: `X.Y.Z-alpha.N`, with clients to match.
   The version running is shown above the update controls
 - **A Breadboard skill for coding agents**, which places nodes, sets the links,
@@ -235,6 +239,13 @@ Espressif's QEMU fork at -33.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
+  purple of the logo
+- A run starts at midnight on 21 December 2026 unless its clock is set, and a
+  solar panel's day is the bench clock's rather than its own
+- A device in focus is drawn as large as fits, with nothing to scroll
+- **`meshbench` on its own opens MeshBench 3** where it is installed.
+  `meshbench workbench` still opens the older window
 - **Live feed** in Run is called **Against the real network**, as in Compare: they
   are one panel
 - What went wrong stays on screen until it is closed, stacked beside any other.
@@ -273,6 +284,8 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Backspace on an emulated T-Deck typed an "a" in firmware that reads the
+  keyboard's raw matrix, wadamesh among them
 - **The update channel can be changed from the window.** The button for early
   releases asked for a channel the session does not have, and the panel showed
   the channel of the last check rather than the one chosen

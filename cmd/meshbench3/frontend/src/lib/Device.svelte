@@ -81,11 +81,11 @@
   {:else}<text x={x + w / 2} y={y + h / 2 + 3} font-size="8" text-anchor="middle" fill="#8E88A8" font-family="Inter">{why || said || 'Reading its screen…'}</text>{/if}
 {/snippet}
 
-<line x1={n.x} y1={n.y} x2={cx} y2={y0 + wh[1]} stroke={phone ? '#2A9DB0' : '#3a3456'} stroke-width="1.5" stroke-dasharray="2 4" pointer-events="none" />
+<line x1={n.x} y1={n.y} x2={cx} y2={y0 + wh[1]} stroke={phone ? '#2A9DB0' : '#3f3f3f'} stroke-width="1.5" stroke-dasharray="2 4" pointer-events="none" />
 {#if phone}<text x={n.x + (cx >= n.x ? 10 : -10)} y={n.y - 30} text-anchor={cx >= n.x ? "start" : "end"} font-size="9.5" fill="#2A9DB0" pointer-events="none">Bluetooth</text>{/if}
 <g data-dev={tag} style="cursor:grab" class="dev">
   {#if d.screen === 'tft'}
-    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="12" fill="#1c1a24" stroke="#3a3456" />
+    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="12" fill="#1e1e1e" stroke="#3f3f3f" />
     {#if n.board}{@render screen(x0 + 12, y0 + 10, wh[0] - 24, 92)}{:else}
     <rect x={x0 + 12} y={y0 + 10} width={wh[0] - 24} height="92" rx="3" fill="#0d1b2a" />
     <rect x={x0 + 12} y={y0 + 10} width={wh[0] - 24} height="14" fill="#14324d" />
@@ -94,7 +94,7 @@
     {#if !inbox.length}<text x={x0 + 17} y={y0 + 40} font-size="9" fill="#5d7a94" font-family="JetBrains Mono">No messages yet</text>{/if}{/if}
     {#each [0, 1, 2] as r}{#each Array(10 - r) as _, c}<rect x={x0 + 14 + r * 8 + c * 17.4} y={y0 + 112 + r * 17} width="14" height="13" rx="3" fill="#2b2835" />{/each}{/each}
     <rect x={x0 + 60} y={y0 + 163} width="80" height="8" rx="3" fill="#2b2835" />
-    <circle cx={x0 + wh[0] - 14} cy={y0 + 163} r="5" fill="#3a3456" />
+    <circle cx={x0 + wh[0] - 14} cy={y0 + 163} r="5" fill="#3f3f3f" />
   {:else if d.screen === 'oled'}
     <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="5" fill="#0f2a1e" stroke="#2c4a3a" />
     {#if n.board}{@render screen(x0 + 10, y0 + 8, 96, 52)}{:else}
@@ -106,10 +106,10 @@
     <circle cx={x0 + 118} cy={y0 + 22} r="5" fill="#1c3d2e" stroke="#2c4a3a" /><text x={x0 + 118} y={y0 + 40} font-size="6" text-anchor="middle" fill="#6a8a7a">PRG</text>
     <rect x={x0 + 110} y={y0 + 54} width="16" height="16" rx="2" fill="#c9a227" opacity=".8" />
   {:else if d.screen === 'panel'}
-    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="8" fill="#1c1a24" stroke="#3a3456" />
+    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="8" fill="#1e1e1e" stroke="#3f3f3f" />
     {@render screen(x0 + 10, y0 + 10, wh[0] - 20, wh[1] - 20)}
   {:else if d.screen === 'phone'}
-    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="18" fill="#101015" stroke="#3a3456" stroke-width="1.5" />
+    <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="18" fill="#101015" stroke="#3f3f3f" stroke-width="1.5" />
     <rect x={x0 + 7} y={y0 + 10} width={wh[0] - 14} height={wh[1] - 20} rx="12" fill="#f5f4f8" />
     <rect x={x0 + 7} y={y0 + 10} width={wh[0] - 14} height="26" rx="12" fill="#5B3BD6" /><rect x={x0 + 7} y={y0 + 24} width={wh[0] - 14} height="12" fill="#5B3BD6" />
     <text x={x0 + 16} y={y0 + 27} font-size="9" font-weight="600" fill="#fff" font-family="Inter">Public</text>
@@ -130,7 +130,7 @@
   {/if}
   {#if !phone && vn?.usb_port}<UsbTag x={cx} y={y0 - 30} port={vn.usb_port} />{/if}
   <text x={cx} y={y0 - 6} text-anchor="middle" font-size="10.5" fill="#9A93B8">{d.name}<tspan fill={phone ? '#2A9DB0' : '#C3B0FF'}>{'\u00a0· '}{phone ? `on ${n.name}` : n.board ? (n.bbuild ? 'emulated' : 'fetching its image') : 'picture'}</tspan></text>
-  <g data-devclose={tag} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>{phone ? 'Disconnect the phone' : 'Hide the device'}</title></g>
+  <g data-devclose={tag} style="cursor:pointer"><circle cx={x0 + wh[0] - 2} cy={y0 + 2} r="8" fill="#24212F" stroke="#3f3f3f" /><path d="M{x0 + wh[0] - 5} {y0 + 2}h6" stroke="#9A93B8" stroke-width="1.5" /><title>{phone ? 'Disconnect the phone' : 'Hide the device'}</title></g>
 </g>
 
 <style>

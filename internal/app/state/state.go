@@ -32,6 +32,7 @@ type Snapshot struct {
 	Playing bool
 	// RunUntilMs is the simulated time this run stops at; zero means open.
 	RunUntilMs uint32
+	Clock      Clock
 	// StepMs is how much simulated time one tick advances, so the interface
 	// can say how fast it is going rather than only whether it is going.
 	StepMs uint32

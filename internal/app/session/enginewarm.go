@@ -229,6 +229,7 @@ func (s *Sim) rebuild(w *state.World) error {
 	}
 	s.buildSeeded(s.nodes, s.freqMHz, seed)
 	w.Seed = seed
+	s.publishClock(w)
 	s.startReadouts(w)
 	// The firmware went with the old engine. Left as they were, these said
 	// every node was still running until something else happened to ask.

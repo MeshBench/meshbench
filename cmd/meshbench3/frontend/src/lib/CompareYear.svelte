@@ -84,7 +84,7 @@
   .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink); }
   .legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; transform: translateY(1px); }
   .legend span { color: var(--dim); }
-  svg { width: 100%; display: block; background: #0b0a12; border-radius:min(4px,var(--round)); }
+  svg { width: 100%; display: block; background: #0c0c0c; border-radius:min(4px,var(--round)); }
   .tip { margin: 4px 0 0; font-size: 11.5px; color: var(--crest); min-height: 1.3em; }
   .err { color: var(--fail); }
 </style>

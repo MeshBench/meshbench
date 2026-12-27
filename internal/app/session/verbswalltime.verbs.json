@@ -1,0 +1,37 @@
+{
+  "sim.clock": {
+    "what": "read the date and time the run stands for, or set it: the nodes' own clocks, their satellite receivers, the stamps on messages and the sun on every panel all follow it",
+    "params": [
+      {
+        "name": "at",
+        "type": "string",
+        "what": "the date and time it is now, like 2026-12-21 18:30, in UTC unless it names an offset; absent, nothing is set. Before a run this is when the run starts. During one the clock moves forward and every running node is told; an earlier time is refused, because MeshCore does not put a clock back"
+      },
+      {
+        "name": "local",
+        "type": "bool",
+        "what": "read `at` in the local time of the place chosen"
+      },
+      {
+        "name": "zone",
+        "type": "string",
+        "what": "the place whose local time is shown beside UTC, by its time zone, like Europe/London; UTC or empty for none. The nodes keep UTC whatever it says"
+      }
+    ],
+    "returns": [
+      "now",
+      "starts",
+      "now_ms",
+      "zone",
+      "local"
+    ],
+    "answers": "`now` is the time the run has reached and `starts` the time it starts at, in UTC. `now_ms` is how long it has run. `local` is `now` at the place in `zone`, and empty where none is chosen. A place has its summer time where it keeps one.",
+    "example": {
+      "params": {
+        "at": "2026-12-21 18:30"
+      },
+      "what": "make it half past six on midwinter's evening",
+      "runnable": true
+    }
+  }
+}

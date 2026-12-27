@@ -34,14 +34,14 @@ chmod +x meshbench-x86_64-bundled.AppImage
 
 ```bash
 sudo apt install ./meshbench_*_amd64.deb
-meshbench workbench          # or find MeshBench in the applications menu
+meshbench                    # or find MeshBench in the applications menu
 ```
 
 **Tarball** — unpack anywhere:
 
 ```bash
 tar xzf meshbench-linux-x86_64-bundled.tar.gz
-cd meshbench && ./meshbench workbench
+cd meshbench && ./meshbench
 ```
 
 Take `-compact` instead of `-bundled` in any of the three names above for the

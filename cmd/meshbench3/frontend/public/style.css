@@ -4,17 +4,17 @@
 @font-face{font-family:"Space Grotesk";font-weight:300 700;src:url(/fonts/SpaceGrotesk.ttf) format("truetype")}
 @font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/fonts/JetBrainsMono-Regular.ttf) format("truetype")}
 @font-face{font-family:"JetBrains Mono";font-weight:700;src:url(/fonts/JetBrainsMono-Bold.ttf) format("truetype")}
-:root{color-scheme:dark;--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#8A83A6;--sig:#FF7A3D;--relay:#7C5CFF;--crest:#C3B0FF;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;
---edge:#4a4370;--tint:#251d4a;--thumb:#2a2640;--over:rgba(19,17,29,.9);--ground:#0B0A12;--on:var(--crest);
-/* The most a corner, a row and a control's text may be. Guided leaves them as
-   each part drew them; Full holds every one to the same small measure. */
---round:999px;--row:99px;--ctl:99px;--gap:12px;--padx:16px;
---disp:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{color-scheme:dark;--bg:#0f0f0f;--sunk:#141414;--s1:#1f1f1f;--s2:#2a2a2a;--s3:#363636;--line:#323232;--line2:#4c4c4c;--ink:#ededed;--dim:#b0b0b0;--faint:#8f8f8f;--sig:#FF7A3D;--relay:#7C5CFF;--crest:#4c9dff;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;
+--edge:#5e5e5e;--tint:#24364d;--thumb:#454545;--over:rgba(31,31,31,.94);--ground:#0B0A12;--on:var(--crest);
+/* The most a corner, a row and a control's text may be. Guided has Full's
+   corners and lettering, and leaves rows and text the room each part drew. */
+--round:4px;--pill:4px;--row:99px;--ctl:99px;--gap:12px;--padx:16px;
+--disp:Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body,#app{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--body);overflow:hidden;user-select:none}
 input,textarea,select{user-select:text}
-h1,h2,h3,h4{font-family:var(--disp);font-weight:700;margin:0;line-height:1.15}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:600;margin:0;line-height:1.15}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 /* One drop-down everywhere: Linux's web view draws its own raised one over
@@ -41,20 +41,18 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:min(10px,var(--round));padding:3px;gap:2px}
 .seg button{border:0;background:none;padding:5px 12px;border-radius:min(7px,var(--round));font-size:min(13.5px,var(--ctl));color:var(--dim);min-height:min(30px,var(--row))}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
-.seg.strong button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg.strong button[aria-pressed=true]{background:var(--s3);color:var(--ink);font-weight:600}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:min(6px,var(--round));border:2px solid transparent;background-clip:padding-box}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* Full: 30-pixel rows, 9-pixel gaps, 13-pixel controls, small corners. */
-.full{--round:3px;--pill:3px;--row:30px;--ctl:13px;--gap:9px;--padx:11px;--disp:var(--body)}
+/* Full: 30-pixel rows, 9-pixel gaps, 13-pixel controls. */
+.full{--row:30px;--ctl:13px;--gap:9px;--padx:11px}
 .full body{font-size:13px}
-.full h1,.full h2,.full h3,.full h4{font-weight:600}
 .full .btn{padding:4px 10px;font-weight:400}
 .full .btn.pri{font-weight:600}
 /* Four actions stand on one row of a panel at the width it starts. */
 .full .act{padding:4px 7px;gap:4px}.full .btns{gap:4px}
 .full .seg{padding:2px}.full .seg button{padding:3px 10px;min-height:24px}
-.full .seg.strong button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
 .full input:not([type=checkbox]):not([type=radio]):not([type=range]),.full select,.full textarea{font-size:13px;padding:4px 8px}
 .full select{min-height:26px}
 .full dl.kv{row-gap:0}.full dl.kv>*{padding:5px 0;border-bottom:1px solid var(--line)}
@@ -72,11 +70,11 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .full .set,.full .set.col,.full .set.in{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:center;justify-items:start;gap:2px 14px;padding:5px 0;border:0;min-height:var(--row)}
 .full .set>div:first-child{display:contents}.full .set>div:first-child>b{grid-column:1;justify-self:end;text-align:right;font-weight:400;color:var(--dim)}.full .set>:last-child:not(:first-child){grid-column:2;grid-row:1}.full .set>div:first-child>b::after{content:":"}
 .full .set small.live{grid-column:2;margin:0;overflow-wrap:anywhere;font-size:12px;color:var(--faint)}.full .set>textarea{width:min(420px,100%)}
-/* Colour themes. Standard is flat grey in Full and MeshBench's own colours in
-   Guided; any other, once chosen, is worn by both. */
-.full[data-theme=standard],[data-theme=grey]{--bg:#0f0f0f;--sunk:#141414;--s1:#1f1f1f;--s2:#2a2a2a;--s3:#363636;--line:#323232;--line2:#4c4c4c;--ink:#ededed;--dim:#b0b0b0;--faint:#8f8f8f;--edge:#5e5e5e;--tint:#24364d;--thumb:#454545;--over:rgba(31,31,31,.94);--crest:#4c9dff}
-/* MeshBench's own, for the swatch that shows them. */
-.themes [data-theme=brand]{--bg:#0B0A12;--s3:#24212F;--crest:#C3B0FF}
+/* Colour themes, worn by Guided and Full alike. Standard is :root's own, said
+   again under its name for the swatch that shows it inside another theme. */
+[data-theme=standard]{--bg:#0f0f0f;--sunk:#141414;--s1:#1f1f1f;--s2:#2a2a2a;--s3:#363636;--line:#323232;--line2:#4c4c4c;--ink:#ededed;--dim:#b0b0b0;--faint:#8f8f8f;--edge:#5e5e5e;--tint:#24364d;--thumb:#454545;--over:rgba(31,31,31,.94);--crest:#4c9dff}
+/* MeshBench's own colours. */
+[data-theme=brand]{--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#8A83A6;--edge:#4a4370;--tint:#251d4a;--thumb:#2a2640;--over:rgba(19,17,29,.9);--crest:#C3B0FF}
 [data-theme=black]{--bg:#000;--sunk:#0a0a0a;--s1:#111;--s2:#1c1c1c;--s3:#2a2a2a;--line:#262626;--line2:#404040;--ink:#f2f2f2;--dim:#b2b2b2;--faint:#8c8c8c;--edge:#555;--tint:#17304d;--thumb:#3a3a3a;--over:rgba(17,17,17,.94);--crest:#4c9dff}
 [data-theme=slate]{--bg:#0c1117;--sunk:#10161e;--s1:#18202a;--s2:#212b37;--s3:#2d3947;--line:#2a3542;--line2:#435264;--ink:#e8edf3;--dim:#a9b5c3;--faint:#8593a3;--edge:#56687d;--tint:#1d3a58;--thumb:#3b4a5b;--over:rgba(24,32,42,.94);--crest:#5cb3ff}
 [data-theme=warm]{--bg:#110f0d;--sunk:#171411;--s1:#221e1a;--s2:#2d2823;--s3:#3a342d;--line:#352f29;--line2:#51483f;--ink:#f1ece6;--dim:#b9afa4;--faint:#968b7f;--edge:#655a4e;--tint:#46331b;--thumb:#4a4139;--over:rgba(34,30,26,.94);--crest:#f0a94b}
@@ -89,4 +87,3 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 [data-theme=light] .ground{color-scheme:dark;background:var(--bg);color:var(--ink);--bg:#0B0A12;--sunk:#08070E;--s1:#13111D;--s2:#1A1826;--s3:#24212F;--line:#2C2840;--line2:#3a3456;--ink:#F2EFF9;--dim:#9A93B8;--faint:#8A83A6;--pass:#2EBD6B;--warn:#F2B705;--fail:#E23D4E;--edge:#4a4370;--tint:#251d4a;--thumb:#2a2640;--over:rgba(19,17,29,.9);--crest:#8ebcff}
 /* The colour of what can be changed, apart from the theme it sits on. */
 [data-accent=blue]{--crest:#4c9dff}[data-accent=violet]{--crest:#C3B0FF}[data-accent=teal]{--crest:#3fc4bd}[data-accent=green]{--crest:#5fc97e}[data-accent=orange]{--crest:#ff9a5c}[data-accent=pink]{--crest:#f58ac0}
-html.full[data-accent=blue]{--crest:#4c9dff}html.full[data-accent=violet]{--crest:#C3B0FF}html.full[data-accent=teal]{--crest:#3fc4bd}html.full[data-accent=green]{--crest:#5fc97e}html.full[data-accent=orange]{--crest:#ff9a5c}html.full[data-accent=pink]{--crest:#f58ac0}

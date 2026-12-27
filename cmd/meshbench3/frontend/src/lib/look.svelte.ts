@@ -3,7 +3,7 @@
 // The colours themselves are in style.css, by the names here.
 import { S } from './store.svelte';
 
-export const THEMES: [string, string][] = [['standard', 'Standard'], ['brand', 'MeshBench'], ['grey', 'Grey'], ['black', 'Black'], ['slate', 'Slate'], ['warm', 'Warm'], ['contrast', 'High contrast'], ['light', 'Light']];
+export const THEMES: [string, string][] = [['standard', 'Standard'], ['brand', 'MeshBench'], ['black', 'Black'], ['slate', 'Slate'], ['warm', 'Warm'], ['contrast', 'High contrast'], ['light', 'Light']];
 export const ACCENTS: [string, string, string][] = [['theme', "The theme's own", ''], ['blue', 'Blue', '#4c9dff'], ['violet', 'Violet', '#C3B0FF'], ['teal', 'Teal', '#3fc4bd'], ['green', 'Green', '#5fc97e'], ['orange', 'Orange', '#ff9a5c'], ['pink', 'Pink', '#f58ac0']];
 
 const kept = (key: string, from: string[]) => { const v = localStorage.getItem(key) ?? ''; return from.includes(v) ? v : from[0]; };

@@ -6,6 +6,7 @@
   import { fieldOpen } from './files.svelte';
   import { clock, front, nearest, nothingOpen, onBoard, playing, reset, setSpeed, speedWords, starting, toggle, drive } from './drive.svelte';
   import RunTo from './RunTo.svelte';
+  import BenchTime from './BenchTime.svelte';
   import FirmwareChip from './FirmwareChip.svelte';
   import Icon from './Icon.svelte';
 
@@ -43,6 +44,7 @@
     <button type="button" class="ib" title="One step" aria-label="Step" onclick={() => drive('sim.step')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z" /></svg></button>
     {#if !S.guided}<button type="button" class="ib" title="Back to the start: 00:00:00 on the same seed, every node fresh" aria-label="Reset" onclick={reset}><Icon name="reset" size={17} /></button>{/if}
     {#if showClock}<RunTo now={clock()} onBoard={board} />{/if}
+    <BenchTime />
     <label class="chip spd" title={lockstep === false ? "How fast simulated time runs. Emulated boards are free running, so they keep this computer's time whatever this says." : 'How fast simulated time runs. Emulated boards are held in step, so the run goes no faster than they can.'}>
       <select aria-label="Speed" value={String(S.speed)} onchange={e => setSpeed(+e.currentTarget.value)}>{#each SPEEDS as v}<option value={String(v)}>{speedWords(v)}</option>{/each}</select>
       {#if on && reached != null && (S.speed >= FASTEST || reached < S.speed * 0.8)}<span class="got" title="What the run is managing on this machine">running at {reached < 10 ? reached.toFixed(1) : Math.round(reached)}x</span>{/if}

@@ -19,8 +19,10 @@ type World struct {
 	// kind a script can wait for: wall time says nothing about how far the
 	// simulation actually got.
 	RunUntilMs uint32
-	Seed       uint64
-	Nodes      []Node
+
+	Clock Clock
+	Seed  uint64
+	Nodes []Node
 	// Project is the fixture or project this session has open, as it was
 	// named when it was opened. Kept because it is how a person tells two
 	// running sessions apart, and the status line it used to be the only

@@ -66,7 +66,7 @@
 {#each (w.also ?? []).map(k => MB.nodes[k]).filter(Boolean) as m}{@const [sx, sy, dx, dy] = socks[side]}{@const my = m.y < sy ? m.y + 22 : m.y - 22}<path d="M{sx} {sy} C {sx + dx * 50} {sy + dy * 50}, {m.x} {my + (m.y < sy ? 50 : -50)}, {m.x} {my}" fill="none" stroke={spec.wire} stroke-width="2.6" stroke-linecap="round" opacity=".85" pointer-events="none" /><circle cx={m.x} cy={my} r="3.5" fill={spec.wire} pointer-events="none" />{/each}
 {#if n}<path d={wire} fill="none" stroke={spec.wire} stroke-width="2.6" stroke-linecap="round" opacity=".85" pointer-events="none" /><circle cx={n.x} cy={ny} r="3.5" fill={spec.wire} pointer-events="none" />{/if}
 <g data-w={w.id} style="cursor:grab" class="inst">
-  <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="9" fill="#15131f" stroke={n ? '#3a3456' : '#5a2a30'} stroke-dasharray={n ? undefined : '4 3'} />
+  <rect x={x0} y={y0} width={wh[0]} height={wh[1]} rx="9" fill="#1a1a1a" stroke={n ? '#3f3f3f' : '#5a2a30'} stroke-dasharray={n ? undefined : '4 3'} />
   {#if w.type === 'compare'}
     <CompareCard {w} {x0} {y0} wd={wh[0]} ht={wh[1]} />
   {:else if w.type === 'battery'}
@@ -78,7 +78,7 @@
     <text x={w.x} y={y0 + 111} text-anchor="middle" font-size="8.5" fill="#9A93B8">{used >= 0.05 ? `${used < 10 ? used.toFixed(1) : Math.round(used)} mAh used` : `${w.cfg.mah} mAh ${w.cfg.chem.split(' ')[0]}`}</text>
     <text x={w.x} y={y0 + 122} text-anchor="middle" font-size="8.5" fill={batt <= 0 && !sup.usb ? '#E23D4E' : '#9A93B8'}>{sup.usb ? 'on USB, charging' : hasSolar && sun > 0.02 ? 'charging from sun' : pv?.flat ? 'flat, firmware off' : battOf == null ? 'waiting for the run' : hrs == null ? 'not draining' : hrs > 72 ? `~${Math.round(hrs / 24)} days left` : `~${Math.round(hrs)} h left`}</text>
   {:else if w.type === 'solar'}
-    <circle cx={x0 + wh[0] - 16} cy={y0 + 16 + (1 - Math.min(1, sun * 3)) * 10} r="7" fill={sun > 0 ? '#F2B705' : '#4a4370'} opacity={0.35 + Math.min(1, sun * 3) * 0.65} />
+    <circle cx={x0 + wh[0] - 16} cy={y0 + 16 + (1 - Math.min(1, sun * 3)) * 10} r="7" fill={sun > 0 ? '#F2B705' : '#525252'} opacity={0.35 + Math.min(1, sun * 3) * 0.65} />
     <g transform="translate({x0 + 10},{y0 + 12}) skewX(-12)">{#each [0, 1, 2] as r}{#each [0, 1, 2, 3] as c}<rect x={8 + c * 17} y={r * 13} width="15" height="11" fill={sun > 0 ? '#2a3f7a' : '#1b2240'} stroke="#4a5a9a" stroke-width=".6" />{/each}{/each}</g>
     <text x={x0 + 10} y={y0 + 64} font-size="12" font-family="JetBrains Mono" fill="#F2EFF9">{watts.toFixed(2)} W</text>
     <text x={x0 + 10} y={y0 + 77} font-size="8.5" fill="#9A93B8">{w.cfg.watts} W · {w.cfg.tilt}° · faces {w.cfg.facing}°</text>
@@ -89,7 +89,7 @@
     <text x={w.x} y={y0 + 67} text-anchor="middle" font-size="8.5" fill="#9A93B8">{w.cfg.src.split(',')[0]}</text>
   {:else if w.type === 'meter'}
     {@const a = -150 + Math.min(1, ma / 130) * 120}
-    <path d="M{w.x - 32} {y0 + 50} A 34 34 0 0 1 {w.x + 32} {y0 + 50}" fill="none" stroke="#3a3456" stroke-width="5" />
+    <path d="M{w.x - 32} {y0 + 50} A 34 34 0 0 1 {w.x + 32} {y0 + 50}" fill="none" stroke="#3f3f3f" stroke-width="5" />
     <path d="M{w.x + 18} {y0 + 24} A 34 34 0 0 1 {w.x + 32} {y0 + 50}" fill="none" stroke="#F2651F" stroke-width="5" />
     <line x1={w.x} y1={y0 + 52} x2={w.x + Math.cos((a * Math.PI) / 180) * 30} y2={y0 + 52 + Math.sin((a * Math.PI) / 180) * 30} stroke="#F2EFF9" stroke-width="2" stroke-linecap="round" />
     <circle cx={w.x} cy={y0 + 52} r="3.5" fill="#F2EFF9" />
@@ -106,7 +106,7 @@
     {@const gx = x0 + 8}{@const gw = wh[0] - 16}{@const gy = y0 + 18}{@const gh = 54}
     <text x={gx} y={y0 + 13} font-size="8.5" fill="#9A93B8">Recorder{w.cfg?.paused ? ' · paused' : ''}</text>
     <text x={x0 + wh[0] - 8} y={y0 + 13} font-size="8.5" fill="#9A93B8" text-anchor="end">{unit}</text>
-    <rect x={gx} y={gy} width={gw} height={gh} rx="3" fill="#07060c" />
+    <rect x={gx} y={gy} width={gw} height={gh} rx="3" fill="#0a0a0a" />
     {#if pts.length > 1}
       {#each lines as c, k}<path d={'M' + pts.map(p => `${gx + ((p.t - t0) / Math.max(1, t1 - t0)) * gw} ${gy + gh - ((p.v[c.id] ?? 0) / top) * gh}`).join(' L')} fill="none" stroke={SERIES[k]} stroke-width="1.4" stroke-linejoin="round" />{/each}
     {:else}<text x={w.x} y={gy + 31} text-anchor="middle" font-size="8.5" fill="#8E88A8">{fed(w).length ? 'records while the run plays' : 'drag its socket to a node'}</text>{/if}
@@ -125,8 +125,8 @@
     <text x={gx} y={y0 + 116} font-size="7.5" fill={g?.on ? '#FF7A3D' : '#6A6480'}>{g?.on && g.loaded ? 'flying the recorded day · click for settings' : g?.file ? 'capture chosen · click, then Play the day' : 'no capture · click to choose one and play'}</text>
   {:else}
     <text x={x0 + 8} y={y0 + 15} font-size="8.5" fill="#9A93B8">Heard, SNR dB</text>
-    <rect x={x0 + 8} y={y0 + 20} width={wh[0] - 16} height="42" rx="3" fill="#07060c" />
-    {#each [0.33, 0.66] as g}<line x1={x0 + 8} y1={y0 + 20 + 42 * g} x2={x0 + wh[0] - 8} y2={y0 + 20 + 42 * g} stroke="#1f1c2e" />{/each}
+    <rect x={x0 + 8} y={y0 + 20} width={wh[0] - 16} height="42" rx="3" fill="#0a0a0a" />
+    {#each [0.33, 0.66] as g}<line x1={x0 + 8} y1={y0 + 20 + 42 * g} x2={x0 + wh[0] - 8} y2={y0 + 20 + 42 * g} stroke="#262626" />{/each}
     <!-- SNR from -20 dB, below anything LoRa decodes, to +15 dB; a frame not decoded is red. -->
     {#each heard as f, k}{@const h = 42 * Math.min(1, Math.max(0.04, (f.snr_db + 20) / 35))}<rect x={x0 + 10 + k * 5} y={y0 + 62 - h} width="3" height={h} fill={f.decoded ? '#2A9DB0' : '#E5566A'}><title>{f.from}: {f.snr_db.toFixed(1)} dB{f.decoded ? '' : ', lost: ' + f.why}</title></rect>{/each}
     {#if !heard.length}<text x={w.x} y={y0 + 45} text-anchor="middle" font-size="8.5" fill="#6A6480">nothing heard yet</text>{/if}
@@ -135,7 +135,7 @@
   <text x={w.x} y={y0 - 5} text-anchor="middle" font-size="10" fill={n ? '#9A93B8' : '#E23D4E'}>{spec.name}{n ? ' · ' + [n, ...(w.also ?? []).map(k => MB.nodes[k])].filter(Boolean).map(m => m.name).join(', ') : ' · not wired'}</text>
   {#each Object.entries(socks) as [s, [cx, cy]]}<g data-wsock="{w.id}:{s}" class="sock" class:on={!!n && s === side} style="cursor:crosshair"><circle {cx} {cy} r="6.5" fill={n && s === side ? spec.wire : '#24212F'} stroke={spec.wire} stroke-width="1.5" /><title>{n ? `Wired to ${n.name}. Drag from any side to another node, or off into space to unplug` : 'Drag to a node to wire it'}</title></g>{/each}
   {#if !n}<text x={w.x} y={y0 + wh[1] + 20} text-anchor="middle" font-size="10" fill="#F2B705" pointer-events="none">not wired: drag its socket to a node</text>{/if}
-  <g data-wclose={w.id} style="cursor:pointer"><circle cx={x0 + wh[0] - 1} cy={y0 + 1} r="7" fill="#24212F" stroke="#3a3456" /><path d="M{x0 + wh[0] - 4} {y0 - 2}l6 6m0-6l-6 6" stroke="#9A93B8" stroke-width="1.3" /><title>Remove</title></g>
+  <g data-wclose={w.id} style="cursor:pointer"><circle cx={x0 + wh[0] - 1} cy={y0 + 1} r="7" fill="#24212F" stroke="#3f3f3f" /><path d="M{x0 + wh[0] - 4} {y0 - 2}l6 6m0-6l-6 6" stroke="#9A93B8" stroke-width="1.3" /><title>Remove</title></g>
 </g>
 
 <style>

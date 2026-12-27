@@ -31,7 +31,7 @@
   // away is the background map not arriving. Bare ground goes under
   // everything else then: coverage and shading ride on a style, so without
   // one of any kind they could not be drawn either.
-  const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#0B0A12' } }] };
+  const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#161616' } }] };
   const OURS = ['shade', 'cov', 'area'];
   function askAgain() { BM.away = false; ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
   // A style picked here, in the View menu or in another part of the window.
@@ -335,7 +335,7 @@
   .wrap :global(.maplibregl-ctrl-scale){background:var(--over);color:var(--dim);border-color:var(--dim)}
   .wrap :global(.maplibregl-ctrl-group){background:var(--s2)}
   .wrap :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon){filter:invert(1)}
-  .wrap :global(.maplibregl-ctrl-attrib){background:rgba(11,10,18,.7);color:var(--faint)}
+  .wrap :global(.maplibregl-ctrl-attrib){background:rgba(12,12,12,.7);color:var(--faint)}
   .wrap :global(.maplibregl-ctrl-attrib a){color:var(--dim)}
   @container map (max-width:640px) or (max-height:380px){
     .hint:not(.key){display:none}

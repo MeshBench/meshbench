@@ -52,10 +52,12 @@ type checkpoint struct {
 	Assertions []state.Assertion `json:"assertions,omitempty"`
 
 	// Where the run had got to, and what kind of run it was.
-	NowMs      uint32 `json:"now_ms"`
-	RunUntilMs uint32 `json:"run_until_ms"`
-	Playing    bool   `json:"playing"`
-	StepMs     uint32 `json:"step_ms"`
+	Starts     *time.Time `json:"starts,omitempty"`
+	LocalTime  string     `json:"local_time,omitempty"`
+	NowMs      uint32     `json:"now_ms"`
+	RunUntilMs uint32     `json:"run_until_ms"`
+	Playing    bool       `json:"playing"`
+	StepMs     uint32     `json:"step_ms"`
 
 	// The physics, because a checkpoint restored under different settings is a
 	// different study wearing the same name.
@@ -123,6 +125,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			ExcessLossDB: w.ExcessLossDB, Calibrated: w.Calibrated,
 			RealFirmware: w.RealFirmware,
 		}
+		cp.Starts, cp.LocalTime = s.clock.saved()
 		dir, err := checkpointsDir()
 		if err != nil {
 			return nil, err
@@ -168,6 +171,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			margin:     cp.MarginKm,
 			sends:      cp.Sends,
 			assertions: cp.Assertions,
+			starts:     cp.Starts, zone: cp.LocalTime,
 		}
 		s.installFn(st, w, loaded, cp.network())
 

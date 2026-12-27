@@ -365,7 +365,7 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 	bb.up()
 	in := make(map[string]string, len(params))
 	for k, v := range params {
-		if nodeParam(k) && v != "" {
+		if nodeParam(verb, k) && v != "" {
 			parts := strings.Split(v, ",")
 			for i := range parts {
 				parts[i] = inward(strings.TrimSpace(parts[i]))

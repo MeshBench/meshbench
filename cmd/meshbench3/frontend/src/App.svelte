@@ -300,7 +300,7 @@
     .home h2{font-size:24px}
   }
   .stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 40% 40%,#15122a 0,#0a0912 70%)}
-  .home{position:absolute;inset:0;z-index:8;background:rgba(8,7,14,.84);backdrop-filter:blur(3px);display:flex;padding:20px;overflow:auto}
+  .home{position:absolute;inset:0;z-index:8;background:rgba(12,12,12,.86);backdrop-filter:blur(3px);display:flex;padding:20px;overflow:auto}
   .hbox{width:min(760px,100%);margin:auto}
   .hbox h2{font-size:32px;margin-bottom:6px}
   .goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}

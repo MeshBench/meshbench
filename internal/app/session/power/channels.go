@@ -2,7 +2,6 @@ package power
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -103,7 +102,7 @@ func supplyChannels(n scenario.Node, sp session.Supply, wr *wiring, l ledger, no
 	}
 	if !sp.NoPanel {
 		thing := name + " solar"
-		at := wr.day.Add(time.Duration(nowMs) * time.Millisecond)
+		at := wr.sunAt(float64(nowMs))
 		lat, lon := sp.Where(n)
 		sun := energy.SunAt(lat, lon, at.YearDay(), float64(at.Hour())+float64(at.Minute())/60)
 		out = append(out,

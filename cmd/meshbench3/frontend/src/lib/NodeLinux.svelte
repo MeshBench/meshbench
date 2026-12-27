@@ -2,6 +2,7 @@
   // A node's own command line and wiring, where its build is a program for a
   // Linux board: shown only then. Unticked, the node runs as its build says.
   import { B } from './api';
+  import { BV } from './board.svelte';
   import { toast } from './store.svelte';
   import LinuxLaunch from './LinuxLaunch.svelte';
 
@@ -24,7 +25,9 @@
       if (det.ok) { presets = det.value.linux_presets ?? []; placeholders = det.value.linux_placeholders ?? []; }
     }
   }
-  $effect(() => { gone = false; void build; read(); return () => (gone = true); });
+  // A part is on the drawing a moment before its session has it.
+  const placed = $derived(api === B || !!BV.view?.nodes?.some(n => n.name === node));
+  $effect(() => { gone = false; void build; if (placed) read(); return () => (gone = true); });
   async function save(l: any) {
     if (onset) { onset(l); toast(`${node}'s Linux wiring is changed`); return; }
     const r = await B.Ask('node.linux', { node, linux: l });

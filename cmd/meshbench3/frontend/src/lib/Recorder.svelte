@@ -112,11 +112,11 @@
         {#if !drawn.length}<p class="why">{on.length ? 'Recorded and saved; nothing to draw.' : 'Tick a channel.'}</p>
         {:else}
           <svg bind:this={svg} viewBox="0 0 {W0} {H}" width={W0} height={H} role="img" aria-label="Recorded channels against run time" font-family="Inter, sans-serif">
-            <rect width={W0} height={H} fill="#0B0A12" />
+            <rect width={W0} height={H} fill="#0c0c0c" />
             {#each units as u, k}
               {@const y0 = TOP + k * (PH + GAP)}{@const p = panel(u)}
-              <rect x={L} y={y0} width={W0 - L - R} height={PH} fill="#07060c" rx="3" />
-              {#each [0, 0.5, 1] as f}<line x1={L} x2={W0 - R} y1={y0 + PH - f * PH} y2={y0 + PH - f * PH} stroke="#1f1c2e" />
+              <rect x={L} y={y0} width={W0 - L - R} height={PH} fill="#0a0a0a" rx="3" />
+              {#each [0, 0.5, 1] as f}<line x1={L} x2={W0 - R} y1={y0 + PH - f * PH} y2={y0 + PH - f * PH} stroke="#262626" />
                 <text x={L - 5} y={y0 + PH - f * PH + 3.5} text-anchor="end" font-size="11.5" fill="#9A93B8">{fmt(p.top * f)}</text>{/each}
               <text x={L} y={y0 - 2} font-size="12" fill="#C3B0FF">{u}</text>
               {#if pts.length > 1}{#each paths(u, k) as s}<path d={s.d} fill={s.fill ? colour(s.c) : 'none'} fill-opacity={s.fill ? 0.5 : 0} stroke={colour(s.c)} stroke-width="1.6" stroke-linejoin="round" />{/each}{/if}

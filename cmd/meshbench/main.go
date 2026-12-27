@@ -1,6 +1,7 @@
 // Command meshbench is the MeshCore network simulator.
 //
-// `workbench` opens the desktop application; every other command is headless.
+// On its own it opens MeshBench 3, the window installed beside it. `workbench`
+// opens the older window, which the clients still launch; every other command is headless.
 // That split is deliberate and permanent: the headless path is what scripted
 // runs and regression suites are built on, not a stopgap for
 // the UI.
@@ -47,6 +48,12 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if window := windowBeside(os.Executable); len(os.Args) < 2 && window != "" {
+		if err := openWindow(ctx, window); err != nil {
+			fatal(1, invoked()+": "+err.Error())
+		}
+		return
+	}
 	name, args := commandFor(os.Args)
 	if name == "-h" || name == "--help" || name == "help" {
 		usage()
@@ -84,7 +91,8 @@ func main() {
 // commandFor is the command to run and the flags for it, from the
 // argument vector.
 //
-// A bare invocation opens the workbench. Both launchers that have
+// A bare invocation opens the workbench, where there is no MeshBench 3 window
+// beside this binary to open instead. Both launchers that have
 // somewhere to put an argument already say so - the .desktop file runs
 // "meshbench workbench %f" and the macOS wrapper execs the same word - but
 // the MSI's Start menu shortcut carries no arguments and a meshbench.exe
