@@ -33,9 +33,8 @@ func TestMain(m *testing.M) {
 // nobody owns keeps its memory and its sockets until the workbench itself
 // exits - which on this machine was fifty-six of them at once.
 //
-// Judged on the processes, not on the engine's bookkeeping. Each stand-in
-// prints when its bridge is taken away, so a node that was started and never
-// closed is one that never said so, whichever side of the close it landed on.
+// Judged on each node's hold on its storage, not on the engine's bookkeeping,
+// whichever side of the close it landed on.
 func TestNoFirmwareOutlivesAnEngineClosedMidAttach(t *testing.T) {
 	nodefs := nodeFSRoot(t)
 	t.Setenv(fakenative.EnvMode, fakenative.ModeAttach)
@@ -67,7 +66,7 @@ func TestNoFirmwareOutlivesAnEngineClosedMidAttach(t *testing.T) {
 	// that it returns.
 	t.Logf("attach after close: %v", <-attached)
 
-	running, booted := stillRunning(nodefs, 20*time.Second)
+	running, booted := stillRunning(nodefs)
 	if len(running) > 0 {
 		t.Errorf("%d of %d firmware processes are still running with nobody owning them: %v",
 			len(running), nodes, running)
@@ -79,11 +78,6 @@ func TestNoFirmwareOutlivesAnEngineClosedMidAttach(t *testing.T) {
 		t.Error("no node ever booted, so nothing was closed mid-attach")
 	}
 }
-
-// closedPrefix is the fixed half of what a stand-in prints on its way out,
-// taken from the stand-in's own format string so a change there cannot leave
-// this quietly matching nothing.
-var closedPrefix = strings.SplitN(fakenative.ClosedLine, "%", 2)[0]
 
 // waitForAStartingNode blocks until the attach has reached the point of
 // launching a process for at least one node. The log is opened just before the
@@ -102,34 +96,28 @@ func waitForAStartingNode(t *testing.T, nodefs string) {
 	}
 }
 
-// stillRunning names the nodes that booted and were never told to stop, and
+// stillRunning names the nodes that booted and still hold their storage, and
 // says how many booted at all.
 //
-// A stand-in prints one line when it boots and another when its bridge is
-// taken away, so a log holding the first and not the second is a process that
-// is still sitting on an open socket waiting for ticks that will never come.
-// Given a while, because a node stops when its bridge closes rather than the
-// instant the attach returns.
-func stillRunning(nodefs string, within time.Duration) (open []string, booted int) {
-	deadline := time.Now().Add(within)
-	for {
-		open, booted = nil, 0
-		logs, _ := filepath.Glob(filepath.Join(nodefs, "*", "stderr.log"))
-		for _, p := range logs {
-			b, err := os.ReadFile(p) //nolint:gosec // a path this test just made
-			if err != nil || !strings.Contains(string(b), fakenative.BootLine) {
-				continue
-			}
-			booted++
-			if !strings.Contains(string(b), closedPrefix) {
-				open = append(open, filepath.Base(filepath.Dir(p)))
-			}
+// The hold rather than the closing line a node prints: one stopped before it
+// had connected never prints it. The hold is let go only once the process is
+// confirmed gone, and asking for it waits a few seconds for that.
+func stillRunning(nodefs string) (open []string, booted int) {
+	logs, _ := filepath.Glob(filepath.Join(nodefs, "*", "stderr.log"))
+	for _, p := range logs {
+		b, err := os.ReadFile(p) //nolint:gosec // a path this test just made
+		if err != nil || !strings.Contains(string(b), fakenative.BootLine) {
+			continue
 		}
-		if len(open) == 0 || time.Now().After(deadline) {
-			return open, booted
+		booted++
+		lock, err := firmware.LockWorkDir(filepath.Dir(p))
+		if err != nil {
+			open = append(open, filepath.Base(filepath.Dir(p)))
+			continue
 		}
-		time.Sleep(20 * time.Millisecond)
+		_ = lock.Release()
 	}
+	return open, booted
 }
 
 // nodeFSRoot is where the nodes under test keep their files.

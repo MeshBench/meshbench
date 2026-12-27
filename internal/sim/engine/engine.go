@@ -131,7 +131,11 @@ type Engine struct {
 	// owner left to shut them down, and a MeshCore process nobody owns runs
 	// until the workbench itself exits.
 	closed bool
-	nodes  []*Node
+	// closing is shut by Close, so a start still waiting on its firmware gives
+	// up at once and lets go of the node's storage: the network replacing this
+	// one starts the same nodes on it.
+	closing chan struct{}
+	nodes   []*Node
 	// builds is what the last firmware attach resolved to, so a result can
 	// name the binary that produced it rather than the version somebody asked
 	// for. The two are not the same thing.
@@ -303,6 +307,7 @@ func New(t propagation.Terrain, c Config) *Engine {
 		emitterNoise: map[int]float64{},
 		StaggerBoot:  true,
 		seen:         map[string]map[uint64]bool{},
+		closing:      make(chan struct{}),
 	}
 }
 
@@ -390,6 +395,9 @@ func (e *Engine) Close() error {
 	// processes finds the engine closed and stops its own nodes rather than
 	// handing them to something that will never tick or close them.
 	e.mu.Lock()
+	if !e.closed && e.closing != nil {
+		close(e.closing)
+	}
 	e.closed = true
 	e.mu.Unlock()
 	var err error

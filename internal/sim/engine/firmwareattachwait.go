@@ -25,6 +25,29 @@ func (e *Engine) isClosed() bool {
 	return e.closed
 }
 
+// untilClosed is ctx, ended as well by this engine closing. For the waits of a
+// start only: a process is started on the caller's own context, which its
+// whole life hangs from.
+func (e *Engine) untilClosed(ctx context.Context) (context.Context, context.CancelFunc) {
+	c, stop := context.WithCancel(ctx)
+	go func() {
+		select {
+		case <-e.closing:
+			stop()
+		case <-c.Done():
+		}
+	}()
+	return c, stop
+}
+
+// whyNotStarted is a start's own error, or that the engine closed under it.
+func (e *Engine) whyNotStarted(err error) error {
+	if e.isClosed() {
+		return ErrClosedDuringAttach
+	}
+	return err
+}
+
 // attachBudget is how long a firmware process gets to connect back, scaled by
 // how many are being brought up at once.
 //

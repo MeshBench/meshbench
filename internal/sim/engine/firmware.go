@@ -60,6 +60,8 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 	if e.isClosed() {
 		return ErrClosedDuringAttach
 	}
+	waits, stop := e.untilClosed(ctx)
+	defer stop()
 
 	e.mu.Lock()
 	nodes := make([]*Node, len(e.nodes))
@@ -222,9 +224,9 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// engine ticks immediately afterwards, and a tick to a bridge with
 		// nothing on the other end fails — so the wait is not a convenience,
 		// it is the difference between working and not.
-		if err := waitAttached(ctx, fw, attachBudget(workers)); err != nil {
+		if err := waitAttached(waits, fw, attachBudget(workers)); err != nil {
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, err))
+			fail(fmt.Errorf("%s: %w", n.specRef().Name, e.whyNotStarted(err)))
 			return
 		}
 
@@ -255,12 +257,12 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// simulated millisecond costs far more CPU than the old stub did. A
 		// timeout sized for that stub failed every node in a 154-node scenario
 		// on a stagger it had happily handled the week before.
-		advCtx, cancel := context.WithTimeout(ctx, bootAdvanceTimeout(off))
+		advCtx, cancel := context.WithTimeout(waits, bootAdvanceTimeout(off))
 		err = fw.Bridge.Advance(advCtx, off)
 		cancel()
 		if err != nil {
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: boot offset: %w", n.specRef().Name, err))
+			fail(fmt.Errorf("%s: boot offset: %w", n.specRef().Name, e.whyNotStarted(err)))
 			return
 		}
 
