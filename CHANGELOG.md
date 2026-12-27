@@ -264,6 +264,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A companion offered to an app on the network or a serial port stays offered.
+  Sending from another companion on the Breadboard, or looking at its Messages,
+  took the port back while the app was between connections
 - **Open web page** on a board's own Wi-Fi opens the page the board says it
   serves. After `start ota` it opened a repeater's greeting, which has no link to
   the update page
