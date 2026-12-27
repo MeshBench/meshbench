@@ -55,7 +55,7 @@
     {#if w.state === 'refused' && w.why}<p class="err">{w.why}</p>{/if}
     {#if w.state === 'missing'}<p class="err">{w.why}</p>
       <button type="button" class="btn pri" onclick={fetchEmulator}>Get newest emulator</button>{/if}
-    {#if w.page}<button type="button" class="btn pri" onclick={() => open(w!.page)}>Open web page</button>
+    {#if w.page}<button type="button" class="btn pri" onclick={() => open(w!.page)} title="The page the board serves on its own network, such as a repeater's update page, in your browser">Open web page</button>
     {:else if w.web}<button type="button" class="btn" onclick={() => open(w!.web)} title="Port 80 on the board, for a build that serves a page while it is joined">Open web page</button>{/if}
     <label class="sw"><input type="checkbox" checked={w.access} disabled={restarting} onchange={e => setAccess((e.currentTarget as HTMLInputElement).checked)} /> Let this board reach my network</label>
     <span class="note">{#if restarting}Restarting {node} to change its Wi-Fi…
