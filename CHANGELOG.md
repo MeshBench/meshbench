@@ -269,6 +269,8 @@ Espressif's QEMU fork at -33.
 - Downloading the hills measures the links again over them, as its button says
 - Downloaded buildings are listed by source, date and whether they are for this
   area, not by a folder name; places found for a study area say where they are
+- Start-up lines are typed again after a run is reset while a board was still
+  coming up, rather than stopping with "no firmware running"
 - Play no longer gives up with "already running in another MeshBench window"
   when the bench was changed while a board was still starting
 - A build chosen while a bench is still being put together is no longer reported
