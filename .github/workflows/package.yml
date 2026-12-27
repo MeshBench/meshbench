@@ -21,6 +21,10 @@ on:
         description: 'Publish a release from this build'
         type: boolean
         default: false
+      keep:
+        description: 'Keep the packages of a build that is not released, for three days, to install by hand'
+        type: boolean
+        default: false
       mac:
         description: 'Build the macOS dmg (runs on the self-hosted M4 - leave off for a quicker test build)'
         type: boolean
@@ -347,7 +351,7 @@ jobs:
       # A build that does not upload still proves the pipeline: it fetches the
       # emulators, assembles, and runs the smoke test against what a user gets.
       - uses: actions/upload-artifact@v7
-        if: inputs.release || startsWith(github.ref, 'refs/tags/v')
+        if: inputs.release || inputs.keep || startsWith(github.ref, 'refs/tags/v')
         with:
           name: meshbench-linux
           # These bundles are 30-110 MB each and three platforms upload one
@@ -590,7 +594,7 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v7
-        if: inputs.release || startsWith(github.ref, 'refs/tags/v')
+        if: inputs.release || inputs.keep || startsWith(github.ref, 'refs/tags/v')
         with:
           name: meshbench-macos
           # As the Linux upload above: the release job deletes these once it
@@ -858,7 +862,7 @@ jobs:
           path: dist/msi
 
       - uses: actions/upload-artifact@v7
-        if: inputs.release || startsWith(github.ref, 'refs/tags/v')
+        if: inputs.release || inputs.keep || startsWith(github.ref, 'refs/tags/v')
         with:
           name: meshbench-windows
           # As the Linux upload above.
@@ -941,7 +945,7 @@ jobs:
             packaging/verify-msi.sh "$msi" "$MSIVERSION" "$UPGRADE" "$((files + 1))"
           done
       - uses: actions/upload-artifact@v7
-        if: inputs.release || startsWith(github.ref, 'refs/tags/v')
+        if: inputs.release || inputs.keep || startsWith(github.ref, 'refs/tags/v')
         with:
           name: meshbench-windows-msi
           retention-days: ${{ inputs.release && 1 || 3 }}
