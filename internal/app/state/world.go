@@ -291,6 +291,9 @@ type Job struct {
 // again finished, and its row said it was still running for the rest of the
 // session.
 func (w *World) StartJob(j Job) {
+	if !j.Failed {
+		w.DismissOfJob(j.ID)
+	}
 	kept := make([]Job, 0, len(w.Jobs)+1)
 	for _, was := range w.Jobs {
 		if was.ID != j.ID {

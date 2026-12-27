@@ -42,7 +42,7 @@
       {#if r.verb === 'resource.fetch' && r.params}<DownloadBar k={fkey(r.params)} retry={() => fetchIt(r.params)} />{/if}</div>
       {#if r.verb && r.state !== 'ready'}
         {#if r.verb === 'resource.fetch' && r.params}<button type="button" class="btn" disabled={going(r.params)} onclick={() => fetchIt(r.params)}>{going(r.params) ? 'Downloading…' : r.where ? 'Update' : 'Download'}</button>
-        {:else}<button type="button" class="btn" disabled={busy === r.verb} onclick={() => ask(r.verb, r.params ?? {})}>Do it</button>{/if}
+        {:else}<button type="button" class="btn" disabled={busy === r.verb} onclick={() => ask(r.verb, r.params ?? {})}>{r.verb === 'panel.open' && r.params?.name ? `Open ${r.params.name}` : r.verb === 'terrain.allow' ? 'Allow downloads' : 'Do it'}</button>{/if}
       {/if}</div>{/each}
   </div>
 {/each}

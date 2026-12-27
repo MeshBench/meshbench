@@ -274,6 +274,10 @@ Espressif's QEMU fork at -33.
 - **Bytes to a companion suggests a command, not a whole frame.** The framing is
   added, so the example it showed was read as another command, and an answer it
   had no name for was shown as a number.
+- **"Download failed" goes when it is tried again.** It stayed across the window
+  after the download had landed and the run had started.
+- **A proxy that refuses in its own words is named as the proxy.** The window
+  showed the request's address and the bare status instead.
 - **A submenu stays open while the mouse is on its way to it.** Cutting across
   the next line shut it.
 - **Arrangements are in the Window menu.** Keep the one on screen from any mode,
