@@ -309,7 +309,7 @@ func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, 
 	// for things, and this runs on the store: waiting for the engine here
 	// waited forever, and every verb after it with it.
 	if s.starting.Load() {
-		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
+		return fmt.Errorf("%s %w", name, errMeshStarting)
 	}
 	// The whole-mesh attach's own path, narrowed to this node: the same
 	// resolution and error handling, without starting anything else that
