@@ -49,7 +49,6 @@ func (s *Sim) fetchGround(st *state.Store, w *state.World, box [4]float64, estim
 // fetchTiles is the download itself, as a job somebody can stop: a few thousand
 // tiles is the longest thing an operator can start by accident.
 func (s *Sim) fetchTiles(st *state.Store, ts *terrain.TileStore, box [4]float64, est terrain.Estimate, landed func(context.Context)) {
-	defer s.prefetching.Store(false)
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	_, _ = st.Do(ctx, "job.progress", state.Job{
@@ -63,6 +62,10 @@ func (s *Sim) fetchTiles(st *state.Store, ts *terrain.TileStore, box [4]float64,
 	}
 	err := ts.Prefetch(ctx, box[0], box[1], box[2], box[3])
 	ts.OnProgress = nil
+	// Over before anything is told so: what has landed is measured again, and
+	// that fetches the squares under the links the box did not reach. It leaves
+	// them alone while a download is running, and they stayed missing.
+	s.prefetching.Store(false)
 	// Outliving the cancel on purpose: the stop is the moment the operator most
 	// needs to be told what happened.
 	done, release := finishing(ctx)
