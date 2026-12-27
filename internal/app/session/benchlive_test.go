@@ -9,7 +9,7 @@ import (
 
 func TestANodeAnExperimentHasIsNotCalledWithoutFirmware(t *testing.T) {
 	s := &Sim{}
-	if why := s.noCompanion("Ana").Error(); !strings.Contains(why, "runs no firmware") {
+	if why := s.noCompanion("Ana").Error(); !strings.Contains(why, "is not running") {
 		t.Errorf("with no experiment it said %q", why)
 	}
 	s.bench.take(&engine.Engine{})

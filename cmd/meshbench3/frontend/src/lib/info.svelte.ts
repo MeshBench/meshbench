@@ -11,7 +11,8 @@ function nameOf(el: Element): string {
   if (row) return clean(row.textContent);
   const label = el.closest('label') ?? (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null);
   const own = el.getAttribute('aria-label') ?? (label ? clean([...label.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ')) || label.getAttribute('title') : '');
-  return clean(own || (el.matches('button,a,summary,[role=button]') ? el.textContent : '')).slice(0, 60);
+  // A button of two lines is called by its first.
+  return clean(own || (el.matches('button,a,summary,[role=button]') ? (el.querySelector(':scope > b') ?? el).textContent : '')).slice(0, 60);
 }
 
 // noteOf is the note nearest a control: its own row's, then its section's.

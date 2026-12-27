@@ -277,6 +277,8 @@ Espressif's QEMU fork at -33.
 - **Ground that has been downloaded is all used.** Now and then the last few
   squares under the links were skipped, and the network went on saying part of
   its ground was missing.
+- **Connecting an app to a node that is not running** says to press Play first,
+  and the Info box names a two-line button by its first line.
 - **"Download failed" goes when it is tried again.** It stayed across the window
   after the download had landed and the run had started.
 - **A proxy that refuses in its own words is named as the proxy.** The window
