@@ -27,3 +27,10 @@ test('instruments added one after another never stand on each other', () => {
 test('an instrument wired to a node leaves its name readable', () => {
   for (const type of Object.keys(SIZES)) assert.ok(under({ x: 0, y: 0 }, type).y - SIZES[type][1] / 2 >= 70, type);
 });
+
+test('an instrument keeps clear of the nodes, on whichever side is nearer', () => {
+  const nodes = [{ x: 500, y: 300 }, { x: 640, y: 420 }], p = under(nodes[0], 'meter');
+  const at = clearOf(p, 'meter', [{ x: 500, y: 430, type: 'solar' }, { x: 500, y: 560, type: 'solar' }], nodes);
+  assert.ok(at.x < 500, `went to the far side, ${JSON.stringify(at)}`);
+  for (const n of nodes) assert.ok(Math.abs(at.x - n.x) >= 65 + 46 || at.y - 46 >= n.y + 60 || at.y + 46 <= n.y - 45, `stands on ${JSON.stringify(n)}`);
+});

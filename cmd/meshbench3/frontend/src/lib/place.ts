@@ -25,11 +25,16 @@ export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery:
 // of its name and its build.
 export const under = (n: { x: number; y: number }, type: string) => ({ x: n.x, y: n.y + 84 + (SIZES[type]?.[1] ?? 90) / 2 });
 
-// clearOf moves an instrument to the first place near p where it stands on no
-// other: two dropped on one spot could not be read.
-export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[]) {
+// clearOf moves an instrument to the nearest place at p or below it, either
+// side, where it stands on no other instrument and on no node or its name: two
+// on one spot could not be read.
+export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[], nodes: Standing[] = []) {
   const [w, h] = SIZES[type] ?? [140, 90];
-  const onto = (x: number, y: number) => others.some(o => { const [ow, oh] = SIZES[o.type] ?? [140, 90]; return Math.abs(o.x - x) < (w + ow) / 2 + 16 && Math.abs(o.y - y) < (h + oh) / 2 + 26; });
-  for (let r = 0; r < 12; r++) for (let c = 0; c < 14; c++) { const x = p.x + c * 40, y = p.y + r * 40; if (!onto(x, y)) return { x, y }; }
-  return p;
+  const onto = (x: number, y: number) => others.some(o => { const [ow, oh] = SIZES[o.type] ?? [140, 90]; return Math.abs(o.x - x) < (w + ow) / 2 + 16 && Math.abs(o.y - y) < (h + oh) / 2 + 26; })
+    || nodes.some(n => { const b = box(n); return x + w / 2 > b.l && x - w / 2 < b.r && y + h / 2 > b.t && y - h / 2 < b.b; });
+  const steps = Array.from({ length: 12 * 27 }, (_, i) => ({ dx: ((i % 27) - 13) * 40, dy: Math.floor(i / 27) * 40 }))
+    // The right first of two as near, so a row fills the way it is read.
+    .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy) || b.dx - a.dx);
+  const at = steps.find(s => p.x + s.dx > w / 2 && !onto(p.x + s.dx, p.y + s.dy));
+  return at ? { x: p.x + at.dx, y: p.y + at.dy } : p;
 }

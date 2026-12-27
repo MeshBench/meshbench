@@ -15,7 +15,7 @@ export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
     // Added by a click it goes to the selected node; dropped, it is wired
     // only if it landed on one. Never to whatever happens to be nearest.
     const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list);
+    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list, MB.nodes);
     addWidget(k, at.x, at.y, on); return;
   }
   // Any board from the shelf's full list: placed in the first role it has a
