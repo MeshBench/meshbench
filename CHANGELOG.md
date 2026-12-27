@@ -268,6 +268,8 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A traffic generator with no recorded day says to choose one.** Its **Play
+  the day** button could be pressed and sent nothing.
 - **Signal readings in Wireshark are in dB and dBm.** The packet list showed
   12.8 dB as 128. A filter is now `msim.snr < 0`, not a number ten times it,
   and a recording's From and Received by columns give the node numbers rather

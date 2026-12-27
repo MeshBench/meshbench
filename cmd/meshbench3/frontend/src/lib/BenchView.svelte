@@ -246,7 +246,6 @@
       if (r.ok) W.heard[n.name] = (r.value as any)?.frames ?? [];
     }
   }
-  // chooseCapture picks the recorded day a generator flies.
   // playDay loads the capture onto the feeder once the board has it, and plays.
   async function playDay(g: Gen) {
     g.said = '';
@@ -430,7 +429,7 @@
       <h5>Traffic generator</h5>
       <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? leaf(g.file) : 'None chosen'}</span><button type="button" class="btn" onclick={async () => { const p = await pickOpen('A recorded day of frames', '*.csv'); if (p) useCapture(g, p); }}>Choose a CSV…</button></div></div>
       <CoreScopeDay picked={p => useCapture(g, p)} />
-      <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
+      <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Nothing is sent until a recorded day is chosen: a CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, or a day from CoreScope.'}</p>
       {#if g.file}
         <div class="win">
           <label class="gl">From<input type="time" value={g.from ?? '00:00'} onchange={e => setWindow(g, 'from', (e.target as HTMLInputElement).value)} /></label>
@@ -439,7 +438,7 @@
         <p class="why">The part of the day to fly, in UTC. The run starts at From, and the sun, the batteries and the clock start there with it.{g.loaded ? ' A change takes effect when you play from the start again.' : ''}</p>
       {/if}
       {#if g.said}<p class="why" style="color:#E23D4E">{g.said}</p>{/if}
-      <div class="btns" style="margin-top:8px">{#if !g.on || !g.file}<button type="button" class="btn pri" onclick={() => (g.on ? (g.on = false) : playDay(g))}>{g.on ? 'Pause the picture' : 'Play the day'}</button>{/if}<button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      <div class="btns" style="margin-top:8px">{#if !g.on || !g.file}<button type="button" class="btn pri" disabled={!g.file} title={g.file ? '' : 'Choose a recorded day first'} onclick={() => playDay(g)}>Play the day</button>{/if}<button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
