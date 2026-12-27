@@ -898,6 +898,11 @@ jobs:
             -Out dist/meshbench-windows-x86_64-compact.msi
           packaging/windows-msi.ps1 -Stage msi/stage-bundled -Extra msi/extra-bundled `
             -Out dist/meshbench-windows-x86_64-bundled.msi
+      - name: One MeshBench installs over another
+        shell: pwsh
+        run: |
+          packaging/windows-upgrade-check.ps1 -Stage msi/stage-compact -Extra msi/extra-compact `
+            -Msi dist/meshbench-windows-x86_64-compact.msi
       - uses: actions/upload-artifact@v7
         with:
           name: msi-unverified
