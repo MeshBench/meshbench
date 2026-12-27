@@ -65,11 +65,13 @@ func pairs(spoken, ours string) bool {
 // hand out unasked, and the reader took it for a package that did not exist.
 func releaseRefusal(spoken, ours string) Response {
 	remedy := fmt.Sprintf("install the %s client, or run the %s workbench", ours, spoken)
-	if strings.Contains(ours, "-") {
+	if _, pre, early := strings.Cut(ours, "-"); early {
+		// npm files each kind of early release under its own name: dev, alpha.
+		kind, _, _ := strings.Cut(pre, ".")
 		remedy = fmt.Sprintf("install the %s client, which is published as a "+
-			"pre-release beside this development build and has to be asked for "+
-			"by exact version (pip) or the dev tag (npm), or run the %s workbench",
-			ours, spoken)
+			"pre-release beside this build and has to be asked for "+
+			"by exact version (pip) or the %s tag (npm), or run the %s workbench",
+			ours, kind, spoken)
 	}
 	return Response{
 		Error: fmt.Sprintf("this client is from MeshBench %s and this workbench "+
