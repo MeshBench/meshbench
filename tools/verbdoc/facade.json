@@ -178,6 +178,7 @@
     "test.clear": "wb.tests.clear()",
     "waterfall.capture": "wb.capture.waterfall(node)",
     "capture.file": "wb.capture.start(path)",
+    "capture.open": "wb.capture.open(path)",
     "capture.stop": "wb.capture.stop()",
     "capture.wireshark": "wb.capture.wireshark()",
     "links.recompute": "wb.links.recompute()",

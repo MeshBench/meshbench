@@ -45,8 +45,10 @@ f.version   = ProtoField.uint8 ("msim.version",   "Header version", base.DEC)
 f.outcome   = ProtoField.uint8 ("msim.outcome",   "Outcome",        base.DEC, outcomes)
 f.from      = ProtoField.uint16("msim.from",      "From node id",   base.DEC)
 f.to        = ProtoField.uint16("msim.to",        "Receiving node id", base.DEC)
-f.rssi      = ProtoField.int16 ("msim.rssi",      "RSSI (dBm x10)", base.DEC)
-f.snr       = ProtoField.int16 ("msim.snr",       "SNR (dB x10)",   base.DEC)
+-- Sent in tenths, and shown in whole units with one decimal: 12.8 dB in the
+-- list, not 128.
+f.rssi      = ProtoField.double("msim.rssi",      "RSSI (dBm)")
+f.snr       = ProtoField.double("msim.snr",       "SNR (dB)")
 f.freq      = ProtoField.uint32("msim.freq",      "Frequency (Hz)", base.DEC)
 f.sf        = ProtoField.uint8 ("msim.sf",        "Spreading factor", base.DEC)
 f.bw        = ProtoField.uint16("msim.bw",        "Bandwidth (kHz)", base.DEC)
@@ -95,8 +97,13 @@ function msim.dissector(buf, pkt, tree)
   t:add_le(f.outcome, b(1, 1))
   t:add_le(f.from,    b(2, 2))
   t:add_le(f.to,      b(4, 2))
-  t:add_le(f.rssi,    b(6, 2))
-  t:add_le(f.snr,     b(8, 2))
+  -- A file has numbers for names; the list's columns would be blank.
+  if not from_name then
+    t:add(f.from_name, b(2, 2), "node " .. b(2, 2):le_uint()):set_generated()
+    t:add(f.to_name, b(4, 2), "node " .. b(4, 2):le_uint()):set_generated()
+  end
+  t:add(f.rssi,       b(6, 2), b(6, 2):le_int() / 10)
+  t:add(f.snr,        b(8, 2), b(8, 2):le_int() / 10)
   t:add_le(f.freq,    b(10, 4))
   t:add_le(f.sf,      b(14, 1))
   t:add_le(f.bw,      b(15, 2))

@@ -28,6 +28,10 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Open a recording in Wireshark**, from Record under the map, from Explain,
+  Capture, and from the message when a recording stops. It loads the dissector
+  and the columns, which opening the file from the desktop does not.
+  `capture.open` does it from a script.
 - **Undo and redo** for changes to a network or a Breadboard, from the Edit menu
   or Ctrl Z and Ctrl Shift Z, naming the change (`edit.undo`, `edit.redo`). A
   script's changes undo too
@@ -264,6 +268,10 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Signal readings in Wireshark are in dB and dBm.** The packet list showed
+  12.8 dB as 128. A filter is now `msim.snr < 0`, not a number ten times it,
+  and a recording's From and Received by columns give the node numbers rather
+  than being blank.
 - An nRF52 board asked to restart into its bootloader, or to reboot, no longer
   hangs now and then: the emulator kept the interrupt mask the old program had
   set, and the bootloader stopped at its first call (Renode

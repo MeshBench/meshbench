@@ -164,16 +164,28 @@ const wiresharkColumns = `gui.column.format:"Time","%t","From","%Cus:msim.from_n
 // simulation that cannot exit until somebody closes a packet viewer is a
 // simulation that looks hung.
 func launchWireshark(bin, meshcoreLua, meshbenchLua string) string {
-	args := []string{"-k", "-i", loopbackInterface(), "-f", "udp port " + captureUDPPort}
+	return startWireshark(bin, dissecting(meshcoreLua, meshbenchLua,
+		"-k", "-i", loopbackInterface(), "-f", "udp port "+captureUDPPort))
+}
+
+// dissecting is args with both dissectors, in the order they have to load,
+// and the columns that go with them.
+func dissecting(meshcoreLua, meshbenchLua string, args ...string) []string {
 	if meshcoreLua != "" {
 		args = append(args, "-X", "lua_script:"+meshcoreLua)
 	}
 	if meshbenchLua != "" {
 		args = append(args, "-X", "lua_script:"+meshbenchLua, "-o", wiresharkColumns)
 	}
+	return args
+}
+
+// startWireshark runs it with args and leaves it running, returning why it
+// could not.
+func startWireshark(bin string, args []string) string {
 	// G204: bin is whatever wiresharkBinary resolved - a PATH lookup or one of
-	// its own fixed paths - and every argument is built above from constants
-	// and paths this process found. None of it reaches here from a caller.
+	// its own fixed paths - and every argument is a constant, a path this
+	// process found, or a recording's path after -r, which is only read.
 	// Starting a named program is the entire purpose of this function.
 	cmd := firmware.HideConsole(exec.Command(bin, args...)) //nolint:gosec // G204: bin and args are resolved here, not supplied
 	// Its own stdio, so a chatty GTK does not interleave with the session log.

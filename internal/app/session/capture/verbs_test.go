@@ -25,4 +25,10 @@ func TestCaptureVerbsRefuseWithNoNetwork(t *testing.T) {
 			t.Errorf("%s with no network must refuse", verb)
 		}
 	}
+	// Opening one needs no network, and does need the file.
+	for _, p := range []any{nil, map[string]any{"path": t.TempDir() + "/gone.pcapng"}} {
+		if _, err := store.Do(ctx, "capture.open", p); err == nil {
+			t.Errorf("capture.open %v must refuse", p)
+		}
+	}
 }

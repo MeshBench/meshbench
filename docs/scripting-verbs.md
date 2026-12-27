@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**303**<!--verbdoc:public--> public verbs a script can call and
-**53**<!--verbdoc:internal--> internal callbacks it cannot, **356**<!--verbdoc:total-->
+**304**<!--verbdoc:public--> public verbs a script can call and
+**53**<!--verbdoc:internal--> internal callbacks it cannot, **357**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **303**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
-  the workbench keeps to itself, **356**<!--verbdoc:total--> registered in
+- **304**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
+  the workbench keeps to itself, **357**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -338,6 +338,7 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `capture.file` | *a bare string*, `path` string | `path` | `wb.capture.start(path)` - *planned*, no client defines `wb.capture` yet; call the verb |
+| `capture.open` | *a bare string*, `path` string | `path`, `launched`, `launch_error` | `wb.capture.open(path)` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `capture.stop` | — | `path`, `frames` | `wb.capture.stop()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `capture.wireshark` | — | `addr`, `how`, `dissector_error`, `dissector_warning`, `launched`, `launch_error` | `wb.capture.wireshark()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |

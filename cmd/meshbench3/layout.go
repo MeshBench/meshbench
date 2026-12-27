@@ -138,7 +138,7 @@ var modes = []Mode{
 			{"debug", "Debug a node", "Hold a node for a debugger; read its screen.",
 				[]string{"node.debug", "board.screen", "board.screenshot"}, []string{"gdb", "debugger", "crash", "screenshot"}, nil, false},
 			{"capture", "Capture", "Every receiver's view to pcapng, or live into Wireshark.",
-				[]string{"capture.file", "capture.wireshark", "capture.stop"}, []string{"wireshark", "pcap", "record", "capture"}, nil, false},
+				[]string{"capture.file", "capture.wireshark", "capture.stop", "capture.open"}, []string{"wireshark", "pcap", "record", "capture"}, nil, false},
 		}},
 	}},
 	{"compare", "Compare", "Measure a difference", []Group{

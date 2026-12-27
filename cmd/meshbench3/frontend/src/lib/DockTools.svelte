@@ -5,7 +5,7 @@
   import { toast } from './store.svelte';
   import { FR } from './frontrun.svelte';
   import { pickSave } from './parts.svelte';
-  import { packetsLive, packetsToFile, runName } from './packets.svelte';
+  import { packetsLive, packetsOpen, packetsToFile, runName } from './packets.svelte';
   import MenuButton from './MenuButton.svelte';
 
   async function exportLog() {
@@ -19,6 +19,7 @@
   const items = $derived([
     { label: 'Packets to a file…', tip: "A .pcapng of every receiver's view, for Wireshark later", off: !!FR.view?.capture, act: packetsToFile },
     { label: 'Packets into Wireshark', tip: 'Opens Wireshark with our dissector and shows them live', off: !!FR.view?.capture, act: packetsLive },
+    { label: 'Open a recording…', tip: 'Opens a .pcapng in Wireshark with our dissector', act: () => packetsOpen() },
     { rule: true as const },
     { label: 'Export the log…', act: exportLog },
     { label: 'Where is the full log?', act: where },

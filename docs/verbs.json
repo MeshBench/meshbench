@@ -740,6 +740,30 @@
         "what": "keep the run's frames for later"
       }
     },
+    "capture.open": {
+      "what": "open a recording in Wireshark with both dissectors loaded and the columns set, which opening the file from the desktop does not do",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the .pcapng file that capture.file wrote"
+        }
+      ],
+      "returns": [
+        "path",
+        "launched",
+        "launch_error"
+      ],
+      "answers": "`launched` false with `launch_error` saying why where Wireshark is not installed or would not start. Needs no network open. Refused where there is no file at the path.",
+      "example": {
+        "params": {
+          "path": "/tmp/lomond.pcapng"
+        },
+        "what": "read a recording kept earlier"
+      }
+    },
     "capture.stop": {
       "what": "close whichever capture is running, file or stream, and say how much of the run it caught",
       "returns": [

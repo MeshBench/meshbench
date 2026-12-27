@@ -6,7 +6,7 @@ import { leaf } from './paths';
 import { sure } from './files.svelte';
 import { toast } from './store.svelte';
 import { FR } from './frontrun.svelte';
-import { pickSave } from './parts.svelte';
+import { pickOpen, pickSave } from './parts.svelte';
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 export const runName = (ext: string) => `${leaf(FR.project || 'network').replace(/\.json$/, '').replace(/^fixture-/, '')}-${stamp()}.${ext}`;
@@ -23,4 +23,19 @@ export async function packetsLive() {
   await FR.api.Do('capture.stop', {});
   const yes = await sure('Wireshark did not open', `${v.launch_error}. It is a free program from wireshark.org that shows a packet field by field. The packets can go to a file instead, to open in Wireshark later or on another computer.`, 'Record to a file');
   if (yes) await packetsToFile();
+}
+
+// packetsStop ends a recording and offers to read it. A stream into Wireshark
+// is already open there, so only a file is offered.
+export async function packetsStop() {
+  const r = await FR.api.Do('capture.stop', {}), path = (r.value as any)?.path ?? '';
+  if (r.ok && path.endsWith('.pcapng')) toast(r.said, 'Open in Wireshark', () => packetsOpen(path));
+  else toast(r.said);
+}
+
+export async function packetsOpen(path = '') {
+  path ||= await pickOpen('Open a recording in Wireshark', '*.pcapng');
+  if (!path) return;
+  const r = await FR.api.Do('capture.open', { path }), v = r.value as { launch_error?: string } | undefined;
+  toast(r.ok && v?.launch_error ? `${v.launch_error}. It is a free program from wireshark.org.` : r.said);
 }

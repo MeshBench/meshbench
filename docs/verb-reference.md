@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 356 verbs: 303 a script may call and
+The store registers 357 verbs: 304 a script may call and
 53 the workbench calls on itself, which the socket refuses. Of those,
-356 say what they are for and 0 do not yet; the ones that
+357 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4101,6 +4101,30 @@ Write every receiver's view of every frame to a pcapng file as the run happens, 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.capture.start(path)`
+
+Planned, not written: no client defines `wb.capture` yet - frame capture to a pcapng, and the Wireshark launch beside it. Call the verb itself in the meantime.
+
+### `capture.open`
+
+Open a recording in Wireshark with both dissectors loaded and the columns set, which opening the file from the desktop does not do.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `path` | string | required, primary | the .pcapng file that capture.file wrote |
+
+**Answers** `path`, `launched`, `launch_error`. `launched` false with `launch_error` saying why where Wireshark is not installed or would not start. Needs no network open. Refused where there is no file at the path.
+
+**Example** - read a recording kept earlier
+
+```json
+{"id":1,"method":"capture.open","params":{"path":"/tmp/lomond.pcapng"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.capture.open(path)`
 
 Planned, not written: no client defines `wb.capture` yet - frame capture to a pcapng, and the Wireshark launch beside it. Call the verb itself in the meantime.
 

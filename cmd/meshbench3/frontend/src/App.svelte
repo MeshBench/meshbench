@@ -30,6 +30,7 @@
   import System from './lib/System.svelte';
   import { R } from './lib/run.svelte';
   import { F, fieldOpen, title, openNet, save, closeFront, closeField, closeBoard, quit, askQuit, switchField, closeParked, forgetSelection } from './lib/files.svelte';
+  import { packetsStop } from './lib/packets.svelte';
   import { B as BF } from './lib/api';
   import { Events } from '@wailsio/runtime';
   import ContextMenu from './lib/ContextMenu.svelte';
@@ -192,7 +193,7 @@
     {:else}<span title={said}>{said}</span>{/if}
     {#each (front?.jobs ?? []) as j}<button type="button" class="job lk" title="See every job, and stop one" onclick={() => goTo('run', 'jobs')}>{j}</button>{/each}
     {#if !onBoard && (D.view?.ground === 'partial' || D.view?.ground === 'bare-earth')}<button type="button" class="ground" title={D.view?.groundNote || 'Some links are priced over flat ground'} onclick={() => goTo('build', 'ground')}><i></i>{D.view?.ground === 'partial' ? 'Ground partly here' : 'Bare earth'}</button>{/if}
-    {#if front?.capture}<span class="rec"><i></i>Recording packets to {leaf(front.capture)}</span><button type="button" class="lk" onclick={() => drive('capture.stop')}>Stop</button>{/if}
+    {#if front?.capture}<span class="rec"><i></i>Recording packets to {leaf(front.capture)}</span><button type="button" class="lk" onclick={packetsStop}>Stop</button>{/if}
     <span class="sp"></span><span class="note" title={best}>{best}</span></footer>
 </div>
 
