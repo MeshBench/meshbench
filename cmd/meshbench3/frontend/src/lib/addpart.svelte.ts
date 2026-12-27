@@ -1,8 +1,11 @@
 // Putting a part from the shelf on the breadboard.
-import { MB, W, PARTS, DEVICES, INSTRUMENTS, BOARD_DEV, attachPhone, buildFor, addWidget, nearestNode } from './bench.svelte';
+import { MB, W, PARTS, DEVICES, INSTRUMENTS, BOARD_DEV, attachPhone, buildFor, addWidget, nearestNode, pairs } from './bench.svelte';
 import { runOn, images, profileOf, boardLabel } from './emu.svelte';
 import { toast } from './store.svelte';
 import { clearOf, freeSpot, under } from './place';
+
+// labels is where each link's label stands: half way along it.
+const labels = () => pairs().map(({ i, j }) => ({ x: (MB.nodes[i].x + MB.nodes[j].x) / 2, y: (MB.nodes[i].y + MB.nodes[j].y) / 2, type: 'link' }));
 
 // addPart puts one part from the shelf on the bench: at a point, or in the
 // nearest free spot when it was added by a click. seen says what is in view.
@@ -15,7 +18,7 @@ export function addPart(k: string, x?: number, y?: number, clickAdd = false, see
     // Added by a click it goes to the selected node; dropped, it is wired
     // only if it landed on one. Never to whatever happens to be nearest.
     const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list, MB.nodes, seen);
+    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, [...W.list, ...labels()], MB.nodes, seen);
     addWidget(k, at.x, at.y, on); return;
   }
   // Any board from the shelf's full list: placed in the first role it has a

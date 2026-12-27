@@ -18,8 +18,9 @@ export function freeSpot(on: Standing[], tall = false): { x: number; y: number }
   return { x: 500 + on.length * 30, y: 280 };
 }
 
-// How big each instrument is drawn on the breadboard.
-export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196] };
+// How big each instrument is drawn on the breadboard, and a link's label, which
+// an instrument keeps off as well.
+export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery: [92, 128], solar: [116, 84], meter: [92, 92], airtime: [104, 62], scope: [140, 82], graph: [210, 104], traffic: [214, 122], compare: [300, 196], link: [60, 28] };
 
 // under is the first place for an instrument wired to a node: below it, clear
 // of its name and its build.
