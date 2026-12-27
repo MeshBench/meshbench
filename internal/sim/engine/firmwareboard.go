@@ -112,7 +112,14 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			RunSeed:   runSeed,
 			Dir:       dir,
 		}
-		return withParts(node, board, spec, firmware.LoadBuildSettings(src))
+		set := firmware.LoadBuildSettings(src)
+		if own := set.BootloaderPath(); own != "" {
+			if _, err := os.Stat(own); err != nil {
+				return nil, fmt.Errorf("%s runs behind its own bootloader, which is no longer on this computer: download the build again", spec.Firmware.Version)
+			}
+			node.BoardBootloader, node.BuildBootloader = own, true
+		}
+		return withParts(node, board, spec, set)
 	}
 
 	// Padded once per node, beside its own working directory: QEMU takes only

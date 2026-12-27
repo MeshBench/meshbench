@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Who the builds come from: MeshCore's own releases, the forks, and any
+  // Who the builds come from: MeshCore's own releases, the forks, mesh-rs's own site, and any
   // GitHub repository or folder somebody added. Their builds are on the
   // Builds shelf; this is where a source is checked, added or removed.
-  // GitHub is asked only when Check is pressed.
+  // A publisher is asked only when Check is pressed.
   import { B } from './api';
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
 
-  type Src = { id: string; name: string; kind: string; repo: string; path: string; note: string; listed: boolean; pre: boolean; builds: number; runs_here: number; latest: string; read_at?: string; reading: boolean; failed: string };
+  type Src = { id: string; name: string; kind: string; repo: string; path: string; page?: string; note: string; listed: boolean; pre: boolean; builds: number; runs_here: number; latest: string; read_at?: string; reading: boolean; failed: string };
   let { adding = $bindable(false), onchange, onsee }: { adding?: boolean; onchange: () => void; onsee: (id: string) => void } = $props();
   let srcs = $state<Src[]>([]), where = $state(''), named = $state(''), sure = $state('');
 
@@ -35,13 +35,13 @@
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 </script>
 
-<p class="lead">Builds on the shelf come from these. A GitHub source is asked only when you check it; a folder is read every time, so a build made a minute ago is there.</p>
+<p class="lead">Builds on the shelf come from these. A publisher is asked only when you check it; a folder is read every time, so a build made a minute ago is there.</p>
 <div class="list">
   {#each srcs as s (s.id)}
     <div class="s">
-      <div><b>{s.name}</b><small>{s.note || (s.kind === 'folder' ? 'a folder on this computer' : 'added by you')}{s.pre ? ', pre-releases included' : ''}</small><small class="at">{s.repo || s.path}</small></div>
-      <div class="n">{#if s.failed}<span class="err">{s.failed}</span>{:else if s.reading}Checking…{:else if s.builds}<b>{s.latest}</b><small>{s.builds} {s.builds === 1 ? 'build' : 'builds'}, {s.runs_here} run here</small>{#if s.read_at && s.kind === 'github'}<small>checked {when(s.read_at)}</small>{/if}{:else if s.kind === 'folder'}No builds in it yet{:else}Not checked yet{/if}</div>
-      <div class="a">{#if !s.listed}<button type="button" class="btn ghost" class:danger={sure === s.id} onclick={() => remove(s.id)}>{sure === s.id ? 'Remove it' : 'Remove'}</button>{/if}{#if s.builds}<button type="button" class="btn" onclick={() => onsee(s.id)}>See builds</button>{/if}{#if s.kind === 'github'}<button type="button" class="btn" disabled={s.reading} onclick={() => check(s.id)}>Check</button>{/if}</div>
+      <div><b>{s.name}</b><small>{s.note || (s.kind === 'folder' ? 'a folder on this computer' : 'added by you')}{s.pre ? ', pre-releases included' : ''}</small><small class="at">{s.repo || s.page || s.path}</small></div>
+      <div class="n">{#if s.failed}<span class="err">{s.failed}</span>{:else if s.reading}Checking…{:else if s.builds}<b>{s.latest}</b><small>{s.builds} {s.builds === 1 ? 'build' : 'builds'}, {s.runs_here} run here</small>{#if s.read_at && s.kind !== 'folder'}<small>checked {when(s.read_at)}</small>{/if}{:else if s.kind === 'folder'}No builds in it yet{:else}Not checked yet{/if}</div>
+      <div class="a">{#if !s.listed}<button type="button" class="btn ghost" class:danger={sure === s.id} onclick={() => remove(s.id)}>{sure === s.id ? 'Remove it' : 'Remove'}</button>{/if}{#if s.builds}<button type="button" class="btn" onclick={() => onsee(s.id)}>See builds</button>{/if}{#if s.kind !== 'folder'}<button type="button" class="btn" disabled={s.reading} onclick={() => check(s.id)}>Check</button>{/if}</div>
     </div>
   {:else}<p class="note">Reading the sources…</p>{/each}
 </div>

@@ -124,3 +124,23 @@ func wholeFlash(path, board string) (file string, done func(), err error) {
 	}
 	return file, done, nil
 }
+
+// unpackedUpdate is the application inside an nRF52 update package, as a UF2 a
+// board can start from, or the file itself where it is not a package. done
+// removes what it made.
+func unpackedUpdate(path string) (file string, done func(), err error) {
+	if !strings.EqualFold(filepath.Ext(path), ".zip") {
+		return path, func() {}, nil
+	}
+	dir, err := os.MkdirTemp("", "meshbench-update-")
+	if err != nil {
+		return "", nil, err
+	}
+	done = func() { _ = os.RemoveAll(dir) }
+	file = filepath.Join(dir, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))+".uf2")
+	if err := emulated.WriteUpdateApplication(path, file); err != nil {
+		done()
+		return "", nil, err
+	}
+	return file, done, nil
+}

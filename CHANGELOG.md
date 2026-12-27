@@ -28,7 +28,15 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -34.
 
 ### Added
-- **Ctrl-click selects several nodes**, on the map and in every list of them, and
+-- **More firmware**, beside a node's build, opens the Firmware page on every
+  build there is for its board and role, whoever publishes it. **Use on** the
+  node downloads it where it has to and puts it on. **Change build** has it too.
+- **mesh-rs** is a firmware source, read from its own downloads page. Its
+  nRF52 builds arrive as update packages with the bootloader and SoftDevice
+  they need, and a node pinned to one starts behind that bootloader, as the
+  board does. Its ESP32 companions are marked real hardware only: they wait for
+  a Bluetooth controller MeshBench does not stand in for.
+ **Ctrl-click selects several nodes**, on the map and in every list of them, and
   takes one out again. What the panel shows is set on all of them at once: build,
   regions, preset, antenna and height, starting and stopping, and a command typed
   at every console. `nodes.antenna`, `radio.preset`, `nodes.regions` and
@@ -296,7 +304,9 @@ Espressif's QEMU fork at -34.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
-- Backspace on an emulated T-Deck typed an "a" in firmware that reads the
+-- Changing a network starts only the nodes that were on. It started every node
+  when any had been.
+ Backspace on an emulated T-Deck typed an "a" in firmware that reads the
   keyboard's raw matrix, wadamesh among them
 - **The update channel can be changed from the window.** The button for early
   releases asked for a channel the session does not have, and the panel showed

@@ -2,6 +2,7 @@
   // Pick what it runs on, then see every build for it, whoever publishes it
   // and whether or not it is here yet. The lines are the session's, joined
   // from the sources and the library (firmware.devices, firmware.shelf).
+  import { untrack } from 'svelte';
   import { B } from './api';
   import { toast } from './store.svelte';
   import BoardGlyph from './BoardGlyph.svelte';
@@ -11,9 +12,10 @@
 
   type Profile = { board: string; mcu: string; vendor: string; what: string; screen: string; power_measured: boolean };
   const MAX = 40, ROLES = [['', 'Any'], ['simple_repeater', 'Repeater'], ['companion_radio', 'Companion'], ['simple_room_server', 'Room server'], ['other', 'Other']] as const;
-  let { device = $bindable(HOST), source = $bindable(''), sources, groups, turn, onchange }: { device?: string; source?: string; sources: { id: string; name: string }[]; groups: Group[]; turn: number; onchange: () => Promise<void> | void } = $props();
+  // first is the role to open on.
+  let { first = '', device = $bindable(HOST), source = $bindable(''), sources, groups, turn, onchange }: { first?: string; device?: string; source?: string; sources: { id: string; name: string }[]; groups: Group[]; turn: number; onchange: () => Promise<void> | void } = $props();
   let devices = $state<Device[]>([]), profiles = $state<Record<string, Profile>>({}), lines = $state<Line[]>([]);
-  let q = $state(''), role = $state(''), variant = $state(''), here = $state(false), far = $state(false), reading = $state(true);
+  let q = $state(''), role = $state(untrack(() => first)), variant = $state(''), here = $state(false), far = $state(false), reading = $state(true);
   const finding = $derived(!!q.trim());
   // The filters as the session takes them; firmware.devices and
   // firmware.shelf narrow by the same ones, so the boards listed are the ones

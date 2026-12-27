@@ -529,7 +529,7 @@ Say which bootloader and SoftDevice the board holds, and where they came from.
 |---|---|---|---|
 | `node` | string | required, primary | the emulated nRF52 node |
 
-**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
 
 **Example**
 
@@ -3039,7 +3039,7 @@ Fetch one build from a source and put it in the library under its label, ready f
 | `file` | string | required | the build's file name, as firmware.builds lists it |
 | `version` | string | optional | which release's, where one file name is in several, as every build for this computer is; absent is the newest |
 
-**Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
+**Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the checksum its publisher gives, where it gives one; the application in an nRF52 update package (.zip) is taken out and filed as a .uf2; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
 
 **Example** - run jhuebert's repeater on an emulated Heltec V3
 
@@ -3071,7 +3071,7 @@ Take an added firmware source off the list.
 
 | parameter | type | | what |
 |---|---|---|---|
-| `source` | string | required, primary | the source's id; the five that come with MeshBench are refused |
+| `source` | string | required, primary | the source's id; those that come with MeshBench are refused |
 
 **Answers** `removed`. What was read from it is forgotten; builds already fetched from it stay in the library.
 
@@ -3087,11 +3087,11 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.sources`
 
-List the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here.
+List the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, mesh-rs from its own site, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here.
 
 **Takes** nothing.
 
-**Answers** `sources`, `count`. Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
+**Answers** `sources`, `count`. Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
 
 **Example** - see which sources have been read and what they offer
 
@@ -3105,7 +3105,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.sources.check`
 
-Ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network.
+Ask every publisher for its newest builds, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network.
 
 **Takes**
 
@@ -3113,7 +3113,7 @@ Ask GitHub for the newest releases of every GitHub source, or one, and keep what
 |---|---|---|---|
 | `source` | string | optional | the id of one source to check; absent checks them all |
 
-**Answers** `checking`. `checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.
+**Answers** `checking`. `checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with the reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour, or a page that no longer lists builds MeshBench can read.
 
 **Example** - look for a new jhuebert release
 
@@ -3133,7 +3133,7 @@ Take a source check's answer back onto the session, so firmware.sources stops sa
 
 **Takes** nothing.
 
-**Answers** Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason.
+**Answers** Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with the reason.
 
 **Client** none: a source check reporting back to the store
 

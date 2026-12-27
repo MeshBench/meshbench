@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,6 +9,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // Kind is what a source is.
@@ -19,6 +22,8 @@ const (
 	// KindFolder is a folder on this computer, a PlatformIO build folder
 	// included, read each time it is asked about.
 	KindFolder Kind = "folder"
+	// KindPage is a publisher's own web page of downloads.
+	KindPage Kind = "page"
 )
 
 // The sources that come listed.
@@ -35,6 +40,8 @@ type Source struct {
 	// Repo is owner/name for a GitHub source; Path the folder for a local one.
 	Repo string `json:"repo,omitempty"`
 	Path string `json:"path,omitempty"`
+	// Page is the address of a publisher's own page of downloads.
+	Page string `json:"page,omitempty"`
 	// Note says what is different about it, in a few words.
 	Note string `json:"note,omitempty"`
 	// Listed marks the ones that come with MeshBench, which can be hidden but
@@ -42,6 +49,15 @@ type Source struct {
 	Listed bool `json:"listed,omitempty"`
 	// Pre includes pre-releases.
 	Pre bool `json:"pre,omitempty"`
+}
+
+// Fetch asks the publisher what it has now. A folder is read where it is and
+// has nothing to ask.
+func (s Source) Fetch(ctx context.Context, h firmware.Doer) ([]Release, error) {
+	if s.Kind == KindPage {
+		return FetchPage(ctx, h, s.Page)
+	}
+	return Fetch(ctx, h, s.Repo)
 }
 
 // Listed is the places that publish MeshCore, or something that speaks it.
@@ -52,6 +68,7 @@ var Listed = []Source{
 	{ID: "easyskymesh", Name: "EasySkyMesh", Kind: KindGitHub, Repo: "IoTThinks/EasySkyMesh", Note: "power saving and sensors", Listed: true},
 	{ID: "wadamesh", Name: "wadamesh", Kind: KindGitHub, Repo: "ALLFATHER-BV/wadamesh", Note: "touch-screen companion", Listed: true, Pre: true},
 	{ID: "zephcore", Name: "ZephCore", Kind: KindGitHub, Repo: "liquidraver/ZephCore", Note: "MeshCore on Zephyr instead of Arduino", Listed: true},
+	{ID: "mesh-rs", Name: "mesh-rs", Kind: KindPage, Page: "https://intemet.ee/meshcore/firmware.html", Note: "MeshCore written in Rust, from its own site", Listed: true},
 }
 
 // Store keeps the sources somebody added, in one file.

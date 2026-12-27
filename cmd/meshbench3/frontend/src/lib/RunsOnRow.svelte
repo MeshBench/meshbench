@@ -5,6 +5,7 @@
   import Act from './Act.svelte';
   import BoardHands from './BoardHands.svelte';
   import Fix from './Fix.svelte';
+  import MoreFirmware from './MoreFirmware.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import Prop from './Prop.svelte';
   import { DL, dlKey } from './downloads.svelte';
@@ -31,6 +32,7 @@
 {#if !n.board}
   <Prop name="Build"><select aria-label="Build" bind:value={n.build} title="Changing it restarts {n.name}. An open app link reconnects by itself; settings typed at it and not saved are lost.">{#each host as b}<option value={b}>{b}</option>{/each}</select></Prop>
   {#if n.build}<NodeLinux node={n.name} build={n.build} api={BB} own={n.linux?.build === n.build ? n.linux.launch : null} onset={l => (n.linux = l ? { build: n.build!, launch: l } : undefined)} />{/if}
+  <div class="btns"><MoreFirmware {n} /></div>
 {:else}
   <Prop name="Build"><select aria-label="Build" value={on ? imageKey(on) : ''} disabled={!here.length} onchange={e => takeImage(n, here.find(r => imageKey(r) === e.currentTarget.value)!)} title="Boots when you press Play, in about twenty seconds. Until a build is downloaded it runs on this computer.">{#if !here.length}<option value="">None downloaded</option>{/if}{#each here as r}<option value={imageKey(r)}>{imageSays(r, all)}</option>{/each}</select></Prop>
   {#if prof?.missing_tools?.length}<Fix status="{boardLabel(n.board)} needs a download" why="The tools that emulate this board are not on this computer yet." icon="get" word="Get it" go={() => (F.system = 'machine')} />{/if}
@@ -40,6 +42,6 @@
     <DownloadBar {k} retry={() => fetchImage(n, newest)} />
   {/each}
   {#if pic}<Prop name={pic.screen === 'led' ? 'Show its LEDs' : 'Show its screen'}><input type="checkbox" aria-label="Show it on the breadboard" title="Draws the board beside the node on the breadboard." bind:checked={n.devOpen} /></Prop>{/if}
-  <div class="btns"><Act icon="chip" word="Boards" tip="Every board there is, what each one has, and what its power figures are worth." onclick={() => (F.system = 'firmware')} /></div>
+  <div class="btns"><MoreFirmware {n} /><Act icon="chip" word="Boards" tip="Every board there is, what each one has, and what its power figures are worth." onclick={() => (F.system = 'firmware')} /></div>
   <BoardHands node={n.name} api={BB} {prof} running={stateOf(n.name) === 'running'} />
 {/if}

@@ -29,6 +29,13 @@ type Asset struct {
 	URL    string `json:"browser_download_url"`
 	Size   int64  `json:"size"`
 	Digest string `json:"digest"`
+	// Board and Role are what a publisher's page said beside the file, for one
+	// whose name does not say. GitHub gives neither.
+	Board string `json:"board,omitempty"`
+	Role  string `json:"role,omitempty"`
+	// Bootloader is the package this build's publisher installs first, on
+	// boards where its builds do not run behind the maker's.
+	Bootloader *Asset `json:"bootloader,omitempty"`
 }
 
 // releasesRead is how many releases of a source are read: enough to reach
@@ -91,7 +98,7 @@ func Builds(src Source, rs []Release) []Build {
 			}
 		}
 		for _, a := range r.Assets {
-			b, ok := read(a.Name, r.Tag, devices)
+			b, ok := read(a, r.Tag, devices)
 			if !ok {
 				continue
 			}
@@ -109,8 +116,13 @@ func Builds(src Source, rs []Release) []Build {
 	return out
 }
 
-// read is one asset as a build, by whichever of the four shapes it has.
-func read(name, tag string, devices map[string]bool) (Build, bool) {
+// read is one asset as a build, by what its page said or by whichever of the four
+// shapes its name has.
+func read(a Asset, tag string, devices map[string]bool) (Build, bool) {
+	if a.Board != "" {
+		return readListed(a, tag), true
+	}
+	name := a.Name
 	if m := nativeName.FindStringSubmatch(name); m != nil {
 		if m[2] != runtime.GOOS || m[3] != runtime.GOARCH {
 			return Build{}, false

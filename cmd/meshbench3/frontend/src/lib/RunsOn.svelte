@@ -8,6 +8,7 @@
   import { stateOf, unsavedOf } from './board.svelte';
   import { DL, dlKey } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
+  import MoreFirmware from './MoreFirmware.svelte';
   import NodeLinux from './NodeLinux.svelte';
   import { F } from './files.svelte';
   import { EMU, loadProfiles, loadLibrary, boardsFor, images, onDisk, profileOf, boardLabel, runOn, runHere, fetchImage, offered } from './emu.svelte';
@@ -46,6 +47,7 @@
   {#if !onBoard}
     <label class="fld">Build<select bind:value={n.build}>{#each n.build && !builds.includes(n.build) ? [n.build, ...builds] : builds as b}<option value={b}>{b}</option>{/each}</select></label>
     {#if n.build}<NodeLinux node={n.name} build={n.build} api={BB} own={n.linux?.build === n.build ? n.linux.launch : null} onset={l => (n.linux = l ? { build: n.build!, launch: l } : undefined)} />{/if}
+    <div class="btns"><MoreFirmware {n} /></div>
     {#if stateOf(n.name) === 'running'}<p class="note">Changing it restarts {n.name}; an open app link reconnects by itself.{#if unsavedOf(n.name).length}{' '}{unsavedOf(n.name).length} {unsavedOf(n.name).length === 1 ? 'setting' : 'settings'} typed at it and not saved will be lost: save them on its Console tab, or put them in its start-up script below.{/if}</p>{/if}
   {:else}
     <span class="lbl">Board</span>
@@ -72,6 +74,7 @@
       <button type="button" class="btn" disabled={busy} onclick={() => fetchImage(n, newest)}>{busy ? `Downloading ${imageSays(newest, all)}…` : `Download ${imageSays(newest, all)} for this board`}</button>
       <DownloadBar {k} retry={() => fetchImage(n, newest)} />
     {/each}
+    <div class="btns"><MoreFirmware {n} /></div>
     {#if !here.length}<p class="note">Until a build is downloaded it runs on this computer.</p>{/if}
     <p class="note">Boots when you press Play, in about twenty seconds. Two emulated boards run at once at most, so putting a third node on a board moves the first back to this computer.</p>
     {#if pic}<label class="tog"><input type="checkbox" bind:checked={n.devOpen} /> Show its {pic.screen === 'led' ? 'LEDs' : 'screen'} on the breadboard</label>{/if}

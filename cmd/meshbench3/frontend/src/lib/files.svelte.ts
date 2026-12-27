@@ -1,5 +1,6 @@
 // Open, save, close and quit: the File menu's half of the window. Each bench
 // is a session of its own; closing one stops every node on it.
+import type { Build } from './fwwords';
 import { leaf } from './paths';
 import { Dialogs } from '@wailsio/runtime';
 import { B, BB } from './api';
@@ -11,12 +12,18 @@ export type Ask =
   | { kind: 'sure'; title: string; body: string; yes: string; no?: string; then: (yes: boolean | null) => Promise<void> }
   | { kind: 'confirm'; title: string; body: string; then: (save: boolean) => Promise<void> };
 
+// Choose is who a build is being looked for: the device and the role the page
+// opens on, and what puts one on them. `use` answers what went wrong, or ''.
+export type Choose = { who: string; device: string; role: string; only: boolean; use: (b: Build) => Promise<string> };
+
 export const F = $state({
   open: false, chooser: false, keys: false, ask: null as null | Ask, board: false,
   mine: [] as string[], shipped: [] as string[], dir: '', shown: '',
   // look has the Firmware page ask for releases as it opens: somebody pressed a
   // button for a build that is not here.
   look: false,
+  // choose is the node the Firmware page was opened from to find a build for.
+  choose: null as null | Choose,
   system: '' as '' | 'sim' | 'boot' | 'map' | 'firmware' | 'ui' | 'machine' | 'resources' | 'help' | 'licences' | 'history',
 });
 
@@ -185,3 +192,6 @@ export function clock(t: number) {
 }
 // momentName is what a checkpoint is called when nobody names it.
 export const momentName = () => `${D.view?.name ? title(D.view.name) : title(D.project)} at ${clock((D.view?.now ?? 0) / 1000)}`;
+
+// findBuild opens the Firmware page on what a node can run.
+export function findBuild(c: Choose) { F.choose = c; F.system = 'firmware'; }

@@ -3,6 +3,7 @@
   // and whether it is behind, then every build there is for a device. Builds
   // belong to the machine, not to one network, which is why this is under
   // Settings.
+  import { untrack } from 'svelte';
   import { B } from './api';
   import { D, toast } from './store.svelte';
   import { F } from './files.svelte';
@@ -23,7 +24,10 @@
   type Src = { id: string; reading: boolean; failed: string; name: string; read_at?: string; kind: string };
   let tab = $state<(typeof TABS)[number][0]>('builds');
   let groups = $state<Group[]>([]), srcs = $state<Src[]>([]);
-  let device = $state(HOST), source = $state(''), turn = $state(0), menu = $state(false), branch = $state(false), adding = $state(false), picked = $state<string[]>([]);
+  // Opened from a node to find it a build: on what it runs, and back to it after.
+  const seek = untrack(() => F.choose);
+  $effect(() => () => { F.choose = null; });
+  let device = $state(seek?.device ?? HOST), source = $state(''), turn = $state(0), menu = $state(false), branch = $state(false), adding = $state(false), picked = $state<string[]>([]);
 
   // The Breadboard's lists of builds are read again on the way out, since
   // anything here may have added one or taken one away.
@@ -72,13 +76,14 @@
       </div>{/if}
     </span>
   </header>
+  {#if F.choose}<p class="for" role="note"><span><b>Finding a build for {F.choose.who}.</b> Press <b>Use on {F.choose.who}</b> beside one. Not listed? Check for new releases, or follow somebody else’s under Sources.</span><button type="button" class="btn" onclick={() => (F.system = '')}>Back to {F.choose.who}</button></p>{/if}
   <div class="seg tabs" role="group" aria-label="Firmware">{#each TABS as [id, l]}<button type="button" aria-pressed={tab === id} onclick={() => (tab = id)}>{l}</button>{/each}</div>
   {#if tab === 'builds'}
     {#if failed.length}<p class="err">Could not check {failed.length === srcs.length ? 'any source' : failed.map(s => s.name).join(', ')}: {failed[0].failed}</p>{/if}
     {#if branch}<BuildBranch oncancel={() => (branch = false)} ondone={() => { branch = false; device = HOST; read(); }} />{/if}
     {#if picked.length}<ImportBuilds paths={picked} ondone={() => { picked = []; read(); }} />{/if}
-    <FirmwareFleet {groups} onchange={read} onpick={b => (device = b || HOST)} />
-    <FirmwareShelf bind:device bind:source sources={srcs} {groups} {turn} onchange={read} />
+    {#if !F.choose}<FirmwareFleet {groups} onchange={read} onpick={b => (device = b || HOST)} />{/if}
+    <FirmwareShelf first={seek?.role ?? ''} bind:device bind:source sources={srcs} {groups} {turn} onchange={read} />
   {:else if tab === 'sources'}<FirmwareSources bind:adding onchange={read} onsee={id => { source = id; device = ''; tab = 'builds'; }} />
   {:else if tab === 'blank'}<BlankBoard />
   {:else}<Boards />{/if}
@@ -90,6 +95,7 @@
   header h3{margin:0!important;flex:1}
   .chk{color:var(--dim);font-size:12.5px}
   .tabs{align-self:flex-start}
+  .for{margin:0;display:flex;gap:12px;align-items:center;justify-content:space-between;border-left:3px solid var(--crest);background:var(--s2);padding:10px 12px;font-size:min(13.5px,var(--ctl))}.for .btn{flex:none}
   .err{margin:0;color:var(--warn);font-size:min(13.5px,var(--ctl))}
   .pop{position:relative}
   .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:290px;background:var(--s2);border:1px solid var(--line2);border-radius:min(10px,var(--round));padding:5px;box-shadow:0 18px 44px rgba(5,4,10,.6)}

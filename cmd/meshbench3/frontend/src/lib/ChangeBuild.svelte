@@ -6,6 +6,8 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { putOn } from './fwuse';
+  import { findBuild } from './files.svelte';
+  import { HOST } from './fwwords';
   import { DL, dlKey, download } from './downloads.svelte';
   import DownloadBar from './DownloadBar.svelte';
 
@@ -34,6 +36,12 @@
   const few = $derived(nodes.length > 1), who = $derived(few ? `${nodes.length} nodes` : node), go = $derived(few ? 'restart' : 'restarts');
   const kB = (b: number) => (b >= 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} kB`);
 
+  // Every publisher's builds, for the same nodes.
+  function find() {
+    const of = few ? nodes : [node];
+    findBuild({ who, device: HOST, role, only: false, use: async b => { const r = await putOn(of, b); return r.ok ? '' : r.said; } });
+    onclose();
+  }
   async function apply() {
     const c = chosen; if (!c) return;
     working = true;
@@ -92,6 +100,7 @@
       <div class="btns">
         <button type="button" class="btn pri" disabled={!chosen || chosen.current && !all && !few || working} onclick={apply}>{working ? (chosen && DL[dlKey(chosen.role, chosen.version, chosen.board)]?.finished === false ? 'Downloading…' : 'Switching…') : chosen && !chosen.on_disk ? 'Download and switch' : 'Switch'}</button>
         <button type="button" class="btn" disabled={working} onclick={onclose}>Cancel</button>
+        <button type="button" class="btn more" disabled={working} title="Every build there is, from MeshCore and everyone else, and where to add your own." onclick={find}>More firmware</button>
       </div>
       <p class="dim">{all ? `Restarts every ${word}` : `Restarts ${who}`} on the new build; the rest keep running. Escape closes.</p>
     {/if}
@@ -114,5 +123,5 @@
   h4{margin:4px 0 0;font:600 13px var(--body);color:var(--dim)}
   details summary{cursor:pointer;color:var(--dim);font-size:12.5px;margin:2px 0 6px}
   .tog{font-size:13px;display:flex;gap:8px;align-items:center}
-  .btns{display:flex;gap:8px}
+  .btns{display:flex;gap:8px}.more{margin-left:auto}
 </style>

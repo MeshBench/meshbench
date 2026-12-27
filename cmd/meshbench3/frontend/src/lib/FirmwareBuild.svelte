@@ -58,6 +58,7 @@
     <dl>
       <dt>Role</dt><dd>{row.role.replace(/_/g, ' ')}</dd>
       <dt>Runs as</dt><dd>{d.native ? (d.linux ? (d.linux_runs_in === 'a Linux VM' ? 'a Linux VM on this computer' : 'this machine, as a Linux board') : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
+      {#if d.bootloader}<dt>Bootloader</dt><dd title="Installed on the board before this build, in place of its maker's">its own, <span class="p">{d.bootloader}</span></dd>{/if}
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Card</dt><dd><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> needs a card to start</label></dd>

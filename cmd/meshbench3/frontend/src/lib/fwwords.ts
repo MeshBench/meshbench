@@ -74,9 +74,15 @@ export const listArrived = (rows: { on_disk: boolean; checking?: boolean; catalo
 // hostBuilds is every build of a node's role made for this computer, newest
 // release first. By the role and never by the name: a branch built here is
 // called whatever its author called it.
-const HOST_ROLE: Record<string, string> = { r: 'simple_repeater', c: 'companion_radio', s: 'simple_room_server' };
+export const HOST_ROLE: Record<string, string> = { r: 'simple_repeater', c: 'companion_radio', s: 'simple_room_server' };
 export const hostBuilds = (rows: { role: string; version: string; unavailable?: boolean }[], k: string) =>
   [...new Set(rows.filter(r => r.role === HOST_ROLE[k] && !r.unavailable).map(r => r.version))].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+// fits is whether a build found on the Firmware page is one for whoever it is
+// being looked for: their role, something MeshBench runs, and their own device
+// where they are tied to one.
+export const fits = (c: { device: string; role: string; only: boolean }, l: { role: string; device: string }, b: { on_disk: boolean; fetch?: unknown }) =>
+  l.role === c.role && (b.on_disk || !!b.fetch) && (!c.only || l.device === c.device);
 
 // comparable is every repeater build an experiment can run: made for this
 // computer, and on it. The library also lists builds a network asks for that

@@ -43,7 +43,7 @@
     const v = await ask('node.bootloader_restore');
     if (v) toast(`${node} restarted behind its maker's bootloader`);
   }
-  const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', none: 'None' };
+  const FROM: Record<string, string> = { maker: "The maker's", update: 'Installed by an update', build: 'Comes with its build', none: 'None' };
   const PROTOCOL: Record<string, string> = {
     legacy: 'Over Bluetooth, as Adafruit packages',
     secure: 'Over Bluetooth, signed (Nordic Secure DFU)',
@@ -95,7 +95,7 @@
       <dt>Came from</dt><dd>{FROM[held.from] ?? held.from}</dd>
       {#if held.protocol}<dt>Takes updates</dt><dd>{PROTOCOL[held.protocol] ?? held.protocol}</dd>{/if}
     </dl>
-    {#if held.note}<p class="warn">{held.note}</p>{/if}
+    {#if held.note}<p class={held.from === 'build' ? 'note tell' : 'warn'}>{held.note}</p>{/if}
     {#if held.from === 'update'}
       {#if sure}
         <p class="row">Restart it with its maker's bootloader back? What it stored is kept.<button type="button" class="btn" onclick={restore}>Put it back</button><button type="button" class="btn ghost" onclick={() => (sure = false)}>Cancel</button></p>

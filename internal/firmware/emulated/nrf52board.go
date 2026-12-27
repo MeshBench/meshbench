@@ -140,7 +140,8 @@ type BootloaderState struct {
 	Bootloader string `json:"bootloader"`
 	SoftDevice string `json:"softdevice"`
 	// From is "maker" for the board's own bootloader file, "update" for one
-	// an update put on the board, or "none" when the board boots without one.
+	// an update put on the board, "build" for one the pinned build brings
+	// with it, or "none" when the board boots without one.
 	From string `json:"from"`
 	// Fits is false when the pinned build is linked for another SoftDevice,
 	// which this board cannot run behind what it holds.
@@ -162,6 +163,9 @@ func (e *EmulatedNode) BootloaderHeld() BootloaderState {
 
 func (e *EmulatedNode) bootloaderHeld() BootloaderState {
 	base, _ := UF2Base(e.Image)
+	if e.BuildBootloader {
+		return e.buildBootloaderHeld(base)
+	}
 	if flash := e.boardFlash(); flash != nil {
 		st := BootloaderState{Bootloader: bootloaderIn(flash), From: "update", Fits: boardFits(flash, base),
 			Protocol: dfuProtocolIn(flash)}
@@ -281,7 +285,7 @@ func (e *EmulatedNode) boardRegions() ([]flashRegion, error) {
 	}
 	base, _ := UF2Base(e.Image)
 	sd, ok := softDeviceIn(flash)
-	if !ok || !boardFits(flash, base) {
+	if !ok || !e.boardServes(flash, base) {
 		return nil, nil
 	}
 	parts := []flashRegion{

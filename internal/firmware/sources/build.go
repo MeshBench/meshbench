@@ -46,8 +46,11 @@ type Build struct {
 	SHA256 string `json:"sha256,omitempty"`
 	Format string `json:"format"`
 	Merged bool   `json:"merged,omitempty"`
-	Runs   Runs   `json:"runs"`
-	Why    string `json:"why,omitempty"`
+	// Bootloader is the package that has to be on the board first, for a
+	// build that does not run behind the maker's bootloader.
+	Bootloader *Asset `json:"bootloader,omitempty"`
+	Runs       Runs   `json:"runs"`
+	Why        string `json:"why,omitempty"`
 }
 
 // Label is what the library knows a fetched build by and what a node pins:

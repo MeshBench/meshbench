@@ -36,8 +36,8 @@ func sourceStore() sources.Store {
 	return sources.Store{Path: filepath.Join(dir, "meshbench", "firmware-sources.json")}
 }
 
-// readCache is a GitHub source's releases as last read, kept so the list
-// works offline and costs GitHub nothing until somebody asks again.
+// readCache is a published source's releases as last read, kept so the list
+// works offline and costs its publisher nothing until somebody asks again.
 type readCache struct {
 	ReadAt   time.Time         `json:"read_at"`
 	Releases []sources.Release `json:"releases"`
@@ -56,7 +56,7 @@ func loadRead(id string) (readCache, bool) {
 	return c, true
 }
 
-// buildsOf is one source's builds: a folder read now, a GitHub source as it
+// buildsOf is one source's builds: a folder read now, any other as it
 // was last read.
 func buildsOf(src sources.Source) ([]sources.Build, time.Time, error) {
 	if src.Kind == sources.KindFolder {
@@ -111,7 +111,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 			if rerr != nil {
 				why = rerr.Error()
 			}
-			row := map[string]any{"id": src.ID, "name": src.Name, "kind": src.Kind, "repo": src.Repo, "path": src.Path,
+			row := map[string]any{"id": src.ID, "name": src.Name, "kind": src.Kind, "repo": src.Repo, "path": src.Path, "page": src.Page,
 				"note": src.Note, "listed": src.Listed, "pre": src.Pre, "builds": len(bs), "runs_here": here,
 				"latest": latest, "reading": ss.reading[src.ID], "failed": why}
 			if !at.IsZero() {

@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"github.com/MeshBench/meshbench/internal/firmware/sources"
 )
 
@@ -28,10 +30,13 @@ type sourceRead struct {
 type sourceFetched struct {
 	b    sources.Build
 	path string
+	// boot is the bootloader the build is installed behind, below the
+	// bootloader folder, or "".
+	boot string
 }
 
 func registerSourceFetch(st *state.Store, s *session.Sim) {
-	// Network, and only when asked: a source is read from GitHub when this
+	// Network, and only when asked: a source is read from its publisher when this
 	// is called, and otherwise from what the last read left on disk.
 	st.Handle("firmware.sources.check", func(w *state.World, p any) (any, error) {
 		only, _ := session.StringField(p, "source")
@@ -41,12 +46,12 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		}
 		var todo []sources.Source
 		for _, src := range all {
-			if src.Kind == sources.KindGitHub && (only == "" || src.ID == only) {
+			if src.Kind != sources.KindFolder && (only == "" || src.ID == only) {
 				todo = append(todo, src)
 			}
 		}
 		if len(todo) == 0 {
-			return nil, fmt.Errorf("no GitHub source called %s", only)
+			return nil, fmt.Errorf("no source to check called %s", only)
 		}
 		ids := checkSources(st, s, w, todo)
 		return map[string]any{"checking": ids}, nil
@@ -109,10 +114,14 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 			path, err := fetchFile(context.Background(), b, func(got, total int64) {
 				_, _ = st.Do(context.Background(), "job.progress", state.Job{ID: job, What: "fetching " + b.File, Done: int(got / 1024), Total: int(total / 1024)})
 			})
+			var boot string
+			if err == nil {
+				boot, err = fetchBootloader(context.Background(), b)
+			}
 			// Into the library before the job ends, so whoever waited on the
 			// job finds the build there.
 			if err == nil {
-				_, err = st.Do(context.Background(), "firmware.source.fetched", sourceFetched{b: b, path: path})
+				_, err = st.Do(context.Background(), "firmware.source.fetched", sourceFetched{b: b, path: path, boot: boot})
 			}
 			done := "fetched " + b.File + " as " + b.Label()
 			if err != nil {
@@ -132,14 +141,27 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 		if f.b.Runs == sources.RunsHere {
 			board = ""
 		}
-		path, done, err := wholeFlash(f.path, board)
+		path, unpacked, err := unpackedUpdate(f.path)
+		if err != nil {
+			return nil, err
+		}
+		defer unpacked()
+		path, done, err := wholeFlash(path, board)
 		if err != nil {
 			return nil, err
 		}
 		defer done()
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
-		if _, err := cat.Import(path, board, f.b.LibraryRole(), f.b.Label()); err != nil {
+		img, err := cat.Import(path, board, f.b.LibraryRole(), f.b.Label())
+		if err != nil {
 			return nil, fmt.Errorf("it could not go in the library: %s", plain.Why(err))
+		}
+		if f.boot != "" {
+			set := firmware.LoadBuildSettings(img.URL)
+			set.Bootloader = f.boot
+			if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
+				return nil, err
+			}
 		}
 		fillLibrary(s, w)
 		w.Say(fmt.Sprintf("%s is in the library as %s %s", f.b.File, f.b.LibraryRole(), f.b.Label()))
@@ -147,7 +169,7 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 	})
 }
 
-// checkSources reads each source from GitHub, off the store, and keeps what
+// checkSources reads each source from its publisher, off the store, and keeps what
 // came back on disk.
 func checkSources(st *state.Store, s *session.Sim, w *state.World, todo []sources.Source) []string {
 	ss := sourcesOf(s)
@@ -161,7 +183,7 @@ func checkSources(st *state.Store, s *session.Sim, w *state.World, todo []source
 		go func(src sources.Source) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
-			rs, err := sources.Fetch(ctx, nil, src.Repo)
+			rs, err := src.Fetch(ctx, nil)
 			if err == nil {
 				err = saveRead(src.ID, rs)
 			}
@@ -187,6 +209,25 @@ func saveRead(id string, rs []sources.Release) error {
 	}
 	b, _ := json.Marshal(readCache{ReadAt: time.Now(), Releases: rs})
 	return os.WriteFile(p, b, 0o644)
+}
+
+// fetchBootloader is the bootloader a build is installed behind, downloaded
+// and laid out as a .hex beside the makers' own. The answer is where it is
+// below that folder, or "" for a build that needs none.
+func fetchBootloader(ctx context.Context, b sources.Build) (string, error) {
+	if b.Bootloader == nil {
+		return "", nil
+	}
+	pkg, err := fetchFile(ctx, sources.Build{Source: b.Source, File: b.Bootloader.Name, URL: b.Bootloader.URL,
+		SHA256: strings.TrimPrefix(b.Bootloader.Digest, "sha256:")}, nil)
+	if err != nil {
+		return "", fmt.Errorf("its bootloader: %w", err)
+	}
+	hex, err := emulated.WriteBuildBootloader(pkg, filepath.Join(firmware.BootloaderDir(), b.Source))
+	if err != nil {
+		return "", err
+	}
+	return b.Source + "/" + filepath.Base(hex), nil
 }
 
 // fetchFile is a build's file on this computer: a folder build where it is,

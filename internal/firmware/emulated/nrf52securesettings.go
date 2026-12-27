@@ -97,7 +97,7 @@ func (e *EmulatedNode) secureSettingsRegions(plan flashPlan, boardLaid bool) ([]
 	if plan.app == nil || fileExists(e.keptFlash()) {
 		return nil, nil
 	}
-	beneath := e.makerFlash()
+	beneath := e.beneathFlash()
 	if boardLaid {
 		beneath = e.boardFlash()
 	}

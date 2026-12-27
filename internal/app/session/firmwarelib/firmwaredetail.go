@@ -39,6 +39,7 @@ func registerFirmwareDetails(st *state.Store, s *session.Sim) {
 			"flash_mb":      row.Facts.FlashMB,
 			"card_required": row.Settings.CardRequired,
 			"dialect":       dialectName(row.Settings),
+			"bootloader":    row.Settings.Bootloader,
 			"notes":         row.Settings.Notes,
 			"symbols":       row.Settings.Symbols,
 			"source":        row.Settings.Source,

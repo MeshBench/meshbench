@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords, usualBuild } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords, usualBuild, fits } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
@@ -58,5 +58,21 @@ describe('firmware words', () => {
   it('compares only builds that are on this computer', () => {
     const rows = [{ role: 'simple_repeater', version: 'wanted', on_disk: false }, { role: 'simple_repeater', version: 'mine', on_disk: true, board: '' }, { role: 'simple_repeater', version: 'v1.19.0', on_disk: true, board: 'Heltec_v3' }, { role: 'companion_radio', version: 'c', on_disk: true }];
     assert.deepEqual(comparable(rows), ['mine']);
+  });
+});
+
+describe('a build found for a node', () => {
+  const deck = { device: 'LilyGo_TDeck', role: 'companion_radio', only: true };
+  const here = { on_disk: true };
+  it('is for its board and its role', () => {
+    assert.ok(fits(deck, { role: 'companion_radio', device: 'LilyGo_TDeck' }, here));
+    assert.ok(!fits(deck, { role: 'simple_repeater', device: 'LilyGo_TDeck' }, here));
+    assert.ok(!fits(deck, { role: 'companion_radio', device: 'Heltec_v3' }, here));
+  });
+  it('may be for any board where the node is not tied to one', () => {
+    assert.ok(fits({ ...deck, only: false }, { role: 'companion_radio', device: 'Heltec_v3' }, here));
+  });
+  it('is one that can be had', () => {
+    assert.ok(!fits(deck, { role: 'companion_radio', device: 'LilyGo_TDeck' }, { on_disk: false }));
   });
 });

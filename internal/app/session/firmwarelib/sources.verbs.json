@@ -1,18 +1,18 @@
 {
   "firmware.sources": {
-    "what": "list the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here",
+    "what": "list the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, mesh-rs from its own site, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here",
     "returns": [
       "sources",
       "count"
     ],
-    "answers": "Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.",
+    "answers": "Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.",
     "example": {
       "params": {},
       "what": "see which sources have been read and what they offer"
     }
   },
   "firmware.sources.check": {
-    "what": "ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network",
+    "what": "ask every publisher for its newest builds, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network",
     "params": [
       {
         "name": "source",
@@ -23,7 +23,7 @@
     "returns": [
       "checking"
     ],
-    "answers": "`checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.",
+    "answers": "`checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with the reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour, or a page that no longer lists builds MeshBench can read.",
     "example": {
       "params": {
         "source": "jhuebert"
@@ -33,7 +33,7 @@
   },
   "firmware.sources.read": {
     "what": "take a source check's answer back onto the session, so firmware.sources stops saying it is being read",
-    "answers": "Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason."
+    "answers": "Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with the reason."
   },
   "firmware.source.add": {
     "what": "add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included",
@@ -71,7 +71,7 @@
       {
         "name": "source",
         "type": "string",
-        "what": "the source's id; the five that come with MeshBench are refused",
+        "what": "the source's id; those that come with MeshBench are refused",
         "required": true,
         "primary": true
       }
@@ -150,7 +150,7 @@
       "device",
       "job"
     ],
-    "answers": "Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.",
+    "answers": "Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the checksum its publisher gives, where it gives one; the application in an nRF52 update package (.zip) is taken out and filed as a .uf2; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.",
     "example": {
       "params": {
         "source": "jhuebert",

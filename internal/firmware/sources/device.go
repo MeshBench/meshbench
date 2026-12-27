@@ -73,7 +73,7 @@ func judge(b *Build) {
 	switch {
 	case strings.HasPrefix(b.Variant, "ota"):
 		b.Why = "an over-the-air update package, not a whole image"
-	case nrf && b.Format != "uf2":
+	case nrf && b.Format != "uf2" && b.Format != "zip":
 		b.Why = "an nRF52 board runs its .uf2 image here, and this is a ." + b.Format
 	case !nrf && !b.Merged:
 		b.Why = "the application alone, without the bootloader it needs to start"

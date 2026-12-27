@@ -241,6 +241,9 @@ type EmulatedNode struct {
 	// straight into the application as a .uf2 flashed over USB leaves it. It
 	// is what takes an update over Bluetooth.
 	BoardBootloader string
+	// BuildBootloader says BoardBootloader came with the build, in place of
+	// the maker's.
+	BuildBootloader bool
 	// MakerBootloader is the board's own bootloader file whether or not this
 	// image boots behind it, for naming it and for putting it back.
 	MakerBootloader string
