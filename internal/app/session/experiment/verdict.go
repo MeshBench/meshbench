@@ -27,7 +27,9 @@ type change struct {
 	arm, base, what string
 	by              float64 // a fraction of the first arm's mean
 	// beyondSeeds is whether every run of one arm lies past every run of the
-	// other. Each figure is held to its own runs: a change in relays measured
+	// other, or it holds seed by seed. The arms share their seeds, so a pair of
+	// runs is one draw under two settings, and a gap that opens on seven draws
+	// of eight is real however widely the draws themselves range. Each figure is held to its own runs: a change in relays measured
 	// against how much receptions vary said luck and result at once.
 	beyondSeeds bool
 	oneRun      bool
@@ -99,7 +101,30 @@ func changeIn(base, arm []Result, of func(Result) float64) (change, bool) {
 		return change{}, false
 	}
 	oneRun := len(base) < 2 || len(arm) < 2
-	return change{by: by, oneRun: oneRun, beyondSeeds: !oneRun && (aLo > bHi || aHi < bLo)}, true
+	return change{by: by, oneRun: oneRun, beyondSeeds: !oneRun && (aLo > bHi || aHi < bLo || holdsBySeed(base, arm, of))}, true
+}
+
+// holdsBySeed is whether one arm has more of a figure than the other on nearly
+// every seed both ran.
+func holdsBySeed(base, arm []Result, of func(Result) float64) bool {
+	was := map[uint64]float64{}
+	for _, r := range base {
+		was[r.Seed] = of(r)
+	}
+	more, fewer, both := 0, 0, 0
+	for _, r := range arm {
+		v, ok := was[r.Seed]
+		if !ok {
+			continue
+		}
+		both++
+		if of(r) > v {
+			more++
+		} else if of(r) < v {
+			fewer++
+		}
+	}
+	return holds(max(more, fewer), both)
 }
 
 func rangeOf(rs []Result, of func(Result) float64) (lo, hi, mean float64) {

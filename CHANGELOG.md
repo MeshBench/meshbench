@@ -257,7 +257,8 @@ Espressif's QEMU fork at -33.
 ### Fixed
 - An experiment's verdict leads with how far the message got, where the arms
   differ on it. It gave whichever figure moved most, so a setting that reached a
-  third more of the mesh was reported as a rise in redundant relays
+  third more of the mesh was reported as a rise in redundant relays. It also
+  counts a difference that holds seed by seed, as the line under it does
 - **Auto-reload on change** restarts the nodes on the map and on the
   Breadboard. Whichever took the new build first could leave the other's on the
   old one

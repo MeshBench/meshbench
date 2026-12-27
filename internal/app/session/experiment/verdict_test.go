@@ -67,3 +67,25 @@ func TestTheVerdictLeadsWithDeliveries(t *testing.T) {
 		t.Errorf("the verdict reads %q", v)
 	}
 }
+
+// Draws that range widely hide nothing where the same draw goes the same way:
+// the verdict and the seed-by-seed line are one judgement, not two.
+func TestAGapThatOpensOnNearlyEverySeedIsReported(t *testing.T) {
+	e := &experiment{Arms: []session.ExpArm{{Label: "short"}, {Label: "long"}}, Seeds: []uint64{1, 2, 3, 4, 5, 6, 7, 8}}
+	short, long := []int{11, 12, 12, 11, 12, 11, 11, 11}, []int{11, 19, 17, 13, 16, 16, 17, 12}
+	add := func(n int) {
+		e.results = nil
+		for i := range n {
+			e.results = append(e.results, Result{Arm: "short", Seed: uint64(i + 1), Delivered: short[i]},
+				Result{Arm: "long", Seed: uint64(i + 1), Delivered: long[i]})
+		}
+	}
+	add(8)
+	if v := e.verdict(); !strings.HasPrefix(v, "long changed unique deliveries by +33.0%") {
+		t.Errorf("over eight seeds the verdict reads %q", v)
+	}
+	add(4)
+	if v := e.verdict(); !strings.HasPrefix(v, "No difference worth reporting") {
+		t.Errorf("over four seeds the verdict reads %q", v)
+	}
+}

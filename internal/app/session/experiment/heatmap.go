@@ -78,11 +78,17 @@ func bySeed(m *state.Matrix) string {
 		return fmt.Sprintf("%s has more %s, by %.2f, and changing the seed changes nothing: this is one comparison, not %d.",
 			who, m.Metric, math.Abs(diff/float64(runs)), runs)
 	}
-	if on == runs && runs >= 3 || on == runs-1 && runs >= 6 {
+	if holds(on, runs) {
 		what = "likely real"
 	}
 	return fmt.Sprintf("%s has more %s on %d of %d seeds, by %.2f on average: %s.",
 		who, m.Metric, on, runs, math.Abs(diff/float64(runs)), what)
+}
+
+// holds is whether a difference seen on that many of the seeds is unlikely to
+// be the draw.
+func holds(on, runs int) bool {
+	return on == runs && runs >= 3 || on == runs-1 && runs >= 6
 }
 
 // steady reports whether every cell that ran gave the same number.
