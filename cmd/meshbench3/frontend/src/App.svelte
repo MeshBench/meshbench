@@ -205,7 +205,7 @@
     <h3>What kind of bench?</h3>
     <div class="kinds">
       <section class="kind">
-        <svg viewBox="0 0 240 110" aria-hidden="true"><rect width="240" height="110" rx="8" fill="#12101c" /><path d="M0 80 Q40 40 80 62 T160 44 T240 58 V110 H0Z" fill="#221d3a" /><path d="M0 95 Q60 70 120 86 T240 80 V110 H0Z" fill="#2c2550" /><path d="M20 30 L70 52 M70 52 L130 36 M130 36 L200 60 M70 52 L120 78" stroke="#8B6CFF" stroke-width="1.6" /><g fill="#F2EFF9"><circle cx="20" cy="30" r="4" /><circle cx="70" cy="52" r="4" /><circle cx="130" cy="36" r="4" /><circle cx="200" cy="60" r="4" /><circle cx="120" cy="78" r="4" /></g><text x="150" y="22" fill="var(--faint)" font-size="10" font-style="italic">West Lomond</text></svg>
+        <svg viewBox="0 0 240 110" aria-hidden="true"><rect width="240" height="110" rx="8" fill="#12101c" /><path d="M0 80 Q40 40 80 62 T160 44 T240 58 V110 H0Z" fill="#221d3a" /><path d="M0 95 Q60 70 120 86 T240 80 V110 H0Z" fill="#2c2550" /><path d="M20 30 L70 52 M70 52 L130 36 M130 36 L200 60 M70 52 L120 78" stroke="#8B6CFF" stroke-width="1.6" /><g fill="#F2EFF9"><circle cx="20" cy="30" r="4" /><circle cx="70" cy="52" r="4" /><circle cx="130" cy="36" r="4" /><circle cx="200" cy="60" r="4" /><circle cx="120" cy="78" r="4" /></g><text x="150" y="22" fill="var(--faint)" font-size="10" font-style="italic">Summit</text></svg>
         <h4>Field</h4>
         <p>The real map, with hills and buildings. Put nodes where they really are and the ground decides which links work.</p>
         <div class="opts">

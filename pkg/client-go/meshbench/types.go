@@ -297,6 +297,8 @@ type CardSlot struct {
 
 // JournalEntry is one command the workbench was driven with: its sequence, the
 // wall-clock time it ran, the verb, and a compact rendering of its argument.
+// NowMs is the run's own clock when it was given, and Playing whether that
+// clock was moving.
 type JournalEntry struct {
 	Seq   uint64 `json:"seq"`
 	AtMs  int64  `json:"at_ms"`
@@ -304,6 +306,9 @@ type JournalEntry struct {
 	Nodes int    `json:"nodes"`
 	Err   string `json:"err,omitempty"`
 	Arg   string `json:"arg,omitempty"`
+
+	NowMs   uint32 `json:"now_ms"`
+	Playing bool   `json:"playing,omitempty"`
 }
 
 // Journal is the command history: when the process started, and the commands

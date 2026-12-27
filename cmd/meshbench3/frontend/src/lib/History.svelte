@@ -3,8 +3,8 @@
   // and the Python that would do it again.
   import { B } from './api';
   import { toast } from './store.svelte';
-  import { line } from './python';
-  type Row = { seq: number; at_ms: number; verb: string; nodes: number; arg?: string; err?: string; params?: boolean; call?: unknown };
+  import { script } from './python';
+  type Row = { seq: number; at_ms: number; verb: string; nodes: number; arg?: string; err?: string; params?: boolean; call?: unknown; now_ms?: number; playing?: boolean };
   let rows = $state<Row[]>([]), started = $state(0), onlyExp = $state(false);
   async function read() {
     const r = await B.History(); const v = r.value as any;
@@ -15,8 +15,7 @@
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   async function copy() {
     const calls = [...shown].reverse().filter(r => !r.err && r.verb !== 'session.start');
-    const lines = ['from meshbench import Workbench', 'wb = Workbench.attach()', ...calls.map(line)];
-    await navigator.clipboard.writeText(lines.join('\n') + '\n'); toast(`Copied ${calls.length} ${calls.length === 1 ? 'call' : 'calls'} as a script`);
+    await navigator.clipboard.writeText(script(calls)); toast(`Copied ${calls.length} ${calls.length === 1 ? 'call' : 'calls'} as a script`);
   }
 </script>
 

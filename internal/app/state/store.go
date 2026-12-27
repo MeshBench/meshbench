@@ -158,6 +158,7 @@ func (s *Store) WrapCommands(f CommandWrap) { s.wrap = f }
 // answer runs one command, records it, and hands back what it said.
 func (s *Store) answer(h Handler, c cmd) {
 	run := func() (any, error) { return h(&s.world, c.params) }
+	at := JournalEntry{NowMs: s.world.NowMs, Playing: s.world.Playing}
 	var v any
 	var err error
 	// What nobody asked for changes nothing a person did.
@@ -166,7 +167,7 @@ func (s *Store) answer(h Handler, c cmd) {
 	} else {
 		v, err = run()
 	}
-	s.journalRecord(c.verb, c.params, err)
+	s.journalRecord(at, c.verb, c.params, err)
 	s.publish()
 	c.reply <- result{v, plain.Error(err)}
 }

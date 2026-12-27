@@ -43,8 +43,13 @@ type JournalEntry struct {
 	AtMs  int64  `json:"at_ms"`
 	Verb  string `json:"verb"`
 	Nodes int    `json:"nodes"`
-	Err   string `json:"err,omitempty"`
-	Arg   string `json:"arg,omitempty"`
+	// NowMs and Playing are the run's own clock as the command arrived, and
+	// whether it was moving: a message sent three seconds into a run is only
+	// sent again if it goes three seconds into the next one.
+	NowMs   uint32 `json:"now_ms"`
+	Playing bool   `json:"playing,omitempty"`
+	Err     string `json:"err,omitempty"`
+	Arg     string `json:"arg,omitempty"`
 	// Params is whether the command carried any parameters at all. Arg cannot
 	// say: a bare number or a list has no short form and is recorded as "",
 	// which read as no parameters, so a change made that way did not count.
@@ -111,7 +116,9 @@ func (s *Store) ExcludeReadsFromJournal(verbs ...string) {
 // journalRecord appends one command, unless it is excluded - errors included,
 // because a refused command is history too. Called on the store's goroutine,
 // from the same place a verb is dispatched.
-func (s *Store) journalRecord(verb string, params any, err error) {
+//
+// at carries the run's clock from before the command, which may have moved it.
+func (s *Store) journalRecord(at JournalEntry, verb string, params any, err error) {
 	if s.journalSkip[verb] {
 		return
 	}
@@ -121,6 +128,7 @@ func (s *Store) journalRecord(verb string, params any, err error) {
 	arg := journalArg(params)
 	e := JournalEntry{
 		Seq: s.seq, AtMs: time.Now().UnixMilli(), Verb: verb,
+		NowMs: at.NowMs, Playing: at.Playing,
 		Nodes: len(s.world.Nodes), Arg: arg, Params: hasParams(params),
 		Call: journalCall(params),
 	}

@@ -274,6 +274,10 @@ Espressif's QEMU fork at -33.
 - **Bytes to a companion suggests a command, not a whole frame.** The framing is
   added, so the example it showed was read as another command, and an answer it
   had no name for was shown as a number.
+- **A copied history does what you did, when you did it.** History's Copy as a
+  script made every call at once: messages sent minutes apart all went in the
+  first instant, and three runs became one. The script now waits for firmware,
+  sends each message at its own moment and runs for as long as you did.
 - **Going back to a checkpoint stays on the same network.** It took the
   checkpoint's name instead, so its tab was renamed, its checkpoints were listed
   as another network's, and the same moment could not be gone back to twice.
