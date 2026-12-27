@@ -97,9 +97,9 @@ var mirrors = []mirror{
 			name: "meshbench",
 			// Below one, because the skill directory names are what a caller
 			// types and they are not yet promised to stay put.
-			version: "0.1.0",
+			version: "0.2.0",
 			description: "Drive and script a running MeshBench workbench: coverage, link budgets, " +
-				"why a packet missed, and the clients and control socket that ask.",
+				"why a packet missed, a bench of emulated boards, and the clients and control socket that ask.",
 			catalogue:   "meshbench-skills",
 			marketplace: "MeshBench's own agent skills, published from the repository that defines them.",
 			homepage:    "https://meshbench.github.io/docs/agent-skills.html",
@@ -110,6 +110,11 @@ var mirrors = []mirror{
 				as:        "meshbench-driving",
 				blurb: "driving the simulator to answer an RF or mesh question: coverage, " +
 					"why a packet missed, site selection, a firmware A/B",
+			},
+			{
+				canonical: "meshbench-breadboard",
+				blurb: "a small bench in the MeshBench 3 window: a few nodes and links, " +
+					"a real board such as a T-Deck, a virtual phone",
 			},
 			{
 				canonical: "meshbench-scripting",

@@ -119,23 +119,13 @@ func (sh *shell) do(p any) (any, error) {
 	if !r.OK {
 		return nil, fmt.Errorf("%s", r.Said)
 	}
-	return map[string]any{"said": r.Said, "value": outwardValue(r.Value)}, nil
+	return answered(r), nil
 }
 
-// outwardValue takes the board's name prefix off an answer, as Do already
-// does for what it says: a script names Repeater and should be answered
-// about Repeater.
-func outwardValue(v any) any {
-	j, err := json.Marshal(v)
-	if err != nil {
-		return v
-	}
-	var out any
-	if json.Unmarshal([]byte(strings.ReplaceAll(string(j), boardPrefix, "")), &out) != nil {
-		return v
-	}
-	return out
-}
+// answered is a result as a script gets it. Do has already taken the board's
+// prefix off the names in it and left the paths alone, so nothing is changed
+// here: taking it off again named files nobody wrote.
+func answered(r Result) any { return map[string]any{"said": r.Said, "value": r.Value} }
 
 // text is a parameter as the bridge's forms send it: strings as they are,
 // anything else as JSON.

@@ -13,9 +13,22 @@ Load `plane-conventions` if you are also updating tickets.
 
 ## Driving it
 
-It is a **native desktop app**, not a CLI or a service, so the socket needs a
-workbench already running (`meshbench workbench`, or `meshbench headless` for a
-session with no window). You drive it over a unix socket - `$XDG_RUNTIME_DIR/meshbench.sock` on Linux,
+**Open the window by default, and ask first.** Unless the person has already
+said, ask: *"Shall I open the MeshBench window so you can watch, or run it with
+no window (headless)? I'd open the window."* Go headless only when they ask for
+it in words; "quickly" and "just the number" are not that. With no display, say
+so and ask rather than falling back by yourself. In CI, headless is right only
+where the job was written to be. Ask once per piece of work.
+
+It is a **native desktop app**, not a CLI or a service, so the socket needs one
+already running. If `session.list` names one, attach to it. Otherwise start
+`meshbench3`, the window, as a process of its own (`setsid nohup meshbench3
+-fixture "" &`) and attach, so that it is still there when your script ends.
+`meshbench workbench` is the older window, and `meshbench headless` is the
+session with none. For a few nodes on a bench rather than a network on a map,
+load `meshbench-breadboard`.
+
+You drive it over a unix socket - `$XDG_RUNTIME_DIR/meshbench.sock` on Linux,
 `~/Library/Caches/meshbench/control.sock` on macOS, and loopback TCP with a
 token on Windows, which has no AF_UNIX a Python client can reach - with
 newline-delimited JSON, `{"id":1,"method":"<verb>","params":{}}`.

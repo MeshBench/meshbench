@@ -9,16 +9,17 @@ agent invokes and a `name` that says something else is a label nobody sees.
 |---|---|
 | `meshbench-scripting` | writing and debugging scripts that drive the workbench |
 | `meshcoresim` | driving the simulator to answer an RF or mesh question |
+| `meshbench-breadboard` | a small bench in the window: nodes, links, real boards, a phone |
 | `wb2-design-language` | building or changing the Gio interface |
 
 ## Published for installing elsewhere
 
-Somebody driving MeshBench is not necessarily working in it, so the two skills
+Somebody driving MeshBench is not necessarily working in it, so the three skills
 that are about using the tool are published as one standalone repository:
 
 - **[agent-skills](https://github.com/MeshBench/agent-skills)**:
-  `meshbench-scripting` and `meshcoresim`, driving and scripting the tool. The
-  second is installed there under the directory name `meshbench-driving`,
+  `meshbench-scripting`, `meshbench-breadboard` and `meshcoresim`, driving and
+  scripting the tool. The last is installed there under the directory name `meshbench-driving`,
   which is the one difference between the two trees.
 
 That repository is also a **Claude Code plugin marketplace**, so it installs
@@ -33,8 +34,8 @@ out of a clone:
 The plugin sits at the repository root and its one marketplace entry names
 `./`, so the `skills/` tree the manual copy route uses is the same tree the
 plugin installs and no `SKILL.md` is written twice. Plugin skills are
-namespaced by the plugin, so an install gives `meshbench:meshbench-driving` and
-`meshbench:meshbench-scripting`; a hand-copied directory keeps its bare name.
+namespaced by the plugin, so an install gives `meshbench:meshbench-driving`,
+`meshbench:meshbench-breadboard` and `meshbench:meshbench-scripting`; a hand-copied directory keeps its bare name.
 The marketplace is called `meshbench-skills` rather than after the repository,
 because marketplace names share one namespace with every other marketplace a
 user has added and `agent-skills` there says nothing about whose they are.

@@ -374,10 +374,39 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 		}
 		in[k] = v
 	}
+	if verb == "console.cli" {
+		in["command"] = bb.inwardCommand(in["command"])
+	}
 	r := bb.Bridge.Do(verb, in)
 	r.Said = strings.ReplaceAll(r.Said, boardPrefix, "")
 	r.Value = stripValue(r.Value)
 	return r
+}
+
+// contactCommands are meshcore-cli's commands whose first word is a contact,
+// by both the names each goes by.
+var contactCommands = map[string]bool{
+	"msg": true, "m": true, "login": true, "l": true,
+	"req_status": true, "rs": true, "cmd": true, "c": true,
+}
+
+// inwardCommand names a contact in a typed command the way the session knows
+// it. The contact list shows Bob, so "msg Bob hello" has to reach Bob; a word
+// that names nothing on the board, a key among them, goes as it was typed.
+func (bb *Breadboard) inwardCommand(line string) string {
+	head, rest, ok := strings.Cut(strings.TrimSpace(line), " ")
+	if !ok || !contactCommands[head] {
+		return line
+	}
+	who, text, more := strings.Cut(strings.TrimLeft(rest, " "), " ")
+	if !bb.has(who) {
+		return line
+	}
+	out := head + " " + inward(who)
+	if more {
+		out += " " + text
+	}
+	return out
 }
 
 // Ask is Do for a question with more than text in its parameters. It names no
