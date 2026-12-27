@@ -9,6 +9,7 @@
   import { F } from './files.svelte';
   import { B } from './api';
   import { boardLabel, type Profile } from './emu.svelte';
+  import UsbPlug from './UsbPlug.svelte';
   import BoardScreen from './BoardScreen.svelte';
   import Debugger from './Debugger.svelte';
   import NodeLinux from './NodeLinux.svelte';
@@ -111,7 +112,8 @@
         <p class="row"><button type="button" class="btn ghost" onclick={() => (sure = true)}>Put the maker's back…</button></p>
       {/if}
     {/if}
-    <p class="row"><button type="button" class="btn" title="For a firmware that needs its own. The choice stays with the build, and what the board stored is kept." onclick={useBootloader}>Choose bootloader…</button></p>
+    <p class="row"><button type="button" class="btn" title="For a firmware that needs its own. The choice stays with the build, and what the board stored is kept." onclick={useBootloader}>Choose bootloader…</button><button type="button" class="btn" data-verb="bench.serve" title="Gives the board a virtual USB port, so your own flashing tool can send it a bootloader as it would a real board." onclick={() => ask('bench.serve', { kind: 'usb' })}>Flash over virtual USB</button></p>
+    <UsbPlug {node} {api} flash={emulated} />
     <p class="note tell">The board keeps these when its build changes. An update replaces them, and so does a bootloader you choose.</p>
   </section>
 {/if}

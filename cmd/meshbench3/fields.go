@@ -180,6 +180,30 @@ func (b *Bridge) SwitchField(i int) Result {
 	return Result{OK: true}
 }
 
+// AskField is Ask put to any open network, found by its place among the tabs,
+// so the Firmware page can change one that is behind without bringing it to
+// the front.
+func (b *Bridge) AskField(order int, verb string, params map[string]any) Result {
+	if b.cur() != nil && b.frontOrder() == order {
+		return b.Ask(verb, params)
+	}
+	if !asks[verb] {
+		return Result{Said: verb + " is not one of the settings this screen reads"}
+	}
+	b.mu.Lock()
+	var l *live
+	for i := range b.parked {
+		if b.parked[i].l.id == order {
+			l = b.parked[i].l
+		}
+	}
+	b.mu.Unlock()
+	if l == nil {
+		return Result{Said: "that network is no longer open"}
+	}
+	return b.on(l, verb, params)
+}
+
 // CloseParked stops a Field that is not in front and lets its session go.
 func (b *Bridge) CloseParked(i int) Result {
 	b.mu.Lock()

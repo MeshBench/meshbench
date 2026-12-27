@@ -6,6 +6,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/state"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"github.com/MeshBench/meshbench/internal/mesh/companion/usbip"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
@@ -26,8 +27,7 @@ func (s *Sim) wireReset(st *state.Store, dev *usbip.Device, name string, b hw.Bo
 	dev.Lines, dev.Baud = t.lines, t.baud
 }
 
-// serveOnUSB offers a node as a USB serial device. An emulated ESP32 board
-// goes on the cable as itself: its own chip's ids, and lines that reset it, so
+// serveOnUSB offers a node as a USB serial device. An emulated board goes on the cable as itself: its own chip's ids, and lines that reset it, so
 // firmware is uploaded over what it is running, from an editor, with nothing
 // erased first. Anything else is a plain serial device.
 func (s *Sim) serveOnUSB(st *state.Store, name string) (*engine.CompanionLink, error) {
@@ -60,16 +60,19 @@ func (s *Sim) usbPortOf(name string) string {
 	return l.USB().OnHost().Port
 }
 
-// flashableBoard is the ESP32 board a node emulates, when its USB side is
-// known. An nRF52 board is left as a plain port: its bootloader answers under
-// other ids than its application, so it is flashed as a blank board.
+// flashableBoard is the board a node emulates, when it can be flashed over its
+// cable: its USB side is known and, for an nRF52, its bootloader is on this
+// computer, because that is what takes the flash. One without is a plain port.
 func (s *Sim) flashableBoard(name string) (hw.Board, bool) {
 	for _, n := range s.nodes {
 		if n.Name != name || n.Firmware.Board == "" {
 			continue
 		}
 		b, err := hw.BoardByName(n.Firmware.Board)
-		return b, err == nil && b.QEMU != nil && canBlank(b) == nil
+		if err != nil || canBlank(b) != nil {
+			return b, false
+		}
+		return b, b.QEMU != nil || emulated.BootloaderHex(b.Name) != ""
 	}
 	return hw.Board{}, false
 }

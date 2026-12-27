@@ -30,6 +30,7 @@ func statRows(stats []state.NodeStat) []map[string]any {
 			"name": n.Name, "backend": n.Backend, "firmware": n.Firmware,
 			"running": n.Running, "state": st, "board": n.Board,
 			"stopped_why": n.StoppedWhy,
+			"flashed":     n.Flashed,
 			"pid":         n.PID,
 			// Absent rather than zero where nothing measured them. A caller
 			// reading a number believes it, and 0 CPU for every node on a Mac

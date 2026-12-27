@@ -38,6 +38,38 @@ func flashedOverUSB(name string) bool {
 	return err == nil && bytes.Equal(mark, stamp)
 }
 
+// touchMark is the file saying which build an nRF52 board had been given when a
+// flasher last asked it for its bootloader.
+const touchMark = "flash.touched"
+
+// noteTouch records that a flasher is about to write to a board given build.
+func noteTouch(name, build string) {
+	_ = os.WriteFile(filepath.Join(firmware.NodeWorkDir(name), touchMark), []byte(build), 0o600) //nolint:gosec // a fixed name in the node's own work directory
+}
+
+// flashedAfterTouch says whether an nRF52 board given build was written to over
+// its cable. Its flash is kept only once its bootloader has written to it, so
+// one kept since the touch is what the flasher sent.
+func flashedAfterTouch(name, build string) bool {
+	dir := firmware.NodeWorkDir(name)
+	mark := filepath.Join(dir, touchMark)
+	was, err := os.ReadFile(mark)
+	if err != nil || string(was) != build {
+		return false
+	}
+	touched, err := os.Stat(mark)
+	if err != nil {
+		return false
+	}
+	kept, _ := filepath.Glob(filepath.Join(dir, "flash-*.bin"))
+	for _, f := range kept {
+		if st, err := os.Stat(f); err == nil && st.ModTime().After(touched.ModTime()) {
+			return true
+		}
+	}
+	return false
+}
+
 // appOnFlash is the start of the application on a node's flash.
 func appOnFlash(dir string) []byte {
 	f, err := os.Open(filepath.Join(dir, "flash.bin"))

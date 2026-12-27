@@ -9,7 +9,7 @@ import { leaf } from './paths';
 import { kindOf } from './dropkind';
 
 // took is the builds waiting to be looked over in the firmware library.
-export const DROP = $state({ builds: [] as string[] });
+export const DROP = $state({ builds: [] as string[], blank: '' });
 
 export function listenDrops() { Events.On('filesdropped', (e: any) => void takeFiles((e.data?.[0] instanceof Array ? e.data[0] : e.data) as string[])); }
 

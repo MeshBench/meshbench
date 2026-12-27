@@ -41,6 +41,14 @@ Espressif's QEMU fork at -35.
   watches it too, and a board flashed over USB with a bootloader and then a
   firmware is kept as both (`node.bootloader_use`, `firmware.update` with
   `bootloader`)
+- **A running nRF52 board is flashed over virtual USB**, as an ESP32 already was:
+  a flasher resets it into its bootloader and sends a firmware or a bootloader.
+  **Flash over virtual USB** is beside **Choose bootloader…**, on a node and in a
+  build's details. `nodes.stats` answers `flashed` for a board running what was
+  written to it that way
+- **The Firmware page works on whichever bench it was opened from**, and **Nodes
+  on** picks any other that is open. Its list, its counts and **Use on…** were
+  always the network in front, never a Breadboard
 - **A PIN a board shows only while it pairs** can be typed when it appears:
   press **Connect** with no PIN, as on a phone (`bluetooth.connect` with `ask`,
   then `bluetooth.pin`)

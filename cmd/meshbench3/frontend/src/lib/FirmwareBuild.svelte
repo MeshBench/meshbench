@@ -5,6 +5,7 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
+  import { DROP } from './dropfile.svelte';
   import LinuxLaunch from './LinuxLaunch.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
@@ -67,7 +68,7 @@
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
       <dt>Needs</dt><dd class="needs"><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> A card to start</label>
-        {#if d.bootloader || /\.uf2$/i.test(d.path)}<div class="symrow" title="What the board starts this build behind. Every node running the build gets it.">{#if d.bootloader}<span>Its own bootloader <span class="p">{leaf(d.bootloader)}</span></span><button type="button" class="btn ghost" onclick={() => update({ bootloader: '' })}>Use the maker's</button>{:else}<span class="dim">The maker's bootloader</span>{/if}<button type="button" class="btn" onclick={bootloader}>Choose bootloader…</button></div>{/if}</dd>
+        {#if d.bootloader || /\.uf2$/i.test(d.path)}<div class="symrow" title="What the board starts this build behind. Every node running the build gets it.">{#if d.bootloader}<span>Its own bootloader <span class="p">{leaf(d.bootloader)}</span></span><button type="button" class="btn ghost" onclick={() => update({ bootloader: '' })}>Use the maker's</button>{:else}<span class="dim">The maker's bootloader</span>{/if}<button type="button" class="btn" onclick={bootloader}>Choose bootloader…</button><button type="button" class="btn" title="Powers up a blank board for your own flashing tool. Flash the bootloader, then the firmware, and keep both as a build." onclick={() => (DROP.blank = row.board)}>Flash over virtual USB</button></div>{/if}</dd>
       {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
         <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}

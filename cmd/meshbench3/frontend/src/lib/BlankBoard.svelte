@@ -5,11 +5,13 @@
   // are the session's usb.blank verbs; this only lays them out.
   import { B } from './api';
   import { offer, toast, type Need } from './store.svelte';
+  import { DROP } from './dropfile.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
   type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; nrf52?: boolean; usb_chip?: string };
   let boards = $state<string[]>([]);
-  let board = $state('');
+  let board = $state(DROP.blank);
+  DROP.blank = '';
   let st = $state<St>({ powered: false });
   let role = $state('');
   let seen = $state(''), kept = $state(''), another = $state(false);

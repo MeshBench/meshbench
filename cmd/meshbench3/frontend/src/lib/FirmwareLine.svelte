@@ -7,12 +7,13 @@
   import { F } from './files.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import FirmwareBuild from './FirmwareBuild.svelte';
+  import type { Place } from './places.svelte';
   import UseBuild from './UseBuild.svelte';
   import { DL, dlKey, fetchFor } from './downloads.svelte';
   import { boardLabel } from './emu.svelte';
   import { HOST, day, fits, plainVersion, shownFirst, size, variantWord, type Build, type Group, type Line } from './fwwords';
 
-  let { line, groups, named = false, onchange }: { line: Line; groups: Group[]; named?: boolean; onchange: () => Promise<void> | void } = $props();
+  let { line, groups, place, named = false, onchange }: { place?: Place; line: Line; groups: Group[]; named?: boolean; onchange: () => Promise<void> | void } = $props();
   let older = $state(false), open = $state(''), what = $state<'use' | 'more'>('use');
   const split = $derived(shownFirst(line));
   const rows = $derived(older ? line.builds : split.top);
@@ -65,7 +66,7 @@
       </div>
       {#if DL[k(b)] && !b.on_disk}<DownloadBar k={k(b)} retry={() => (forNode(b) ? useIt(b) : get(b))} />{/if}
       {#if open === id(b) && b.on_disk}
-        {#if what === 'use'}<UseBuild build={b} role={line.role} {groups} onclose={async () => { open = ''; await onchange(); }} />
+        {#if what === 'use'}<UseBuild build={b} role={line.role} {groups} {place} onclose={async () => { open = ''; await onchange(); }} />
         {:else}<FirmwareBuild row={{ role: b.role, version: b.label, board: b.board, in_use: b.in_use, path: b.path }} ondone={onchange} />{/if}
       {/if}
     {/each}

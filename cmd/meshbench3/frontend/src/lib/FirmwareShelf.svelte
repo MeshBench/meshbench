@@ -4,6 +4,7 @@
   // from the sources and the library (firmware.devices, firmware.shelf).
   import { untrack } from 'svelte';
   import { B } from './api';
+  import { askAt, type Place } from './places.svelte';
   import { toast } from './store.svelte';
   import BoardGlyph from './BoardGlyph.svelte';
   import FirmwareLine from './FirmwareLine.svelte';
@@ -13,7 +14,7 @@
   type Profile = { board: string; mcu: string; vendor: string; what: string; screen: string; power_measured: boolean };
   const MAX = 40, ROLES = [['', 'Any'], ['simple_repeater', 'Repeater'], ['companion_radio', 'Companion'], ['simple_room_server', 'Room server'], ['other', 'Other']] as const;
   // first is the role to open on.
-  let { first = '', device = $bindable(HOST), source = $bindable(''), sources, groups, turn, onchange }: { first?: string; device?: string; source?: string; sources: { id: string; name: string }[]; groups: Group[]; turn: number; onchange: () => Promise<void> | void } = $props();
+  let { first = '', device = $bindable(HOST), source = $bindable(''), sources, groups, place, turn, onchange }: { place?: Place; first?: string; device?: string; source?: string; sources: { id: string; name: string }[]; groups: Group[]; turn: number; onchange: () => Promise<void> | void } = $props();
   let devices = $state<Device[]>([]), profiles = $state<Record<string, Profile>>({}), lines = $state<Line[]>([]);
   let q = $state(''), role = $state(untrack(() => first)), variant = $state(''), here = $state(false), far = $state(false), reading = $state(true);
   const finding = $derived(!!q.trim());
@@ -25,13 +26,13 @@
   function clear() { q = ''; role = ''; variant = ''; here = false; source = ''; }
 
   $effect(() => { B.Ask('board.profiles', {}).then(r => { profiles = Object.fromEntries((((r.value as any)?.boards ?? []) as Profile[]).map(p => [p.board, p])); }); });
-  $effect(() => { void turn; B.Ask('firmware.devices', filter as any).then(r => { if (r.ok) devices = ((r.value as any)?.devices ?? []) as Device[]; else toast(r.said); }); });
+  $effect(() => { void turn; askAt(place, 'firmware.devices', filter as any).then(r => { if (r.ok) devices = ((r.value as any)?.devices ?? []) as Device[]; else toast(r.said); }); });
   // A search looks through every device, whichever is picked.
   const scope = $derived(finding ? '' : device);
   $effect(() => {
     void turn; const d = scope, f = filter; let gone = false;
     reading = true;
-    B.Ask('firmware.shelf', { ...f, ...(d ? { device: d } : {}) } as any).then(r => { if (!gone) { lines = ((r.value as any)?.lines ?? []) as Line[]; reading = false; } });
+    askAt(place, 'firmware.shelf', { ...f, ...(d ? { device: d } : {}) } as any).then(r => { if (!gone) { lines = ((r.value as any)?.lines ?? []) as Line[]; reading = false; } });
     return () => { gone = true; };
   });
   const name = (d: string) => (d === HOST ? 'This computer' : boardLabel(d));
@@ -80,7 +81,7 @@
     </div>
     {#each roles as r (r)}
       <h5 class="role">{roleWord(r)}</h5>
-      {#each view.filter(l => l.role === r) as l (`${l.device}|${l.source}|${l.variant}`)}<FirmwareLine line={l} {groups} named={!scope} {onchange} />{/each}
+      {#each view.filter(l => l.role === r) as l (`${l.device}|${l.source}|${l.variant}`)}<FirmwareLine line={l} {groups} {place} named={!scope} {onchange} />{/each}
     {:else}
       {#if reading}<p class="note">Reading the builds…</p>
       {:else if filtered}<p class="none">Nothing matches{finding ? '' : ` for ${device ? name(device) : 'any device'}`}. <button type="button" class="btn" onclick={clear}>Clear the filters</button></p>
