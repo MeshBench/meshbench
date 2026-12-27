@@ -4,11 +4,12 @@
   // the whole dissection.
   import { B } from './api';
   import { D, S, toast } from './store.svelte';
+  import { opened } from './events';
   import { clock } from './files.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import Act from './Act.svelte';
 
-  const pk = $derived(D.view?.packet as any);
+  const pk = $derived(opened(D.view?.packet) as any);
   const recent = $derived.by(() => {
     const seen = new Set<number>(), out: { id: number; label: string }[] = [];
     for (const e of [...(D.events ?? [])].reverse()) {

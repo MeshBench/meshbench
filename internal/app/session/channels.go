@@ -103,10 +103,11 @@ type Window struct{ t, v []float64 }
 
 // Rate adds the total v at time t and answers its change per unit of time
 // over the last span, or over as much as there is. A time that went back is a
-// new run, and starts the history again; ok is false until there are two
+// new run and a total that went back is a node that restarted, and either
+// starts the history again; ok is false until there are two
 // points apart in time.
 func (h *Window) Rate(t, v, span float64) (rate float64, ok bool) {
-	if n := len(h.t); n > 0 && t < h.t[n-1] {
+	if n := len(h.t); n > 0 && (t < h.t[n-1] || v < h.v[n-1]) {
 		h.t, h.v = h.t[:0], h.v[:0]
 	}
 	if n := len(h.t); n == 0 || t > h.t[n-1] {

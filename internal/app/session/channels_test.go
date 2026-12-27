@@ -24,3 +24,17 @@ func TestWindowRateCoversTheSpanAndRestartsWithTheRun(t *testing.T) {
 		t.Fatal("a run that restarted kept the old history")
 	}
 }
+
+// A board that was reset counts from nothing again, and its rate was drawn as
+// "-199 /min" until the minute before the reset had passed.
+func TestWindowRateIsNeverNegativeAfterARestart(t *testing.T) {
+	var h Window
+	h.Rate(1000, 500, 60000)
+	h.Rate(2000, 900, 60000)
+	if v, ok := h.Rate(3000, 10, 60000); ok {
+		t.Fatalf("a total that went back gave a rate of %v", v)
+	}
+	if v, ok := h.Rate(4000, 30, 60000); !ok || math.Abs(v*1000-20) > 0.01 {
+		t.Fatalf("rate since the restart = %v/s, want 20", v*1000)
+	}
+}

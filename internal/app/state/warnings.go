@@ -17,6 +17,8 @@ type Warning struct {
 	// ofNetwork marks one about the network that is open, which means nothing
 	// once another is.
 	ofNetwork bool
+	// notStarted is the node this says did not start, or empty.
+	notStarted string
 }
 
 // maxWarnings bounds the list. Past this the oldest go: a mesh dying a node a
@@ -25,21 +27,28 @@ const maxWarnings = 20
 
 // Warn says something as Say does, and keeps it until it is dismissed. The
 // same words standing already are not kept twice.
-func (w *World) Warn(msg string) { w.warn(msg, false) }
+func (w *World) Warn(msg string) { w.warn(Warning{Text: msg}) }
 
 // WarnOfNetwork is Warn for something that is only true of the network open
 // now, such as a node whose program ended: it goes when the network does.
-func (w *World) WarnOfNetwork(msg string) { w.warn(msg, true) }
+func (w *World) WarnOfNetwork(msg string) { w.warn(Warning{Text: msg, ofNetwork: true}) }
 
-func (w *World) warn(msg string, ofNetwork bool) {
-	w.Say(msg)
+// WarnNotStarted is WarnOfNetwork for a node that did not start: it goes once
+// that node is running.
+func (w *World) WarnNotStarted(node, msg string) {
+	w.warn(Warning{Text: msg, ofNetwork: true, notStarted: node})
+}
+
+func (w *World) warn(x Warning) {
+	w.Say(x.Text)
 	for _, have := range w.Warnings {
-		if have.Text == msg {
+		if have.Text == x.Text {
 			return
 		}
 	}
 	w.warned++
-	w.Warnings = append(w.Warnings, Warning{ID: w.warned, AtMs: w.NowMs, Text: msg, ofNetwork: ofNetwork})
+	x.ID, x.AtMs = w.warned, w.NowMs
+	w.Warnings = append(w.Warnings, x)
 	if len(w.Warnings) > maxWarnings {
 		w.Warnings = w.Warnings[len(w.Warnings)-maxWarnings:]
 	}
@@ -48,6 +57,19 @@ func (w *World) warn(msg string, ofNetwork bool) {
 // DismissOfNetwork puts away what was only true of the network being replaced.
 func (w *World) DismissOfNetwork() {
 	w.Warnings = slices.DeleteFunc(slices.Clone(w.Warnings), func(x Warning) bool { return x.ofNetwork })
+}
+
+// DismissStarted puts away what was said about a node not starting, for each
+// node the stats now have running.
+func (w *World) DismissStarted() {
+	started := func(x Warning) bool {
+		return x.notStarted != "" && slices.ContainsFunc(w.Stats, func(n NodeStat) bool {
+			return n.Name == x.notStarted && n.Running
+		})
+	}
+	if slices.ContainsFunc(w.Warnings, started) {
+		w.Warnings = slices.DeleteFunc(slices.Clone(w.Warnings), started)
+	}
 }
 
 // Dismiss puts away one warning, or every one for an ID of zero, and says how

@@ -21,7 +21,7 @@ func (s *Sim) startBehind(st *state.Store, w *state.World, name string) (any, er
 	}
 	eng, seed := s.eng, w.Seed
 	s.setState(name, "starting")
-	w.Stats = s.nodeStats(w.Events)
+	s.refreshStats(w)
 	go func() {
 		err := s.startNodeOn(context.Background(), eng, name, seed)
 		s.setState(name, "")

@@ -18,7 +18,7 @@
     const r = await api.Do('node.output', { node, source, lines: '500' });
     if (!r.ok) { lines = []; note = r.said; return; }
     const v = r.value as any;
-    lines = v.tail ?? []; path = v.path ?? ''; note = v.note || (lines.length ? '' : 'Nothing printed here yet.');
+    lines = v.tail ?? []; path = v.path ?? ''; note = v.note || (lines.length ? '' : 'Nothing printed here yet');
     if (follow) requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight));
   }
   $effect(() => {

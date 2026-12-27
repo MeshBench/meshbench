@@ -3,7 +3,7 @@
   // event log. Nothing here is drawn from anything but that log.
   import { D, S, run, toast } from './store.svelte';
   import { B } from './api';
-  import { missed, stampMs as fmt } from './events';
+  import { missed, opened, stampMs as fmt } from './events';
   import Act from './Act.svelte';
   import Fix from './Fix.svelte';
   import NodesTable from './NodesTable.svelte';
@@ -13,7 +13,7 @@
 
   let { tab }: { tab: string } = $props();
   const evs = $derived(D.events ?? []);
-  const pk = $derived(D.view?.packet);
+  const pk = $derived(opened(D.view?.packet));
   function open(id: number) { if (id) { run('packet.open', { id: String(id) }); S.dock = 'Packet'; } }
   // Events can be held still to read while the run goes on, and searched by
   // node, outcome or detail; held, the list says how many have come since.
