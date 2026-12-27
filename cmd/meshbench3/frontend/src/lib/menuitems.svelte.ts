@@ -16,6 +16,7 @@ import { TABS } from './docklayout';
 import { chord } from './keys';
 import { canCopy, canRedo, canUndo, duplicate, redo, remove, undo } from './edits.svelte';
 import { BV } from './board.svelte';
+import { AR, goBackTo, keepThis } from './arrangements.svelte';
 import type { Item } from './menus';
 
 const rule = { rule: true } as const;
@@ -105,7 +106,12 @@ const windowItems = (): Item[] => [
   { label: onBoard() ? 'Under the bench' : 'Under the map', off: nothingOpen(), sub: TABS.map(t => ({ label: t, on: (onBoard() || !docking()) && S.dock === t, act: () => tab(t) })) },
   ...(docking() ? [{ label: 'Properties', off: !fieldOpen(), act: () => openDocked('props') }] : []),
   { label: 'Map in its own window', off: !field(), act: async () => toast((await B.OpenMap()).said) },
-  { label: 'Saved arrangements…', act: () => goTo('system', 'workspace') },
+  { label: 'Arrangements', sub: [
+    { label: 'Keep this one…', tip: 'Keeps what is open and where, the sizes, and the windows beside this one, under a name', act: keepThis },
+    ...(AR.names.length ? [{ head: 'Go to' }, ...AR.names.map(n => ({ label: n, act: () => goBackTo(n) }))] : []),
+    rule,
+    { label: 'Manage…', act: () => goTo('system', 'workspace') },
+  ] },
   rule,
   { label: 'Dock panels anywhere', on: docking(), tip: 'Drag a panel by its tab to an edge of the window or into another panel', act: () => setDocking(!docking()) },
   { label: docking() ? 'Reset this workspace' : 'Reset the layout', act: () => (docking() ? resetDocks() : resetLayout()) },

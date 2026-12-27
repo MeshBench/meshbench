@@ -11,7 +11,7 @@ import { openNet, switchField, title, F, closeBoard } from './files.svelte';
 import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
 import { BS, openSavedBoard } from './savedboards.svelte';
 import { full, goTo, setMode } from './goto.svelte';
-import { arranged, closeDocked, docking, openDocked, rearrange } from './docks.svelte';
+import { arranged, closeDocked, docking, openDocked, rearrange, setDocking } from './docks.svelte';
 import { toolId } from './panels.svelte';
 import { runOn, runHere, settle, fitCells, panelOn, profileOf } from './emu.svelte';
 
@@ -65,6 +65,7 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     if (p.scale) setScale(Number(p.scale));
     if (p.sizes) setSizes(p.sizes);
     if (p.docks) rearrange(p.docks);
+    if (typeof p.docking === 'boolean') setDocking(p.docking);
   },
   'shell.open': p => {
     // A network by name, as File > Open does: beside any already open.
@@ -169,7 +170,7 @@ export function listenShell() {
       const bench = S.lens === 'bench';
       const node = bench ? MB.nodes[MB.sel]?.name ?? '' : (S.sel.kind === 'node' ? D.nodes[(S.sel as any).i]?.name ?? '' : '');
       B.Saw({ lens: S.home ? 'start' : S.lens, node, tab: S.ntab, nodes: bench ? MB.nodes.map(n => n.name) : [],
-        mode: S.mode, item: S.item, dock: S.dock, guided: S.guided, scale: UI.scale, sizes: { ...UI.sizes }, docks: arranged(), layers: { ...MT.layers }, windows: null });
+        mode: S.mode, item: S.item, dock: S.dock, guided: S.guided, scale: UI.scale, sizes: { ...UI.sizes }, docks: arranged(), docking: docking(), layers: { ...MT.layers }, windows: null });
     });
   });
 }

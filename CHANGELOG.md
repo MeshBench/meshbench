@@ -274,6 +274,11 @@ Espressif's QEMU fork at -33.
 - **Bytes to a companion suggests a command, not a whole frame.** The framing is
   added, so the example it showed was read as another command, and an answer it
   had no name for was shown as a number.
+- **A submenu stays open while the mouse is on its way to it.** Cutting across
+  the next line shut it.
+- **Arrangements are in the Window menu.** Keep the one on screen from any mode,
+  and go to a kept one from there. Docking comes back with it: one kept with
+  panels docked and gone to with docking off left every panel where it was.
 - **File, Save a copy…** writes the network to a file anywhere on the computer,
   to send to somebody or keep with your code. The network stays open as it was.
 - **A check made in the window works in a pipeline.** `meshbench test` knew only

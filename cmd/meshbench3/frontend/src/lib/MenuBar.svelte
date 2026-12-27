@@ -3,6 +3,7 @@
   // menu open, the next one along opens by pointing at it or with the arrows.
   import { D, S } from './store.svelte';
   import { listProjects } from './files.svelte';
+  import { listArrangements } from './arrangements.svelte';
   import { guided, setMode } from './goto.svelte';
   import { MENUS } from './menuitems.svelte';
   import { dismiss } from './dismiss';
@@ -12,7 +13,7 @@
   let on = $state(-1), bar: HTMLElement;
   const items = $derived(on >= 0 ? MENUS[on][1]() : []);
   const button = (i: number) => bar.querySelectorAll<HTMLElement>(':scope > [data-menu]')[i];
-  function show(i: number) { on = i; if (MENUS[i]?.[0] === 'File') void listProjects(); }
+  function show(i: number) { on = i; if (MENUS[i]?.[0] === 'File') void listProjects(); if (MENUS[i]?.[0] === 'Window') void listArrangements(); }
   function key(e: KeyboardEvent) {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!by) return;

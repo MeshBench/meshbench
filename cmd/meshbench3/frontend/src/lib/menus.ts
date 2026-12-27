@@ -16,3 +16,14 @@ export function next(items: Item[], from: number, by: 1 | -1): number {
   }
   return -1;
 }
+
+type Point = { x: number; y: number };
+// making is whether the mouse, going from one place to the next, is on its way
+// to an open submenu: inside the wedge from where it was to the submenu's near
+// edge. A line crossed on the way there was not pointed at.
+export function making(from: Point, to: Point, box: { left: number; right: number; top: number; bottom: number }): boolean {
+  const edge = from.x < box.left ? box.left : box.right, far = edge - from.x;
+  if (!far) return false;
+  const f = (to.x - from.x) / far;
+  return f > 0 && to.y >= from.y + (box.top - from.y) * f - 2 && to.y <= from.y + (box.bottom - from.y) * f + 2;
+}
