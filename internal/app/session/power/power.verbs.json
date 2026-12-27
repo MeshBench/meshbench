@@ -62,12 +62,12 @@
       {
         "name": "day",
         "type": "string",
-        "what": "the real day the run's clock starts on, YYYY-MM-DD; it must be in a year the weather archive holds whole"
+        "what": "a day for this node's sun alone, YYYY-MM-DD, in place of the bench's date, which `sim.clock` sets; it must be in a year the weather archive holds whole"
       },
       {
         "name": "start",
         "type": "string",
-        "what": "the time of day, UTC, the run's clock starts at on that day, like 22:00, to match a recorded day flown from a later hour; absent means midnight"
+        "what": "the time of day, UTC, this node's own sun starts at, like 22:00, in place of the bench's"
       },
       {
         "name": "lat",

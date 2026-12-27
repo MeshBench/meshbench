@@ -295,6 +295,7 @@ def test_a_development_client_speaks_the_tags_spelling():
     assert meshbench.pairing.tag_spelling("0.0.11.dev1") == "0.0.11-dev.1"
     assert meshbench.pairing.tag_spelling("0.0.11") == "0.0.11"
     assert meshbench.pairing.tag_spelling("") == ""
+    assert meshbench.pairing.tag_spelling("3.0.0a2") == "3.0.0-alpha.2"
     # Only a numeric .devN is a development build; anything odder is left alone.
     assert meshbench.pairing.tag_spelling("0.0.11.devx") == "0.0.11.devx"
     assert meshbench.paired_release(

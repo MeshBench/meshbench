@@ -182,7 +182,7 @@ func typeParam(p Param, raw string) (any, error) {
 		var a []any
 		for _, x := range strings.Split(raw, ",") {
 			if x = strings.TrimSpace(x); x != "" {
-				if f, err := strconv.ParseFloat(x, 64); err == nil && !nodeParam(p.Name) {
+				if f, err := strconv.ParseFloat(x, 64); err == nil && !nodeParam("", p.Name) {
 					a = append(a, f)
 				} else {
 					a = append(a, x)

@@ -76,6 +76,13 @@ holds "$upgrades" "WIX_DOWNGRADE_DETECTED\|NEWERVERSIONDETECTED" ||
   bad "$msi would let an older build install over a newer one"
 say "older versions are removed and a newer one is refused"
 
+# Two alphas carry one MSI version, so the row that finds the older one has to
+# count an equal version as older. That is bit 512 of its attributes.
+attributes=$(table Upgrade | awk -F'\t' '/WIX_UPGRADE_DETECTED/ {print $5}' | tr -d '\r')
+[ $(( ${attributes:-0} & 512 )) -ne 0 ] ||
+  bad "$msi does not replace its own MSI version, so one alpha would install beside another"
+say "an equal MSI version is replaced, so one alpha follows another"
+
 # Early, so the old product is gone before the new files are written.
 holds "$(table InstallExecuteSequence)" '^RemoveExistingProducts' ||
   bad "$msi never runs RemoveExistingProducts, so an upgrade would install a second copy"

@@ -20,6 +20,6 @@
 <style>
   .dev{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--s2);border:1px solid var(--line2);border-radius:min(22px,var(--round));padding:16px}
   .dev.bare{border:0;background:none;padding:0;align-items:flex-start}
-  .scr{width:100%;background:#050409;border:1px solid var(--line);border-radius:min(6px,var(--round));padding:10px;display:flex;flex-direction:column;font:12px/1.6 var(--mono);color:var(--dim)}
+  .scr{width:100%;background:#080808;border:1px solid var(--line);border-radius:min(6px,var(--round));padding:10px;display:flex;flex-direction:column;font:12px/1.6 var(--mono);color:var(--dim)}
   .scr b{color:var(--crest);font-weight:400}
 </style>

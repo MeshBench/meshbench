@@ -16,6 +16,8 @@
   }
   $effect(() => { read(); });
   async function ask(verb: string, p: Record<string, any> = {}) { busy = verb + (p.name ?? ''); const r = await B.Ask(verb, p); busy = ''; toast(r.said); await read(); return r; }
+  // The other channel's answer says nothing about this one, so ask again.
+  async function follow(p: { channel: string }) { if ((await ask('update.channel', p)).ok) await ask('update.check'); }
   const mb = (b: number) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
   const fkey = (p: Record<string, any>) => `${p.kind ?? 'softdevice'}|${p.name}|${p.version ?? ''}`;
   const going = (p: Record<string, any>) => { const d = DL[fkey(p)]; return !!d && !d.finished; };
@@ -48,14 +50,15 @@
 {/each}
 
 <h4>Updates</h4>
+<p class="ver">{up.build ? `This is MeshBench ${up.build}.` : 'This is a working copy of MeshBench, not a release.'}</p>
 <div class="row"><div>
   {#if !up.allowed}<b>Update checks are off</b><small>MeshBench never asks the release feed unless this is on.</small>
   {:else if up.newer}<b>MeshBench {up.latest} is out</b><small>A download lands beside this copy and is never installed over it.</small>
-  {:else}<b>{up.checked ? 'Up to date' : 'Not checked yet'}</b><small>{up.checked ? `Checked ${up.checked}` : 'Ask the release feed now, or let it check once a day.'}</small>{/if}
+  {:else}<b>{up.checked ? 'Up to date' : 'Not checked yet'}</b><small>{up.checked ? `Checked ${new Date(up.checked).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ask the release feed now, or let it check once a day.'}</small>{/if}
 </div>
   {#if !up.allowed}<button type="button" class="btn" onclick={() => ask('update.allow', { on: true })}>Allow checks</button>
   {:else}
-    <div class="seg" role="group" aria-label="Releases"><button type="button" aria-pressed={up.channel !== 'dev'} onclick={() => ask('update.channel', { channel: 'stable' })}>Stable</button><button type="button" aria-pressed={up.channel === 'dev'} onclick={() => ask('update.channel', { channel: 'dev' })}>Development</button></div>
+    <div class="seg" role="group" aria-label="Releases"><button type="button" aria-pressed={up.channel !== 'development'} onclick={() => follow({ channel: 'stable' })}>Stable</button><button type="button" aria-pressed={up.channel === 'development'} onclick={() => follow({ channel: 'development' })}>Alphas</button></div>
     {#if up.newer && !up.staged}<button type="button" class="btn pri" onclick={() => ask('update.download')}>Download{up.bytes ? `, ${mb(up.bytes)}` : ''}</button><button type="button" class="btn" onclick={() => ask('update.notes')}>What's new</button>
     {:else if up.staged}<button type="button" class="btn" onclick={() => ask('update.reveal')}>Show the folder</button>
     {:else}<button type="button" class="btn" onclick={() => ask('update.check')}>Check now</button>{/if}
@@ -66,10 +69,11 @@
 <style>
   summary{cursor:pointer;color:var(--dim);font-size:12.5px;width:max-content}
   summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px;border-radius:min(4px,var(--round))}
-  .lead{margin:0 0 10px}.lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;text-decoration:underline}
+  .lead{margin:0 0 10px}.ver{margin:0;color:var(--dim);font-size:13px;user-select:text}.lnk{border:0;background:none;padding:0;color:var(--crest);font:inherit;text-decoration:underline}
   .grp{margin-bottom:12px}.grp>b{font-size:13px;color:var(--dim)}
   .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .row>div{flex:1;min-width:0}
+  .row>.seg{flex:none}
   .row b{font-weight:600;font-size:min(14px,var(--ctl))}.row small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
   .row small.do{color:var(--faint)}
   .m{width:18px;text-align:center;font-weight:700;color:var(--faint)}

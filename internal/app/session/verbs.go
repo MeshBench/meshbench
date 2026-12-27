@@ -177,6 +177,8 @@ func Register(st *state.Store, s *Sim) {
 			freq = defaultFreqMHz
 		}
 		w.Seed = seed
+		s.clock.load(f.starts, f.zone)
+		defer s.publishClock(w)
 		if f.excessDB != nil {
 			s.excessLossDB, s.excessSet = *f.excessDB, true
 		}

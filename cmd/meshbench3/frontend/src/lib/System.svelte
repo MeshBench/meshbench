@@ -106,8 +106,8 @@
       <h3>Interface</h3>
       <div class="set"><div><b>Size</b><small class="tell">How large everything is drawn. A dense screen wants more.</small></div>
         <div class="seg" role="group">{#each [0.9, 1, 1.15, 1.3] as x}<button type="button" aria-pressed={UI.scale === x} onclick={() => setScale(x)}>{Math.round(x * 100)}%</button>{/each}</div></div>
-      <div class="set"><div><b>Theme</b><small class="tell">The colours of the window. Standard is flat grey in Full and MeshBench's own in Guided; any other is worn by both. The map, the bench and the logo keep their colours.</small></div>
-        <div class="themes" role="group" aria-label="Theme">{#each THEMES as [id, l]}<button type="button" aria-pressed={L.theme === id} onclick={() => setTheme(id)}><i class={S.guided || id !== 'standard' ? '' : 'full'} data-theme={id}></i>{l}</button>{/each}</div></div>
+      <div class="set"><div><b>Theme</b><small class="tell">The colours of the window. Guided and Full wear the same one. The map, the bench and the logo keep their colours.</small></div>
+        <div class="themes" role="group" aria-label="Theme">{#each THEMES as [id, l]}<button type="button" aria-pressed={L.theme === id} onclick={() => setTheme(id)}><i data-theme={id}></i>{l}</button>{/each}</div></div>
       <div class="set"><div><b>Accent colour</b><small class="tell">The colour of a value you can change, and of what is chosen.</small></div>
         <div class="themes" role="group" aria-label="Accent colour">{#each ACCENTS as [id, l, c]}<button type="button" aria-pressed={L.accent === id} onclick={() => setAccent(id)}>{#if c}<i style:background={c} style:width="14px"></i>{/if}{l}</button>{/each}</div></div>
       <div class="set"><div><b>Start in</b><small class="tell">Guided starts from a goal in plain words; Full has every tool, for somebody who knows what they want.</small></div>

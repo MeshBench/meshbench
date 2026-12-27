@@ -14,7 +14,12 @@ var regionsList = []Suggestion{{"#sco", "Scotland", "baseline"}, {"#ioi", "Isle 
 	{"#wls", "Wales", "baseline"}, {"#eng-ne", "North East England", "peer"}, {"*", "Everything", "wildcard"}}
 var tickRE = regexp.MustCompile("`([^`]{1,24})`")
 
-func nodeParam(n string) bool {
+// nodeParam is whether a verb's parameter names a node. The clock's `at` is a
+// date, and the antenna's is another node.
+func nodeParam(verb, n string) bool {
+	if verb == "sim.clock" {
+		return false
+	}
 	switch n {
 	case "node", "a", "b", "to", "from", "names", "nodes", "senders", "aim_at", "target", "at":
 		return true
@@ -35,7 +40,7 @@ func (b *Bridge) Form(verb string, ctx Context) []Field {
 	for _, p := range v.Params {
 		f := Field{Param: p}
 		switch {
-		case nodeParam(p.Name):
+		case nodeParam(verb, p.Name):
 			if nodeSlot < len(ctx.Selected) {
 				if p.Type == "array" {
 					f.Value, f.Source = strings.Join(ctx.Selected, ", "), "your selection"
@@ -52,7 +57,7 @@ func (b *Bridge) Form(verb string, ctx Context) []Field {
 		// on; offered as a node here it was a name this network has not got,
 		// and Run was refused. A node field takes one only if it is here.
 		if f.Value == "" && p.Required {
-			if ex, ok := v.Example[p.Name]; ok && (!nodeParam(p.Name) || offered(f.Options, fmtVal(ex))) {
+			if ex, ok := v.Example[p.Name]; ok && (!nodeParam(verb, p.Name) || offered(f.Options, fmtVal(ex))) {
 				f.Value, f.Source = fmtVal(ex), "example"
 			}
 		}
@@ -107,7 +112,7 @@ func (b *Bridge) Suggest(verb, param, typed string, ctx Context) []Suggestion {
 	var all []Suggestion
 	add := func(x ...Suggestion) { all = append(all, x...) }
 	switch {
-	case nodeParam(param):
+	case nodeParam(verb, param):
 		for _, n := range ctx.Selected {
 			add(Suggestion{n, n, "selected"})
 		}
@@ -155,7 +160,7 @@ func (b *Bridge) Suggest(verb, param, typed string, ctx Context) []Suggestion {
 		}
 	}
 	// A node from the manual's example is not a node of this network.
-	if v != nil && !nodeParam(param) {
+	if v != nil && !nodeParam(verb, param) {
 		if ex, ok := v.Example[param]; ok {
 			add(Suggestion{fmtVal(ex), fmtVal(ex), "example"})
 		}

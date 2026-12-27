@@ -53,12 +53,21 @@ type Crash struct {
 	Before string `json:"before"`
 }
 
+// Clock is what the run's zero reads as, in milliseconds since 1970, and the
+// place whose local time is shown beside UTC.
+type Clock struct {
+	Zero float64 `json:"zero"`
+	Zone string  `json:"zone"`
+}
+
 // View is the part of the snapshot the interface draws, sent whenever the
 // snapshot moves on.
 type View struct {
 	Seq     uint64 `json:"seq"`
 	NowMs   uint32 `json:"now"`
 	Playing bool   `json:"playing"`
+	// Clock is the date and time the run stands for.
+	Clock Clock `json:"clock"`
 	// Starting is Play pressed and the mesh still coming up.
 	Starting bool    `json:"starting"`
 	Speed    float64 `json:"speed"`

@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**304**<!--verbdoc:public--> public verbs a script can call and
-**53**<!--verbdoc:internal--> internal callbacks it cannot, **357**<!--verbdoc:total-->
+**305**<!--verbdoc:public--> public verbs a script can call and
+**53**<!--verbdoc:internal--> internal callbacks it cannot, **358**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **304**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
-  the workbench keeps to itself, **357**<!--verbdoc:total--> registered in
+- **305**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
+  the workbench keeps to itself, **358**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -218,6 +218,7 @@ Two verbs are **not** in this table:
 | `replay.source` | — | `url`, `observers`, `busy`, `failed`, `observer`, `day`, `path`, `frames`, `read`, `of` | `wb.replay.source()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.status` | — | `node`, `total`, `sent`, `day`, `start`, `end`, `next_at_ms`, `hours`, `kinds` | `wb.replay.status()` - *planned*, no client defines `wb.replay` yet; call the verb |
 | `replay.stop` | — | `node`, `total`, `sent` | `wb.replay.stop()` - *planned*, no client defines `wb.replay` yet; call the verb |
+| `sim.clock` | `at` string, `local` bool, `zone` string | `now`, `starts`, `now_ms`, `zone`, `local` | `wb.sim.clock(at=None, zone=None, local=False)` |
 | `sim.faster` | — | `step_ms` | `wb.sim.faster()` |
 | `sim.inject` | *a bare string*, `node` string | `at` | `node.inject(payload=None)` |
 | `sim.kind` | *a bare string*, `real` bool | `real`, `running` | `wb.sim.real_firmware = bool` |

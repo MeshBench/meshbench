@@ -6,8 +6,8 @@
 // run's own time of day - is what the widgets draw. One clock, the run's; the
 // widgets no longer keep a day of their own.
 import { BB } from './api';
-import { BV } from './board.svelte';
-import { MB, W, PLACES, supply, avgMa, flat, startClock, clockHours } from './bench.svelte';
+import { BV, tellClock } from './board.svelte';
+import { MB, W, PLACES, supply, avgMa, flat } from './bench.svelte';
 import { EMU, profileOf } from './emu.svelte';
 
 export type Power = {
@@ -41,7 +41,7 @@ export function params(node: number): Record<string, string> {
   } else p.capacity_mah = '0';
   if (s.solar) {
     const c = s.solar.cfg, pl = PLACES.find(x => x[0] === c.area) ?? PLACES[0];
-    Object.assign(p, { panel_w: String(c.watts), tilt_deg: String(c.tilt), facing_deg: String(c.facing), lat: String(pl[1]), lon: String(pl[2]), day: c.day, start: startClock() || '00:00' });
+    Object.assign(p, { panel_w: String(c.watts), tilt_deg: String(c.tilt), facing_deg: String(c.facing), lat: String(pl[1]), lon: String(pl[2]) });
     // The charger is the board's own unless an MPPT controller was put in,
     // or the board has no solar input and one is the only way a panel reaches it.
     const prof = profileOf(n.board), own = prof?.charge_efficiency;
@@ -76,6 +76,7 @@ const placed = (i: number) => !!BV.view?.nodes?.some(n => n.name === MB.nodes[i]
 // with nothing wired is on the bench supply, and the session is told so, so a
 // script sees the same bench the window does.
 export async function push() {
+  await tellClock();
   for (let i = 0; i < MB.nodes.length; i++) {
     if (!placed(i)) continue;
     const p = wired(i) ? params(i) : { node: MB.nodes[i].name, capacity_mah: '0', panel_w: '0', usb: 'bench' };
@@ -115,7 +116,6 @@ export async function read() {
 }
 
 
-// hour is the run's time of day: the run's clock starts at midnight UTC on the
-// chosen day.
-export const runHour = () => ((BV.view?.now ?? 0) / 3.6e6 + clockHours(startClock())) % 24;
+// hour is the run's time of day, in UTC.
+export const runHour = () => (((BV.view?.clock?.zero ?? 0) + (BV.view?.now ?? 0)) / 3.6e6) % 24;
 

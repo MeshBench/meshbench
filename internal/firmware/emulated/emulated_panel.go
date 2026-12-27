@@ -3,6 +3,7 @@ package emulated
 import (
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/bluetooth"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated/peripheral"
+	"time"
 )
 
 // What somebody can see on an emulated board, and what they can do to it.
@@ -79,6 +80,14 @@ func (e *EmulatedNode) PressButton(pin int, down bool) error {
 // ButtonHeld reports whether a pin is being held.
 func (e *EmulatedNode) ButtonHeld(pin int) bool {
 	return e.Buttons != nil && e.Buttons.Held(pin)
+}
+
+// SetReceiverTime sets the date and time this board's satellite receiver
+// reports. Nothing where it has none.
+func (e *EmulatedNode) SetReceiverTime(at time.Time) {
+	if g := e.GPS; g != nil {
+		g.SetTime(at)
+	}
 }
 
 // TypeKey types one character at this board's keyboard.

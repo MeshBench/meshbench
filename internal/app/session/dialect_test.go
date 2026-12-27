@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
@@ -38,13 +39,13 @@ func deckWith(t *testing.T, version, dialect string) scenario.Node {
 // nothing, rather than sent lines it refuses.
 func TestAFirmwareThatIsNotMeshCoreIsNotProvisioned(t *testing.T) {
 	n := deckWith(t, "wadamesh", "wadamesh")
-	got := (&Sim{}).provisionLines(n)
+	got := (&Sim{}).provisionLines(n, time.Unix(scenarioEpoch, 0))
 	if len(got) != 1 || !got[0].Comment || !strings.Contains(got[0].Command, "wadamesh firmware") {
 		t.Fatalf("provisioning for a wadamesh build: %+v", got)
 	}
 
 	plain := deckWith(t, "v1.17.1", "")
-	if got := (&Sim{}).provisionLines(plain); len(got) < 2 {
+	if got := (&Sim{}).provisionLines(plain, time.Unix(scenarioEpoch, 0)); len(got) < 2 {
 		t.Errorf("a MeshCore build lost its provisioning: %+v", got)
 	}
 }

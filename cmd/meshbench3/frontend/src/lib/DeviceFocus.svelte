@@ -49,7 +49,7 @@
     {:else}<Act icon="play" word="Start" verb="node.start" pri onclick={() => go('node.start', { wait: 'false' })} />{/if}
   </header>
 
-  {#if emulated}<section class="dev" aria-label="Its screen"><div class="glass" class:wide={!!prof?.touch || !!prof?.keyboard}><BoardScreen node={n.name} {api} {prof} running={on} /></div></section>{/if}
+  {#if emulated}<section class="dev" aria-label="Its screen"><div class="glass"><BoardScreen node={n.name} {api} {prof} running={on} fit /></div></section>{/if}
   <section class="log" aria-label="What it prints"><NodeConsole n={info} {bench} fill /></section>
   <section class="tools">
     <div><h4>USB port</h4>
@@ -73,8 +73,8 @@
   header select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;font:600 14px var(--body);color:var(--ink)}
   .what{color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.what code{color:var(--ink);font-size:12px}
   .sp{flex:1}.port{font-family:var(--mono);color:var(--pass)}
-  .dev{grid-area:dev;padding:14px;overflow:auto;display:grid;place-items:center}
-  .glass{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}.glass.wide{max-width:min(100%,calc((100vh - 330px) * .85))}
+  .dev{grid-area:dev;padding:14px;overflow:hidden}
+  .glass{height:100%;display:flex;flex-direction:column;gap:10px}
   .log{grid-area:log;display:flex;flex-direction:column;gap:8px;padding:12px}
   .tools{grid-area:tools;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;padding:12px 14px;overflow:auto;align-content:start}
   .tools>div{display:flex;flex-direction:column;gap:8px;min-width:0;align-items:stretch}.tools .btn{align-self:flex-start}

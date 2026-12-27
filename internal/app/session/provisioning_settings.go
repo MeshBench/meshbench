@@ -17,6 +17,7 @@ package session
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -119,7 +120,7 @@ func (p Provisioning) pathHashFor(n scenario.Node) int {
 // The same list the provisioning panel shows, so what an operator reads and
 // what a node is told cannot drift apart - which is the whole reason that
 // panel exists.
-func (p Provisioning) CommandsFor(n scenario.Node) []string {
+func (p Provisioning) CommandsFor(n scenario.Node, at time.Time) []string {
 	var out []string
 	if p.SetName && n.Name != "" {
 		// Truncated to the firmware's own field width, on a rune boundary:
@@ -145,12 +146,11 @@ func (p Provisioning) CommandsFor(n scenario.Node) []string {
 		// The run's own clock, the same on every node. A node whose clock
 		// disagrees rejects messages as replays, which reads as a radio fault.
 		//
-		// A real epoch rather than zero, and the same one the old workbench
-		// uses. MeshCore timestamps what it sends and judges freshness by it;
+		// A real date rather than zero. MeshCore timestamps what it sends and judges freshness by it;
 		// a node that believes it is 1970 is not a node in the same
-		// conversation as the rest. Fixed rather than wall clock, so a run
-		// stays reproducible.
-		out = append(out, fmt.Sprintf("time %d", scenarioEpoch))
+		// conversation as the rest. The bench's own rather than this
+		// computer's, so a run stays reproducible.
+		out = append(out, fmt.Sprintf("time %d", at.Unix()))
 	}
 	// Clamped to what the firmware accepts, rather than sent and refused into
 	// a console nobody is reading.
@@ -179,11 +179,6 @@ func (p Provisioning) CommandsFor(n scenario.Node) []string {
 	}
 	return out
 }
-
-// scenarioEpoch is the clock every node is set to at boot: 2026-09-01T00:00:00Z,
-// comfortably after the 1.17 release. The same constant the old workbench uses,
-// so a run started in either lands on the same instant.
-const scenarioEpoch = 1788220800
 
 // maxNodeNameRunes is MeshCore's own node_name field width, the same constant
 // the old workbench truncates to.

@@ -31,7 +31,7 @@ func powerSession(t *testing.T) (*state.Store, *session.Sim, context.Context) {
 func TestLookingAtANodesPowerDoesNotSetIt(t *testing.T) {
 	_, sm, _ := powerSession(t)
 	wired := map[string]*wiring{}
-	wiringOf(wired, "R")
+	wiringOf(sm, wired, "R")
 	if ok, got, _ := batteryCheck(sm, wired, &state.World{}, state.Assertion{}); ok || got != "no node has its power set" {
 		t.Errorf("a node only looked at counted: ok=%v %q", ok, got)
 	}

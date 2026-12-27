@@ -98,6 +98,34 @@ func (s Sim) Step(ctx context.Context) error { return s.w.Do(ctx, "sim.step", ni
 // Reset puts the clock and the counters back to the start of the run.
 func (s Sim) Reset(ctx context.Context) error { return s.w.Do(ctx, "sim.reset", nil) }
 
+// Clock is the date and time a run stands for, in UTC, and the local time at
+// the place chosen, which is empty where none is.
+type Clock struct {
+	Now    time.Time `json:"now"`
+	Starts time.Time `json:"starts"`
+	Zone   string    `json:"zone"`
+	Local  string    `json:"local"`
+}
+
+// Clock reads the date and time the run stands for.
+func (s Sim) Clock(ctx context.Context) (Clock, error) {
+	var c Clock
+	err := s.w.CallInto(ctx, "sim.clock", map[string]any{}, &c)
+	return c, err
+}
+
+// SetClock makes now this date and time. The nodes' own clocks, their
+// satellite receivers and the sun follow it. During a run it only moves
+// forward: MeshCore does not put a clock back.
+func (s Sim) SetClock(ctx context.Context, at time.Time) error {
+	return s.w.Do(ctx, "sim.clock", map[string]any{"at": at.UTC().Format(time.RFC3339)})
+}
+
+// SetPlace shows the local time at a place, by its time zone, beside UTC.
+func (s Sim) SetPlace(ctx context.Context, zone string) error {
+	return s.w.Do(ctx, "sim.clock", map[string]any{"zone": zone})
+}
+
 // SetSeed fixes the run. Same seed, same scenario, same result - which is what
 // makes a *changed* result mean something.
 func (s Sim) SetSeed(ctx context.Context, seed uint64) error {

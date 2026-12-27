@@ -1,8 +1,10 @@
 package session
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
@@ -17,13 +19,13 @@ func repeaterNode(name string) scenario.Node {
 
 // The default provisioning sends what the old workbench sends at attach.
 func TestDefaultProvisioningMatchesOldWorkbench(t *testing.T) {
-	cmds := DefaultProvisioning().CommandsFor(repeaterNode("Abernethy Repeater"))
+	cmds := DefaultProvisioning().CommandsFor(repeaterNode("Abernethy Repeater"), time.Unix(scenarioEpoch, 0))
 	joined := strings.Join(cmds, "\n")
 	for _, want := range []string{
 		"set name Abernethy Repeater",
 		"set lat 56.300000",
 		"set lon -3.200000",
-		"time 1788220800",
+		fmt.Sprintf("time %d", scenarioEpoch),
 		"set flood.max.advert 32",
 	} {
 		if !strings.Contains(joined, want) {
@@ -45,7 +47,7 @@ func TestStartupKnobsPassThrough(t *testing.T) {
 	p.PathHashMode = 1
 	p.LoopDetect = "minimal"
 	p.CadMode = "aggressive"
-	joined := strings.Join(p.CommandsFor(repeaterNode("A")), "\n")
+	joined := strings.Join(p.CommandsFor(repeaterNode("A"), time.Unix(scenarioEpoch, 0)), "\n")
 	for _, want := range []string{
 		"set path.hash.mode 1",
 		"set loop.detect minimal",
@@ -61,7 +63,7 @@ func TestStartupKnobsPassThrough(t *testing.T) {
 // inside an emoji.
 func TestNameTruncatesOnRunes(t *testing.T) {
 	long := "West Lomond " + strings.Repeat("⛰", 30)
-	cmds := DefaultProvisioning().CommandsFor(repeaterNode(long))
+	cmds := DefaultProvisioning().CommandsFor(repeaterNode(long), time.Unix(scenarioEpoch, 0))
 	var sent string
 	for _, c := range cmds {
 		if strings.HasPrefix(c, "set name ") {

@@ -46,7 +46,7 @@
   </div>
 {/if}
 <button type="button" class="part dpart" onpointerdown={e => down(e, 'phone')} onpointermove={move} onpointerup={up} onpointercancel={cancel} onclick={e => add(e, 'phone')}>
-  <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3a3456" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" /></svg>
+  <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="1" width="12" height="26" rx="3" fill="#101015" stroke="#3f3f3f" /><rect x="9.5" y="3" width="9" height="21" rx="1.5" fill="#f5f4f8" /><rect x="9.5" y="3" width="9" height="4" fill="#5B3BD6" /></svg>
   <span><b>{PHONE.name}</b><small>Drop on a companion: it talks to it over Bluetooth</small></span>
 </button>
 

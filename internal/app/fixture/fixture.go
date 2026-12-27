@@ -86,6 +86,12 @@ type Fixture struct {
 	// terrain. Absent where nobody calibrated it.
 	ExcessLossDB *float64 `json:"excess_loss_db,omitempty"`
 
+	// Starts is the date and time a run of it starts at, and LocalTime the
+	// place whose local time is shown, by its time zone. Absent where nobody
+	// set them.
+	Starts    *time.Time `json:"starts,omitempty"`
+	LocalTime string     `json:"local_time,omitempty"`
+
 	Sends      []Send      `json:"sends"`
 	Assertions []Assertion `json:"assertions"`
 

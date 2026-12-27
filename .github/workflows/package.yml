@@ -898,6 +898,11 @@ jobs:
             -Out dist/meshbench-windows-x86_64-compact.msi
           packaging/windows-msi.ps1 -Stage msi/stage-bundled -Extra msi/extra-bundled `
             -Out dist/meshbench-windows-x86_64-bundled.msi
+      - name: One MeshBench installs over another
+        shell: pwsh
+        run: |
+          packaging/windows-upgrade-check.ps1 -Stage msi/stage-compact -Extra msi/extra-compact `
+            -Msi dist/meshbench-windows-x86_64-compact.msi
       - uses: actions/upload-artifact@v7
         with:
           name: msi-unverified
@@ -1112,7 +1117,9 @@ jobs:
                      "what a development build's notes link to."
                 exit 1
               fi
-              CHANGED="**A development build, cut from \`main\` ahead of the next stable release. What has changed since the last one: [the Unreleased section of the changelog]($CHANGELOG#unreleased).** It may change again before that release ships, and the stable channel will not offer it."
+              KIND="A development build"
+              case "$VERSION" in *-alpha.*) KIND="An alpha of MeshBench ${VERSION%%.*}, for trying it early. Some things will break" ;; esac
+              CHANGED="**$KIND, cut from \`main\` ahead of the next stable release. What has changed since the last one: [the Unreleased section of the changelog]($CHANGELOG#unreleased).** It may change again before that release ships, and the stable channel will not offer it."
               ;;
             *)
               if ! grep -q "^## \[${VERSION}\]" CHANGELOG.md; then

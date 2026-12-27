@@ -26,7 +26,10 @@ type wiring struct {
 	offFlat bool
 	usb     string // "", "adapter", "computer", "bank" or "bench"
 	bankMAh float64
-	day     time.Time
+	// day is when the sun of this node's run starts, where a caller gave the
+	// node one of its own; zero, it follows the bench's clock, which is clock.
+	day   time.Time
+	clock func(ms float64) time.Time
 	// weather is "measured", "fetching", or why it fell back to the stated
 	// months, said as it is shown.
 	weather string
@@ -42,9 +45,9 @@ type wiring struct {
 }
 
 // wiringOf is a node's wiring, made with the defaults on first use.
-func wiringOf(wired map[string]*wiring, name string) *wiring {
+func wiringOf(s *session.Sim, wired map[string]*wiring, name string) *wiring {
 	if wired[name] == nil {
-		wired[name] = &wiring{day: darkestDay(time.Now()), weather: "average months: no real day fetched yet"}
+		wired[name] = &wiring{clock: s.TimeAt, weather: "average months: no real day fetched yet"}
 	}
 	return wired[name]
 }
@@ -93,7 +96,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 			return nil, session.NoSuchNode(name)
 		}
 		n := s.Nodes()[idx]
-		wr := wiringOf(wired, name)
+		wr := wiringOf(s, wired, name)
 		sp := s.Supply(name)
 		changed, err := apply(p, &sp, wr)
 		if err != nil {
@@ -104,9 +107,8 @@ func registerPower(st *state.Store, s *session.Sim) {
 			wr.set = true
 		}
 		// A real day wants its year of weather; fetch it once, off the store.
-		if !sp.NoPanel && sp.WeatherYear != wr.day.Year() && wr.tried != wr.day.Year() {
-			wr.weather, wr.tried = "fetching", wr.day.Year()
-			year := wr.day.Year()
+		if year := wr.sunAt(0).Year(); !sp.NoPanel && sp.WeatherYear != year && wr.tried != year {
+			wr.weather, wr.tried = "fetching", year
 			lat, lon := sp.Where(n)
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
@@ -122,7 +124,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 		return out, nil
 	})
 	s.AddChannels(func(w *state.World, n scenario.Node) []session.Reading {
-		return append(channels(s, w, n, wiringOf(wired, n.Name)), append(boardChannels(s, n), storageChannels(s, n)...)...)
+		return append(channels(s, w, n, wiringOf(s, wired, n.Name)), append(boardChannels(s, n), storageChannels(s, n)...)...)
 	})
 
 	s.AddStepHook(flatness(s, wired))
@@ -140,7 +142,7 @@ func registerPower(st *state.Store, s *session.Sim) {
 			if n.Name != name {
 				continue
 			}
-			return yearAt(s, w, n, wiringOf(wired, name), p)
+			return yearAt(s, w, n, wiringOf(s, wired, name), p)
 		}
 		return nil, session.NoSuchNode(name)
 	})
@@ -173,16 +175,28 @@ func registerPower(st *state.Store, s *session.Sim) {
 	})
 }
 
-// darkestDay is the winter solstice of the last whole year the archive holds,
-// the day a solar site is most likely to fail.
-func darkestDay(now time.Time) time.Time {
-	return time.Date(weather.LatestFullYear(now), time.December, 21, 0, 0, 0, 0, time.UTC)
+// sunAt is the day and hour whose measured light a moment of the run has. A
+// date the archive has not reached has the same day of the last whole year it
+// holds.
+func (wr *wiring) sunAt(ms float64) time.Time {
+	if !wr.day.IsZero() {
+		return wr.day.Add(time.Duration(ms) * time.Millisecond)
+	}
+	at := wr.clock(ms)
+	if last := weather.LatestFullYear(time.Now()); at.Year() > last {
+		day := at.Day()
+		if at.Month() == time.February && day == 29 {
+			day = 28
+		}
+		at = time.Date(last, at.Month(), day, at.Hour(), at.Minute(), at.Second(), 0, time.UTC)
+	}
+	return at
 }
 
 // stillWanted is whether a fetched year is still the one the node needs: the
 // same node, at the same square, on a day in that year.
 func stillWanted(s *session.Sim, d weatherDone, wr *wiring) bool {
-	if wr.day.Year() != d.year {
+	if wr.sunAt(0).Year() != d.year {
 		return false
 	}
 	for _, n := range s.Nodes() {
@@ -307,14 +321,14 @@ func applyWiring(p any, wr *wiring) (bool, error) {
 		if last := weather.LatestFullYear(time.Now()); d.Year() > last {
 			return false, fmt.Errorf("day %s: the weather archive holds whole years up to %d", v, last)
 		}
-		wr.day, changed = d.Add(wr.day.Sub(dateOf(wr.day))), true
+		wr.day, changed = d.Add(wr.sunAt(0).Sub(dateOf(wr.sunAt(0)))), true
 	}
 	if v, ok := session.StringField(p, "start"); ok && v != "" {
 		var h, m int
 		if n, _ := fmt.Sscanf(v, "%d:%d", &h, &m); n != 2 || h < 0 || h > 23 || m < 0 || m > 59 {
 			return false, fmt.Errorf("start %q: want a time of day like 22:00", v)
 		}
-		wr.day, changed = dateOf(wr.day).Add(time.Duration(h)*time.Hour+time.Duration(m)*time.Minute), true
+		wr.day, changed = dateOf(wr.sunAt(0)).Add(time.Duration(h)*time.Hour+time.Duration(m)*time.Minute), true
 	}
 	return changed, nil
 }

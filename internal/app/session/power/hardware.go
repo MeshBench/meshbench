@@ -45,10 +45,10 @@ func (wr *wiring) began(now session.HardwareSample) {
 // noteFirstReports catches every emulated board's first report as it is made.
 // Left until somebody opened the node's power, the average began at that
 // moment and said nothing about the run before it.
-func noteFirstReports(wired map[string]*wiring, nodes []scenario.Node, sample func(string) (session.HardwareSample, bool)) {
+func noteFirstReports(s *session.Sim, wired map[string]*wiring, nodes []scenario.Node, sample func(string) (session.HardwareSample, bool)) {
 	for _, n := range nodes {
 		if now, ok := sample(n.Name); ok {
-			wiringOf(wired, n.Name).began(now)
+			wiringOf(s, wired, n.Name).began(now)
 		}
 	}
 }

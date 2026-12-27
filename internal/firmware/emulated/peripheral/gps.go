@@ -69,6 +69,13 @@ func (g *GPSFeed) MoveTo(lat, lon, altM float64) {
 	g.mu.Unlock()
 }
 
+// SetTime is the date and time the next sentence carries.
+func (g *GPSFeed) SetTime(at time.Time) {
+	g.mu.Lock()
+	g.start, g.sent = at, 0
+	g.mu.Unlock()
+}
+
 // Close stops reporting and removes the socket.
 func (g *GPSFeed) Close() error {
 	select {

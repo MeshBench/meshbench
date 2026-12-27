@@ -46,7 +46,7 @@
 </script>
 
 <text x={x0 + 12} y={y0 + 18} font-size="11" fill="var(--dim)">mAh drawn · {last ? fmtT(last.t) + ' into the run' : 'not started'}</text>
-<rect x={cx} y={cy} width={cw} height={ch} rx="4" fill="#0b0a12" />
+<rect x={cx} y={cy} width={cw} height={ch} rx="4" fill="#0c0c0c" />
 {#each [0.5, 1] as f}<line x1={cx} x2={cx + cw} y1={cy + ch - f * ch} y2={cy + ch - f * ch} stroke="#2a2640" stroke-width="1" />{/each}
 <text x={cx + cw - 4} y={cy + 11} font-size="9" fill="var(--faint)" text-anchor="end">{mah(yMax)} mAh</text>
 {#if s.length > 1}

@@ -17,7 +17,7 @@
   import Device from './Device.svelte';
   import PhoneApp from './PhoneApp.svelte';
   import Widget from './Widget.svelte';
-  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, lastArchiveDay, useCapture, setWindow, fmtRun } from './bench.svelte';
+  import { W, INSTRUMENTS, SPANS, FEEDER, fed, supply, type Gen, nearestNode, wireTo, isFlat, fmtHour, replayWindow, CHEMS, USBS, PLACES, useCapture, setWindow, fmtRun } from './bench.svelte';
   import { P, push, read, runHour } from './power.svelte';
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
@@ -293,7 +293,6 @@
       </div>
 {/snippet}
 {#snippet focuser()}{#if focusable}<button type="button" class="btn" title="One device filling the bench: its screen, what it prints, its port, debugger and readings" onclick={() => (MB.focus = true)}>Focus on {MB.nodes[MB.sel].name}</button>{/if}{/snippet}
-{#snippet clock()}<span class="clockc" title="The time of day the run has reached: the sun, the traffic and the batteries all follow it, at the speed the run is played at">Run time <b>{fmtHour(W.hour)}</b> UTC</span>{/snippet}
 {#snippet count()}<span class="note" title={BV.said}>{BV.syncing ? 'Updating the board…' : real.length ? `${real.filter(n => stateOf(n.name) === 'running').length} of ${real.length} running real firmware` : ''}</span>{/snippet}
 {#snippet zoomer()}
       <button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomAt(1 / 1.25)} disabled={zoom <= ZMIN}>−</button>
@@ -307,7 +306,6 @@
     {#if S.guided}<div class="top">
       {@render starts()}
       {@render focuser()}
-      {@render clock()}
       <span class="sp"></span>
       {@render count()}
     </div>{/if}
@@ -360,7 +358,7 @@
       {#if !MB.nodes.length}<text x="500" y="290" text-anchor="middle" fill="#6A6480" font-size="16">{S.guided ? 'Drag a part from the left, or pick Start from' : 'Nothing on the bench'}</text>{/if}
     </svg>
     {#if S.guided}<div class="zoomer" role="group" aria-label="Zoom">{@render zoomer()}</div>
-    {:else}<div class="strip" role="toolbar" aria-label="The breadboard"><span class="zoomer flat" role="group" aria-label="Zoom">{@render zoomer()}</span><i></i>{@render starts()}<i></i>{@render focuser()}{@render clock()}<span class="sp"></span>{@render count()}</div>{/if}
+    {:else}<div class="strip" role="toolbar" aria-label="The breadboard"><span class="zoomer flat" role="group" aria-label="Zoom">{@render zoomer()}</span><i></i>{@render starts()}<i></i>{@render focuser()}<span class="sp"></span>{@render count()}</div>{/if}
     {#if pop && curLink}
       <div class="pop" use:floating style:left="{Math.max(8, pop.x - 130)}px" style:top="{pop.y > 330 ? Math.max(8, pop.y - 400) : pop.y + 14}px">
         <h5>{MB.nodes[curLink.i].name} and {MB.nodes[curLink.j].name}</h5>
@@ -400,8 +398,7 @@
         <label class="gl">Panel, watts<input type="number" min="0.5" max="100" step="0.5" bind:value={pw.cfg.watts} /></label>
         <PanelAim bind:facing={pw.cfg.facing} bind:tilt={pw.cfg.tilt} lat={(PLACES.find(x => x[0] === pw!.cfg.area) ?? PLACES[0])[1]} />
         <label class="gl">Where it stands<select bind:value={pw.cfg.area}>{#each PLACES as [a]}<option>{a}</option>{/each}</select></label>
-        <label class="gl">The day the run starts<input type="date" max={lastArchiveDay()} bind:value={pw.cfg.day} /></label>
-        <p class="why">{!pv ? 'Wire it to a node with a battery to see it run.' : pv.weather === 'measured' ? `That day's measured hourly sunshine at ${pw.cfg.area.split(',')[0]}, from Open-Meteo, kept on this machine.` : pv.weather === 'fetching' ? 'Fetching that year of measured sunshine…' : `No measured sunshine yet (${pv.weather.replace(/^stated months: ?/, '')}), so the usual Scottish month is used.`}
+        <p class="why">{!pv ? 'Wire it to a node with a battery to see it run.' : pv.weather === 'measured' ? `Measured hourly sunshine at ${pw.cfg.area.split(',')[0]} on ${new Date(pv.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, from Open-Meteo, kept on this machine. Change the day with the clock beside Play.` : pv.weather === 'fetching' ? 'Fetching that year of measured sunshine…' : `No measured sunshine yet (${pv.weather.replace(/^stated months: ?/, '')}), so the usual Scottish month is used.`}
           {pv ? ` At ${fmtHour(W.hour)}: ${pv.harvest_w.toFixed(2)} W.` : ''}</p>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the panel</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else if pw.type === 'graph'}
@@ -489,7 +486,6 @@
   .gl{display:flex;flex-direction:column;gap:3px;margin-top:8px;color:var(--dim);font-size:12.5px}
   .gl input{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:min(14px,var(--ctl))}
   .quick{margin-top:6px;gap:4px}.quick .chip[aria-pressed=true]{border-color:var(--crest);color:var(--ink)}
-  .clockc{white-space:nowrap;font:12.5px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}
   .gl select{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:6px 8px;color:var(--ink);font-size:min(13.5px,var(--ctl))}
   .ghostpart{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:min(999px,var(--round));padding:4px 12px;font-weight:600;font-size:13px}
 </style>

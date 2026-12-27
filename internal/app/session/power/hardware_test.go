@@ -38,8 +38,8 @@ func TestABoardIsMeasuredFromItsFirstReportNotTheFirstLook(t *testing.T) {
 			return session.HardwareSample{ChipMs: ms}, name == "Board"
 		}
 	}
-	noteFirstReports(wired, nodes, at(2000))
-	noteFirstReports(wired, nodes, at(3_600_000))
+	noteFirstReports(&session.Sim{}, wired, nodes, at(2000))
+	noteFirstReports(&session.Sim{}, wired, nodes, at(3_600_000))
 	if wired["Board"] == nil || wired["Board"].hwBase == nil || wired["Board"].hwBase.ChipMs != 2000 {
 		t.Fatalf("the board is measured from %+v, want its report at 2000 ms", wired["Board"])
 	}

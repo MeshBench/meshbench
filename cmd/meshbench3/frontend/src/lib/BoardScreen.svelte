@@ -9,7 +9,7 @@
   import type { Profile } from './emu.svelte';
   import BoardHands from './BoardHands.svelte';
 
-  let { node, api, prof, running }: { node: string; api: any; prof?: Profile; running: boolean } = $props();
+  let { node, api, prof, running, fit = false }: { node: string; api: any; prof?: Profile; running: boolean; fit?: boolean } = $props();
   let shot = $state(''), paused = $state(false), busy = false;
   const named = $derived(node);
   async function look() {
@@ -38,4 +38,4 @@
   }
 </script>
 
-<BoardHands {node} {api} {prof} {running} {shot} screen>{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></BoardHands>
+<BoardHands {node} {api} {prof} {running} {shot} {fit} screen>{#if running}<button type="button" class="btn" onclick={() => (paused = !paused)}>{paused ? 'Follow it live' : 'Hold this frame'}</button>{/if}<button type="button" class="btn ghost" disabled={!running} onclick={keep}>Save a copy…</button></BoardHands>

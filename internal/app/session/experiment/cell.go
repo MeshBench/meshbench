@@ -229,7 +229,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	// while reporting no error.
 	for name := range sessions {
 		en, _ := eng.NodeByName(name)
-		for _, msg := range companionSetup(nodeNamed(nodes, name), arm, e) {
+		for _, msg := range companionSetup(nodeNamed(nodes, name), arm, e, s.StartsAt()) {
 			if err := en.Firmware.Bridge.Type(companion.Frame(msg)); err != nil {
 				out.Err = "configuring " + name + ": " + err.Error()
 				return out

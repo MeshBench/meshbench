@@ -26,6 +26,7 @@ import (
 
 // Sim holds the engine and the scenario it was built from.
 type Sim struct {
+	clock benchClock
 	// supplies is what powers each node where it is not the stated
 	// hilltop, keyed by name; touched only on the store's goroutine.
 	supplies map[string]Supply
@@ -421,6 +422,7 @@ func (s *Sim) buildSeeded(nodes []scenario.Node, freqMHz float64, seed uint64) {
 	if !s.excessSet {
 		s.excessLossDB = DefaultExcessLossDB
 	}
+	s.clock.restart()
 	s.eng = engine.New(s.terrain(), s.EngineConfig(seed))
 	for _, n := range nodes {
 		s.eng.Add(n, nil)
@@ -441,7 +443,7 @@ func (s *Sim) EngineConfig(seed uint64) engine.Config {
 	}
 	return engine.Config{
 		FreqMHz: freq, SF: 10, BandwidthHz: 250e3, CodingRate: 1,
-		NoiseFigDB: 6, StepMs: 10, Seed: seed,
+		NoiseFigDB: 6, StepMs: 10, Seed: seed, Epoch: s.clock.startsAt(),
 		ExcessPathLossDB: s.excessLossDB,
 		PinnedLinks:      s.pinned,
 		RFMode:           rfModeOf(s.rfMode),

@@ -25,9 +25,18 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -33.
+Espressif's QEMU fork at -34.
 
 ### Added
+- **The bench clock**: the date and time a run stands for, beside Play, with the
+  time since the start, UTC and the local time at a chosen place. The nodes'
+  clocks, GPS, message stamps and the sun on every panel follow it, and it can
+  be moved forward during a run (`sim.clock`)
+- **Alphas**, on the development channel: `X.Y.Z-alpha.N`, with clients to match.
+  The version running is shown above the update controls
+- **A Breadboard skill for coding agents**, which places nodes, sets the links,
+  sends a message and puts firmware on an emulated board. The skills open the
+  window and ask first, and run without one only when somebody wants that
 - **Open a recording in Wireshark**, from Record under the map, from Explain,
   Capture, and from the message when a recording stops. It loads the dissector
   and the columns, which opening the file from the desktop does not.
@@ -230,6 +239,14 @@ Espressif's QEMU fork at -33.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- The repeaters in both Fife networks run MeshCore 1.19.0 rather than 1.17.1
+- Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
+  purple of the logo
+- A run starts at midnight on 21 December 2026 unless its clock is set, and a
+  solar panel's day is the bench clock's rather than its own
+- A device in focus is drawn as large as fits, with nothing to scroll
+- **`meshbench` on its own opens MeshBench 3** where it is installed.
+  `meshbench workbench` still opens the older window
 - **Live feed** in Run is called **Against the real network**, as in Compare: they
   are one panel
 - What went wrong stays on screen until it is closed, stacked beside any other.
@@ -268,6 +285,18 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- Backspace on an emulated T-Deck typed an "a" in firmware that reads the
+  keyboard's raw matrix, wadamesh among them
+- **The update channel can be changed from the window.** The button for early
+  releases asked for a channel the session does not have, and the panel showed
+  the channel of the last check rather than the one chosen
+- **One pre-release installs over another on Windows**, and a finished release
+  over its own pre-release on Debian and Ubuntu
+- **A command typed in a Breadboard console finds a contact by the name on
+  screen.** `msg Bob hello` was refused as an unknown contact while `contacts`
+  listed Bob
+- A Breadboard screenshot taken from a script answers the path the picture is at.
+  The folder in the answer did not exist
 - **A bad packet's result can be read where it was sent.** Fault injection said
   the node's Console showed it, and nothing did: a repeater only counts what it
   threw away. **Ask its counts** asks, and shows its answer.

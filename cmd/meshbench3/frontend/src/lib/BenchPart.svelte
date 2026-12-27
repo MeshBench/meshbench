@@ -65,7 +65,7 @@
           <div class="src" class:on={!!sp.solar}>
             <b>Solar</b>
             {#if sp.solar}
-              <span class="dim">{sp.solar.cfg.watts} W at {sp.solar.cfg.area.split(',')[0]}, from {sp.solar.cfg.day}</span>
+              <span class="dim">{sp.solar.cfg.watts} W at {sp.solar.cfg.area.split(',')[0]}</span>
               <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.solar))}>Remove</button>
             {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('solar', n.x + 90, n.y + 130, MB.sel)}>Add a panel</button>{/if}
           </div>

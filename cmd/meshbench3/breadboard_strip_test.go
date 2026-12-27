@@ -24,3 +24,14 @@ func TestStripValueLeavesFilePathsAlone(t *testing.T) {
 		t.Fatalf("stripValue = %v", got)
 	}
 }
+
+// A script asks through breadboard.do, and is told the same real path the
+// window is.
+func TestAScriptIsToldWhereTheFileIs(t *testing.T) {
+	p := "/home/x/.cache/meshbench/nodefs/Board-Hill/screen.png"
+	r := Result{OK: true, Value: stripValue(map[string]any{"node": "Board-Hill", "path": p})}
+	got := answered(r).(map[string]any)["value"].(map[string]any)
+	if got["path"] != p || got["node"] != "Hill" {
+		t.Fatalf("answered %v", got)
+	}
+}

@@ -4,7 +4,7 @@ happened, and what a node said."""
 from __future__ import annotations
 
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from . import errors
@@ -133,6 +133,31 @@ class Sim:
         """Step a paused run, which is how a command gets the time it needs to
         be answered without starting the clock."""
         self._wb.call("sim.settle", {"steps": steps})
+
+    def clock(
+        self,
+        at: str | datetime | None = None,
+        *,
+        zone: str | None = None,
+        local: bool = False,
+    ) -> dict[str, Any]:
+        """The date and time the run stands for, set first if ``at`` is given.
+
+        The nodes' own clocks, their satellite receivers and the sun follow
+        it. ``at`` is UTC unless it names an offset, or ``local`` says it is
+        the time at ``zone``. During a run it only moves forward: MeshCore
+        does not put a clock back.
+        """
+        params: dict[str, Any] = {}
+        if at is not None:
+            if isinstance(at, datetime):
+                at = at.isoformat(timespec="seconds")
+            params["at"] = at
+        if zone is not None:
+            params["zone"] = zone
+        if local:
+            params["local"] = True
+        return self._wb.call("sim.clock", params)
 
     @property
     def seed(self) -> int:

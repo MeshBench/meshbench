@@ -321,7 +321,7 @@ func (s *Store) publish() {
 		Seq:        s.seq,
 		NowMs:      s.world.NowMs,
 		Playing:    s.world.Playing,
-		RunUntilMs: s.world.RunUntilMs,
+		RunUntilMs: s.world.RunUntilMs, Clock: s.world.Clock,
 		// The declared field was never filled in, so any page saying how fast
 		// the run goes read zero and had to guess.
 		StepMs:   s.stepMs,

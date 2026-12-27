@@ -10,6 +10,9 @@ export type BNode = { k: string; x: number; y: number; name: string; build?: str
 export type Heard = { at_ms: number; from: string; snr_db: number; decoded: boolean; why: string };
 export type BLink = { ab: number; ba: number; deaf?: boolean };
 
+// MIDWINTER is when a run starts until somebody says otherwise: the day a
+// solar node is most likely to fail.
+export const MIDWINTER = '2026-12-21T00:00:00Z';
 export const MB = $state({
   nodes: [] as BNode[],
   pins: {} as Record<string, BLink>,
@@ -19,6 +22,8 @@ export const MB = $state({
   link: '' as string,
   pulses: [] as { a: number; b: number; t0: number }[],
   name: 'Breadboard 1',
+  // When this board's run starts, and the place whose local time is shown.
+  starts: MIDWINTER, zone: '',
   // pairing is a template still choosing its boards' builds; the session
   // is not told about the board until it has, or it starts a stand-in.
   pairing: false,
@@ -78,12 +83,13 @@ export const TEMPLATES: Record<string, { label: string; what: string; isolated?:
 // emptyBoard clears everything drawn: an empty breadboard is a real choice,
 // and stays empty until something is dropped on it.
 export function emptyBoard() {
-  MB.nodes = []; MB.pins = {}; MB.sel = -1; MB.link = '';
+  MB.nodes = []; MB.pins = {}; MB.sel = -1; MB.link = ''; MB.starts = MIDWINTER;
   W.list = []; W.heard = {}; W.gen = {}; W.trace = {}; W.cmp = {};
 }
 
 export function loadTemplate(id: string) {
   const t = TEMPLATES[id].make();
+  MB.starts = MIDWINTER;
   MB.nodes = t.n.map(([k, x, y, name, dev]: any) => ({ k, x, y, name, build: buildFor(k), dev, board: DEVICES.find(d => d.id === dev)?.board, devOpen: !!dev && dev !== 'p1', ox: x < 400 ? -40 : x > 600 ? 40 : 0, oy: -150 }));
  
   W.list = []; W.heard = {}; W.gen = {}; W.trace = {}; W.cmp = {};
@@ -179,13 +185,6 @@ export type Gen = { on: boolean; sent: number; file?: string; total?: number; lo
   // from and to are the window of the recorded day flown, as UTC times of day
   // like '22:00'; from is the run's zero. Absent: the whole day.
   from?: string; to?: string };
-// startClock is the time of day the run's zero stands for: a generator flying
-// its day from 22:00 starts the run at 22:00, and the sun and every clock on
-// the bench follow it.
-export function startClock() {
-  return Object.values(W.gen).find(g => g.file && g.from)?.from ?? '';
-}
-export const clockHours = (c: string) => { const [h, m] = c.split(':').map(Number); return (h || 0) + (m || 0) / 60; };
 // replayWindow is the start and end a generator's replay.frames is given.
 // Not from and to: the window reads those as node names.
 export const replayWindow = (g: Gen) => ({ ...(g.from ? { start: g.from } : {}), ...(g.to ? { end: g.to } : {}) });
@@ -238,7 +237,7 @@ export function wireTo(w: Widget, i: number, side?: Widget['side']) {
 export function addWidget(type: string, x: number, y: number, wire?: number) {
   const node = wire ?? -1;
   const id = W.seq++;
-  const cfg = type === 'graph' ? { span: 600, paused: false, stack: true, chans: [] as string[] } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], day: darkestDay(), tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
+  const cfg = type === 'graph' ? { span: 600, paused: false, stack: true, chans: [] as string[] } : type === 'battery' ? { chem: CHEMS[0][0], mah: 3000 } : type === 'solar' ? { watts: 5, area: PLACES[0][0], tilt: 60, facing: 180 } : type === 'usb' ? { src: USBS[0] } : {};
   W.list.push({ id, type, x, y, node, hist: [], cfg });
   if (type === 'traffic') W.gen[id] = newGen();
 }
@@ -253,12 +252,6 @@ export const PLACES: [string, number, number][] = [
   ['Glenrothes, Fife', 56.195, -3.177], ['Edinburgh', 55.953, -3.188], ['Aberdeen', 57.149, -2.094],
   ['Fort William', 56.819, -5.105], ['Lerwick, Shetland', 60.155, -1.145], ['London', 51.507, -0.128],
 ];
-// darkestDay is the winter solstice of the last year the weather archive
-// holds whole, the day a solar node is most likely to fail.
-export function darkestDay() {
-  return `${new Date(Date.now() - 8 * 864e5).getUTCFullYear() - 1}-12-21`;
-}
-export const lastArchiveDay = () => `${new Date(Date.now() - 8 * 864e5).getUTCFullYear() - 1}-12-31`;
 export const supply = (node: number) => ({
   batt: W.list.find(w => w.type === 'battery' && w.node === node),
   usb: W.list.find(w => w.type === 'usb' && w.node === node),
@@ -280,6 +273,8 @@ export function setWindow(g: Gen, k: 'from' | 'to', v: string) {
   const whole = k === 'from' ? v === '00:00' : v === '23:59' || v === '00:00';
   g[k] = whole || !v ? undefined : v;
   g.loaded = false; g.said = '';
+  // The run starts at the hour the day is flown from.
+  if (k === 'from') MB.starts = `${MB.starts.slice(0, 10)}T${g.from ?? '00:00'}:00Z`;
   const w = W.list.find(x => W.gen[x.id] === g);
   if (w) w.cfg = { ...w.cfg, from: g.from, to: g.to };
 }

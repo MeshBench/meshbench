@@ -43,6 +43,10 @@ type Config struct {
 	// the run in socket round trips.
 	StepMs uint32
 
+	// Epoch is the date and time the run's zero stands for. Fixed by whoever
+	// starts it and never this computer's clock, so a run repeats.
+	Epoch time.Time
+
 	// Seed makes a run reproducible, which CLAUDE.md requires.
 	Seed uint64
 

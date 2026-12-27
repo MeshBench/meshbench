@@ -333,10 +333,6 @@ func (s *Sim) ProvisionLinesFor(n scenario.Node, arm ExpArm) []state.ProvisionLi
 // info, contacts and messages are the panels' business, not the matrix's.
 func (s *Sim) NewCompanionSink(node string) io.Writer { return &compSession{node: node} }
 
-// ScenarioEpoch is the instant a scenario's clock starts from, which a run has
-// to share for two cells to be comparable at all.
-const ScenarioEpoch = scenarioEpoch
-
 // PublishCards, UpdateNodes and WipeCardsOutside are the three scenario-writing
 // helpers the firmware library needs: pinning a build changes what a node runs,
 // which is a change to the scenario and to the rows drawn from it both.

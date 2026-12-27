@@ -11,7 +11,7 @@ published, because the only place that work happens is a checkout of
 |---|---|
 {{.Table}}
 
-Both encode what silent failures taught, which is the part a fresh reading of
+They encode what silent failures taught, which is the part a fresh reading of
 the verb list will not give you.
 
 ## Installing
@@ -27,8 +27,8 @@ Code can install and update it for you:
 ```
 
 Plugin skills are namespaced by the plugin, so once it is installed they are
-called `{{.Plugin}}:meshbench-driving` and `{{.Plugin}}:meshbench-scripting`,
-not by the bare directory names. Claude loads either on its own when a task
+called `{{.Plugin}}:meshbench-driving`, `{{.Plugin}}:meshbench-breadboard` and
+`{{.Plugin}}:meshbench-scripting`, not by the bare directory names. Claude loads each on its own when a task
 matches its description; the namespaced form is what you type to ask for one
 directly.
 

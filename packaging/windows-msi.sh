@@ -43,14 +43,16 @@ python3 -c 'import PIL' 2>/dev/null || {
   exit 1
 }
 
-# A development build's suffix is not an MSI version, but its base is: the
-# pre-release of 0.0.11 installs as 0.0.11, so the MSI ordering it takes part
-# in is the one the tag means. A version that is not X.Y.Z at all is 0.0.0.
+# A pre-release's suffix is not an MSI version, but its base is: 3.0.0-alpha.2
+# installs as 3.0.0. Every alpha therefore carries one MSI version, and what
+# tells two of them apart is the ProductCode below.
 msiversion=${version%%-*}
 grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$msiversion" || msiversion=0.0.0
 
 # The ProductCode identifies this exact version and the UpgradeCode identifies
-# MeshBench. Derived from the version rather than drawn fresh each build, so
+# MeshBench. Derived from the whole version, suffix and all: two alphas that
+# shared a code would be one product to Windows, which refuses the second as
+# already installed. Derived rather than drawn fresh each build, so
 # rebuilding a version produces the same product: a random one would let the
 # same version install twice, side by side, which is the failure an installer
 # is supposed to remove rather than introduce.
@@ -58,7 +60,7 @@ upgrade=6f2a1c84-7f3b-4c9e-9a6d-0d8f5b1e2c30
 product=$(python3 -c "
 import uuid, sys
 print(uuid.uuid5(uuid.UUID('$upgrade'), sys.argv[1]).urn[9:].upper())
-" "$msiversion")
+" "$version")
 
 mkdir -p "$extra"
 # Windows wants one icon file holding every size, the way macOS wants one

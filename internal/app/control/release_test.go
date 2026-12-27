@@ -223,6 +223,18 @@ func TestThePairingRuleIsExactMatchOrAnUnstampedEnd(t *testing.T) {
 	}
 }
 
+// npm files an alpha under the alpha tag, and dev there is another release.
+func TestARefusalNamesTheTagTheClientIsUnder(t *testing.T) {
+	for ours, want := range map[string]string{
+		"0.0.11-dev.1":  "the dev tag (npm)",
+		"3.0.0-alpha.1": "the alpha tag (npm)",
+	} {
+		if said := releaseRefusal("0.5.0", ours).Error; !contains(said, want) {
+			t.Errorf("%s: want %q in %s", ours, want, said)
+		}
+	}
+}
+
 // The first development cut's refusal said "install the 0.0.11-dev.1 client",
 // and PyPI's search found no such thing, because a pre-release is handed out
 // only when asked for by exact version. The refusal from a development

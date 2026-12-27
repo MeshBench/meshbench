@@ -265,3 +265,26 @@ func TestADownloadLandsBesideTheBuildAndReplacesNothing(t *testing.T) {
 	}
 	t.Fatal("the download never finished, or never said where it went")
 }
+
+// The channel in the answer is the one chosen. It used to be the one the last
+// check asked, so an alpha that had not checked yet said it followed stable,
+// and switching appeared to do nothing.
+func TestTheStatusAnswersTheChannelChosen(t *testing.T) {
+	released(t, "v3.0.0-alpha.1")
+	st, ctx := running(t, "")
+	follows := func(want string) {
+		t.Helper()
+		got, err := st.Do(ctx, "update.status", nil)
+		if err != nil {
+			t.Fatalf("update.status: %v", err)
+		}
+		if m, _ := got.(map[string]any); m["channel"] != want {
+			t.Errorf("the status says %v, want %s", m["channel"], want)
+		}
+	}
+	follows("development")
+	if _, err := st.Do(ctx, "update.channel", map[string]any{"channel": "stable"}); err != nil {
+		t.Fatalf("update.channel: %v", err)
+	}
+	follows("stable")
+}

@@ -122,8 +122,8 @@ jobs:
               PUBLISH=no
               ;;
           esac
-          # X.Y.Z, or X.Y.Z-dev.N for the development channel, and nothing
-          # else. PEP 440 and semver spell a pre-release differently, so a
+          # X.Y.Z, or X.Y.Z-dev.N or X.Y.Z-alpha.N for the development
+          # channel, and nothing else. PEP 440 and semver spell a pre-release differently, so a
           # development build publishes under two spellings of one version:
           # X.Y.Z.devN on PyPI, where pip installs it only when asked with
           # --pre or the exact pin, and X.Y.Z-dev.N on npm under the dev
@@ -135,9 +135,9 @@ jobs:
           # workbench's refusal named a 0.0.11-dev.1 client nobody could
           # install. Stable users saw nothing; the development channel lost
           # two of its three clients.
-          echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$' || {
+          echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-(dev|alpha)\.[0-9]+)?$' || {
             echo "::error::tag ${GITHUB_REF_NAME} gives version '$VERSION';"\
-                 "this workflow publishes X.Y.Z or X.Y.Z-dev.N only, because"\
+                 "this workflow publishes X.Y.Z, X.Y.Z-alpha.N or X.Y.Z-dev.N only, because"\
                  "PEP 440 and semver disagree about how to spell anything else"
             exit 1
           }
@@ -146,6 +146,10 @@ jobs:
           case "$VERSION" in
             *-dev.*)
               PYVERSION="${VERSION%%-dev.*}.dev${VERSION##*-dev.}"
+              CHANNEL=development
+              ;;
+            *-alpha.*)
+              PYVERSION="${VERSION%%-alpha.*}a${VERSION##*-alpha.}"
               CHANNEL=development
               ;;
           esac
@@ -368,5 +372,5 @@ jobs:
           # `npm install @meshbench/client` keeps resolving to the stable
           # release and `@dev` names this one.
           tag=latest
-          case "$VERSION" in *-dev.*) tag=dev ;; esac
+          case "$VERSION" in *-dev.*) tag=dev ;; *-alpha.*) tag=alpha ;; esac
           npm publish "dist/npm/meshbench-client-$VERSION.tgz" --access public --tag "$tag"
