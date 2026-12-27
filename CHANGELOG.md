@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -33.
+Espressif's QEMU fork at -34.
 
 ### Added
 - **The bench clock**: the date and time a run stands for, beside Play, with the
