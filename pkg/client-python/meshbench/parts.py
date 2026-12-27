@@ -134,8 +134,13 @@ class Sim:
         be answered without starting the clock."""
         self._wb.call("sim.settle", {"steps": steps})
 
-    def clock(self, at: str | datetime | None = None, *, zone: str | None = None,
-              local: bool = False) -> dict[str, Any]:
+    def clock(
+        self,
+        at: str | datetime | None = None,
+        *,
+        zone: str | None = None,
+        local: bool = False,
+    ) -> dict[str, Any]:
         """The date and time the run stands for, set first if ``at`` is given.
 
         The nodes' own clocks, their satellite receivers and the sun follow
@@ -145,7 +150,9 @@ class Sim:
         """
         params: dict[str, Any] = {}
         if at is not None:
-            params["at"] = at.isoformat(timespec="seconds") if isinstance(at, datetime) else at
+            if isinstance(at, datetime):
+                at = at.isoformat(timespec="seconds")
+            params["at"] = at
         if zone is not None:
             params["zone"] = zone
         if local:

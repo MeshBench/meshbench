@@ -239,6 +239,7 @@ Espressif's QEMU fork at -34.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- The repeaters in both Fife networks run MeshCore 1.19.0 rather than 1.17.1
 - Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
   purple of the logo
 - A run starts at midnight on 21 December 2026 unless its clock is set, and a
