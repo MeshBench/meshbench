@@ -294,7 +294,17 @@ func besideBinary(p string) bool {
 	if err != nil {
 		return false
 	}
-	return underDir(p, filepath.Dir(exe)) && !underDir(p, emulated.ToolsDir())
+	return underDir(p, installDir(exe)) && !underDir(p, emulated.ToolsDir())
+}
+
+// installDir is everything that came with a binary: its own folder, or on a Mac
+// the whole application, whose emulators are in Resources and not beside it.
+func installDir(exe string) string {
+	dir := filepath.Dir(exe)
+	if contents := filepath.Dir(dir); filepath.Base(dir) == "MacOS" && filepath.Base(contents) == "Contents" {
+		return contents
+	}
+	return dir
 }
 
 // underDir reports whether a path is inside a directory, with an empty

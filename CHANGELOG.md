@@ -324,6 +324,7 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A bundled Mac download no longer says it is a compact one with emulators to fetch
 - A node moved just as its links finished measuring could keep the links of the
   place it left, until something else changed: the older result arrived last
 - A script told it was subscribed could miss an event sent at that moment, and

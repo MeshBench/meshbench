@@ -56,3 +56,15 @@ func TestAnEmptyDirectoryContainsNothing(t *testing.T) {
 		t.Error("a directory contains an empty path")
 	}
 }
+
+// A Mac application keeps its emulators in Resources, so a bundled one was
+// called compact and told to fetch what it already had.
+func TestAMacApplicationIsOneInstall(t *testing.T) {
+	contents := filepath.Join("Applications", "MeshBench.app", "Contents")
+	if got := installDir(filepath.Join(contents, "MacOS", "meshbench3")); got != contents {
+		t.Errorf("a Mac application's install is %q, not %q", got, contents)
+	}
+	if got := installDir(filepath.Join("opt", "meshbench", "meshbench3")); got != filepath.Join("opt", "meshbench") {
+		t.Errorf("a plain install is %q", got)
+	}
+}
