@@ -7,6 +7,7 @@ import { BB } from './api';
 import { MB, type BNode } from './bench.svelte';
 import { BV, stateOf } from './board.svelte';
 import { fail } from './messages.svelte';
+import { stayedUp } from './stayedup';
 import { NEEDS, offer, runNeeds } from './store.svelte';
 
 // A reply that says a line was not taken. MeshCore answers a good setting
@@ -105,12 +106,17 @@ export async function watchStarts() {
   if (playing) await BB.Do('sim.pause', {});
   // An emulated board's console drops what is typed for its first 10 to
   // 20 seconds of wall time after a boot, at any speed.
-  if (due.some(n => n.board)) { for (const n of due) n.scriptSaid = 'Waiting 20 s for its console to listen…'; await new Promise(r => setTimeout(r, 20000)); }
+  const board = due.some(n => n.board), at = BV.view?.now ?? 0;
+  if (board) for (const n of due) n.scriptSaid = 'Waiting 20 s for its console to listen…';
+  const ready = await stayedUp(due.map(n => n.name), n => stateOf(n) === 'running', board ? 20000 : 0);
+  // One that restarted meanwhile is due again when it is next up.
+  for (const n of due) if (!ready.includes(n.name)) { seen[n.name] = ''; n.scriptSaid = ''; }
   let stopped = false;
-  for (const n of due) {
+  for (const n of due.filter(n => ready.includes(n.name))) {
     const why = await runScript(n);
     if (why) { stopped = true; fail(`${n.name}'s start-up script stopped the run. ${why}`); }
   }
-  if (playing && !stopped) await BB.Do('sim.play', {});
+  // A run reset during the wait is not one to set going again.
+  if (playing && !stopped && (BV.view?.now ?? 0) >= at) await BB.Do('sim.play', {});
   busy = false;
 }

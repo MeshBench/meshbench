@@ -53,6 +53,7 @@
       "downtilt_deg",
       "polarisation",
       "feedline_db",
+      "height_m",
       "peak_dbi"
     ],
     "answers": "The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction.",
@@ -116,6 +117,11 @@
         "name": "feedline_db",
         "type": "number",
         "what": "cable and connector loss, as a positive number"
+      },
+      {
+        "name": "height_m",
+        "type": "number",
+        "what": "how high the antenna stands above the ground, in metres, up to 1000"
       }
     ],
     "returns": [
@@ -127,7 +133,8 @@
       "bearing_deg",
       "downtilt_deg",
       "polarisation",
-      "feedline_db"
+      "feedline_db",
+      "height_m"
     ],
     "answers": "What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all.",
     "example": {

@@ -135,7 +135,7 @@ func runServe(ctx context.Context, args []string) error {
 		default:
 		}
 		now := e.NowMs()
-		if err := sch.fire(e, now); err != nil {
+		if err := sch.fire(running{e}, now); err != nil {
 			return err
 		}
 		if err := e.Run(ctx, sch.nextDue(now, now+pace.stepMs())); err != nil {

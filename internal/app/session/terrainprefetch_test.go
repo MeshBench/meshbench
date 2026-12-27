@@ -1,10 +1,18 @@
 package session
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"io"
+	"net/http"
 	"testing"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/rf/terrain"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -58,4 +66,45 @@ func TestProfileTilesIsQuickAtCountryScale(t *testing.T) {
 			"become the stall", len(tiles), took)
 	}
 	t.Logf("450 nodes: %d tiles in %v", len(tiles), took)
+}
+
+// flatTiles answers every tile asked for with level ground.
+type flatTiles struct{ body []byte }
+
+func (f flatTiles) Do(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Status: "OK", Body: io.NopCloser(bytes.NewReader(f.body))}, nil
+}
+
+// The hills arrived and the network went on saying it stood on bare earth,
+// with the links it had measured there.
+func TestTheLinksAreMeasuredOverHillsJustDownloaded(t *testing.T) {
+	st, s := aNetwork(t)
+	img := image.NewNRGBA(image.Rect(0, 0, 256, 256))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.NRGBA{R: 128, A: 255}), image.Point{}, draw.Src)
+	var tile bytes.Buffer
+	if err := png.Encode(&tile, img); err != nil {
+		t.Fatal(err)
+	}
+	ts, err := terrain.NewTileStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts.Zoom, ts.HTTP, ts.Offline = terrain.DefaultZoom, flatTiles{tile.Bytes()}, true
+	s.gpuAsked, s.terr = true, ts
+	s.build(s.nodes, 869.618)
+	t.Cleanup(func() { _ = s.eng.Close() })
+	s.warm(st, 2)
+	waitWarmed(t, s, "measured with no ground")
+	if g := st.Snapshot().Ground.State; g == state.GroundTerrain {
+		t.Fatalf("with no tiles the ground is %q", g)
+	}
+	ts.Offline = false
+	if _, err := st.Do(t.Context(), "terrain.prefetch", nil); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(30 * time.Second); st.Snapshot().Ground.State != state.GroundTerrain; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("the hills are here and the ground is still %q", st.Snapshot().Ground.State)
+		}
+	}
 }

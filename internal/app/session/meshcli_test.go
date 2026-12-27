@@ -165,7 +165,7 @@ func TestTheCLITakesAnIdleServedPort(t *testing.T) {
 		t.Errorf("a listener nobody was on refused the command as served: %s", said)
 	}
 	m, _ := res.(map[string]any)
-	if m["failed"] == true && !strings.Contains(said, "no firmware") {
+	if m["failed"] == true && !strings.Contains(said, "not running") {
 		t.Errorf("refused for a reason other than the fixture's own: %v", m["reply"])
 	}
 }
@@ -220,7 +220,7 @@ func TestAFailedConnectAnswersInTheConsole(t *testing.T) {
 	if !strings.Contains(joined, "> infos") {
 		t.Errorf("the command was not echoed:\n%s", joined)
 	}
-	if !strings.Contains(joined, "no firmware") {
+	if !strings.Contains(joined, "not running") {
 		t.Errorf("the failure's reason is not in the console:\n%s", joined)
 	}
 }

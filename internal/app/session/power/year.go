@@ -35,5 +35,6 @@ func yearAt(s *session.Sim, w *state.World, n scenario.Node, wr *wiring, p any) 
 		return nil, err
 	}
 	out["soc"], out["worst_soc"], out["worst_day"], out["dead_days"] = e.SoC, e.WorstSoC, e.WorstDay, e.DeadDays
+	out["autonomy_days"] = e.AutonomyDays
 	return out, nil
 }

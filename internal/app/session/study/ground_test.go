@@ -99,6 +99,54 @@ func TestARasterOverUnchosenBareEarthIsRefused(t *testing.T) {
 	}
 }
 
+// A raster drawn over missing hills offers to fetch them: it says what the
+// ground under that same picture would cost, and still asks the one gate before
+// spending anything.
+func TestCoverageOffersTheGroundItLacked(t *testing.T) {
+	off := false
+	st, s := groundStudy(t, &off)
+	registerCoverageGround(st, s)
+	if _, err := st.Do(t.Context(), "coverage.fetch_ground", nil); err == nil {
+		t.Fatal("it offered ground for a coverage nobody had drawn")
+	}
+	if _, err := st.Do(t.Context(), "coverage.map", nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.Do(t.Context(), "coverage.fetch_ground", map[string]any{"estimate": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := got.(map[string]any)
+	if n, _ := m["to_fetch"].(int); n == 0 || m["tiles"] != m["to_fetch"] || m["allowed"] != false {
+		t.Errorf("over an empty cache every tile is missing, and downloads are off: %v", m)
+	}
+	if _, err := st.Do(t.Context(), "coverage.fetch_ground", nil); err == nil || !strings.Contains(err.Error(), "terrain.allow") {
+		t.Errorf("it fetched, or refused without naming what turns downloads on: %v", err)
+	}
+}
+
+// Drawn again, a planning question is still that question.
+func TestCoverageIsDrawnAgainAsItWasAsked(t *testing.T) {
+	for _, verb := range []string{"coverage.map", "coverage.start"} {
+		off := false
+		st, s := groundStudy(t, &off)
+		registerCoverageGround(st, s)
+		st.HandleInternal("test.drawn", func(w *state.World, _ any) (any, error) { w.Coverage = &state.Coverage{}; return nil, nil })
+		if got, err := st.Do(t.Context(), "coverage.redraw", nil); err != nil || got != nil {
+			t.Errorf("with nothing on the map: %v, %v", got, err)
+		}
+		for _, step := range []string{verb, "test.drawn"} {
+			if _, err := st.Do(t.Context(), step, nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := st.Do(t.Context(), "coverage.redraw", nil)
+		if m, _ := got.(map[string]any); err != nil || m["drawing"] != verb {
+			t.Errorf("%s was drawn again with %v, %v", verb, got, err)
+		}
+	}
+}
+
 // A raster the operator chose to run offline still runs, and carries what it
 // ran over in its own result - not only in a log line, because studies are run
 // by scripts that never read one.

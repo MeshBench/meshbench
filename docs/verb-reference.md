@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 347 verbs: 295 a script may call and
-52 the workbench calls on itself, which the socket refuses. Of those,
-347 say what they are for and 0 do not yet; the ones that
+The store registers 357 verbs: 304 a script may call and
+53 the workbench calls on itself, which the socket refuses. Of those,
+357 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -158,7 +158,7 @@ Every command this workbench has been driven with, newest last, and when the pro
 
 **Takes** nothing.
 
-**Answers** `started_ms`, `count`, `entries`. Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.
+**Answers** `started_ms`, `count`, `entries`. Each entry is a sequence number, a wall-clock time, the run's own clock when it was given (`now_ms`) and whether that clock was moving (`playing`), the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.
 
 **Example** - ask how this session got here
 
@@ -415,6 +415,42 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ## Nodes
 
+### `edit.redo`
+
+Do the last undone change again.
+
+**Takes** nothing.
+
+**Answers** `what`, `nodes`, `undo`, `redo`. Works until another change is made, which leaves nothing to redo.
+
+**Example** - undo went one step too far
+
+```json
+{"id":1,"method":"edit.redo","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("edit.redo")`
+
+### `edit.undo`
+
+Take back the last change to the network.
+
+**Takes** nothing.
+
+**Answers** `what`, `nodes`, `undo`, `redo`. Up to 50 changes back since the network was opened: nodes placed, copied, moved, removed or renamed, their boards, builds, antennas, radios and regions, pinned links, scheduled sends and checks. What was undone is in what, and undo and redo say what is next each way. A node moved back stays running; a change to which nodes there are, or what they run, starts the run again as making it did. Refused when there is nothing to undo. What a node was told over its own console is the firmware's, and is not undone.
+
+**Example** - put back a node dragged by mistake
+
+```json
+{"id":1,"method":"edit.undo","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("edit.undo")`
+
 ### `node.aim`
 
 Turn a node's antenna towards another node, and say what that won it.
@@ -448,7 +484,7 @@ Report what one node's antenna is and which way it points.
 |---|---|---|---|
 | `node` | string | required, primary | the node to ask about |
 
-**Answers** `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi`. The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction.
+**Answers** `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m`, `peak_dbi`. The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction.
 
 **Example** - ask what a node stands under and where it faces
 
@@ -686,6 +722,30 @@ Read what a node's serial port, emulator or radio model has printed.
 ```
 
 **Client** `node.output(source)`
+
+### `node.output_save`
+
+Write everything a node has printed to a file.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `to` | string | required | the file to write, replacing one already there |
+| `source` | string | optional | which voice: serial, rom, emulator, radio; serial when absent, and anything else is refused |
+
+**Answers** `node`, `source`, `lines`, `path`. The whole file rather than the tail node.output answers with. Refused where the node has printed nothing there, or its backend has no such source.
+
+**Example** - keep a board's boot messages for a bug report
+
+```json
+{"id":1,"method":"node.output_save","params":{"node":"West Lomond","to":"/tmp/west-lomond.log"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.output_save", ...)`
 
 ### `node.output_window`
 
@@ -1167,8 +1227,9 @@ Choose and aim the antenna on one node, on a kind, or on every node.
 | `downtilt_deg` | number | optional | degrees the beam is tilted below the horizon |
 | `polarisation` | string | optional | vertical, horizontal or circular |
 | `feedline_db` | number | optional | cable and connector loss, as a positive number |
+| `height_m` | number | optional | how high the antenna stands above the ground, in metres, up to 1000 |
 
-**Answers** `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`. What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all.
+**Answers** `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m`. What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all.
 
 **Example** - stand a yagi on the hill, facing down the Forth
 
@@ -1221,6 +1282,28 @@ Remove a set of nodes in one rebuild, rather than one call each rebuilding the s
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.nodes.delete()`
+
+### `nodes.duplicate`
+
+Make another of a node beside it, with the same board, build, antenna, radio and regions.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `names` | array | required, primary | the nodes to copy: a list of names, or one name |
+
+**Answers** `made`, `nodes`. Each copy stands 150 m to the south east and takes the next free name: Repeater, Repeater 2, Repeater 3. It is another device: the firmware makes its own identity, and nothing the original has stored goes with it. The copies are selected. The network is put together again, so running firmware restarts.
+
+**Example** - a second repeater like the first
+
+```json
+{"id":1,"method":"nodes.duplicate","params":{"names":["R1"]}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("nodes.duplicate", ...)`
 
 ### `nodes.keep`
 
@@ -1319,7 +1402,7 @@ Put one node down at a position, which is how a repeater a feed never carried ge
 | `height_m` | number | optional | antenna height above ground in metres; absent is 10 |
 | `tx_dbm` | number | optional | transmit power in decibel-milliwatts; absent is 22 |
 
-**Answers** `placed`, `kind`, `regions`, `board`, `nodes`. `regions` and the firmware build are inherited from the neighbours rather than left empty: a node holding a region its neighbours do not is as silent as one holding none. So is the radio: the modem most of its ten nearest neighbours are on, or EU/UK (Narrow) where none has a majority, since a node on a channel nobody else uses hears nobody. `nodes` is the whole network's count afterwards. The links are not in the answer, because measuring them is a worker's job and this returns before it.
+**Answers** `placed`, `kind`, `regions`, `board`, `nodes`. `regions` and the firmware build are inherited from the neighbours rather than left empty, and the first of its kind runs the newest build: a node holding a region its neighbours do not is as silent as one holding none. So is the radio: the modem most of its ten nearest neighbours are on, or EU/UK (Narrow) where none has a majority, since a node on a channel nobody else uses hears nobody. `nodes` is the whole network's count afterwards. The links are not in the answer, because measuring them is a worker's job and this returns before it.
 
 **Example** - put a repeater on the hill and see what it wins
 
@@ -1524,7 +1607,7 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 |---|---|---|---|
 | `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.
+**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.
 
 **Example** - see which boards can be connected over Bluetooth, and how each is
 
@@ -1781,6 +1864,22 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
 
+### `connect.list`
+
+List everything connected to a node, or waiting to be, however it is connected.
+
+**Takes** nothing.
+
+**Answers** `count`, `connections`. Each of `connections` has the `node`; `over`, which is tcp, serial, usb, phone (this computer's own Bluetooth), bluetooth (MeshBench to an emulated board's), wifi or meshbench (Messages holds the companion); `attached`, whether anything is at the other end now; `at`, the address, port or network; and `end`, the command that ends it given the node, absent where only the firmware can.
+
+**Example** - see what is holding a companion before serving it to an app
+
+```json
+{"id":1,"method":"connect.list","params":{}}
+```
+
+**Client** `wb.call("connect.list")`
+
 ### `wifi.set`
 
 Let an emulated ESP32 board's own Wi-Fi connections out through this computer, or close them again: to this computer itself and to the networks it reaches, as a phone's on a hotspot. A running board restarts to take the change, keeping its settings.
@@ -1814,7 +1913,7 @@ List the running ESP32 boards whose own Wi-Fi the workbench reaches, and what ea
 |---|---|---|---|
 | `node` | string | optional, primary | one board only; absent lists them all |
 
-**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.
+**Answers** `count`, `boards`. One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer, at the address the board itself printed where it printed one), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.
 
 **Example** - see every board's Wi-Fi
 
@@ -2635,7 +2734,7 @@ Put somebody's own build into the library, which is how a change is tested again
 
 | parameter | type | | what |
 |---|---|---|---|
-| `path` | string | required, primary | the file to import; refused when absent, and an ESP32 board's application-only .bin is refused too, because a board starts from the whole flash image |
+| `path` | string | required, primary | the file to import; refused when absent, and an ESP32 board's application-only .bin too, unless the bootloader and partition table PlatformIO leaves beside it are there to join it to, because a board starts from the whole flash image |
 | `role` | string | required | the role it is imported as; refused when absent |
 | `board` | string | optional | the board it is for; absent means a build for this machine |
 | `label` | string | optional | what the library will know it by and what a node pins; absent, it is stamped with a timestamp so a second import does not replace the first in place |
@@ -4005,6 +4104,30 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 Planned, not written: no client defines `wb.capture` yet - frame capture to a pcapng, and the Wireshark launch beside it. Call the verb itself in the meantime.
 
+### `capture.open`
+
+Open a recording in Wireshark with both dissectors loaded and the columns set, which opening the file from the desktop does not do.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `path` | string | required, primary | the .pcapng file that capture.file wrote |
+
+**Answers** `path`, `launched`, `launch_error`. `launched` false with `launch_error` saying why where Wireshark is not installed or would not start. Needs no network open. Refused where there is no file at the path.
+
+**Example** - read a recording kept earlier
+
+```json
+{"id":1,"method":"capture.open","params":{"path":"/tmp/lomond.pcapng"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.capture.open(path)`
+
+Planned, not written: no client defines `wb.capture` yet - frame capture to a pcapng, and the Wireshark launch beside it. Call the verb itself in the meantime.
+
 ### `capture.stop`
 
 Close whichever capture is running, file or stream, and say how much of the run it caught.
@@ -4116,7 +4239,7 @@ Say who relayed one message and in what order, who heard a copy and never sent o
 | `node` | string | optional, primary | the node that sent it: the newest message it started itself is taken, never its relay of somebody else's |
 | `id` | number | optional | a transmission's id instead, as the Timeline and Events give it; any copy of the message names the whole message |
 
-**Answers** `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `hops`. `relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows, and `not_relayed_why` says of each by name what is known to have ruled a relay out - the kind of node it is, a set route, a region it is not in - or that its firmware does not say; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.
+**Answers** `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `not_reached`, `hops`. `relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows, and `not_relayed_why` says of each by name what is known to have ruled a relay out - the kind of node it is, a set route, a region it is not in - or that its firmware does not say; `never_heard` was within reach of a copy and decoded none; `not_reached` is every other node, which no copy got near. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.
 
 **Example** - see who carried R3's last flood
 
@@ -4139,7 +4262,7 @@ Dissect one transmission and gather what every node did with it, and leave it as
 | parameter | type | | what |
 |---|---|---|---|
 | `id` | number | required, primary | the transmission's id; absent or zero is refused |
-| `seek` | number | optional | step this many ids at a time until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing |
+| `seek` | number | optional | step this many ids at a time from the given id, itself included, until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing |
 
 **Answers** `id`, `origin`, `heard`, `missed`, `transmissions`, `reached`. `id` is the transmission actually opened, which is not the one asked for when `seek` walked to a neighbouring one. `transmissions` counts every time the message was put on the air, so a relayed flood is told from a single advert without reading the header, and `reached` is how many distinct nodes heard any of them. Refused where no engine is built, and where nothing of that id is left in the event log.
 
@@ -4420,7 +4543,7 @@ Turn a finished stack of rasters into the three numbers the planning question wa
 
 **Takes** nothing.
 
-**Answers** `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`. `known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing.
+**Answers** `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct`. `known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing.
 
 **Client** none: the raster worker publishing the network-wide answer
 
@@ -4460,6 +4583,30 @@ Say on the status line why a raster job gave up, because a job that ends with no
 
 **Client** none: the raster worker reporting a failure
 
+### `coverage.fetch_ground`
+
+Download the ground missing under the coverage last drawn, then draw the same coverage again over it.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `estimate` | bool | optional | true to only say how many tiles are missing and roughly how big they are, starting nothing |
+
+**Answers** `tiles`, `to_fetch`, `bytes_rough`, `allowed`. `tiles` is how many the coverage stands on, `to_fetch` how many of them are not on this computer and `bytes_rough` an estimate of the download that errs high. `allowed` comes with an estimate only, and says whether terrain downloads are on. The download is the `tiles` job and can be stopped; when it finishes the coverage is drawn again with what it was first asked with. Refused before any coverage has been drawn, while another terrain download is running, and where downloads are off.
+
+**Example** - see what the missing hills would cost
+
+```json
+{"id":1,"method":"coverage.fetch_ground","params":{"estimate":true}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.study.fetch_ground()`
+
+Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
+
 ### `coverage.map`
 
 Raster where the network works rather than what one mast reaches, by pricing every repeater and room server over one shared grid and keeping the best two-way server in each cell.
@@ -4488,6 +4635,18 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `wb.study.coverage_map()`
 
 Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
+
+### `coverage.redraw`
+
+**The workbench's own callback. The socket refuses it.**
+
+Draw the coverage on the map again, asking the same question with the ground and the buildings now in force.
+
+**Takes** nothing.
+
+**Answers** `drawing`. `drawing` is the verb it was asked with. It does nothing where no coverage is on the map.
+
+**Client** none: asked by the session itself when what a path costs changes
 
 ### `coverage.resolution`
 
@@ -4553,7 +4712,7 @@ Add up the coverage picture on the map: how much of it nobody reaches, how many 
 
 **Takes** nothing.
 
-**Answers** `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`. `gap_cells` is out of `known_cells`, the cells with ground to answer for. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.
+**Answers** `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct`. `gap_cells` is out of `known_cells`, the cells with ground to answer for; `gap_pct` and `single_point_pct` are the gaps and the places that depend on one repeater as percentages of the same ground. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.
 
 **Example** - how much of the area is dark
 
@@ -4624,6 +4783,24 @@ Take a finished route search onto the world, which is the only place the paths b
 
 **Client** none: the planner publishing its answer, or why it failed
 
+### `plan.weak_points`
+
+Find the repeaters whose loss would cut other nodes off from the rest of the network, worst first.
+
+**Takes** nothing.
+
+**Answers** `weak`, `spare`, `alone`. `weak` is one row for each such repeater: its `node` name and `cut_off`, the nodes that could no longer reach the largest part of the network without it. `spare` is how many of the connected repeaters could be lost with nobody else cut off. `alone` is who cannot reach the largest part already. Only links that close in both directions count, and only repeaters pass messages on. It is worked out from the measured links rather than from a run, so it says nothing about how busy a repeater is, and it refuses while the links are still being measured.
+
+**Example** - find the repeater everything depends on
+
+```json
+{"id":1,"method":"plan.weak_points","params":{}}
+```
+
+**Client** `wb.study.weak_points()`
+
+Planned, not written: no client defines `wb.study` yet - coverage, planning and the study margin. Call the verb itself in the meantime.
+
 ### `power.weather`
 
 **The workbench's own callback. The socket refuses it.**
@@ -4647,7 +4824,7 @@ Run a year of sun and battery at one node on its own battery and panel: at the a
 | `node` | string | required, primary | the node whose site, battery and panel are used |
 | `duty_pct` | number | optional | the share of the time spent transmitting, in percent - an arm's duty_pct from experiment.results for that node; absent, the year runs at the draw this run measured instead |
 
-**Answers** `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by`. Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.
+**Answers** `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `weather_year`, `draw_ma`, `measured_by`. Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. autonomy_days is how long a full pack lasts with no sun, in the coldest month. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.
 
 **Example** - one repeater's year at the filter build's measured duty
 
@@ -4935,8 +5112,10 @@ Read a deployment's nodes and say what committing them would change, before anyt
 | parameter | type | | what |
 |---|---|---|---|
 | `url` | string | optional, primary | the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none |
+| `kind` | string | optional | what the site is: corescope, which it is taken for when absent, or beacon |
+| `token` | string | optional | the key a private Beacon asks for; not kept |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
 
 **Example** - see what a deployment holds before taking it
 
@@ -4949,6 +5128,28 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `wb.import_.fetch(url)`
 
 Planned, not written: no client defines `wb.import_` yet - bringing a real deployment in; wb.live carries the feed half of it. Call the verb itself in the meantime.
+
+### `import.file`
+
+Read node positions from a CSV, KML, KMZ or GPX file and say what committing them would change.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `path` | string | required, primary | the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind |
+
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
+
+**Example** - bring in a list of sites from a spreadsheet
+
+```json
+{"id":1,"method":"import.file","params":{"path":"/home/you/sites.csv"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("import.file", ...)`
 
 ### `import.set`
 
@@ -5312,7 +5513,7 @@ Read back the last offered-load sweep, or the last experiment's deliveries, as e
 
 **Takes** nothing.
 
-**Answers** `metric`, `seeds`, `arms`, `by_seed`. A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.
+**Answers** `metric`, `seeds`, `arms`, `by_seed`, `found`. A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. After a load sweep each arm also has `sent`, the messages offered in one run, and `each`, `each_low` and `each_high`, how many nodes each message reached, and `found` says at which rate that fell away. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.
 
 **Example** - see where the mesh stopped carrying more
 
@@ -5513,7 +5714,7 @@ Name every building pull already on this disk, so moving between environments is
 
 **Takes** nothing.
 
-**Answers** `dirs`, `current`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth.
+**Answers** `dirs`, `pulls`, `current`, `covers`. `dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `pulls` is the same downloads as rows for a person to pick from, those made for these nodes first and then the newest: `dir`, the `source` by name, when it was `fetched`, and whether it `covers` the nodes as they stand. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.
 
 **Example** - see which environments are already downloaded
 
@@ -5650,12 +5851,12 @@ State what has to be true for a run to have passed, so a scripted run ends with 
 
 | parameter | type | | what |
 |---|---|---|---|
-| `kind` | string | required, primary | what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing |
+| `kind` | string | required, primary | what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power; `receives` is whether a node, or any node, had received something by `within_ms`. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing |
 | `node` | string | optional | the node measured, for `sent`, `heard`, `duty` and `battery`; absent means every node, counted together for `sent`, and the worst one for the others. `missed` counts the whole mesh and fails if given one |
 | `at_least` | number | optional | the floor: nodes for `delivered`, transmissions for `sent`, receptions for `heard`, percent for `battery`; absent is zero, which any count clears |
 | `at_most` | number | optional | the ceiling for `sent`, which it uses in place of at_least whenever it is above zero, and for `missed` |
 | `max_pct` | number | optional | the ceiling for `duty`, in percent of the run; absent is 10, the limit the Scores panel measures against |
-| `within_ms` | number | optional | recorded on the assertion and carried in the fixture, and read by no kind this build checks |
+| `within_ms` | number | optional | the time `receives` is given, from the start of the run; no other kind reads it |
 
 **Answers** `assertions`. `assertions` is how many the scenario now carries, not the one just added.
 

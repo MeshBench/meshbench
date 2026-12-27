@@ -4,6 +4,7 @@
   // the classic app reach the same things by their old verbs.
   import { B } from './api';
   import { D, S, toast, UI, setScale, resetLayout } from './store.svelte';
+  import { AR, forget, goBackTo, keep, listArrangements } from './arrangements.svelte';
   import { pickSave } from './parts.svelte';
 
   const names = $derived(D.nodes.map(n => n.name));
@@ -12,16 +13,9 @@
   async function own() { if (node) toast((await B.OpenWindow(node, 'node')).said); }
   async function gather() { toast((await B.Gather()).said); }
 
-  let views = $state<string[]>([]);
   let vname = $state('');
-  async function list() { const r = await B.Ask('view.list', {}); views = ((r.value as any)?.views ?? []) as string[]; }
-  $effect(() => { list(); });
-  async function act(verb: string, name: string) {
-    const r = await B.Do(verb, { name });
-    if (!r.ok) toast(r.said);
-    await list();
-  }
-  async function save() { const n = vname.trim(); if (!n) return; await act('view.save', n); vname = ''; toast(`Kept this arrangement as ${n}`); }
+  $effect(() => { listArrangements(); });
+  async function save() { const n = vname.trim(); if (!n) return; await keep(n); vname = ''; }
 
   async function folder() {
     const r = await B.Ask('log.path', {});
@@ -60,8 +54,8 @@
     <input bind:value={vname} placeholder="A name, like Debugging" aria-label="Name for this arrangement" />
     <button type="submit" class="btn" disabled={!vname.trim()}>Keep</button>
   </form>
-  {#each views as v}
-    <div class="item"><span>{v}</span><button type="button" class="btn" onclick={() => act('view.load', v)}>Go to</button><button type="button" class="x" aria-label="Forget {v}" title="Forget it" onclick={() => act('view.delete', v)}>×</button></div>
+  {#each AR.names as v}
+    <div class="item"><span>{v}</span><button type="button" class="btn" onclick={() => goBackTo(v)}>Go to</button><button type="button" class="x" aria-label="Forget {v}" title="Forget it" onclick={() => forget(v)}>×</button></div>
   {/each}
   <button type="button" class="link" onclick={() => { resetLayout(); toast('The panels are back to the sizes and places they start at'); }}>Back to how it starts</button>
 </section>

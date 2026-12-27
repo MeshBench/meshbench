@@ -174,7 +174,7 @@ export class Nodes {
  *  What is left out is left alone, because "leave this" and "set it to zero"
  *  are different answers and one number cannot say both. */
 function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
-  bearingDeg, downtiltDeg, polarisation, feedlineDb } = {}) {
+  bearingDeg, downtiltDeg, polarisation, feedlineDb, heightM } = {}) {
   const p = {};
   if (pattern !== undefined) p.pattern = pattern;
   if (gainDbiPeak !== undefined) p.gain_dbi_peak = gainDbiPeak;
@@ -184,6 +184,7 @@ function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
   if (downtiltDeg !== undefined) p.downtilt_deg = downtiltDeg;
   if (polarisation !== undefined) p.polarisation = polarisation;
   if (feedlineDb !== undefined) p.feedline_db = feedlineDb;
+  if (heightM !== undefined) p.height_m = heightM;
   return p;
 }
 

@@ -68,6 +68,10 @@ type Matrix struct {
 	// on some, where the arms are alternatives. A load sweep's are not, and
 	// has none.
 	BySeed string
+	// Sent is how many messages each arm of a load sweep offered in one run,
+	// which its deliveries are read against. Nil for an experiment, whose arms
+	// all send the same ones.
+	Sent []int
 }
 
 // MatrixRow is one arm over all its seeds: the mean, and how far the runs
@@ -232,7 +236,8 @@ type Mast struct {
 
 // Import is what a fetch found, before anything is committed.
 type Import struct {
-	URL               string
+	// URL is the site, or the file's name; Kind is corescope, beacon or file.
+	URL, Kind         string
 	Records           int
 	Nodes             int
 	SkippedNoPosition int

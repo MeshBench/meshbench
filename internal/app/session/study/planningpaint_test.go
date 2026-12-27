@@ -40,14 +40,16 @@ func TestTheTotalsAreOfWhatIsDrawn(t *testing.T) {
 	if _, err := st.Do(t.Context(), "coverage.totals", nil); err == nil {
 		t.Error("totals of nothing were answered")
 	}
-	cov := &state.Coverage{Totals: &state.CoverageTotals{GapCells: 3, KnownCells: 9}}
+	cov := &state.Coverage{Totals: &state.CoverageTotals{GapCells: 3, KnownCells: 12, SinglePoint: 6}}
 	st.HandleInternal("test.draw", func(w *state.World, _ any) (any, error) { w.Coverage = cov; return nil, nil })
 	if _, err := st.Do(t.Context(), "test.draw", nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := st.Do(t.Context(), "coverage.totals", nil)
-	if m, _ := got.(map[string]any); err != nil || m["gap_cells"] != 3 || m["known_cells"] != 9 {
+	if m, _ := got.(map[string]any); err != nil || m["gap_cells"] != 3 || m["known_cells"] != 12 {
 		t.Errorf("%v, %v", got, err)
+	} else if m["gap_pct"] != 25.0 || m["single_point_pct"] != 50.0 {
+		t.Errorf("as shares of the ground: %v", got)
 	}
 }
 

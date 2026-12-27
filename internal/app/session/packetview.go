@@ -28,15 +28,15 @@ func registerPacket(st *state.Store, s *Sim) {
 		if v, ok := numField(p, "id"); ok {
 			id = uint64(v)
 		}
-		if id == 0 {
-			return nil, fmt.Errorf("packet.open needs the packet's id")
-		}
 		// seek walks to the next packet that still exists in that direction,
 		// for the view's previous/next arrows - ids are dense but a frame can
 		// be gone from the ledger.
 		seek := 0
 		if v, ok := namedNum(p, "seek"); ok {
 			seek = int(v)
+		}
+		if id == 0 && seek >= 0 {
+			return nil, fmt.Errorf("packet.open needs the packet's id")
 		}
 		pk := s.buildPacket(id)
 		for tries := 0; pk == nil && seek != 0 && tries < 50; tries++ {
@@ -46,7 +46,13 @@ func registerPacket(st *state.Store, s *Sim) {
 			id = uint64(int64(id) + int64(seek))
 			pk = s.buildPacket(id)
 		}
-		if pk == nil {
+		switch {
+		case pk != nil:
+		case seek > 0:
+			return nil, fmt.Errorf("no packet has been sent after this one yet")
+		case seek < 0:
+			return nil, fmt.Errorf("no packet before this one is kept")
+		default:
 			return nil, fmt.Errorf("packet %d is no longer in the ledger", id)
 		}
 		w.Packet = pk
@@ -263,6 +269,7 @@ func (s *Sim) buildPacket(id uint64) *state.Packet {
 		}
 	}
 	pk.RelayedBy, pk.HeardNotRelayed, pk.NeverHeard = whoRelayed(pk.Journey)
+	pk.NotReached = notReached(pk.Journey, s.nodes)
 	pk.Transmissions, pk.Reached = len(pk.Journey), reachedBy(pk)
 	pk.NotRelayedWhy = notRelayedWhy(pk, d, s.nodes, s.eng.NowMs())
 

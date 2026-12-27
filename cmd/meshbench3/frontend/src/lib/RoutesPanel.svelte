@@ -2,6 +2,7 @@
   // Paths a message could take between two nodes, picked from lists rather
   // than by clicking two dots on a crowded map. The map draws them too.
   import { D, S, toast } from './store.svelte';
+  import NoNodes from './NoNodes.svelte';
   import Act from './Act.svelte';
   import Prop from './Prop.svelte';
   import { findRoutes, brk, spot, build, type Gap, type Route } from './routes';
@@ -42,7 +43,7 @@
 </script>
 
 {#if names.length < 2}
-  <p class="dim">Needs two nodes</p>
+  <NoNodes status="Needs two nodes" />
 {:else}
   <Prop name="From"><select bind:value={from} aria-label="From" title="Where a message starts.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
   <Prop name="To"><select bind:value={to} aria-label="To" title="Where it has to arrive." onchange={() => (picked = true)}>{#each names.filter(n => n !== from) as n}<option>{n}</option>{/each}</select></Prop>

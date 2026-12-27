@@ -11,7 +11,7 @@
   let { node, api, named = false }: { node: string; api: Api; named?: boolean } = $props();
   type Link = {
     node: string; state: string; why: string; address: string; paired: boolean;
-    companion: boolean; update: string; board: string; sent?: number; total?: number; left_s?: number;
+    companion: boolean; update: string; board: string; sent?: number; total?: number; left_s?: number; needs_firmware?: boolean;
   };
   let link = $state<Link | null>(null);
   let pin = $state('');
@@ -53,7 +53,7 @@
   const held = $derived(paused && (working || updating));
   const headline = $derived(({
     open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…',
-    updating: 'Updating over Bluetooth…', updated: 'Updated over Bluetooth',
+    updating: 'Updating over Bluetooth…', updated: link?.needs_firmware ? 'New bootloader installed' : 'Updated over Bluetooth',
     failed: link?.total ? 'Update failed' : 'Not connected', closed: 'Disconnected',
   } as Record<string, string>)[link?.state ?? ''] ?? (link?.companion ? 'Not connected' : 'Bluetooth'));
   const pinOK = $derived(/^\d{6}$/.test(pin));
@@ -70,7 +70,9 @@
       {:else if working}
         <span>The board has to advertise, accept the connection and check the PIN. On an emulated board that takes a few seconds.</span>
       {:else if updating}
-        <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader${link.left_s != null ? `, about ${link.left_s < 90 ? `${Math.max(1, link.left_s)} seconds` : `${Math.round(link.left_s / 60)} minutes`} left` : ''}. A whole image takes around ten minutes, as Bluetooth is slow.` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
+        <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader${link.left_s != null ? `, about ${link.left_s < 90 ? `${Math.max(1, link.left_s)} seconds` : `${Math.round(link.left_s / 60)} minutes`} left` : ''}.${link.left_s == null ? ' A whole image takes around ten minutes, as Bluetooth is slow.' : ''}` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
+      {:else if link.needs_firmware}
+        <span>The board has no firmware now: a new bootloader arrives through the space it was in, on a real board too. Choose a build under Firmware, or send one here.</span>
       {:else if link.state === 'updated'}
         <span>The bootloader took the whole image, checked it and started the new build. It does that without resetting the board, so the board's USB console stays quiet until a reset.</span>
       {:else if link.companion}
@@ -94,16 +96,16 @@
           <button type="button" class="btn pri" disabled={!pinOK || busy} onclick={connect}>Connect</button>
         </div>
       {/if}
-      {#if link.state === 'updated'}
+      {#if link.state === 'updated' && !link.needs_firmware}
         <button type="button" class="btn pri" onclick={async () => toast((await api.Do('board.reset', { node })).said)}>Reset the board</button>
       {/if}
       {#if link.update === 'ready'}
-        <div class="row">
-          <button type="button" class="btn" onclick={update}>Update over Bluetooth…</button>
+        <div class="act">
+          <button type="button" class="btn" class:pri={link.needs_firmware} onclick={update}>Update over Bluetooth…</button>
           <span>Sends an update package, the .zip MeshCore publishes beside each nRF52 build, as a phone's DFU app does.</span>
         </div>
       {:else if link.update === 'bootloader'}
-        <div class="row">
+        <div class="act">
           <button type="button" class="btn" onclick={fetchBootloader}>Fetch the bootloader</button>
           <span>Updates over Bluetooth go to the board's own bootloader, which {node} booted without. Fetch it, then restart the node.</span>
         </div>
@@ -120,11 +122,12 @@
   .bt p b{display:flex;align-items:center;gap:6px}
   .bt span{color:var(--dim)}
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
-  i.on{background:#2EBD6B}
-  i.busy{background:#E8B04A}
+  i.on{background:var(--pass)}
+  i.busy{background:var(--warn)}
   .row{display:flex;gap:8px;align-items:center}
+  .act{display:flex;flex-direction:column;gap:6px}
   .pin{width:7.5em;font:13px var(--mono);letter-spacing:.12em;padding:5px 8px;border:1px solid var(--line);border-radius:min(6px,var(--round));background:var(--sunk);color:inherit}
   progress{width:100%;height:6px}
-  .err{color:#FF5C6C}
+  .err{color:var(--fail)}
   .btn{align-self:flex-start;flex:none}
 </style>

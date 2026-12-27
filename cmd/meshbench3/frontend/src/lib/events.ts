@@ -12,3 +12,16 @@ export const stampMs = (ms: number) => { const s = ms / 1000; return `${String(M
 export function opened<T extends Record<string, any>>(packet: T | null | undefined): T | null {
   return packet?.ID ? packet : null;
 }
+
+// beside asks for the packet before or after one: from the id next to it,
+// because the session starts looking at the id it is given.
+export const beside = (id: number, by: 1 | -1) => ({ id: String(id + by), seek: String(by) });
+
+// sender is who a message started from. An open packet is one copy of it, and
+// its Origin is whoever put that copy on the air: a relay, for all but the first.
+export const sender = (pk: { Origin: string; Journey?: { By: string }[] | null }): string => pk.Journey?.[0]?.By ?? pk.Origin;
+
+// counted is a node's own totals in the view as it stands. The nodes the page
+// keeps are only replaced when a fact about one changes, so theirs stand still.
+export const counted = (nodes: { name: string; sent?: number; heard?: number }[] | null | undefined) =>
+  new Map((nodes ?? []).map(n => [n.name, { sent: n.sent ?? 0, heard: n.heard ?? 0 }]));

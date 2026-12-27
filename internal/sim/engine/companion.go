@@ -116,8 +116,7 @@ func (e *Engine) companionNode(name string) (*Node, error) {
 		return nil, fmt.Errorf("engine: no node %q", name)
 	}
 	if n.Firmware == nil {
-		return nil, fmt.Errorf("engine: %s runs no firmware, so it has no companion "+
-			"interface to expose; start firmware first", name)
+		return nil, fmt.Errorf("%s is not running, so there is nothing for an app to connect to; press Play first", name)
 	}
 	return n, nil
 }

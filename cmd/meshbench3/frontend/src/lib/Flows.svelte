@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { place } from './placenode.svelte';
   import { goTo } from './goto.svelte';
   import { comparable } from './fwwords';
   import LinkPanel from './LinkPanel.svelte';
   // The guided goals. Every verdict here is read back from the session after
   // the verbs ran; nothing is written in advance.
   import { D, S, openForm, home, band, weakestLink, toast, ensureReady } from './store.svelte';
+  import GetHills from './GetHills.svelte';
+  import CountBuildings from './CountBuildings.svelte';
   import { B } from './api';
   import { F } from './files.svelte';
   import { db } from './decibels';
@@ -141,6 +144,9 @@
     if (S.flow === 'compare' && S.step === 1) return startCompare();
     S.step++;
   }
+  // A step that does something is pressed by its name; the rest only move on.
+  const DOES: Record<string, string> = { site: 'Place it', msg: 'Send', compare: 'Run both' };
+  const go = $derived(S.step === 1 ? DOES[S.flow] ?? 'Next' : 'Next');
 </script>
 
 {#if goal}
@@ -157,8 +163,10 @@
         {#if site < 0}<p class="note">Placing…</p>
         {:else}
           <div class="verdict" class:bad={!siteLinks.length}><b>{siteLinks.length ? `It hears ${siteLinks.length} ${siteLinks.length === 1 ? 'node' : 'nodes'}` : 'It hears nobody from here'}</b>
-            {siteLinks.filter(l => l[3] > 10).length} strongly, {siteLinks.filter(l => l[3] <= 10).length} with little to spare. Both directions have to close for a link to count.{#if D.view?.ground !== 'terrain'} <b class="bare">Worked out over flat ground: hills are not here yet, so this is the most it could be.</b>{/if}</div>
-          {#if D.view?.ground !== 'terrain'}<button type="button" class="btn" onclick={() => call('terrain.allow', { on: 'true' })}>Use the real hills</button>{/if}
+            {siteLinks.filter(l => l[3] > 10).length} strongly, {siteLinks.filter(l => l[3] <= 10).length} with little to spare. Both directions have to close for a link to count.{#if D.view?.ground !== 'terrain'} <b class="bare">{D.view?.ground === 'partial' ? 'Some of the hills are not here yet, so parts of this may do worse.' : 'Worked out over flat ground: hills are not here yet, so this is the most it could be.'}</b>{/if}</div>
+          <GetHills />
+          <CountBuildings />
+          {#if D.view?.ground === 'bare-earth'}<button type="button" class="btn" onclick={() => call('terrain.allow', { on: 'true' })}>Use the real hills</button>{/if}
           <button type="button" class="btn" onclick={() => call('coverage.compute', { node: SITE })}>Show the ground it covers</button>
           <button type="button" class="lnk" onclick={() => { S.sel = { kind: 'node', i: site }; S.flow = ''; }}>Open it as a node</button>
         {/if}
@@ -166,7 +174,7 @@
         <div class="btns"><button type="button" class="btn pri" onclick={home}>Keep it</button><button type="button" class="btn" onclick={async () => { await call('nodes.delete', { node: SITE }); S.ghost = null; S.step = 0; }}>Remove it and try another spot</button></div>
       {/if}
     {:else if S.flow === 'msg'}
-      {#if !comps.length}<p class="note">This network has no companions, and a message needs one to be sent from and one to arrive at.</p><button type="button" class="btn" onclick={() => openForm('nodes.place')}>Add a companion</button>
+      {#if !comps.length}<p class="note">This network has no companions, and a message needs one to be sent from and one to arrive at.</p><button type="button" class="btn" onclick={() => place('companion')}>Add a companion</button>
       {:else if S.step === 0}
         <label class="fld">From<select bind:value={from}>{#each comps as c}<option>{c}</option>{/each}</select></label>
         <label class="fld">Watch it arrive at<select bind:value={to}>{#each comps as c}<option>{c}</option>{/each}</select></label>
@@ -219,7 +227,7 @@
     <div class="btns nav">
       {#if S.step > 0}<button type="button" class="btn" onclick={() => S.step--}>Back</button>{/if}
       {#if S.step < goal.steps.length - 1}
-        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length) || (S.flow === 'compare' && S.step === 0 && (!bA || bA === bB))} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : 'Next'}</button>
+        <button type="button" class="btn pri" disabled={busy || (S.flow === 'site' && S.step === 0 && !S.ghost) || (S.flow === 'link' && !link) || (S.flow === 'msg' && !comps.length) || (S.flow === 'compare' && S.step === 0 && (!bA || bA === bB))} onclick={next}>{busy ? (S.flow === 'msg' ? 'Starting the firmware…' : 'Working…') : go}</button>
       {:else}<button type="button" class="btn pri" onclick={home}>Done</button>{/if}
       <button type="button" class="btn ghost" onclick={home}>Start over</button>
     </div>

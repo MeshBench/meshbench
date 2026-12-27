@@ -3,7 +3,7 @@
   // menu. Arrow keys move, right opens more, left and Escape go back.
   import { beside } from './floating';
   import { within } from './hand';
-  import { isLine, next, type Item } from './menus';
+  import { isLine, making, next, type Item } from './menus';
   import Self from './Menu.svelte';
 
   let { items, by = null, label, close, side = false, back }: { items: Item[]; by?: HTMLElement | null; label: string; close: () => void; side?: boolean; back?: () => void } = $props();
@@ -17,6 +17,18 @@
     // Pointing at it opened it already, so a click, or a touch, leaves it open.
     if (it.sub) { sub = i; return; }
     close(); it.act?.();
+  }
+  // Pointing at a line opens what it holds and shuts what another held. On the
+  // way to an open submenu the mouse crosses other lines, and those wait until
+  // it has stopped on one.
+  let was = { x: 0, y: 0 }, wait: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(wait));
+  function point(i: number) { const it = items[i]; at = i; sub = isLine(it) && it.sub && !it.off ? i : -1; }
+  function enter(i: number, e: PointerEvent) {
+    clearTimeout(wait);
+    const open = sub >= 0 && sub !== i ? lineAt(sub)?.nextElementSibling : null;
+    if (!open || !making(was, { x: e.clientX, y: e.clientY }, open.getBoundingClientRect())) return point(i);
+    wait = setTimeout(() => { if (lineAt(i)?.matches(':hover')) point(i); }, 300);
   }
   function key(e: KeyboardEvent) {
     const it = items[at];
@@ -39,13 +51,13 @@
 </script>
 
 <!-- svelte-ignore a11y_interactive_supports_focus -->
-<div bind:this={el} class="menu" role="menu" aria-label={label} use:place onkeydown={key}>
+<div bind:this={el} class="menu" role="menu" aria-label={label} use:place onkeydown={key} onpointermove={e => (was = { x: e.clientX, y: e.clientY })}>
   {#each items as it, i}
     {#if 'rule' in it}<hr />
     {:else if 'head' in it}<h5>{it.head}</h5>
     {:else}
       <button type="button" class="ln" data-i={i} tabindex={at === i ? 0 : -1} role={it.on === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.on} aria-disabled={it.off || undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? sub === i : undefined}
-        title={it.tip} class:off={it.off} onpointerenter={() => { at = i; sub = it.sub && !it.off ? i : -1; }} onclick={() => choose(i)}>
+        title={it.tip} class:off={it.off} onpointerenter={e => enter(i, e)} onclick={() => choose(i)}>
         <span class="ck">{it.on ? '✓' : ''}</span><span class="t">{it.label}{#if it.code}<code>{it.code}</code>{/if}</span>{#if it.key}<kbd>{it.key}</kbd>{/if}{#if it.sub}<span class="ar">▸</span>{/if}
       </button>
       {#if it.sub && sub === i}<Self items={it.sub} by={lineAt(i)} label={it.label} side {close} back={() => { sub = -1; go(i); }} />{/if}

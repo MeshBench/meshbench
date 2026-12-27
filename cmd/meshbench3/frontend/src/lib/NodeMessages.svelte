@@ -9,6 +9,7 @@
   import { BV } from './board.svelte';
   import CompanionSettings from './CompanionSettings.svelte';
   import Fix from './Fix.svelte';
+  import { portFree } from './portfree';
   import { apiOf, doit as run, type Info } from './nodeinfo';
 
   let { n, bench, onsend }: { n: Info; bench: boolean; onsend: (text: string, channel: string) => Promise<string> } = $props();
@@ -17,9 +18,10 @@
   const doit = (verb: string, params: Record<string, string>) => run(bench, verb, params);
   // Opening this on a running companion with nothing on its port opens its
   // chat, once per node: a page that only offers the button is a click between
-  // a person and the thing they came for. A refusal leaves the button.
+  // a person and the thing they came for. A refusal leaves the button, and so
+  // does a port given to an app: looking is not asking for it back.
   $effect(() => {
-    if (comp?.connected || n.state !== 'running' || opened.has(n.name)) return;
+    if (!portFree(comp ? [comp] : [], n.name) || n.state !== 'running' || opened.has(n.name)) return;
     opened.add(n.name);
     void api.Do('companion.connect', { node: n.name });
   });
@@ -30,6 +32,8 @@
   const scopes = $derived([...new Set([...D.nodes.flatMap(x => x.regions ?? []), ...(n.regions ?? [])].map(x => x.replace(/^#/, '')))].sort());
   const txOf = $derived((bench ? BV.view?.nodes : D.nodes)?.find(x => x.name === n.name)?.tx ?? 0);
   function addChannel() { const p = { node: n.name }; if (bench) doit('companion.add_channel', p); else act('companion.add_channel', p); }
+
+  const shut = $derived(comp?.serving ? `This node is offered to an app, at ${comp.serving.replace(/^\w+ /, '')}. Opening its chat here takes that back.` : "Nothing is holding this node's companion port yet.");
 
   let gear = $state(false), text = $state(''), to = $state('0'), last = $state('');
   // Direct messages sit under their own pill, sent to whichever contact is
@@ -50,13 +54,13 @@
 </script>
 
 {#if !S.guided && !comp?.connected}
-  {#if n.state === 'running'}<Fix status="Chat not open" why="Nothing is holding this node's companion port yet." icon="pop" word="Open" verb="companion.connect" go={() => doit('companion.connect', { node: n.name })} />
+  {#if n.state === 'running'}<Fix status="Chat not open" why={shut} icon="pop" word="Open" verb="companion.connect" go={() => doit('companion.connect', { node: n.name })} />
   {:else}<Fix status="Not running" why="{n.name} is not running: its chat opens once it is." word="Start" verb="node.start" go={() => doit('node.start', { node: n.name, wait: 'false' })} />{/if}
 {:else if !S.guided && !comp?.ready}
   <Fix status="No answer yet" why="{n.name}'s firmware has not answered on this link yet. After a build change it reconnects by itself; if this stays, reopen it." icon="reset" word="Reconnect" verb="companion.reconnect" go={() => doit('companion.reconnect', { node: n.name })} />
 {:else}
 {#if !comp?.connected}
-  <p class="plain">{n.state === 'running' ? 'Nothing is holding this node\'s companion port yet.' : `${n.name} is not running: its chat opens once it is.`}</p>
+  <p class="plain">{n.state === 'running' ? shut : `${n.name} is not running: its chat opens once it is.`}</p>
   <button type="button" class="btn" onclick={() => doit('companion.connect', { node: n.name })}>Open its chat</button>
 {:else if !comp.ready}
   <p class="plain" role="status">{n.state === 'running' ? `${n.name}'s firmware has not answered on this link yet. After a build change it reconnects by itself; if this stays, reopen it.` : `${n.name} is not running, so nothing can answer on this link.`}</p>

@@ -27,3 +27,23 @@ func TestANodeThatStartsTakesItsWarningWithIt(t *testing.T) {
 		t.Fatalf("kept %+v", w.Warnings)
 	}
 }
+
+// "download failed" stayed across the window after the same download had been
+// tried again and had landed.
+func TestAJobTriedAgainTakesItsWarningWithIt(t *testing.T) {
+	var w World
+	w.WarnOfJob("repeater", "download failed: is it offline?")
+	w.WarnOfJob("companion", "download failed: is it offline?")
+	w.StartJob(Job{ID: "repeater"})
+	if len(w.Warnings) != 1 {
+		t.Fatalf("one of the two is still to be tried again, and %d warnings stand", len(w.Warnings))
+	}
+	w.StartJob(Job{ID: "companion", Failed: true})
+	if len(w.Warnings) != 1 {
+		t.Fatal("a job that failed again took its own warning away")
+	}
+	w.StartJob(Job{ID: "companion"})
+	if len(w.Warnings) != 0 {
+		t.Fatalf("kept %+v", w.Warnings)
+	}
+}

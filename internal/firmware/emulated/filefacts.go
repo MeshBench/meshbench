@@ -36,6 +36,9 @@ type FileFacts struct {
 	// Partitions is an ESP32 image's partition table, which is what makes a
 	// whole flash image rather than an application on its own.
 	Partitions bool `json:"partitions,omitempty"`
+	// Joined marks an ESP32 application whose bootloader and partition table
+	// are beside it, as a build leaves them, so the three make a whole flash.
+	Joined bool `json:"joined,omitempty"`
 	// Package is what an update package carries, for a .zip.
 	Package []string `json:"package,omitempty"`
 	// What is the one line a person reads.
@@ -80,6 +83,7 @@ func InspectFile(path string) FileFacts {
 		return FileFacts{Format: "unknown", What: "cannot be read"}
 	}
 	f := inspectBytes(data, strings.ToLower(filepath.Ext(path)))
+	f = f.withParts(path, data)
 	f.Bytes = st.Size()
 	return f
 }

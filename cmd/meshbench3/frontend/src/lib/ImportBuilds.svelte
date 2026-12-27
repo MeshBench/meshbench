@@ -55,15 +55,15 @@
     {#each rows as r, i (r.path)}
       <div class="tr" class:off={!r.runs || skip[r.path]}>
         <input type="checkbox" aria-label={`Import ${r.file}`} disabled={!r.runs} checked={r.runs && !skip[r.path]} onchange={e => { skip[r.path] = !(e.currentTarget as HTMLInputElement).checked; choose(); }} />
-        <span class="f"><code title={r.path}>{r.file}</code><small class="dim">{r.facts.what}</small>
-          {#if !r.runs}<small class="bad">{r.why}</small>{/if}</span>
+        <span class="f"><code title={r.path}>{r.file}</code><small class={!r.runs && r.why === r.facts.what ? 'bad' : 'dim'}>{r.facts.what}</small>
+          {#if !r.runs && r.why !== r.facts.what}<small class="bad">{r.why}</small>{/if}</span>
         <span>{#if r.facts.host || !r.boards.length}<span class="dim">{where(r) || '—'}</span>
           {:else}<select aria-label={`Board for ${r.file}`} value={r.board} onchange={e => choose(i, 'board', (e.currentTarget as HTMLSelectElement).value)}>
             {#each r.boards as b}<option value={b}>{b}</option>{/each}</select>{/if}</span>
         <span><select aria-label={`Application of ${r.file}`} value={r.role} onchange={e => choose(i, 'role', (e.currentTarget as HTMLSelectElement).value)}>
           {#each ROLES as [v, l]}<option value={v}>{l}</option>{/each}</select></span>
         <span><input class="lbl" aria-label={`Label for ${r.file}`} value={r.label} onchange={e => choose(i, 'label', (e.currentTarget as HTMLInputElement).value)} /></span>
-        <span class="dim">{r.nodes.length ? r.nodes.join(', ') : r.runs && !r.taken ? 'none on this bench' : ''}
+        <span class="dim">{r.nodes.length ? r.nodes.join(', ') : r.runs && !r.taken ? 'none on the network' : ''}
           {#each byFile(r.taken) as [by, ns]}<small class="taken">{ns.join(', ')}: already given {by}, above</small>{/each}</span>
       </div>
     {:else}<p class="dim pad">Reading…</p>{/each}

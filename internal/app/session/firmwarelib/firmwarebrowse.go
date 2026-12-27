@@ -12,6 +12,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
+	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/firmware/sources"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -135,6 +136,9 @@ func expand(path string) []browseItem {
 			}
 			return nil
 		}
+		if p != path && emulated.IsESPPart(p) {
+			return nil // part of the build beside it
+		}
 		if p == path || browseExts[strings.ToLower(filepath.Ext(p))] {
 			out = append(out, browseItem{path: p})
 		}
@@ -146,7 +150,7 @@ func expand(path string) []browseItem {
 func inspectRow(nodes []scenario.Node, it browseItem) browseRow {
 	f := emulated.InspectFile(it.path)
 	r := browseRow{Path: it.path, File: filepath.Base(it.path), Facts: f, Nodes: []string{}}
-	named, _ := sources.ParseName(strings.TrimSuffix(r.File, filepath.Ext(r.File)) + ".bin")
+	named, _ := sources.NameOf(strings.TrimSuffix(it.path, filepath.Ext(it.path)) + ".bin")
 	r.Boards = boardsFor(f)
 	r.Board = it.board
 	if r.Board == "" && !f.Host {
@@ -162,6 +166,9 @@ func inspectRow(nodes []scenario.Node, it browseItem) browseRow {
 	r.Label = it.label
 	if r.Label == "" {
 		r.Label = named.Version
+	}
+	if r.Label == "" && named.Board != "" && sources.NamedByEnvironment(r.File) {
+		r.Label = "local" // named by the environment it was built in, which is its board and role
 	}
 	if r.Label == "" {
 		r.Label = strings.TrimSuffix(r.File, filepath.Ext(r.File))
@@ -251,7 +258,7 @@ func fits(nodes []scenario.Node, b, role string, host bool) []string {
 func whyNot(f emulated.FileFacts, b, role string) string {
 	switch {
 	case f.Host:
-		if why := hostWhyNot(f); why != "" {
+		if why := hostWhyNot(f, runtime.GOOS, runtime.GOARCH, linuxvm.Wanted()); why != "" {
 			return why
 		}
 	case b == "":
@@ -274,13 +281,19 @@ func whyNot(f emulated.FileFacts, b, role string) string {
 	return ""
 }
 
-// hostWhyNot is why a program for a computer will not run on this one.
-func hostWhyNot(f emulated.FileFacts) string {
-	arch := map[string]string{"amd64": "x86-64", "arm64": "arm64"}[runtime.GOARCH]
+// hostWhyNot is why a program for a computer will not run on this one, a
+// computer of the system and processor given. Where the Linux VM runs Linux
+// programs, vm, it is the VM's processor that counts and not the computer's.
+func hostWhyNot(f emulated.FileFacts, goos, goarch string, vm bool) string {
+	system := map[string]string{"linux": "Linux", "windows": "Windows", "darwin": "macOS"}
+	arch := map[string]string{"amd64": "x86-64", "arm64": "arm64"}[goarch]
 	switch {
-	case f.OS != runtime.GOOS:
-		return "a program for " + map[string]string{"linux": "Linux", "windows": "Windows", "darwin": "macOS"}[f.OS] +
-			", and this computer runs " + map[string]string{"linux": "Linux", "windows": "Windows", "darwin": "macOS"}[runtime.GOOS]
+	case f.OS == "linux" && vm:
+		if f.Chip != "x86-64" {
+			return "built for " + f.Chip + ", and the Linux virtual machine that runs Linux programs is x86-64"
+		}
+	case f.OS != goos:
+		return "a program for " + system[f.OS] + ", and this computer runs " + system[goos]
 	case f.Chip != arch && f.Chip != "universal":
 		return "built for " + f.Chip + ", and this computer is " + arch
 	}

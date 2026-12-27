@@ -178,6 +178,7 @@
     "test.clear": "wb.tests.clear()",
     "waterfall.capture": "wb.capture.waterfall(node)",
     "capture.file": "wb.capture.start(path)",
+    "capture.open": "wb.capture.open(path)",
     "capture.stop": "wb.capture.stop()",
     "capture.wireshark": "wb.capture.wireshark()",
     "links.recompute": "wb.links.recompute()",
@@ -197,12 +198,15 @@
     "project.copy": "",
     "coverage.map": "wb.study.coverage_map()",
     "coverage.resolution": "wb.study.coverage_cells = n",
+    "coverage.fetch_ground": "wb.study.fetch_ground()",
     "coverage.clear": "wb.study.clear_coverage()",
     "coverage.set": "",
     "coverage.failed": "",
+    "coverage.redraw": "",
     "energy.for_selection": "wb.study.energy()",
     "plan.routes": "wb.study.plan(a, b)",
     "plan.set": "",
+    "plan.weak_points": "wb.study.weak_points()",
     "replay.listed": "",
     "replay.fetched": "",
     "replay.reading": "",
@@ -365,7 +369,13 @@
     "firmware.source.fetched": "",
     "node.bootloader": "node.bootloader()",
     "node.bootloader_restore": "node.restore_bootloader()",
-    "node.linux": "node.linux(launch=)"
+    "node.linux": "node.linux(launch=)",
+    "edit.undo": "wb.call(\"edit.undo\")",
+    "edit.redo": "wb.call(\"edit.redo\")",
+    "nodes.duplicate": "wb.call(\"nodes.duplicate\", ...)",
+    "node.output_save": "wb.call(\"node.output_save\", ...)",
+    "import.file": "wb.call(\"import.file\", ...)",
+    "connect.list": "wb.call(\"connect.list\")"
   },
   "no_facade": {
     "warnings.raise": "the window telling the session about something it could not do at start",
@@ -381,6 +391,7 @@
     "link.profile_set": "the profile worker publishing its answer",
     "coverage.set": "the raster worker publishing its answer",
     "coverage.failed": "the raster worker reporting a failure",
+    "coverage.redraw": "asked by the session itself when what a path costs changes",
     "plan.set": "the planner publishing its answer, or why it failed",
     "replay.listed": "the observer list arriving from CoreScope",
     "replay.fetched": "a recorded day arriving from CoreScope",
@@ -469,7 +480,8 @@
       "title": "Nodes",
       "prefixes": [
         "nodes",
-        "node"
+        "node",
+        "edit"
       ]
     },
     {
@@ -477,7 +489,8 @@
       "prefixes": [
         "board",
         "bluetooth",
-        "wifi"
+        "wifi",
+        "connect"
       ]
     },
     {

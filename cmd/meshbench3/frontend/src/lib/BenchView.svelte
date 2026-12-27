@@ -2,7 +2,7 @@
   import { leaf } from './paths';
   import { plainVersion, usualBuild } from './fwwords';
   import TestBranch from './TestBranch.svelte';
-  import BenchFocus from './BenchFocus.svelte';
+  import DeviceFocus from './DeviceFocus.svelte';
   import CoreScopeDay from './CoreScopeDay.svelte';
   import CompareYear from './CompareYear.svelte';
   import BenchTray from './BenchTray.svelte';
@@ -22,6 +22,7 @@
   import PanelAim from './PanelAim.svelte';
   import { watchStarts } from './startup.svelte';
   import { sample } from './recording.svelte';
+  import { watchDrawing } from './benchedits.svelte';
   import Recorder from './Recorder.svelte';
   import { record as recordCompare, steps, exportCsv } from './compare.svelte';
   import { pickOpen } from './parts.svelte';
@@ -189,6 +190,7 @@
       }
     }
   }
+  const seen = (x: number, y: number) => { const q = inView(x, y, 0); return q.x === x && q.y === y; };
   // A part comes off the shelf by a drag onto the bench or by a click. Let go
   // anywhere else, or with Escape pressed on the way, it goes back.
   function partDown(e: PointerEvent, k: string) { if (e.button !== 0) return; partFrom = e; partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
@@ -196,11 +198,11 @@
   function partUp(e: PointerEvent) {
     if (!partDrag) return; const k = partDrag.k; partDrag = null;
     const r = svg.getBoundingClientRect();
-    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e), q = inView(p.x, p.y); addPart(k, q.x, q.y); }
-    else if (!dragged(partFrom, e)) addPart(k, undefined, undefined, true);
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e), q = inView(p.x, p.y); addPart(k, q.x, q.y, false, seen); }
+    else if (!dragged(partFrom, e)) addPart(k, undefined, undefined, true, seen);
   }
   // From the keyboard a shelf button is a click with no pointer behind it.
-  function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true); }
+  function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true, seen); }
   const hands = { down: partDown, move: partMove, up: partUp, cancel: () => { partDrag = null; }, add: partKey };
   const focusable = $derived(!!MB.nodes[MB.sel] && MB.nodes[MB.sel].k !== 'o');
   // Losing the device leaves focus, or the next one picked would jump into it.
@@ -210,7 +212,7 @@
   const menu: MenuView = {
     link: from => { const n = MB.nodes[from]; linking = { from, x: n.x, y: n.y }; toast('Click the node to link it to.'); },
     wire: w => { wiring = { id: w.id, side: undefined, x: w.x, y: w.y }; toast('Click the node to wire it to.'); },
-    addPart: (k, x, y) => addPart(k, x, y),
+    addPart: (k, x, y) => addPart(k, x, y, false, seen),
     openLink: k => { MB.link = k; MB.sel = -1; pop = { ...at }; },
     openWidget: w => (gpop = { id: w.id, ...at }),
     templates: () => (tplOpen = true),
@@ -244,7 +246,6 @@
       if (r.ok) W.heard[n.name] = (r.value as any)?.frames ?? [];
     }
   }
-  // chooseCapture picks the recorded day a generator flies.
   // playDay loads the capture onto the feeder once the board has it, and plays.
   async function playDay(g: Gen) {
     g.said = '';
@@ -267,7 +268,7 @@
   // A reloaded page takes back the drawing the bridge kept before it syncs.
   restoreDrawing();
   $effect(() => { sync(); });
-  $effect(() => { keepDrawing(drawing()); });
+  $effect(() => { const d = drawing(); keepDrawing(d); watchDrawing(d); });
   // Counted over the parts on the bench, not over what the session last had:
   // a cleared bench was still showing the last one's count.
   const real = $derived(MB.nodes.filter(n => n.k !== 'o'));
@@ -310,7 +311,7 @@
       <span class="sp"></span>
       {@render count()}
     </div>{/if}
-    <svg bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
+    <svg class="ground" bind:this={svg} viewBox="{vb.x} {vb.y} {vb.w} {vb.h}" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Breadboard" class:panning={!!pan}
       onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={letGo} oncontextmenu={context} onwheel={wheel}>
       <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--line)" /></pattern></defs>
       <rect x="-3000" y="-3000" width="7000" height="6580" fill="url(#dots)" />
@@ -428,7 +429,7 @@
       <h5>Traffic generator</h5>
       <div class="gl">Recorded capture<div class="cap"><span title={g.file}>{g.file ? leaf(g.file) : 'None chosen'}</span><button type="button" class="btn" onclick={async () => { const p = await pickOpen('A recorded day of frames', '*.csv'); if (p) useCapture(g, p); }}>Choose a CSV…</button></div></div>
       <CoreScopeDay picked={p => useCapture(g, p)} />
-      <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Without a capture the bars are only a picture of a busy day, and nothing reaches the firmware. A CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, is flown for real.'}</p>
+      <p class="why">{g.file ? `Every frame in it is flown for real, bytes unaltered, at the moment it was heard, to ${gw ? fed(gw).map(i => MB.nodes[i].name).join(' and ') || 'no repeater yet' : ''}. Each wired repeater gets the same frame at the same instant; drag the socket to another to add it, or to a wired one to take it off.` : 'Nothing is sent until a recorded day is chosen: a CSV with timestamp and raw_packet columns, like openHop\'s repeater.db export, or a day from CoreScope.'}</p>
       {#if g.file}
         <div class="win">
           <label class="gl">From<input type="time" value={g.from ?? '00:00'} onchange={e => setWindow(g, 'from', (e.target as HTMLInputElement).value)} /></label>
@@ -437,11 +438,11 @@
         <p class="why">The part of the day to fly, in UTC. The run starts at From, and the sun, the batteries and the clock start there with it.{g.loaded ? ' A change takes effect when you play from the start again.' : ''}</p>
       {/if}
       {#if g.said}<p class="why" style="color:#E23D4E">{g.said}</p>{/if}
-      <div class="btns" style="margin-top:8px"><button type="button" class="btn pri" onclick={() => (g.on ? (g.on = false) : playDay(g))}>{g.on ? 'Pause the picture' : 'Play the day'}</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
+      <div class="btns" style="margin-top:8px">{#if !g.on || !g.file}<button type="button" class="btn pri" disabled={!g.file} title={g.file ? '' : 'Choose a recorded day first'} onclick={() => playDay(g)}>Play the day</button>{/if}<button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
     </div>
   {/if}
   {#if partDrag}<div class="ghostpart" style:left="{partDrag.x}px" style:top="{partDrag.y}px">{[...PARTS.map(p => [p.k, p.name]), ...[PHONE, ...DEVICES].map(d => [d.id, d.name]), ...INSTRUMENTS.map(d => [d.id, d.name])].find(x => x[0] === partDrag!.k)?.[1] ?? partDrag.k.slice(BOARD_DEV.length).replace(/_/g, ' ')}</div>{/if}
-  {#if MB.focus && focusable}<BenchFocus onclose={() => (MB.focus = false)} />{/if}
+  {#if MB.focus && focusable}<DeviceFocus bench onclose={() => (MB.focus = false)} />{/if}
 </div>
 {#if testing}<TestBranch onclose={() => (testing = false)} />{/if}
 

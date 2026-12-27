@@ -144,12 +144,9 @@ func registerExperimentControl(st *state.Store, s *session.Sim, e *experiment) {
 		// The same argument as the sentence above it, one step earlier: this
 		// is the moment somebody commits machine time, and a spread the seeds
 		// cannot produce is worth knowing before the hour is spent rather than
-		// over the table afterwards. Only where there is more than one seed,
-		// since one seed is already reported as one draw.
-		if len(e.Seeds) > 1 && s.RFModeName() != "waveform" {
-			w.Say("sweep started in calculated mode: the seeds will not separate " +
-				"the arms, because nothing on that path is drawn per packet. " +
-				"Senders, or waveform mode, are what give a spread here")
+		// over the table afterwards.
+		if say := e.seedsMayAgree(s.RFModeName() == "waveform"); say != "" {
+			w.Say(say)
 		}
 		w.StartJob(state.Job{
 			ID: "experiment", What: "running arms", Total: e.runsTotal()})

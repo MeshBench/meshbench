@@ -3,6 +3,7 @@
   // Everything about how the map is drawn, in one strip along its foot, so
   // nothing but the network is on the map.
   import { D, S, run, toast } from './store.svelte';
+  import GetHills from './GetHills.svelte';
   import { B, BB } from './api';
   import { bestCase } from './bestcase';
   import { bar, percent } from './scale';
@@ -84,7 +85,7 @@
       </div>
     {/if}
   </span>
-  {#if MT.layers.Coverage && MT.coverage}<span class="say chip" title="{MT.coverage}. Best case: {bestCase(D.view)}."><span class="cut">{MT.coverage}</span><button type="button" aria-label="Clear the coverage" title="Clear the coverage" onclick={() => run('coverage.clear')}>×</button></span>{/if}
+  {#if MT.layers.Coverage && MT.coverage}<span class="say chip" title="{MT.coverage}. Best case: {bestCase(D.view)}."><span class="cut">{MT.coverage}</span><GetHills small /><button type="button" aria-label="Clear the coverage" title="Clear the coverage" onclick={() => run('coverage.clear')}>×</button></span>{/if}
   {#if RT.pair}
     <button type="button" class="stripm lit" aria-expanded={routing} title="Routes from {RT.pair[0]} to {RT.pair[1]}" onclick={() => (routing = !routing)}><Icon name="routes" size={14} /> {RT.busy ? 'Finding routes…' : `${RT.list.length} ${RT.list.length === 1 ? 'route' : 'routes'}`} ▾</button>
     {#if routing}<div class="pop routes" role="region" aria-label="Routes"><RouteList /></div>{/if}

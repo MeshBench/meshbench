@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/app/control"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/diag/plain"
 	"github.com/MeshBench/meshbench/internal/world/provider"
@@ -20,7 +21,9 @@ import (
 
 // importState is what has been fetched but not yet applied.
 type importState struct {
+	// url is the site it came from, or the name of the file; kind says which.
 	url      string
+	kind     string
 	records  []provider.NodeRecord
 	imported []scenario.Node
 	packets  []provider.PacketRecord
@@ -38,6 +41,7 @@ type inferReading struct {
 }
 
 func registerImport(st *state.Store, s *Sim) {
+	registerImportFetch(st, s)
 	st.Handle("import.set_source", func(w *state.World, p any) (any, error) {
 		url, _ := stringField(p, "url")
 		url, err := WebAddress(url)
@@ -47,52 +51,9 @@ func registerImport(st *state.Store, s *Sim) {
 		if s.imp == nil {
 			s.imp = &importState{}
 		}
-		s.imp.url = url
+		s.imp.url, s.imp.kind = url, importCoreScope
 		w.Say("import source: " + url)
 		return map[string]any{"url": url}, nil
-	})
-
-	st.Handle("import.fetch", func(w *state.World, p any) (any, error) {
-		url, _ := stringField(p, "url")
-		if s.imp == nil {
-			s.imp = &importState{}
-		}
-		if url != "" {
-			at, err := WebAddress(url)
-			if err != nil {
-				return nil, err
-			}
-			s.imp.url = at
-		}
-		if s.imp.url == "" {
-			return nil, fmt.Errorf("no import source set")
-		}
-		cs := &provider.CoreScope{BaseURL: s.imp.url}
-		records, err := cs.Nodes(context.Background())
-		if err != nil {
-			return nil, err
-		}
-		res, err := scenario.Import(records, importOptions(s, float64(w.MarginKm)))
-		if err != nil {
-			return nil, err
-		}
-		s.imp.records = records
-		s.imp.imported = s.imp.imported[:0]
-		for _, im := range res.Nodes {
-			s.imp.imported = append(s.imp.imported, im.Node)
-		}
-		w.Import = &state.Import{
-			URL: s.imp.url, Records: len(records), Nodes: len(res.Nodes),
-			SkippedNoPosition: res.SkippedNoPosition,
-			SkippedOutside:    res.SkippedOutside,
-			Uncertain:         res.Uncertain, Participants: res.Participants,
-		}
-		w.Say(fmt.Sprintf("fetched %d nodes, %d usable", len(records), len(res.Nodes)))
-		return map[string]any{
-			"records": len(records), "nodes": len(res.Nodes),
-			"skipped_no_position": res.SkippedNoPosition,
-			"uncertain":           res.Uncertain,
-		}, nil
 	})
 
 	st.Handle("import.commit", func(w *state.World, p any) (any, error) {
@@ -146,6 +107,9 @@ func registerImport(st *state.Store, s *Sim) {
 	st.Handle("infer.run", func(w *state.World, p any) (any, error) {
 		if s.imp == nil || s.imp.url == "" {
 			return nil, fmt.Errorf("no import source set")
+		}
+		if s.imp.kind != "" && s.imp.kind != importCoreScope {
+			return nil, control.WithCode(control.Conflict, fmt.Errorf("regions are read from a CoreScope site's traffic, and these nodes came from a %s", s.imp.kind))
 		}
 		hours := 168.0
 		if v, ok := numField(p, "hours"); ok && v > 0 {

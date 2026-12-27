@@ -8,6 +8,7 @@
 package session
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -195,15 +196,11 @@ func registerRFEnvironment(st *state.Store, s *Sim) {
 		if on, ok := boolField(p, "on"); ok && !on {
 			s.envDir = ""
 			s.envView = nil
-			if s.eng != nil {
-				s.eng.Env = nil
-				s.eng.DropLinkCache()
-				s.reFingerprint()
-			}
 			w.RFEnvironment = ""
 			s.prefs.EnvironmentDir = ""
 			_ = s.savePrefs(w)
-			w.Say("environment off - the model is bare earth again, and says so")
+			w.Say("buildings are not counted")
+			s.priceAgain(st, w, nil)
 			return map[string]any{"environment": ""}, nil
 		}
 		if dir == "" {
@@ -211,20 +208,30 @@ func registerRFEnvironment(st *state.Store, s *Sim) {
 		}
 		s.envDir = dir
 		s.envView = nil
-		store := environ.OpenTiles(dir)
-		if s.eng != nil {
-			s.eng.Env = store
-			// Every cached loss was priced without buildings; keeping any
-			// would mix two physics in one matrix.
-			s.eng.DropLinkCache()
-			s.reFingerprint()
-		}
 		w.RFEnvironment = dir
 		s.prefs.EnvironmentDir = dir
 		_ = s.savePrefs(w)
-		w.Say("environment loaded from " + dir + " - buildings now price the path in both modes")
+		w.Say("buildings are counted in every path")
+		s.priceAgain(st, w, environ.OpenTiles(dir))
 		return map[string]any{"environment": dir}, nil
 	})
+}
+
+// priceAgain measures every link, and draws the coverage on the map, with the
+// buildings now in force. The matrix was only emptied, so the links on the map
+// stayed as they were priced before until something else measured them.
+func (s *Sim) priceAgain(st *state.Store, w *state.World, env environ.Provider) {
+	if s.eng == nil {
+		return
+	}
+	s.eng.Env = env
+	// Keeping any cached loss would mix two physics in one matrix.
+	s.eng.DropLinkCache()
+	s.reFingerprint()
+	s.warm(st, len(s.nodes))
+	if w.Coverage != nil {
+		go func() { _, _ = st.Do(context.Background(), "coverage.redraw", nil) }()
+	}
 }
 
 // RFModeName is which physics this session decides reception with, as the

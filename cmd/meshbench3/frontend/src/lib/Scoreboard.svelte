@@ -1,7 +1,8 @@
 <script lang="ts">
   // Who is busiest, as the session counts it: over the whole run, or over the
   // last stretch of it.
-  import { B } from './api';
+  import { FR } from './frontrun.svelte';
+  import NextStep from './NextStep.svelte';
 
   type Score = { name: string; sent: number; heard: number; airtime_ms: number; duty_cycle_pct: number; unique_deliveries: number; redundant_relays: number; duty?: 'over' | 'near' };
   let rows = $state<Score[]>([]);
@@ -9,10 +10,10 @@
   let win = $state(0);
 
   $effect(() => {
-    const last_s = win;
+    const last_s = win, api = FR.api;
     let live = true;
     const tick = async () => {
-      const v = (await B.Ask('nodes.scores', { last_s })).value as any;
+      const v = (await api.Ask('nodes.scores', { last_s })).value as any;
       if (live && v) { rows = v.scores; limit = v.duty_limit_pct; }
     };
     tick();
@@ -41,7 +42,8 @@
         <td class="num" class:warn={!!r.duty} title={r.duty ? (r.duty === 'over' ? 'Over' : 'Near') + ' the limit' : ''}>{r.duty_cycle_pct.toFixed(1)}%{r.duty ? ` ${r.duty}` : ''}</td><td class="num">{r.unique_deliveries}</td><td class="num">{r.redundant_relays}</td></tr>
     {/each}</tbody>
   </table></div>
-{:else}<p class="note">Nobody has sent anything{win ? ' in this window' : ' yet'}</p>{/if}
+{:else if win}<p class="note">Nobody has sent anything in this window</p>
+{:else}<NextStep status="Nobody has sent anything yet" />{/if}
 
 <style>
   .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}

@@ -79,8 +79,8 @@ func registerCoverageVerbs(st *state.Store, s *session.Sim) {
 		// computed with no elevation data is mostly a statement about the
 		// tile cache, and it looks exactly like a statement about radio.
 		if cov.NoDataCells > 0 {
-			w.Say(fmt.Sprintf("coverage from %s: %d of %d cells had no elevation data",
-				cov.Node, cov.NoDataCells, cov.Cells))
+			w.Say(fmt.Sprintf("coverage from %s: the hills are missing for %.0f%% of it",
+				cov.Node, 100*float64(cov.NoDataCells)/float64(max(cov.Cells, 1))))
 		} else {
 			w.Say("coverage from " + cov.Node)
 		}

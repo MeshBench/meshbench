@@ -104,3 +104,23 @@ func importRow(ctx context.Context, st *state.Store, r browseRow, pin, apply, wa
 	}
 	return res
 }
+
+// wholeFlash is the file to import for a chosen one: itself, or where it is an
+// ESP32 application with its build's other parts beside it, the flash they
+// make together, written aside until done is called.
+func wholeFlash(path, board string) (file string, done func(), err error) {
+	if board == "" || !emulated.InspectFile(path).Joined {
+		return path, func() {}, nil
+	}
+	dir, err := os.MkdirTemp("", "meshbench-import-")
+	if err != nil {
+		return "", nil, err
+	}
+	done = func() { _ = os.RemoveAll(dir) }
+	file = filepath.Join(dir, filepath.Base(path))
+	if err := emulated.WriteJoined(path, file); err != nil {
+		done()
+		return "", nil, err
+	}
+	return file, done, nil
+}

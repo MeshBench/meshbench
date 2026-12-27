@@ -41,6 +41,7 @@ export async function openSavedBoard(name: string) {
   if (!r.ok) return toast(r.said);
   applyBoard(JSON.parse(r.value as string), name);
   BS.saved = name; F.board = true; S.lens = 'bench'; S.flow = ''; S.home = false;
+  (await import('./benchedits.svelte')).forgetDrawings();
   toast(`Opened ${name}`);
 }
 

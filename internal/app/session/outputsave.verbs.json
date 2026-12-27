@@ -1,0 +1,39 @@
+{
+  "node.output_save": {
+    "what": "write everything a node has printed to a file",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the node"
+      },
+      {
+        "name": "to",
+        "type": "string",
+        "required": true,
+        "what": "the file to write, replacing one already there"
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "what": "which voice: serial, rom, emulator, radio; serial when absent, and anything else is refused"
+      }
+    ],
+    "returns": [
+      "node",
+      "source",
+      "lines",
+      "path"
+    ],
+    "answers": "The whole file rather than the tail node.output answers with. Refused where the node has printed nothing there, or its backend has no such source.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "to": "/tmp/west-lomond.log"
+      },
+      "what": "keep a board's boot messages for a bug report"
+    }
+  }
+}

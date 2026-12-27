@@ -138,11 +138,42 @@ func TestCalibrateAddsToWhatTheResidualsWereMeasuredOn(t *testing.T) {
 			"of 20 dB and the total must keep both", s.excessLossDB)
 	}
 
+	// The difference is spent once. Correcting again before the new links are
+	// compared added the same 6 dB a second time.
+	if _, err := st.Do(ctx, "validate.calibrate", nil); err == nil {
+		t.Fatalf("corrected twice from one measurement, to %.1f dB", s.excessLossDB)
+	}
+
 	// An explicit figure stays absolute: an operator stating a total means it.
 	if _, err := st.Do(ctx, "validate.calibrate", map[string]any{"db": float64(23)}); err != nil {
 		t.Fatal(err)
 	}
 	if s.excessLossDB != 23 {
 		t.Fatalf("explicit db = %.1f, want the stated 23", s.excessLossDB)
+	}
+}
+
+// What was heard is compared with the links as they are now measured, so a
+// correction or a moved node shows its effect without fetching again.
+func TestNewLinksAreComparedWithWhatWasHeard(t *testing.T) {
+	st := state.New(10)
+	s, nodes, _ := residualsFixture()
+	Register(st, s)
+	go st.Run(t.Context())
+	st.HandleInternal("test.heard", func(w *state.World, _ any) (any, error) {
+		w.Nodes = nodes
+		w.Observed = []state.Observed{{Receiver: "charlie", Transmitter: "bravo", HasSNR: true, SNRdB: -6}}
+		return nil, nil
+	})
+	if _, err := st.Do(t.Context(), "test.heard", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ margin, median float64 }{{6, 2}, {4, 0}} {
+		if _, err := st.Do(t.Context(), "links.set", []state.Link{{A: 1, B: 2, MarginDB: c.margin, Known: true}}); err != nil {
+			t.Fatal(err)
+		}
+		if r := st.Snapshot().Residuals; r == nil || r.MedianDB != c.median {
+			t.Fatalf("at a margin of %.0f dB the comparison says %+v, want %+.0f", c.margin, r, c.median)
+		}
 	}
 }

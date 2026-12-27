@@ -156,7 +156,7 @@ func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
 		ba := linkbudget.OneWayDB(b.n, a.n, loss)
 		p := session.StateProfile(cut, a.label, b.label, ab, ba,
 			a.n.HeightAGLm, b.n.HeightAGLm, freq)
-		ground := "bare earth"
+		ground := "no buildings"
 		if priced {
 			ground = "terrain and buildings"
 		}
@@ -204,7 +204,7 @@ func registerLinkPair(st *state.Store, s *session.Sim) {
 		// answer before a warm has happened, and the profile it draws is
 		// visibly flat when there is nothing under it.
 		under := s.GroundUnder([]scenario.Node{a.n, b.n})
-		session.NoteGround(w, "link.pair", under)
+		session.NoteGround(w, under)
 		pairProfile(s, st, a, b)
 		// The two labels and the ground, and a note saying where the rest of
 		// the answer lands: the cut-through and both margins are computed on

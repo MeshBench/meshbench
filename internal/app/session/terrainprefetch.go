@@ -105,20 +105,9 @@ func registerTerrainPrefetch(st *state.Store, s *Sim) {
 		if len(w.Nodes) == 0 {
 			return nil, fmt.Errorf("no network loaded, so no area to fetch")
 		}
-		ts, ok := s.terrain().(*terrain.TileStore)
-		if !ok || ts == nil {
-			return nil, fmt.Errorf("no tile store on this machine")
-		}
 		// Asking the size first starts nothing, and is answered even with
 		// downloads off: what it would cost is what decides turning them on.
 		estimateOnly, _ := boolField(p, "estimate")
-		// One gate, named where it is: a prefetch that silently granted its
-		// own permission would be the way around the only question the
-		// application asks before spending somebody's bandwidth.
-		if ts.Offline && !estimateOnly {
-			return nil, fmt.Errorf(
-				"terrain downloads are off on this machine; terrain.allow turns them on")
-		}
 		south, north := math.Inf(1), math.Inf(-1)
 		west, east := math.Inf(1), math.Inf(-1)
 		for i := range w.Nodes {
@@ -133,62 +122,8 @@ func registerTerrainPrefetch(st *state.Store, s *Sim) {
 		south, north = south-margin, north+margin
 		west, east = west-margin, east+margin
 
-		est := ts.Estimate(south, north, west, east)
-		if estimateOnly {
-			return map[string]any{"tiles": est.Tiles, "to_fetch": est.ToFetch,
-				"bytes_rough": est.BytesRough, "allowed": !ts.Offline}, nil
-		}
-		if est.ToFetch == 0 {
-			w.Say(fmt.Sprintf("all %d tiles for this area are already cached", est.Tiles))
-			return map[string]any{"tiles": est.Tiles, "to_fetch": 0}, nil
-		}
-		if s.prefetching.Swap(true) {
-			return nil, fmt.Errorf("a prefetch is already running")
-		}
-		w.Say(fmt.Sprintf("fetching %d of %d tiles, roughly %d MB",
-			est.ToFetch, est.Tiles, est.BytesRough>>20))
-		// Cancellable, and the handle registered with the job rather than
-		// kept here: a download of a few thousand tiles is the longest thing
-		// an operator can start by accident, and the only honest way to offer
-		// a stop is to hand the store the function that performs it.
-		ctx, stop := context.WithCancel(context.Background())
-		go func() {
-			defer s.prefetching.Store(false)
-			defer stop()
-			_, _ = st.Do(ctx, "job.progress", state.Job{
-				ID: "tiles", What: terrainWords(0, est.BytesRough),
-				Total: est.ToFetch, Cancel: stop})
-			start := ts.FetchedBytes()
-			ts.OnProgress = func(done, total int) {
-				if done == 1 || done%16 == 0 || done == total {
-					_, _ = st.Do(ctx, "job.progress", state.Job{
-						ID: "tiles", What: terrainWords(ts.FetchedBytes()-start, est.BytesRough),
-						Done: done, Total: total})
-				}
-			}
-			err := ts.Prefetch(ctx, south, north, west, east)
-			ts.OnProgress = nil
-			// Outliving the cancel on purpose: the stop is the moment the
-			// operator most needs to be told what happened.
-			done, release := finishing(ctx)
-			defer release()
-			_, _ = st.Do(done, "job.done", "tiles")
-			if err != nil {
-				// A cancel is not a failure, and saying so as one would teach
-				// an operator to distrust the button they just pressed.
-				if ctx.Err() != nil {
-					_, _ = st.Do(done, "ui.said",
-						"the tile fetch was stopped; what had already arrived is cached")
-					return
-				}
-				_, _ = st.Do(done, "ui.said", "the tile fetch stopped: "+err.Error())
-				return
-			}
-			_, _ = st.Do(done, "ui.said", fmt.Sprintf(
-				"the ground under this study is cached: %d tiles", est.Tiles))
-		}()
-		return map[string]any{"tiles": est.Tiles, "to_fetch": est.ToFetch,
-			"bytes_rough": est.BytesRough}, nil
+		return s.fetchGround(st, w, [4]float64{south, north, west, east}, estimateOnly,
+			func(ctx context.Context) { _, _ = st.Do(ctx, "links.recompute", nil) })
 	})
 }
 

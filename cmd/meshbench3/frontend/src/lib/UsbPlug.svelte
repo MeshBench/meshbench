@@ -60,10 +60,10 @@
   .usb p{margin:0;display:flex;flex-direction:column;gap:2px}
   .usb p b{display:flex;align-items:center;gap:6px}
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
-  i.on{background:#2EBD6B}
+  i.on{background:var(--pass)}
   .usb span,.dim{color:var(--dim)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .err{color:#FF5C6C}
+  .err{color:var(--fail)}
   .wait{color:var(--warn)}
   a.btn{text-decoration:none}
   code{display:block;font:11.5px var(--mono);overflow-wrap:anywhere;background:var(--sunk);padding:6px 8px;border-radius:min(6px,var(--round));margin-top:4px}

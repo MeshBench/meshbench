@@ -19,6 +19,8 @@ type Warning struct {
 	ofNetwork bool
 	// notStarted is the node this says did not start, or empty.
 	notStarted string
+	// jobs are the ones that failed with these words, or none.
+	jobs []string
 }
 
 // maxWarnings bounds the list. Past this the oldest go: a mesh dying a node a
@@ -39,10 +41,15 @@ func (w *World) WarnNotStarted(node, msg string) {
 	w.warn(Warning{Text: msg, ofNetwork: true, notStarted: node})
 }
 
+// WarnOfJob is Warn for a job that failed: it goes once that job is tried again.
+func (w *World) WarnOfJob(id, msg string) { w.warn(Warning{Text: msg, jobs: []string{id}}) }
+
 func (w *World) warn(x Warning) {
 	w.Say(x.Text)
-	for _, have := range w.Warnings {
+	for i, have := range w.Warnings {
 		if have.Text == x.Text {
+			w.Warnings = slices.Clone(w.Warnings)
+			w.Warnings[i].jobs = append(slices.Clone(have.jobs), x.jobs...)
 			return
 		}
 	}
@@ -70,6 +77,26 @@ func (w *World) DismissStarted() {
 	if slices.ContainsFunc(w.Warnings, started) {
 		w.Warnings = slices.DeleteFunc(slices.Clone(w.Warnings), started)
 	}
+}
+
+// DismissOfJob puts away what was said about a job failing, unless another job
+// failed in the same words and has not been tried again.
+func (w *World) DismissOfJob(id string) {
+	about := func(x Warning) bool { return slices.Contains(x.jobs, id) }
+	if !slices.ContainsFunc(w.Warnings, about) {
+		return
+	}
+	kept := make([]Warning, 0, len(w.Warnings))
+	for _, have := range w.Warnings {
+		if about(have) {
+			have.jobs = slices.DeleteFunc(slices.Clone(have.jobs), func(j string) bool { return j == id })
+			if len(have.jobs) == 0 {
+				continue
+			}
+		}
+		kept = append(kept, have)
+	}
+	w.Warnings = kept
 }
 
 // Dismiss puts away one warning, or every one for an ID of zero, and says how

@@ -18,10 +18,14 @@
   import PanelBody from './PanelBody.svelte';
   import { menuFor, panelLabel, panelTip } from './panels.svelte';
   import BenchNode from './BenchNode.svelte';
+  import { watchBench } from './board.svelte';
+  import { editKey } from './edits.svelte';
 
   let { show, node }: { show: string; node: string } = $props();
   load();
   onMount(() => { const undress = wear(); return undress; });
+  // The Breadboard's own drawing is in the main window; what its run did is not.
+  if (show === 'bench-dock') watchBench();
   // The one panel this window is for.
   const panel = $derived(show === 'item' ? `${S.mode}:${S.item}` : 'props');
   const ofNode = $derived(show === 'node' || show === 'output');
@@ -42,7 +46,7 @@
 <div class="solo">
   {#if !D.ready}<p class="note">Opening…</p>
   {:else if show === 'item'}<div class="one">{@render one()}</div>
-  {:else if show === 'dock'}<Dock alone />
+  {:else if show.endsWith('dock')}<Dock alone />
   {:else if show === 'map'}<div class="map"><MapView /></div>
   {:else if show.startsWith('bench-')}<BenchNode {node} output={show === 'bench-output'} />
   {:else if !here}<p class="note">{node} is not in the open network any more.</p>
@@ -50,6 +54,7 @@
   {:else if S.guided}<Inspector />
   {:else}<div class="one">{@render one()}</div>{/if}
 </div>
+<svelte:window onkeydown={e => { if (!show.startsWith('bench-')) editKey(e); }} />
 <ContextMenu />
 <VerbForm />
 <NeedsDialog />

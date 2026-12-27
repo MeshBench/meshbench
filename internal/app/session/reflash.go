@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -46,21 +47,19 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 			_ = err
 		}
 		announce("starting")
-		// A start of the whole mesh already under way refuses a single node,
-		// and the change used to stop there: the node had been stopped, was
-		// marked as down on purpose, and stayed "off: stopped, or out of
-		// power" until somebody started it by hand. It waits its turn instead.
-		for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
-			time.Sleep(reflashWaitStep)
-		}
-		// That start may have brought this node up too. On the build asked for,
-		// the change is done; on the one before it, it still has to be made.
 		if err := s.bringUpOn(ctx, eng, name, seed); err != nil {
 			s.setState(name, "")
 			// Not down on purpose: it was meant to come back up, so the next
 			// Play or Start brings it, rather than treating it as switched off.
 			if eng != nil {
 				eng.KeepDown(name, false)
+			}
+			// The network was changed under it, which is somebody still building
+			// their bench. The build is chosen, and the next start uses it.
+			if errors.Is(err, engine.ErrClosedDuringAttach) {
+				_, _ = st.Do(ctx, "node.reflashed", map[string]any{
+					"node": name, "message": fmt.Sprintf("%s runs %s when it next starts", name, b.Describe())})
+				return
 			}
 			_, _ = st.Do(ctx, "node.reflash_failed", map[string]any{
 				"node": name, "reason": fmt.Sprintf("%s did not start on %s: %v", name, b.Describe(), err)})
@@ -73,9 +72,20 @@ func (s *Sim) Reflash(ctx context.Context, st *state.Store, name string, b Build
 		// refreshed a node called "GM0KVE", which is nothing, and the node
 		// list kept the build it had before.
 		_, _ = st.Do(ctx, "node.reflashed", map[string]any{
-			"node": name, "message": name + " now runs " + b.Describe()})
+			"node": name, "message": name + " now runs " + s.runningBuild(eng, name, b)})
 	}()
 	return nil
+}
+
+// runningBuild names the build a node came up on, which is a later choice than
+// asked where one was made while it was starting.
+func (s *Sim) runningBuild(eng *engine.Engine, name string, asked Build) string {
+	if n, ok := eng.NodeByName(name); ok {
+		if with, up := eng.StartedWith(n); up && with.Version != "" {
+			asked.Version, asked.Board = with.Version, with.Board
+		}
+	}
+	return asked.Describe()
 }
 
 // runsBuild is whether a node is up on the build it is now set to run.
@@ -91,12 +101,38 @@ func runsBuild(eng *engine.Engine, name string) bool {
 	return ok && with == n.Spec().Firmware
 }
 
-// bringUpOn starts a node on the build it is now set to run, stopping it first
-// if it is up on another.
-func (s *Sim) bringUpOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
-	if runsBuild(eng, name) {
-		return nil
+// errMeshStarting is a single node refused because every node is being started.
+var errMeshStarting = errors.New("cannot start while the firmware is starting: ask again once it has")
+
+// awaitStart waits, within reason, for a start of the whole mesh to finish.
+//
+// One already under way refuses a single node, and a build change used to stop
+// there: the node had been stopped, was marked as down on purpose, and stayed
+// "off: stopped, or out of power" until somebody started it by hand.
+func (s *Sim) awaitStart() {
+	for i := 0; s.starting.Load() && i < reflashWaitSteps; i++ {
+		time.Sleep(reflashWaitStep)
 	}
-	_ = stopNodeOn(eng, name) // not running is not a failure: see Reflash
-	return s.startNodeOn(ctx, eng, name, seed)
+}
+
+// bringUpOn starts a node on the build it is now set to run, stopping it first
+// if it is up on another. A start already under way when the build was chosen
+// brings the node up on the build before it, so what came up is looked at
+// again; a few turns are enough, and somebody choosing builds faster than a
+// board boots is left on the last start rather than waited on for ever.
+func (s *Sim) bringUpOn(ctx context.Context, eng *engine.Engine, name string, seed uint64) error {
+	for range 4 {
+		s.awaitStart()
+		if runsBuild(eng, name) {
+			break
+		}
+		_ = stopNodeOn(eng, name) // not running is not a failure: see Reflash
+		// A mesh start that began in between takes the node with it, so its
+		// refusal is a turn to wait, not an answer.
+		if err := s.startNodeOn(ctx, eng, name, seed); err != nil && !errors.Is(err, errMeshStarting) {
+			return err
+		}
+	}
+	eng.KeepDown(name, false) // up, so its radio is on
+	return nil
 }

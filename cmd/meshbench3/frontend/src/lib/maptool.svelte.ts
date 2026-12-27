@@ -11,6 +11,7 @@ export const MT = $state({
   kinds: [] as string[], // kind groups shown at full strength; empty is all
   only: -1, // a node whose hearers are the only ones not dimmed
   name: '', // a name filter from search
+  among: [] as string[], // the only nodes a panel wants at full strength; empty is all
   pts: [] as [number, number][], // measure, lat and lon
   box: null as null | { x0: number; y0: number; x1: number; y1: number },
   drag: null as null | { i: number; lat: number; lon: number },
@@ -20,6 +21,7 @@ export const MT = $state({
   measured: null as null | { km: number; bearing: number },
   coverage: '', // what the coverage drawn is of, empty when there is none
   covKey: [] as { colour: string; says: string }[], // what its colours mean
+  put: 0, // bumped as a node is added, so the view is left where it is
   centre: 0, // bumped to ease the map onto the selected node
   // What the map draws, by the names its buttons show.
   layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,
@@ -28,13 +30,22 @@ export const MT = $state({
 let map: maplibregl.Map | null = null;
 export function setMap(m: maplibregl.Map | null) { map = m; MT.up = !!m; }
 
-// bounds is every node, or Scotland when there are none to fit.
+// showArea brings the whole study area into view.
+export function showArea() {
+  const a = D.view?.area;
+  if (map && a?.length) map.fitBounds([[a[0], a[1]], [a[2], a[3]]], { padding: 40, duration: 600 });
+}
+
+// bounds is every node; with none, the study area; with neither, Scotland.
 export function bounds(): [[number, number], [number, number]] {
-  if (!D.nodes.length) return [[-7.6, 54.6], [-0.7, 58.7]];
+  const a = D.view?.area;
+  if (!D.nodes.length) return a?.length ? [[a[0], a[1]], [a[2], a[3]]] : [[-7.6, 54.6], [-0.7, 58.7]];
   const lo = D.nodes.map(n => n.lon), la = D.nodes.map(n => n.lat);
   return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
 }
-const WHOLE = { padding: 50 };
+// A village's own outline is a few streets, so nothing is fitted closer than
+// the hills round it.
+const WHOLE = { padding: 50, maxZoom: 13 };
 export const zoomNow = () => map?.getZoom() ?? 0;
 export const theMap = () => map;
 // seen keeps where the camera is for the strip under the map.
@@ -81,6 +92,7 @@ export function dimmed(i: number, near: Set<number> | null): boolean {
   if (!n) return false;
   if (MT.kinds.length && !GROUPS.some(([g, , f]) => MT.kinds.includes(g) && f(n.kind))) return true;
   if (near && !near.has(i)) return true;
+  if (MT.among.length && !MT.among.includes(n.name)) return true;
   if (MT.name && !n.name.toLowerCase().includes(MT.name.toLowerCase())) return true;
   return false;
 }

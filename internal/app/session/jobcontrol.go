@@ -19,7 +19,7 @@ func registerJobControl(st *state.Store) {
 			return nil, wrongCallback("job.progress")
 		}
 		if j.Failed {
-			w.Warn(j.What)
+			w.WarnOfJob(j.ID, j.What)
 		}
 		for i := range w.Jobs {
 			if w.Jobs[i].ID == j.ID {

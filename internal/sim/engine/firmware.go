@@ -58,8 +58,10 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 	// its turn. Starting a hundred processes for it now would start a hundred
 	// nothing will ever tick, close, or count.
 	if e.isClosed() {
-		return errClosedDuringAttach
+		return ErrClosedDuringAttach
 	}
+	waits, stop := e.untilClosed(ctx)
+	defer stop()
 
 	e.mu.Lock()
 	nodes := make([]*Node, len(e.nodes))
@@ -154,11 +156,15 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 	// work attaches one node. The caller has already filtered to nodes that
 	// need firmware, so there is nothing to skip here.
 	work := func(i int, n *Node) {
+		// The node as it was when its start began. A boot takes seconds, and a
+		// change made during it is for the next start, not a description of
+		// this one.
+		spec := n.Spec()
 		// Checked again here, and once more when the node is handed over: an
 		// attach of a national fixture is minutes of work, and the engine can
 		// go away at any point during it.
 		if e.isClosed() {
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, errClosedDuringAttach))
+			fail(fmt.Errorf("%s: %w", spec.Name, ErrClosedDuringAttach))
 			return
 		}
 		// A seed per node, derived from the run's seed and the node's index.
@@ -169,7 +175,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// not a switch on a node type: the scenario says which firmware is
 		// loaded, and that is the whole of what makes a node a repeater rather
 		// than a companion.
-		role := n.specRef().Application()
+		role := spec.Application()
 		// One resolve per distinct build, not per node. Six hundred repeaters
 		// share one binary; resolving each separately made six hundred GitHub
 		// API calls, and the unauthenticated rate limit turned node 61 onward
@@ -180,51 +186,52 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// global mode - a scenario mixing the two is the point of having both.
 		var backend firmware.Backend
 		var stderr io.Writer
-		if n.specRef().Firmware.Emulated() {
-			em, err := emulatedBackend(n.Spec(), e.Config.UnverifiedWiring, e.Config.Seed)
+		if spec.Firmware.Emulated() {
+			//nolint:contextcheck // the board's sockets last as long as the board, not the start
+			em, err := emulatedBackend(spec, e.Config.UnverifiedWiring, e.Config.Seed)
 			if err != nil {
-				fail(fmt.Errorf("%s: %w", n.specRef().Name, err))
+				fail(fmt.Errorf("%s: %w", spec.Name, err))
 				return
 			}
-			if d, ok := e.Debugging(n.specRef().Name); ok {
+			if d, ok := e.Debugging(spec.Name); ok {
 				em.GDBPort, em.GDBWait = d.GDBPort, d.Wait
 			}
-			em.Bootloader = e.takeBootloader(n.specRef().Name)
+			em.Bootloader = e.takeBootloader(spec.Name)
 			backend = em
 		} else {
-			key := string(role) + "@" + n.specRef().Firmware.Version
+			key := string(role) + "@" + spec.Firmware.Version
 			path, ok := resolved[key]
 			if !ok {
 				// Its build did not resolve above. One node's missing build
 				// must not abandon the other two hundred.
-				fail(fmt.Errorf("%s: no build for %s", n.specRef().Name, key))
+				fail(fmt.Errorf("%s: no build for %s", spec.Name, key))
 				return
 			}
 			// The firmware's own diagnostics are the only window into a native
 			// node, and discarding them meant a node that stopped ticking left
 			// nothing behind to say why. An emulated node keeps console.log
 			// beside it for the same reason; this is the native equivalent.
-			dir := firmware.NodeWorkDir(n.specRef().Name)
+			dir := firmware.NodeWorkDir(spec.Name)
 			if err := os.MkdirAll(dir, 0o755); err == nil {
 				if f, err := os.Create(filepath.Join(dir, "stderr.log")); err == nil {
 					stderr = f
 				}
 			}
-			backend = e.nativeBackend(n.specRef(), path, dir, stderr, seed)
+			backend = e.nativeBackend(&spec, path, dir, stderr, seed)
 		}
-		fw, err := firmware.Start(ctx, n.specRef().Name, backend)
+		fw, err := firmware.Start(ctx, spec.Name, backend)
 		if err != nil {
 			firmware.CloseLog(stderr)
-			fail(fmt.Errorf("start %s: %w", n.specRef().Name, err))
+			fail(fmt.Errorf("start %s: %w", spec.Name, err))
 			return
 		}
 		// Start returns once the process exists, not once it has connected. The
 		// engine ticks immediately afterwards, and a tick to a bridge with
 		// nothing on the other end fails — so the wait is not a convenience,
 		// it is the difference between working and not.
-		if err := waitAttached(ctx, fw, attachBudget(workers)); err != nil {
+		if err := waitAttached(waits, fw, attachBudget(workers)); err != nil {
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, err))
+			fail(fmt.Errorf("%s: %w", spec.Name, e.whyNotStarted(err)))
 			return
 		}
 
@@ -255,22 +262,22 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// simulated millisecond costs far more CPU than the old stub did. A
 		// timeout sized for that stub failed every node in a 154-node scenario
 		// on a stagger it had happily handled the week before.
-		advCtx, cancel := context.WithTimeout(ctx, bootAdvanceTimeout(off))
+		advCtx, cancel := context.WithTimeout(waits, bootAdvanceTimeout(off))
 		err = fw.Bridge.Advance(advCtx, off)
 		cancel()
 		if err != nil {
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: boot offset: %w", n.specRef().Name, err))
+			fail(fmt.Errorf("%s: boot offset: %w", spec.Name, e.whyNotStarted(err)))
 			return
 		}
 
-		if !e.adopt(i, fw, off) {
+		if !e.adopt(i, fw, off, spec.Firmware) {
 			// The engine closed while this node was starting, so nothing is
 			// left that would ever tick it or shut it down. Stopped here or it
 			// is a MeshCore process with no owner, running until the whole
 			// application exits.
 			_ = fw.Close()
-			fail(fmt.Errorf("%s: %w", n.specRef().Name, errClosedDuringAttach))
+			fail(fmt.Errorf("%s: %w", spec.Name, ErrClosedDuringAttach))
 			return
 		}
 		mu.Lock()

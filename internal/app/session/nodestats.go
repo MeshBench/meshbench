@@ -277,9 +277,11 @@ func stopNodeOn(eng *engine.Engine, name string) error {
 	if fw == nil {
 		return fmt.Errorf("%s is not running firmware", name)
 	}
-	err := fw.Close()
+	// Marked before the close, which can take seconds. Marked after it, a
+	// start that ran meanwhile brought the node up and then had it called off:
+	// it sent, answered its console, and heard nothing again.
 	eng.KeepDown(name, true)
-	return err
+	return fw.Close()
 }
 
 // startNode brings one node's firmware up again.
@@ -307,7 +309,7 @@ func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, 
 	// for things, and this runs on the store: waiting for the engine here
 	// waited forever, and every verb after it with it.
 	if s.starting.Load() {
-		return fmt.Errorf("%s cannot start while the firmware is starting: ask again once it has", name)
+		return fmt.Errorf("%s %w", name, errMeshStarting)
 	}
 	// The whole-mesh attach's own path, narrowed to this node: the same
 	// resolution and error handling, without starting anything else that

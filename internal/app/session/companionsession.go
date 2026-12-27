@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/mesh/companion"
 	"github.com/MeshBench/meshbench/internal/mesh/proto"
 )
@@ -22,6 +23,8 @@ import (
 type compSession struct {
 	node    string
 	release func()
+	// fw is the process the claim is on, to tell when another has replaced it.
+	fw *firmware.Node
 
 	mu       sync.Mutex
 	self     *proto.SelfInfo
@@ -190,6 +193,8 @@ func (c *compSession) apply(f proto.Frame) {
 		c.note("contact: " + f.Contact.Name)
 	case f.Message != nil:
 		c.messages = append(c.messages, *f.Message)
+		// One is handed over at a time, and there may be more behind it.
+		c.waiting = c.waiting || !f.Message.Mine
 		// Not counted against the channel being read, and never against our
 		// own sends - an unread badge on the conversation you are looking at
 		// is noise, and one for a message you just typed is wrong.

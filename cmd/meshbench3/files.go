@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -12,6 +13,8 @@ type Projects struct {
 	Mine    []string `json:"mine"`
 	Shipped []string `json:"shipped"`
 	Dir     string   `json:"dir"`
+	// Shown is Dir as a person reads it, with their own folder as ~.
+	Shown string `json:"shown"`
 }
 
 // Projects lists what Open offers. With the bench closed it answers what it
@@ -27,6 +30,7 @@ func (b *Bridge) Projects() Projects {
 	m, _ := r.Value.(map[string]any)
 	out := Projects{}
 	out.Dir, _ = m["dir"].(string)
+	out.Shown = fromHome(out.Dir)
 	shipped := map[string]bool{}
 	for _, x := range anyStrings(m["fixtures"]) {
 		out.Shipped = append(out.Shipped, x)
@@ -219,15 +223,15 @@ func (b *Bridge) Ask(verb string, params map[string]any) Result {
 // asks are the settings screen's verbs, each a read with no params and a
 // change with them.
 var asks = map[string]bool{
-	"run.needs": true, "session.status": true, "nodes.search": true, "view.list": true, "log.path": true,
+	"run.needs": true, "session.status": true, "nodes.search": true, "view.list": true, "log.path": true, "project.copy": true,
 	"setup.check": true, "resource.list": true, "resource.fetch": true, "resource.install": true, "resource.remove": true,
 	"resource.licence": true, "update.status": true, "update.check": true, "update.download": true,
 	"update.allow": true, "update.channel": true, "update.reveal": true, "update.notes": true,
 	"gpu.state": true, "gpu.set": true, "emu.lockstep": true, "emu.esp32_half_speed": true, "sim.seed": true, "rf.excess_loss": true, "rf.realism": true,
-	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true,
+	"rf.mode": true, "terrain.allow": true, "terrain.cache": true, "coverage.resolution": true, "coverage.fetch_ground": true,
 	"sim.kind": true, "firmware.needed": true, "firmware.download": true, "firmware.set": true,
 	"links.recompute": true, "terrain.ground": true, "map.basemap": true,
-	"ui.scale": true, "environ.fetch": true, "job.cancel": true, "firmware.state": true,
+	"ui.scale": true, "environ.fetch": true, "environ.list": true, "plan.weak_points": true, "job.cancel": true, "firmware.state": true,
 	"firmware.library": true, "firmware.rescan": true, "firmware.import": true, "firmware.delete": true,
 	"firmware.details": true, "firmware.update": true, "node.linux": true, "board.matrix": true, "board.probe": true,
 	"experiment.state": true, "nodes.scores": true, "firmware.sources": true, "firmware.sources.check": true,
@@ -322,4 +326,16 @@ func (b *Bridge) networkName() string {
 		name = "this network"
 	}
 	return name
+}
+
+// fromHome is a path with the user's own folder written as ~.
+func fromHome(path string) string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path
+	}
+	if rest, ok := strings.CutPrefix(path, home+string(filepath.Separator)); ok {
+		return "~" + string(filepath.Separator) + rest
+	}
+	return path
 }

@@ -16,6 +16,7 @@ import (
 )
 
 func registerCapture(st *state.Store, s *session.Sim) {
+	registerOpen(st)
 	// Diagnosing why a packet was not relayed needs the frame, not a window,
 	// and on a driven session there is often nobody at the screen to look at
 	// one.
@@ -66,10 +67,7 @@ func registerCapture(st *state.Store, s *session.Sim) {
 			// the verb used to get launched false and nothing to explain it,
 			// which reads as a launch that failed silently rather than as a
 			// program that is not there.
-			why := "Wireshark is not installed, or not where this looked"
-			if runtime.GOOS == "windows" {
-				why += " (PATH, and Wireshark\\Wireshark.exe under Program Files)"
-			}
+			why := noWireshark()
 			w.Say("streaming frames to " + captureUDPAddr + " - " + why + ", so run: " +
 				wiresharkHint(bin, meshcoreLua, meshbenchLua))
 			out["launched"] = false
@@ -101,6 +99,45 @@ func registerCapture(st *state.Store, s *session.Sim) {
 		s.SetCaptureLive("")
 		w.Say(fmt.Sprintf("captured %d frames", frames))
 		return map[string]any{"path": path, "frames": frames}, nil
+	})
+}
+
+// noWireshark says there is none to start, and where this looked.
+func noWireshark() string {
+	why := "Wireshark is not installed, or not where this looked"
+	if runtime.GOOS == "windows" {
+		why += " (PATH, and Wireshark\\Wireshark.exe under Program Files)"
+	}
+	return why
+}
+
+// registerOpen adds capture.open. Opened from the desktop, a recording is
+// bytes: Wireshark has no idea what they are without the dissectors.
+func registerOpen(st *state.Store) {
+	st.Handle("capture.open", func(w *state.World, p any) (any, error) {
+		path, _ := session.StringField(p, "path")
+		if path == "" {
+			return nil, session.BadParams("capture.open needs the path of a recording")
+		}
+		if info, err := os.Stat(path); err != nil || info.IsDir() {
+			return nil, fmt.Errorf("there is no recording at %s", path)
+		}
+		out := map[string]any{"path": path, "launched": false}
+		bin := wiresharkBinary()
+		if bin == "" {
+			out["launch_error"] = noWireshark()
+			w.Say(noWireshark())
+			return out, nil
+		}
+		meshcoreLua, meshbenchLua := dissectorFiles()
+		if why := startWireshark(bin, dissecting(meshcoreLua, meshbenchLua, "-r", path)); why != "" {
+			out["launch_error"] = why
+			w.Say("Wireshark would not start: " + why)
+			return out, nil
+		}
+		out["launched"] = true
+		w.Say("Wireshark is opening " + filepath.Base(path))
+		return out, nil
 	})
 }
 

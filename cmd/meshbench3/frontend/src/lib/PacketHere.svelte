@@ -4,8 +4,9 @@
   // the whole dissection.
   import { B } from './api';
   import { D, S, toast } from './store.svelte';
-  import { opened } from './events';
+  import { opened, sender } from './events';
   import { clock } from './files.svelte';
+  import NextStep from './NextStep.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
   import Act from './Act.svelte';
 
@@ -23,12 +24,12 @@
 </script>
 
 {#if pk}
-  <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
-  <WhoRelayed given={{ origin: pk.Origin, transmissions: pk.Transmissions, relayed_by: pk.RelayedBy ?? [], heard_not_relayed: pk.HeardNotRelayed ?? [], not_relayed_why: pk.NotRelayedWhy ?? {}, never_heard: pk.NeverHeard ?? [] }} />
+  <dl class="kv"><dt>From</dt><dd>{pk.Origin}{sender(pk) === pk.Origin ? '' : `, relaying ${sender(pk)}`}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
+  <WhoRelayed given={{ origin: sender(pk), transmissions: pk.Transmissions, relayed_by: pk.RelayedBy ?? [], heard_not_relayed: pk.HeardNotRelayed ?? [], not_relayed_why: pk.NotRelayedWhy ?? {}, never_heard: pk.NeverHeard ?? [], not_reached: pk.NotReached ?? [] }} />
   <div class="btns"><Act icon="packet" word="Fields" long="Every field" tip="The whole dissection, in the Packet tab under the map." onclick={() => (S.dock = 'Packet')} /></div>
 {/if}
 <h4>{pk ? 'Open another' : 'Open one'}</h4>
-{#each recent as r (r.id)}<button type="button" class="row" onclick={() => open(r.id)}>{r.label}</button>{:else}<p class="dim" title="Press Play. Every transmission can be opened here, or from its mark on the Timeline.">Nothing sent yet</p>{/each}
+{#each recent as r (r.id)}<button type="button" class="row" onclick={() => open(r.id)}>{r.label}</button>{:else}<NextStep status="Nothing sent yet" once="Every transmission can be opened here, or from its mark on the Timeline." />{/each}
 
 <style>
   .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 10px}.kv dt{color:var(--faint)}.kv dd{margin:0;overflow-wrap:anywhere}

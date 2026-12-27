@@ -2,12 +2,13 @@
   // The run laid out on time: a row for every node from the start, a ruler,
   // and the playhead at the clock. Bars are transmissions and ticks are
   // receptions, all from the session's own event log.
-  import { D, S, KIND, run, toast } from './store.svelte';
+  import { KIND, toast } from './store.svelte';
+  import { FR } from './frontrun.svelte';
   import { doit } from './nodeinfo';
-  import { B } from './api';
-  import { missed, stampMs } from './events';
+  import { counted, missed, stampMs } from './events';
   import { span, stamp, ticks } from './scale';
   import { says } from './controlmenu.svelte';
+  import NextStep from './NextStep.svelte';
   import RunTo from './RunTo.svelte';
   import Icon from './Icon.svelte';
   import type { View } from './api';
@@ -21,14 +22,14 @@
   // A scroll bar that takes room makes the rows narrower than the ruler over
   // them, and the two have to agree on where a second is.
   let inner = $state(0), outer = $state(0);
-  const [from, to] = $derived(wide ? span(S.t, wide) : [0, Math.max(60, S.t * 1.1)]);
+  const [from, to] = $derived(wide ? span(FR.t, wide) : [0, Math.max(60, FR.t * 1.1)]);
   const at = (s: number) => (100 * (s - from)) / (to - from);
   const marks = $derived(ticks(from, to, Math.max(2, Math.floor(across / 80))));
 
   type Row = { name: string; i: number; part: '' | 'Sent' | 'Heard' | 'Missed' };
   const rows = $derived.by(() => {
     const out: Row[] = [], want = q.trim().toLowerCase();
-    D.nodes.forEach((n, i) => {
+    FR.nodes.forEach((n, i) => {
       if (want && !n.name.toLowerCase().includes(want)) return;
       out.push({ name: n.name, i, part: '' });
       if (unfolded[n.name]) out.push({ name: n.name, i, part: 'Sent' }, { name: n.name, i, part: 'Heard' }, { name: n.name, i, part: 'Missed' });
@@ -40,16 +41,13 @@
   const shown = $derived(rows.slice(first, first + Math.ceil(tall / ROW) + 4));
   type Ev = NonNullable<View['events']>[number];
   const inView = (e: Ev) => e.at / 1000 >= from && e.at / 1000 <= to;
-  const sent = $derived(Map.groupBy((D.view?.sends ?? []).filter(e => e.from && inView(e)), e => e.from));
-  const heard = $derived(Map.groupBy((D.events ?? []).filter(e => e.to && e.class !== 'sent' && inView(e)), e => e.to));
+  const sent = $derived(Map.groupBy((FR.view?.sends ?? []).filter(e => e.from && inView(e)), e => e.from));
+  const heard = $derived(Map.groupBy(FR.events.filter(e => e.to && e.class !== 'sent' && inView(e)), e => e.to));
 
-  const running = (i: number) => D.nodes[i]?.state === 'running';
-  const silent = (i: number) => ['sdr-observer', 'emitter'].includes(D.nodes[i]?.kind);
-  const flip = (i: number) => doit(false, running(i) ? 'node.stop' : 'node.start', { node: D.nodes[i].name, ...(running(i) ? {} : { wait: 'false' }) });
-  function pick(i: number, add: boolean) {
-    if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
-    S.sel = { kind: 'node', i }; S.multi = [];
-  }
+  const counts = $derived(counted(FR.view?.nodes));
+  const running = (i: number) => FR.nodes[i]?.state === 'running';
+  const silent = (i: number) => ['sdr-observer', 'emitter'].includes(FR.nodes[i]?.kind);
+  const flip = (i: number) => doit(FR.board, running(i) ? 'node.stop' : 'node.start', { node: FR.nodes[i].name, ...(running(i) ? {} : { wait: 'false' }) });
 
   // The playhead dragged ahead of the clock runs to there. A run cannot go
   // back, so behind it, the last packet sent by then is opened instead.
@@ -61,14 +59,14 @@
     if (t !== null) return go(t);
   }
   async function go(t: number) {
-    if (Math.abs(t - S.t) < (to - from) / 200) return;
-    if (t > S.t) return toast((await B.RunTo(t)).said);
-    const last = (D.view?.sends ?? []).filter(e => e.at / 1000 <= t).at(-1);
+    if (Math.abs(t - FR.t) < (to - from) / 200) return;
+    if (t > FR.t) return toast((await FR.api.RunTo(t)).said);
+    const last = (FR.view?.sends ?? []).filter(e => e.at / 1000 <= t).at(-1);
     if (last) open(last.packet); else toast('Nothing was sent before then. A run only goes forward: Checkpoints keeps a moment to go back to.');
   }
   function key(e: KeyboardEvent) {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (by) { head = Math.max(from, Math.min(to, (head ?? S.t) + (by * (to - from)) / 60)); e.preventDefault(); e.stopPropagation(); }
+    if (by) { head = Math.max(from, Math.min(to, (head ?? FR.t) + (by * (to - from)) / 60)); e.preventDefault(); e.stopPropagation(); }
     else if (e.key === 'Enter' && head !== null) letGo();
     else if (e.key === 'Escape' && head !== null) { head = null; e.stopPropagation(); }
   }
@@ -79,32 +77,32 @@
 <div class="tl" style:--rowh="{ROW}px">
   <div class="head" style:padding-right="{outer - inner}px">
     <div class="left">
-      <RunTo now={S.t} onBoard={false} big />
+      <RunTo now={FR.t} onBoard={FR.board} big />
       <span class="sp"></span>
       <button type="button" class="s" aria-pressed={find} aria-label="Find a node's row" title="Show only the rows of nodes with this in their name" onclick={() => { find = !find; if (!find) q = ''; }}><Icon name="search" size={13} /></button>
       <select aria-label="How much time is shown" title="How much time the ruler covers" bind:value={wide}>{#each SPANS as [v, l]}<option value={v}>{l}</option>{/each}</select>
     </div>
-    <div bind:this={ruler} bind:clientWidth={across} class="ruler" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin={0} aria-valuemax={to} aria-valuenow={head ?? S.t} aria-valuetext={stamp(Math.round(head ?? S.t))}
+    <div bind:this={ruler} bind:clientWidth={across} class="ruler" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin={0} aria-valuemax={to} aria-valuenow={head ?? FR.t} aria-valuetext={stamp(Math.round(head ?? FR.t))}
       title="Drag the playhead ahead to run to that time, or back to open the last packet sent by then" use:says={{ params: () => ({ for_ms: 10000 }) }} data-verb="sim.run"
       onpointerdown={grab} onpointermove={e => { if (head !== null && e.buttons) head = timeAt(e.clientX); }} onpointerup={letGo} onpointercancel={() => (head = null)} onkeydown={key} onblur={() => (head = null)}>
       {#each marks as m}<span class="tk" style:left="{at(m)}%">{stamp(m)}</span>{/each}
-      <i class="ph" class:far={head !== null} style:left="{at(head ?? S.t)}%">{#if head !== null}<b>{stamp(Math.round(head * 10) / 10)}</b>{/if}</i>
+      <i class="ph" class:far={head !== null} style:left="{at(head ?? FR.t)}%">{#if head !== null}<b>{stamp(Math.round(head * 10) / 10)}</b>{/if}</i>
     </div>
   </div>
   {#if find}<!-- svelte-ignore a11y_autofocus --><input class="find" bind:value={q} autofocus placeholder="Rows of nodes named…" aria-label="Rows of nodes named" onkeydown={e => { if (e.key === 'Escape') { find = false; q = ''; e.stopPropagation(); } }} />{/if}
   <div class="rows" bind:this={box} bind:clientHeight={tall} bind:clientWidth={inner} bind:offsetWidth={outer} onscroll={e => (top = e.currentTarget.scrollTop)}>
     <div style:height="{rows.length * ROW}px" class="all">
-      <div class="line" style:left="calc(var(--col) + (100% - var(--col)) * {at(head ?? S.t) / 100})"></div>
+      <div class="line" style:left="calc(var(--col) + (100% - var(--col)) * {at(head ?? FR.t) / 100})"></div>
       {#each shown as r, k (r.name + r.part)}
         {@const tx = sent.get(r.name) ?? []}{@const rx = heard.get(r.name) ?? []}
-        <div class="row" class:sel={S.sel.kind === 'node' && S.sel.i === r.i} class:part={!!r.part} style:top="{(first + k) * ROW}px">
+        <div class="row" class:sel={FR.picked(r.name)} class:part={!!r.part} style:top="{(first + k) * ROW}px">
           <div class="left">
-            {#if r.part}<span class="pn">{r.part}</span><span class="n">{r.part === 'Sent' ? D.nodes[r.i]?.sent ?? 0 : r.part === 'Heard' ? D.nodes[r.i]?.heard ?? 0 : ''}</span>
+            {#if r.part}<span class="pn">{r.part}</span><span class="n">{r.part === 'Sent' ? counts.get(r.name)?.sent ?? 0 : r.part === 'Heard' ? counts.get(r.name)?.heard ?? 0 : ''}</span>
             {:else}
               <button type="button" class="on" class:off={!running(r.i)} disabled={silent(r.i)} aria-label="{running(r.i) ? 'Stop' : 'Start'} {r.name}" title={silent(r.i) ? 'It runs no firmware' : running(r.i) ? 'Running: click to stop it' : 'Not running: click to start it'} onclick={() => flip(r.i)}></button>
               <span class="n">{r.i + 1}</span>
               <button type="button" class="tw" aria-expanded={!!unfolded[r.name]} aria-label="What {r.name} sent and heard" onclick={() => (unfolded[r.name] = !unfolded[r.name])}>{unfolded[r.name] ? '▾' : '▸'}</button>
-              <button type="button" class="nm" title="{r.name}, {KIND[D.nodes[r.i]?.kind]?.[0] ?? ''}" onclick={e => pick(r.i, e.shiftKey)}>{r.name}</button>
+              <button type="button" class="nm" title="{r.name}, {KIND[FR.nodes[r.i]?.kind]?.[0] ?? ''}" onclick={e => FR.pick(r.name, e.shiftKey)}>{r.name}</button>
             {/if}
           </div>
           <div class="track">

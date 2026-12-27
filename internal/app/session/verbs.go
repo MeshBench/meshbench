@@ -197,6 +197,7 @@ func Register(st *state.Store, s *Sim) {
 		// Another network, not a change to this one: its firmware starts when
 		// somebody presses play.
 		s.comeBack, s.removed = false, nil
+		s.forgetEdits(w)
 		// Nor are its companions this one's. A node of the same name had the
 		// last network's connection and everything said over it.
 		for name := range s.comps {
@@ -336,6 +337,8 @@ func Register(st *state.Store, s *Sim) {
 	registerClockVerbs(st, s)
 	registerComeBack(st, s)
 	registerRemovedNodes(st, s)
+	registerEditHistory(st, s)
+	registerDuplicateNode(st, s)
 	registerWarnings(st)
 	st.Handle("links.recompute", func(w *state.World, _ any) (any, error) {
 		// Also the verb a node move calls when the drag ends, so dragging a
@@ -352,6 +355,11 @@ func Register(st *state.Store, s *Sim) {
 			return nil, wrongCallback("links.set")
 		}
 		w.Links = links
+		// What was heard is compared with these links now, not with the ones
+		// it was fetched against.
+		if len(w.Observed) > 0 {
+			w.Residuals = s.residualsOf(w.Observed, links, w.Nodes)
+		}
 		if len(w.Nodes) > 0 {
 			w.Say(counted(len(links), "link") + " measured")
 		}
@@ -384,6 +392,8 @@ func Register(st *state.Store, s *Sim) {
 	registerNodeFirmwareVerbs(st, s)
 	registerPreviousFirmware(st, s)
 	registerNodeOutput(st, s)
+	registerOutputSave(st, s)
+	registerConnectList(st, s)
 	registerNodeCard(st, s)
 	registerNodeOutputWindow(st, s)
 	st.Handle("session.describe", func(w *state.World, _ any) (any, error) {

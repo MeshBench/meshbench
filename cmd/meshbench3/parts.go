@@ -45,6 +45,8 @@ func (b *Bridge) Part(name string) any {
 		return matrix(s.Matrix)
 	case "areas":
 		return map[string]any{"areas": areaNames(s.Areas), "marginKm": s.MarginKm, "outside": outside(s)}
+	case "outline":
+		return areaLines(s.Areas)
 	case "experiment":
 		// The arms are in the view already, made safe for JSON there.
 		// What an arm can be crossed on is the session's list, with the values

@@ -8,7 +8,7 @@ package experiment
 
 import (
 	"fmt"
-	"math"
+	"slices"
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -120,15 +120,12 @@ func (e *experiment) notAResultYet() string {
 		}
 	}
 
-	// And the comparison that decides whether any of it is a result: the seeds
-	// disagreeing among themselves by more than the arms disagree with each
-	// other means the difference on the table is inside the noise, whatever
-	// its sign.
-	if spread, between, ok := e.spreadAgainstBetween(); ok && spread >= between {
-		return fmt.Sprintf(
-			"the seeds differ from each other (±%.1f%% in receptions) by at least as much "+
-				"as the arms do (%.1f%%), so the difference could be luck. Add seeds",
-			spread*100, between*100)
+	// And the comparison that decides whether any of it is a result: with no
+	// figure the arms differ on by more than their own seeds do, whatever is in
+	// the table is inside the noise.
+	if c, ok := e.largestChange(); ok && c.what != "" && !c.beyondSeeds {
+		return fmt.Sprintf("the largest difference, %s by %+.1f%% on %s, is one the seeds "+
+			"make on their own, so it could be luck. Add seeds", c.what, c.by*100, c.arm)
 	}
 	return ""
 }
@@ -185,112 +182,28 @@ func (e *experiment) runRows() []state.RunRow {
 	return out
 }
 
-// verdict is what the sweep found, in one line, once it has finished.
-//
-// It exists because a table of numbers is not an answer, and because the
-// answer is usually "nothing changed" - which somebody reading six columns of
-// small percentages will not conclude on their own, and will instead read as a
-// small change.
-func (e *experiment) verdict() string {
-	sums := e.summarise()
-	if len(sums) < 2 {
-		return ""
-	}
-	base := sums[0]
-	spread, _, ok := e.spreadAgainstBetween()
-	if !ok {
-		// Fewer than two arms measured anything, which is not the same as two
-		// that measured alike.
-		return ""
-	}
-
-	// Every metric here is one where less is better, except delivery.
-	metrics := []struct {
-		key, said string
-	}{
-		{"rx", "receptions"},
-		{"tx", "transmissions"},
-		{"collisions", "collisions"},
-		{"airtime_ms", "airtime"},
-		{"delivered", "unique deliveries"},
-		{"redundant", "redundant relays"},
-	}
-	biggest, what, which := 0.0, "", ""
-	for _, s := range sums[1:] {
-		// An arm nothing measured has no numbers to compare, and its absent
-		// ones read as zero: without this the verdict announced the arm that
-		// failed as the biggest change the sweep found.
-		if n, _ := s["runs"].(int); n == 0 {
-			continue
-		}
-		for _, m := range metrics {
-			ref, _ := base[m.key].(float64)
-			got, _ := s[m.key].(float64)
-			if ref == 0 {
-				continue
-			}
-			d := (got - ref) / ref
-			if math.Abs(d) > math.Abs(biggest) {
-				arm, _ := s["arm"].(string)
-				biggest, what, which = d, m.said, arm
-			}
-		}
-	}
-	switch {
-	case what == "" || math.Abs(biggest) < 0.005:
-		return "No difference. Every arm produced the same numbers."
-	case math.Abs(biggest) <= spread:
-		return fmt.Sprintf(
-			"No difference worth reporting: the largest change, %s on %s by %+.1f%%, "+
-				"is inside the ±%.1f%% the seeds vary by on their own.",
-			what, which, biggest*100, spread*100)
-	default:
-		return fmt.Sprintf("%s changed %s by %+.1f%%, against a seed spread of ±%.1f%%.",
-			which, what, biggest*100, spread*100)
-	}
-}
-
-// spreadAgainstBetween is the worst arm's seed spread, and how far apart the
-// arms' own means are. Both as fractions, so they can be compared.
-func (e *experiment) spreadAgainstBetween() (spread, between float64, ok bool) {
-	sums := e.summarise()
-	if len(sums) < 2 {
-		return 0, 0, false
-	}
-	lo, hi := math.Inf(1), math.Inf(-1)
-	measured := 0
-	for _, s := range sums {
-		// Only arms that measured something. An arm that did not run has no
-		// receptions rather than none of them, and counting its absent zero as
-		// the low end made the arms look further apart than they are.
-		if n, _ := s["runs"].(int); n == 0 {
-			continue
-		}
-		measured++
-		rx, _ := s["rx"].(float64)
-		lo, hi = math.Min(lo, rx), math.Max(hi, rx)
-		sp, _ := s["rx_spread"].(float64)
-		spread = math.Max(spread, sp)
-	}
-	if hi <= 0 || measured < 2 {
-		return 0, 0, false
-	}
-	// Normalised by the largest mean rather than by the smallest or the
-	// average: it is the conservative choice, and makes the between-arm figure
-	// harder to clear rather than easier.
-	return spread, (hi - lo) / hi, true
-}
-
 func (e *experiment) summarise() []map[string]any {
 	by := map[string][]Result{}
 	for _, r := range e.results {
 		by[r.Arm] = append(by[r.Arm], r)
 	}
+	// In the order they were defined, because the first is what the others are
+	// measured against. By name, a release was judged against the branch
+	// somebody was asking about.
 	names := make([]string, 0, len(by))
-	for k := range by {
-		names = append(names, k)
+	for _, a := range e.Arms {
+		if _, ran := by[a.Label]; ran && !slices.Contains(names, a.Label) {
+			names = append(names, a.Label)
+		}
 	}
-	sort.Strings(names)
+	rest := make([]string, 0, len(by))
+	for k := range by {
+		if !slices.Contains(names, k) {
+			rest = append(rest, k)
+		}
+	}
+	sort.Strings(rest)
+	names = append(names, rest...)
 	out := make([]map[string]any, 0, len(names))
 	for _, name := range names {
 		out = append(out, summariseArm(name, by[name]))
@@ -433,4 +346,15 @@ func spreadOf(rs []Result) float64 {
 		return 0
 	}
 	return (hi - lo) / 2 / mean
+}
+
+// seedsMayAgree is what to say as a sweep starts whose seeds are likely to give
+// one another's numbers. One sender only: several contend for the channel, and
+// which of them wins changes with the seed.
+func (e *experiment) seedsMayAgree(waveform bool) string {
+	if len(e.Seeds) < 2 || len(e.Senders) > 1 || waveform {
+		return ""
+	}
+	return "Running. With one sender the seeds may all give the same numbers: " +
+		"add another sender, or use waveform mode, to see how much is luck"
 }

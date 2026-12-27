@@ -97,6 +97,12 @@ func main() {
 		BackgroundColour: application.NewRGB(11, 10, 18),
 		URL:              "/",
 		Windows:          darkTitleBar,
+		EnableFileDrop:   true,
+	})
+	win.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		if files := e.Context().DroppedFiles(); len(files) > 0 {
+			app.Event.Emit("filesdropped", files)
+		}
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if b.quitting.Load() {

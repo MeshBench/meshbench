@@ -30,6 +30,7 @@
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const STARTS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
   const day = (i: number) => { let m = 11; while (STARTS[m] > i) m--; return `${i - STARTS[m] + 1} ${MONTHS[m]}`; };
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
   const pct = (f: number) => `${Math.round(f * 100)}%`;
   const W = 300, H = 130, L = 30, T = 8, R = 6, Bm = 18;
   const x = (i: number) => L + (i / 364) * (W - L - R);
@@ -44,9 +45,9 @@
   const verdict = $derived.by(() => {
     if (years.length < 2) return '';
     const [a, b] = years;
-    if (a.dead_days === b.dead_days) return a.dead_days ? `Both run flat on ${a.dead_days} days of the year.` : `Neither runs flat; at worst ${a.node} is at ${pct(a.worst_soc)} and ${b.node} at ${pct(b.worst_soc)}.`;
+    if (a.dead_days === b.dead_days) return a.dead_days ? `Both run flat on ${days(a.dead_days)} of the year.` : `Neither runs flat; at worst ${a.node} is at ${pct(a.worst_soc)} and ${b.node} at ${pct(b.worst_soc)}.`;
     const [lo, hi] = a.dead_days < b.dead_days ? [a, b] : [b, a];
-    return `${hi.node} runs flat on ${hi.dead_days} days, ${lo.node} on ${lo.dead_days}.`;
+    return `${hi.node} runs flat on ${days(hi.dead_days)}, ${lo.node} on ${lo.dead_days}.`;
   });
 </script>
 
@@ -59,7 +60,7 @@
   {#if years.length}
     <p class="verdict">{verdict}</p>
     <ul class="legend">
-      {#each years as v, k}<li><i style:background={SERIES[k]}></i><b>{v.node}</b><span>{v.draw_ma.toFixed(2)} mA · flat {v.dead_days} days · lowest {pct(v.worst_soc)} on {day(v.worst_day - 1)}</span></li>{/each}
+      {#each years as v, k}<li><i style:background={SERIES[k]}></i><b>{v.node}</b><span>{v.draw_ma.toFixed(2)} mA · flat {days(v.dead_days)} · lowest {pct(v.worst_soc)} on {day(v.worst_day - 1)}</span></li>{/each}
     </ul>
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="Lowest battery charge each day of the year, one line per repeater" onpointermove={move} onpointerleave={() => (hover = null)}>
       {#each [0, 0.5, 1] as f}<line x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="#2a2640" stroke-width="1" /><text x={L - 4} y={y(f) + 3} font-size="8" fill="var(--faint)" text-anchor="end">{pct(f)}</text>{/each}
@@ -78,12 +79,12 @@
 <style>
   .yr { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--thumb); }
   .hint { display: block; margin-top: 4px; color: var(--dim); }
-  .verdict { margin: 10px 0 6px; color: #F2EFF9; font-weight: 600; }
+  .verdict { margin: 10px 0 6px; color: var(--ink); font-weight: 600; }
   .legend { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 3px; }
-  .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: #F2EFF9; }
+  .legend li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink); }
   .legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; transform: translateY(1px); }
   .legend span { color: var(--dim); }
   svg { width: 100%; display: block; background: #0b0a12; border-radius:min(4px,var(--round)); }
-  .tip { margin: 4px 0 0; font-size: 11.5px; color: #C3B0FF; min-height: 1.3em; }
-  .err { color: #FF5C6C; }
+  .tip { margin: 4px 0 0; font-size: 11.5px; color: var(--crest); min-height: 1.3em; }
+  .err { color: var(--fail); }
 </style>

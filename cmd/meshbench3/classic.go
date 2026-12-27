@@ -368,8 +368,17 @@ func (c *classicUI) LoadView(name string) error {
 	if s.Windows != nil {
 		c.b.arrangeWindows(s.Windows)
 	}
-	return c.ask("shell.arrange", map[string]any{"mode": s.Mode, "item": s.Item, "lens": s.Lens,
-		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale, "sizes": s.Sizes, "docks": s.Docks})
+	return c.ask("shell.arrange", s.arrangement())
+}
+
+// arrangement is what the window is asked to put back from a saved view.
+func (s ShellState) arrangement() map[string]any {
+	p := map[string]any{"mode": s.Mode, "item": s.Item, "lens": s.Lens,
+		"dock": s.Dock, "guided": s.Guided, "scale": s.Scale, "sizes": s.Sizes, "docks": s.Docks}
+	if s.Docking != nil {
+		p["docking"] = *s.Docking
+	}
+	return p
 }
 
 func (c *classicUI) ListViews() []string {

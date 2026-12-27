@@ -10,19 +10,42 @@ import (
 	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
-// errClosedDuringAttach is what an attach says about a node it started, or was
+// ErrClosedDuringAttach is what an attach says about a node it started, or was
 // about to start, for an engine that has since been closed.
 //
 // Reported rather than absorbed, and reported as a failure: the caller asked
 // for firmware on a network that no longer exists, and answering "started"
 // would have the session counting nodes it does not own.
-var errClosedDuringAttach = errors.New("the engine closed while its firmware was starting")
+var ErrClosedDuringAttach = errors.New("the engine closed while its firmware was starting")
 
 // isClosed says whether Close has already run.
 func (e *Engine) isClosed() bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.closed
+}
+
+// untilClosed is ctx, ended as well by this engine closing. For the waits of a
+// start only: a process is started on the caller's own context, which its
+// whole life hangs from.
+func (e *Engine) untilClosed(ctx context.Context) (context.Context, context.CancelFunc) {
+	c, stop := context.WithCancel(ctx)
+	go func() {
+		select {
+		case <-e.closing:
+			stop()
+		case <-c.Done():
+		}
+	}()
+	return c, stop
+}
+
+// whyNotStarted is a start's own error, or that the engine closed under it.
+func (e *Engine) whyNotStarted(err error) error {
+	if e.isClosed() {
+		return ErrClosedDuringAttach
+	}
+	return err
 }
 
 // attachBudget is how long a firmware process gets to connect back, scaled by

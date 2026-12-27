@@ -236,3 +236,17 @@ func TestSearchGivesUpWhenTheCallerDoes(t *testing.T) {
 		t.Fatal("the search ignored its context and is still waiting")
 	}
 }
+
+// A county and the town it is named after came back as the same words twice.
+func TestPlacesWithTheSameFullNameAreToldApart(t *testing.T) {
+	c, _ := serve(t, http.StatusOK, `[
+		{"name":"Conwy","display_name":"Conwy, Wales","type":"administrative","addresstype":"county","geojson":`+square+`},
+		{"name":"Conwy","display_name":"Conwy, Wales","type":"administrative","addresstype":"town","geojson":`+square+`}]`)
+	found, err := c.Search(context.Background(), "Conwy")
+	if err != nil || len(found) != 2 {
+		t.Fatalf("%d found, %v", len(found), err)
+	}
+	if a, b := found[0].DisplayName, found[1].DisplayName; a != "Conwy (county), Wales" || b != "Conwy (town), Wales" {
+		t.Errorf("offered %q and %q", a, b)
+	}
+}

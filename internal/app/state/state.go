@@ -89,7 +89,10 @@ type Snapshot struct {
 	// PinnedLinks are the open network's measured path losses. Shared, not
 	// copied: the session replaces the slice rather than editing it.
 	PinnedLinks []scenario.PinnedLink
-	Warnings    []Warning
+	// Undo and Redo are what edit.undo and edit.redo would take back or do
+	// again, in a few words, or empty when there is nothing.
+	Undo, Redo string
+	Warnings   []Warning
 	// Matrix is the sweep last loaded, or nil.
 	Matrix *Matrix
 	// Energy is the site study last run, or nil.

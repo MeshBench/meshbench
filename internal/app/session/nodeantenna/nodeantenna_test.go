@@ -257,3 +257,23 @@ func TestTheNodeWhoseAntennaChangedIsStillSelected(t *testing.T) {
 		}
 	}
 }
+
+// A height could be given only when a node was placed: raising a mast meant
+// deleting it and starting again.
+func TestAnAntennaCanBeRaised(t *testing.T) {
+	st, ctx := newSim(t)
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "height_m": 15.0})
+	if a := got(t, st, ctx, "node.antenna", "Mast"); a["height_m"] != 15.0 || a["pattern"] != "collinear" {
+		t.Errorf("after raising it: %v", a)
+	}
+	if h := st.Snapshot().Nodes[1].HeightM; h == 15 {
+		t.Error("the other node went up with it")
+	}
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "bearing_deg": 40.0})
+	if a := got(t, st, ctx, "node.antenna", "Mast"); a["height_m"] != 15.0 {
+		t.Errorf("turning it moved it to %v m", a["height_m"])
+	}
+	if _, err := st.Do(ctx, "nodes.antenna", map[string]any{"node": "Mast", "height_m": -3.0}); err == nil {
+		t.Error("an antenna went underground")
+	}
+}

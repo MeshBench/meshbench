@@ -54,8 +54,11 @@ type ShellState struct {
 	Sizes map[string]float64 `json:"sizes"`
 	// Docks is where each mode's panels stand when they can be docked
 	// anywhere, as the window keeps it: nothing here reads it.
-	Docks   map[string]any `json:"docks"`
-	Windows []SideWindow   `json:"windows"`
+	Docks map[string]any `json:"docks"`
+	// Docking is whether they could be, when the view was kept. Nil in a view
+	// from before it was kept, which leaves docking as the person has it.
+	Docking *bool        `json:"docking"`
+	Windows []SideWindow `json:"windows"`
 }
 
 // asked are the window verbs: each is passed to the window as it came.

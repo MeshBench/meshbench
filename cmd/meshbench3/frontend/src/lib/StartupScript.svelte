@@ -12,7 +12,7 @@
 <div class="ss">
   <label class="fld" for="ss-{n.name}">When its firmware starts</label>
   <p class="dim tell">Typed into its console each time it comes up, with the clock held until it is done. One command a line; # for notes.</p>
-  <textarea id="ss-{n.name}" rows="8" spellcheck="false" bind:value={n.script} placeholder={'region put sco *\nregion default sco\nregion save'}></textarea>
+  <textarea id="ss-{n.name}" rows="8" spellcheck="false" bind:value={n.script} placeholder={'region put hills *\nregion default hills\nregion save'}></textarea>
   <div class="row">
     <button type="button" class="btn" disabled={running || stateOf(n.name) !== 'running' || !lines(n).length} onclick={async () => { running = true; await runScript(n); running = false; }}>{running ? 'Running…' : 'Run it now'}</button>
     {#if n.scriptSaid}<span class:good={ok} class:bad={!ok}>{n.scriptSaid}</span>{/if}

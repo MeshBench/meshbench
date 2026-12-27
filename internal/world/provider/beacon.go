@@ -2,25 +2,31 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 	"time"
 )
+
+// beaconPage is how many nodes are asked for at once, the most a Beacon gives.
+const beaconPage = 500
+
+// ErrNoReceptions is a source that has nodes to give and no record of who
+// heard what in a form that can be read here.
+var ErrNoReceptions = errors.New("a Beacon gives its nodes, not what each of them heard: use a CoreScope site for that")
 
 // Beacon reads a MeshCore Beacon instance.
 //
 // Beacon reports what its own receivers heard, so its node list is derived from
 // traffic rather than surveyed: a node exists in Beacon because something heard
-// it. That makes its positions weaker than CoreScope's and its receptions at
-// least as good, which is exactly why both are behind one interface — merging
-// them takes the better half of each.
+// it. That makes its positions weaker than CoreScope's.
 type Beacon struct {
 	BaseURL string
 	Token   string
 	HTTP    Doer
 
-	// Progress, if set, is called with the record count once the fetch lands.
-	// Beacon answers in one response, so this fires once — the field exists so
-	// both providers offer the same contract to a UI.
+	// Progress, if set, is called with the count so far as each page lands.
 	Progress func(fetched int)
 }
 
@@ -34,93 +40,72 @@ func (b *Beacon) headers() map[string]string {
 }
 
 type beaconNode struct {
-	ID        string   `json:"id"`
-	Key       string   `json:"key"`
-	Latitude  *float64 `json:"latitude"`
-	Longitude *float64 `json:"longitude"`
-	Type      string   `json:"type"`
-	Updated   any      `json:"updated_at"`
+	Name      string   `json:"name"`
+	Key       string   `json:"publicKey"`
+	Latitude  *float64 `json:"lat"`
+	Longitude *float64 `json:"lng"`
+	Type      string   `json:"nodeTypeName"`
+	Scope     string   `json:"defaultScope"`
+	LastSeen  int64    `json:"lastSeen"`
 }
 
+type beaconNodes struct {
+	Items   []beaconNode `json:"items"`
+	HasMore bool         `json:"hasMore"`
+	Next    string       `json:"nextPageCursor"`
+}
+
+// Nodes is every node the Beacon knows, a page at a time.
 func (b *Beacon) Nodes(ctx context.Context) ([]NodeRecord, error) {
 	if b.BaseURL == "" {
 		return nil, fmt.Errorf("provider: beacon needs a BaseURL")
 	}
-	var payload []beaconNode
-	if err := fetchJSON(ctx, b.HTTP, b.BaseURL+"/nodes", b.headers(), &payload); err != nil {
-		return nil, err
-	}
-
-	out := make([]NodeRecord, 0, len(payload))
-	for _, n := range payload {
-		r := NodeRecord{Name: n.ID, PublicKey: n.Key, Kind: n.Type, Source: b.Name()}
-		if ts, ok := parseTime(n.Updated); ok {
-			r.LastSeen = ts
+	var out []NodeRecord
+	cursor := ""
+	for {
+		at := fmt.Sprintf("%s/api/v1/nodes?limit=%d", b.BaseURL, beaconPage)
+		if cursor != "" {
+			at += "&pageCursor=" + url.QueryEscape(cursor)
 		}
-		if n.Latitude != nil && n.Longitude != nil {
-			r.HasPosition = true
-			r.Lat, r.Lon = *n.Latitude, *n.Longitude
-			// Beacon does not publish an accuracy, and its positions come from
-			// advert payloads rather than a survey. Recording them as exact
-			// would let them win the merge against CoreScope's surveyed ones,
-			// which is precisely backwards.
-			r.UncertaintyKm = defaultInferredUncertaintyKm
+		var page beaconNodes
+		if err := fetchJSON(ctx, b.HTTP, at, b.headers(), &page); err != nil {
+			return nil, err
 		}
-		out = append(out, r)
+		for _, n := range page.Items {
+			out = append(out, b.record(n))
+		}
+		if b.Progress != nil {
+			b.Progress(len(out))
+		}
+		// A cursor that does not move would ask for the same page for ever.
+		if !page.HasMore || page.Next == "" || page.Next == cursor {
+			return out, nil
+		}
+		cursor = page.Next
 	}
-	if b.Progress != nil {
-		b.Progress(len(out))
-	}
-	return out, nil
 }
 
-type beaconPacket struct {
-	Timestamp any      `json:"timestamp"`
-	Node      string   `json:"node"`
-	Hash      string   `json:"hash"`
-	From      string   `json:"from"`
-	HopLimit  *int     `json:"hop_limit"`
-	Hops      *int     `json:"hops_away"`
-	SNR       *float64 `json:"snr"`
-	RSSI      *float64 `json:"rssi"`
+func (b *Beacon) record(n beaconNode) NodeRecord {
+	r := NodeRecord{
+		Name: n.Name, PublicKey: n.Key, Kind: n.Type, Source: b.Name(),
+		DefaultScope: strings.TrimPrefix(n.Scope, "#"),
+	}
+	if n.LastSeen > 0 {
+		r.LastSeen = time.UnixMilli(n.LastSeen)
+	}
+	if n.Latitude != nil && n.Longitude != nil {
+		r.HasPosition = true
+		r.Lat, r.Lon = *n.Latitude, *n.Longitude
+		// Beacon does not publish an accuracy, and its positions come from
+		// advert payloads rather than a survey. Recording them as exact
+		// would let them win the merge against CoreScope's surveyed ones,
+		// which is precisely backwards.
+		r.UncertaintyKm = defaultInferredUncertaintyKm
+	}
+	return r
 }
 
-func (b *Beacon) Receptions(ctx context.Context, since time.Time) ([]Reception, error) {
-	if b.BaseURL == "" {
-		return nil, fmt.Errorf("provider: beacon needs a BaseURL")
-	}
-	url := b.BaseURL + "/packets"
-	if !since.IsZero() {
-		url += fmt.Sprintf("?after=%d", since.UTC().Unix())
-	}
-	var payload []beaconPacket
-	if err := fetchJSON(ctx, b.HTTP, url, b.headers(), &payload); err != nil {
-		return nil, err
-	}
-
-	out := make([]Reception, 0, len(payload))
-	for _, p := range payload {
-		rec := Reception{
-			Receiver: p.Node,
-			// Beacon identifies a packet by content hash, which is exactly what
-			// is needed to recognise one transmission heard by several nodes.
-			PacketID: p.Hash,
-			Origin:   p.From,
-			Source:   b.Name(),
-		}
-		if ts, ok := parseTime(p.Timestamp); ok {
-			rec.At = ts
-		}
-		if p.Hops != nil {
-			rec.HopCount = *p.Hops
-		}
-		if p.SNR != nil {
-			rec.HasSNR, rec.SNRdB = true, *p.SNR
-		}
-		if p.RSSI != nil {
-			rec.HasRSSI, rec.RSSIdBm = true, *p.RSSI
-		}
-		out = append(out, rec)
-	}
-	return out, nil
+// Receptions refuses: see ErrNoReceptions.
+func (b *Beacon) Receptions(context.Context, time.Time) ([]Reception, error) {
+	return nil, ErrNoReceptions
 }

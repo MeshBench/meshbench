@@ -1,11 +1,12 @@
 <script lang="ts">
-  // Every running board with Bluetooth to connect to, or Wi-Fi to reach, one
+  // What is on the other end of every node, then every running board with Bluetooth to connect to, or Wi-Fi to reach, one
   // card each: the same cards a node's Connect tab shows, so what is done here
   // reads the same there. The lists are the session's bluetooth.state and
   // wifi.state, refreshed while it is open.
   import { B } from './api';
   import BoardBluetooth from './BoardBluetooth.svelte';
   import BoardWiFi from './BoardWiFi.svelte';
+  import ConnectedNow from './ConnectedNow.svelte';
 
   const api = B;
   let boards = $state<string[]>([]);
@@ -20,6 +21,8 @@
 </script>
 
 <div class="net">
+  <h3>Connected now</h3>
+  <ConnectedNow />
   <h3>Bluetooth</h3>
   {#if boards.length}
     {#each boards as node (node)}<BoardBluetooth {node} {api} named />{/each}

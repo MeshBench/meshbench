@@ -66,6 +66,16 @@ type checkpoint struct {
 	RealFirmware bool            `json:"real_firmware"`
 }
 
+// network is what a restored session is called: the network the moment was
+// kept from. Called after the moment instead, it was another network to
+// everything that asks, and its own checkpoints were no longer listed as its.
+func (cp *checkpoint) network() string {
+	if cp.Project != "" {
+		return cp.Project
+	}
+	return cp.Name
+}
+
 func checkpointsDir() (string, error) {
 	cfg, err := os.UserConfigDir()
 	if err != nil {
@@ -159,7 +169,7 @@ func registerCheckpoint(st *state.Store, s *Sim) {
 			sends:      cp.Sends,
 			assertions: cp.Assertions,
 		}
-		s.installFn(st, w, loaded, cp.Name)
+		s.installFn(st, w, loaded, cp.network())
 
 		// Reapply what install hardcodes: the seed, the frequency and the
 		// physics all come back from the checkpoint rather than the defaults a

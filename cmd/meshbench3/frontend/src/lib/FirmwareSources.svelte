@@ -40,7 +40,7 @@
   {#each srcs as s (s.id)}
     <div class="s">
       <div><b>{s.name}</b><small>{s.note || (s.kind === 'folder' ? 'a folder on this computer' : 'added by you')}{s.pre ? ', pre-releases included' : ''}</small><small class="at">{s.repo || s.path}</small></div>
-      <div class="n">{#if s.failed}<span class="err">{s.failed}</span>{:else if s.reading}Checking…{:else if s.builds}<b>{s.latest}</b><small>{s.builds} builds, {s.runs_here} run here</small>{#if s.read_at && s.kind === 'github'}<small>checked {when(s.read_at)}</small>{/if}{:else if s.kind === 'folder'}No builds in it yet{:else}Not checked yet{/if}</div>
+      <div class="n">{#if s.failed}<span class="err">{s.failed}</span>{:else if s.reading}Checking…{:else if s.builds}<b>{s.latest}</b><small>{s.builds} {s.builds === 1 ? 'build' : 'builds'}, {s.runs_here} run here</small>{#if s.read_at && s.kind === 'github'}<small>checked {when(s.read_at)}</small>{/if}{:else if s.kind === 'folder'}No builds in it yet{:else}Not checked yet{/if}</div>
       <div class="a">{#if !s.listed}<button type="button" class="btn ghost" class:danger={sure === s.id} onclick={() => remove(s.id)}>{sure === s.id ? 'Remove it' : 'Remove'}</button>{/if}{#if s.builds}<button type="button" class="btn" onclick={() => onsee(s.id)}>See builds</button>{/if}{#if s.kind === 'github'}<button type="button" class="btn" disabled={s.reading} onclick={() => check(s.id)}>Check</button>{/if}</div>
     </div>
   {:else}<p class="note">Reading the sources…</p>{/each}

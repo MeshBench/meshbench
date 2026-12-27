@@ -20,7 +20,7 @@
           "type": "string",
           "required": true,
           "primary": true,
-          "what": "what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
+          "what": "what is measured, over the whole run: `delivered` counts the nodes that heard anything; `sent` counts transmissions; `heard` is a node's receptions, or the fewest any node had; `duty` is a node's share of the run on the air, or the busiest node's; `missed` counts receptions lost anywhere, to collision, interference, half duplex, a busy receiver or the noise floor; `battery` is a node's charge in percent, or the lowest of the nodes whose power is set, and the node has to have power; `receives` is whether a node, or any node, had received something by `within_ms`. Absent is refused, and a kind this build does not understand is accepted here and fails at the check rather than passing"
         },
         {
           "name": "node",
@@ -45,7 +45,7 @@
         {
           "name": "within_ms",
           "type": "number",
-          "what": "recorded on the assertion and carried in the fixture, and read by no kind this build checks"
+          "what": "the time `receives` is given, from the start of the run; no other kind reads it"
         }
       ],
       "returns": [
@@ -244,7 +244,7 @@
         "connections",
         "paused"
       ],
-      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by.",
+      "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.",
       "example": {
         "params": {},
         "what": "see which boards can be connected over Bluetooth, and how each is",
@@ -738,6 +738,30 @@
           "path": "/tmp/lomond.pcapng"
         },
         "what": "keep the run's frames for later"
+      }
+    },
+    "capture.open": {
+      "what": "open a recording in Wireshark with both dissectors loaded and the columns set, which opening the file from the desktop does not do",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the .pcapng file that capture.file wrote"
+        }
+      ],
+      "returns": [
+        "path",
+        "launched",
+        "launch_error"
+      ],
+      "answers": "`launched` false with `launch_error` saying why where Wireshark is not installed or would not start. Needs no network open. Refused where there is no file at the path.",
+      "example": {
+        "params": {
+          "path": "/tmp/lomond.pcapng"
+        },
+        "what": "read a recording kept earlier"
       }
     },
     "capture.stop": {
@@ -1324,6 +1348,19 @@
         "what": "ask what the client sees"
       }
     },
+    "connect.list": {
+      "what": "list everything connected to a node, or waiting to be, however it is connected",
+      "returns": [
+        "count",
+        "connections"
+      ],
+      "answers": "Each of `connections` has the `node`; `over`, which is tcp, serial, usb, phone (this computer's own Bluetooth), bluetooth (MeshBench to an emulated board's), wifi or meshbench (Messages holds the companion); `attached`, whether anything is at the other end now; `at`, the address, port or network; and `end`, the command that ends it given the node, absent where only the firmware can.",
+      "example": {
+        "params": {},
+        "what": "see what is holding a companion before serving it to an app",
+        "runnable": true
+      }
+    },
     "console.cli": {
       "what": "run one meshcore-cli line at a companion node, which has no text console of its own, connecting to it first if nothing has yet",
       "params": [
@@ -1442,7 +1479,9 @@
         "gap_cells",
         "known_cells",
         "redundancy",
-        "single_point_of_failure"
+        "single_point_of_failure",
+        "gap_pct",
+        "single_point_pct"
       ],
       "answers": "`known_cells` is the cells any raster had an answer for, so `gap_cells` is out of what was known rather than out of the whole grid. It refuses when the combine produced nothing."
     },
@@ -1469,6 +1508,29 @@
     "coverage.failed": {
       "what": "say on the status line why a raster job gave up, because a job that ends with nothing drawn is otherwise indistinguishable from one still running",
       "answers": "Answers nothing."
+    },
+    "coverage.fetch_ground": {
+      "what": "download the ground missing under the coverage last drawn, then draw the same coverage again over it",
+      "params": [
+        {
+          "name": "estimate",
+          "type": "bool",
+          "what": "true to only say how many tiles are missing and roughly how big they are, starting nothing"
+        }
+      ],
+      "returns": [
+        "tiles",
+        "to_fetch",
+        "bytes_rough",
+        "allowed"
+      ],
+      "answers": "`tiles` is how many the coverage stands on, `to_fetch` how many of them are not on this computer and `bytes_rough` an estimate of the download that errs high. `allowed` comes with an estimate only, and says whether terrain downloads are on. The download is the `tiles` job and can be stopped; when it finishes the coverage is drawn again with what it was first asked with. Refused before any coverage has been drawn, while another terrain download is running, and where downloads are off.",
+      "example": {
+        "params": {
+          "estimate": true
+        },
+        "what": "see what the missing hills would cost"
+      }
     },
     "coverage.map": {
       "what": "raster where the network works rather than what one mast reaches, by pricing every repeater and room server over one shared grid and keeping the best two-way server in each cell",
@@ -1517,6 +1579,13 @@
         },
         "what": "raster where the whole network works, finer than the default"
       }
+    },
+    "coverage.redraw": {
+      "what": "draw the coverage on the map again, asking the same question with the ground and the buildings now in force",
+      "returns": [
+        "drawing"
+      ],
+      "answers": "`drawing` is the verb it was asked with. It does nothing where no coverage is on the map."
     },
     "coverage.resolution": {
       "what": "read or set how sharp every shared-grid raster is, which is the one knob that trades minutes for detail: the cost scales with the square of it",
@@ -1575,12 +1644,42 @@
         "gap_cells",
         "known_cells",
         "redundancy",
-        "single_point_of_failure"
+        "single_point_of_failure",
+        "gap_pct",
+        "single_point_pct"
       ],
-      "answers": "`gap_cells` is out of `known_cells`, the cells with ground to answer for. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.",
+      "answers": "`gap_cells` is out of `known_cells`, the cells with ground to answer for; `gap_pct` and `single_point_pct` are the gaps and the places that depend on one repeater as percentages of the same ground. It is refused until `coverage.map` or `coverage.start` has drawn the whole network; one node's own picture has nothing to add up.",
       "example": {
         "params": {},
         "what": "how much of the area is dark"
+      }
+    },
+    "edit.redo": {
+      "what": "do the last undone change again",
+      "returns": [
+        "what",
+        "nodes",
+        "undo",
+        "redo"
+      ],
+      "answers": "Works until another change is made, which leaves nothing to redo.",
+      "example": {
+        "params": {},
+        "what": "undo went one step too far"
+      }
+    },
+    "edit.undo": {
+      "what": "take back the last change to the network",
+      "returns": [
+        "what",
+        "nodes",
+        "undo",
+        "redo"
+      ],
+      "answers": "Up to 50 changes back since the network was opened: nodes placed, copied, moved, removed or renamed, their boards, builds, antennas, radios and regions, pinned links, scheduled sends and checks. What was undone is in what, and undo and redo say what is next each way. A node moved back stays running; a change to which nodes there are, or what they run, starts the run again as making it did. Refused when there is nothing to undo. What a node was told over its own console is the firmware's, and is not undone.",
+      "example": {
+        "params": {},
+        "what": "put back a node dragged by mistake"
       }
     },
     "emu.esp32_half_speed": {
@@ -1680,9 +1779,11 @@
       "what": "name every building pull already on this disk, so moving between environments is a choice from what is cached rather than another download",
       "returns": [
         "dirs",
-        "current"
+        "pulls",
+        "current",
+        "covers"
       ],
-      "answers": "`dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `current` is the directory in force now, empty for bare earth.",
+      "answers": "`dirs` is absolute paths, sorted, each one ready to hand straight to rf.environment, and an empty list is the honest answer where nothing has been pulled yet rather than a failure: neither a missing cache directory nor an empty one is an error here. `pulls` is the same downloads as rows for a person to pick from, those made for these nodes first and then the newest: `dir`, the `source` by name, when it was `fetched`, and whether it `covers` the nodes as they stand. `current` is the directory in force now, empty for bare earth. `covers` is whether those were fetched for the nodes as they stand now: false after one is added or moved, whose surroundings are open ground until `environ.fetch` is run again.",
       "example": {
         "params": {},
         "what": "see which environments are already downloaded",
@@ -2541,7 +2642,7 @@
           "type": "string",
           "required": true,
           "primary": true,
-          "what": "the file to import; refused when absent, and an ESP32 board's application-only .bin is refused too, because a board starts from the whole flash image"
+          "what": "the file to import; refused when absent, and an ESP32 board's application-only .bin too, unless the bootloader and partition table PlatformIO leaves beside it are there to join it to, because a board starts from the whole flash image"
         },
         {
           "name": "role",
@@ -3375,6 +3476,16 @@
           "type": "string",
           "primary": true,
           "what": "the deployment to read, remembered as the source; absent, the source already set is used, and the fetch is refused when there is none"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "what": "what the site is: corescope, which it is taken for when absent, or beacon"
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "what": "the key a private Beacon asks for; not kept"
         }
       ],
       "returns": [
@@ -3383,12 +3494,37 @@
         "skipped_no_position",
         "uncertain"
       ],
-      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit.",
+      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.",
       "example": {
         "params": {
           "url": "https://map.example.net"
         },
         "what": "see what a deployment holds before taking it"
+      }
+    },
+    "import.file": {
+      "what": "read node positions from a CSV, KML, KMZ or GPX file and say what committing them would change",
+      "params": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind"
+        }
+      ],
+      "returns": [
+        "records",
+        "nodes",
+        "skipped_no_position",
+        "uncertain"
+      ],
+      "answers": "As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.",
+      "example": {
+        "params": {
+          "path": "/home/you/sites.csv"
+        },
+        "what": "bring in a list of sites from a spreadsheet"
       }
     },
     "import.set": {
@@ -3985,6 +4121,7 @@
         "downtilt_deg",
         "polarisation",
         "feedline_db",
+        "height_m",
         "peak_dbi"
       ],
       "answers": "The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction.",
@@ -4326,6 +4463,43 @@
         },
         "what": "read the last lines a board printed",
         "runnable": true
+      }
+    },
+    "node.output_save": {
+      "what": "write everything a node has printed to a file",
+      "params": [
+        {
+          "name": "node",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the node"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "what": "the file to write, replacing one already there"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "what": "which voice: serial, rom, emulator, radio; serial when absent, and anything else is refused"
+        }
+      ],
+      "returns": [
+        "node",
+        "source",
+        "lines",
+        "path"
+      ],
+      "answers": "The whole file rather than the tail node.output answers with. Refused where the node has printed nothing there, or its backend has no such source.",
+      "example": {
+        "params": {
+          "node": "West Lomond",
+          "to": "/tmp/west-lomond.log"
+        },
+        "what": "keep a board's boot messages for a bug report"
       }
     },
     "node.output_window": {
@@ -4993,6 +5167,11 @@
           "name": "feedline_db",
           "type": "number",
           "what": "cable and connector loss, as a positive number"
+        },
+        {
+          "name": "height_m",
+          "type": "number",
+          "what": "how high the antenna stands above the ground, in metres, up to 1000"
         }
       ],
       "returns": [
@@ -5004,7 +5183,8 @@
         "bearing_deg",
         "downtilt_deg",
         "polarisation",
-        "feedline_db"
+        "feedline_db",
+        "height_m"
       ],
       "answers": "What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all.",
       "example": {
@@ -5065,6 +5245,31 @@
           ]
         },
         "what": "take one node out of the network"
+      }
+    },
+    "nodes.duplicate": {
+      "what": "make another of a node beside it, with the same board, build, antenna, radio and regions",
+      "params": [
+        {
+          "name": "names",
+          "type": "array",
+          "required": true,
+          "primary": true,
+          "what": "the nodes to copy: a list of names, or one name"
+        }
+      ],
+      "returns": [
+        "made",
+        "nodes"
+      ],
+      "answers": "Each copy stands 150 m to the south east and takes the next free name: Repeater, Repeater 2, Repeater 3. It is another device: the firmware makes its own identity, and nothing the original has stored goes with it. The copies are selected. The network is put together again, so running firmware restarts.",
+      "example": {
+        "params": {
+          "names": [
+            "R1"
+          ]
+        },
+        "what": "a second repeater like the first"
       }
     },
     "nodes.keep": {
@@ -5223,7 +5428,7 @@
         "board",
         "nodes"
       ],
-      "answers": "`regions` and the firmware build are inherited from the neighbours rather than left empty: a node holding a region its neighbours do not is as silent as one holding none. So is the radio: the modem most of its ten nearest neighbours are on, or EU/UK (Narrow) where none has a majority, since a node on a channel nobody else uses hears nobody. `nodes` is the whole network's count afterwards. The links are not in the answer, because measuring them is a worker's job and this returns before it.",
+      "answers": "`regions` and the firmware build are inherited from the neighbours rather than left empty, and the first of its kind runs the newest build: a node holding a region its neighbours do not is as silent as one holding none. So is the radio: the modem most of its ten nearest neighbours are on, or EU/UK (Narrow) where none has a majority, since a node on a channel nobody else uses hears nobody. `nodes` is the whole network's count afterwards. The links are not in the answer, because measuring them is a worker's job and this returns before it.",
       "example": {
         "params": {
           "board": "Heltec_v3",
@@ -5426,9 +5631,10 @@
         "heard_not_relayed",
         "not_relayed_why",
         "never_heard",
+        "not_reached",
         "hops"
       ],
-      "answers": "`relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows, and `not_relayed_why` says of each by name what is known to have ruled a relay out - the kind of node it is, a set route, a region it is not in - or that its firmware does not say; `never_heard` was within reach of a copy and decoded none. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.",
+      "answers": "`relayed_by` is each node that put a copy back on the air, in the order it first did, the origin left out. `heard_not_relayed` heard at least one copy and sent none, which is where a region filter, a hop limit or a duplicate shows, and `not_relayed_why` says of each by name what is known to have ruled a relay out - the kind of node it is, a set route, a region it is not in - or that its firmware does not say; `never_heard` was within reach of a copy and decoded none; `not_reached` is every other node, which no copy got near. `hops` has a row per transmission in time order: `by`, `at_ms`, `hops` (the path length on that copy), `packet` (its id), `heard`, `missed` and `why`, the engine's own reason for each miss. Refused with neither a node nor an id, where no engine is built, and where the message has left the event log.",
       "example": {
         "params": {
           "node": "R3"
@@ -5449,7 +5655,7 @@
         {
           "name": "seek",
           "type": "number",
-          "what": "step this many ids at a time until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing"
+          "what": "step this many ids at a time from the given id, itself included, until a transmission that is still in the ledger is found, up to fifty tries, which is what the previous and next arrows send; absent means take the given id or nothing"
         }
       ],
       "returns": [
@@ -5603,6 +5809,20 @@
       ],
       "answers": "Anything that is not a search's own answer is refused, so a caller from outside the process cannot erase the routes - which is also why the socket is not allowed to reach it."
     },
+    "plan.weak_points": {
+      "what": "find the repeaters whose loss would cut other nodes off from the rest of the network, worst first",
+      "returns": [
+        "weak",
+        "spare",
+        "alone"
+      ],
+      "answers": "`weak` is one row for each such repeater: its `node` name and `cut_off`, the nodes that could no longer reach the largest part of the network without it. `spare` is how many of the connected repeaters could be lost with nobody else cut off. `alone` is who cannot reach the largest part already. Only links that close in both directions count, and only repeaters pass messages on. It is worked out from the measured links rather than from a run, so it says nothing about how busy a repeater is, and it refuses while the links are still being measured.",
+      "example": {
+        "params": {},
+        "what": "find the repeater everything depends on",
+        "runnable": true
+      }
+    },
     "power.weather": {
       "what": "take a fetched year of weather back onto the store's goroutine and put it under the node's panel, or say why there is none and keep the average months",
       "answers": "Nothing comes back: the node's next node.power says measured, or why not, and the status line says the same."
@@ -5630,11 +5850,12 @@
         "worst_soc",
         "worst_day",
         "dead_days",
+        "autonomy_days",
         "weather_year",
         "draw_ma",
         "measured_by"
       ],
-      "answers": "Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
+      "answers": "Without duty_pct the year runs at draw_ma, the node's average current over the run so far, and is refused until the run has played a minute; measured_by says whether that came from the board's emulated hardware or from airtime, or is duty when a duty cycle was named. autonomy_days is how long a full pack lasts with no sun, in the coldest month. soc is the lowest charge of each of the 365 days from 1 January. weather_year is the measured year the panel ran on, or 0 for the stated Scottish months - node.power fetches it.",
       "example": {
         "params": {
           "duty_pct": 1.8,
@@ -6607,7 +6828,7 @@
         "count",
         "entries"
       ],
-      "answers": "Each entry is a sequence number, a wall-clock time, the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.",
+      "answers": "Each entry is a sequence number, a wall-clock time, the run's own clock when it was given (`now_ms`) and whether that clock was moving (`playing`), the verb, how many nodes there were when it ran, a short rendering of its argument, its parameters whole in `call` so that it can be run again, and the error where it was refused, because a refusal is part of how a session got here. The polls, the interface-only verbs and the workers' own callbacks are left out, and only the last few hundred commands are kept. `started_ms` is when this process started, which is how a driver tells the session it has been talking to all along from one that has been restarted under it.",
       "example": {
         "params": {},
         "what": "ask how this session got here",
@@ -6991,9 +7212,10 @@
         "metric",
         "seeds",
         "arms",
-        "by_seed"
+        "by_seed",
+        "found"
       ],
-      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
+      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. After a load sweep each arm also has `sent`, the messages offered in one run, and `each`, `each_low` and `each_high`, how many nodes each message reached, and `found` says at which rate that fell away. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
       "example": {
         "params": {},
         "what": "see where the mesh stopped carrying more",
@@ -7906,7 +8128,7 @@
         "count",
         "boards"
       ],
-      "answers": "One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.",
+      "answers": "One entry a board. `state` is off (nothing started yet), access_point (the board runs its own network, MeshCore's `start ota`: `page` opens its web page in a browser on this computer, at the address the board itself printed where it printed one), joining (the board has found the bench's network, named `network`, and is still joining), joined (`companion` is the address an app connects to, as it would a Wi-Fi companion on a home network, and `web` reaches the board's port 80 for a build that serves a page there) refused (`why` says what the bench's access point refused) or missing (this computer's emulator has no network to give the board, so it runs without Wi-Fi, and `why` says which download has one). The bench's access point answers to whatever name the board looks for, and reads the password out of the board's build and its saved settings, so a network set from the board's console is joined too. `access` is whether the board's own connections go out (wifi.set); when they do, `this_computer` is the address the board reaches this computer at, for a broker or server running here.",
       "example": {
         "params": {},
         "what": "see every board's Wi-Fi"

@@ -84,7 +84,8 @@ func refuseHalfAnImage(path, board string) error {
 			"%s has no partition table at 0x8000, so it is the application on its "+
 				"own rather than a whole flash image: it starts at 0x10000 and a board "+
 				"starts from the bootloader. The release this came from publishes the "+
-				"whole flash beside it, named -merged.bin or .factory.bin",
+				"whole flash beside it, named -merged.bin or .factory.bin, and a build "+
+				"of your own runs with its bootloader.bin and partitions.bin beside it",
 			filepath.Base(path))
 	}
 	return nil

@@ -39,6 +39,8 @@ type connection struct {
 	central *ble.Central
 	// sent and total are how far an update has got, in bytes of the image.
 	sent, total int
+	// bare is an update that leaves the board with no firmware to run.
+	bare bool
 	// first is when the first of it was sent, which the time left is judged
 	// from: reaching the bootloader is a different wait.
 	first     time.Time
@@ -85,6 +87,9 @@ func (c *connection) view() map[string]any {
 		if left, ok := timeLeft(c.sent-c.firstSent, c.total-c.sent, time.Since(c.first)); ok && c.state == stateUpdating {
 			v["left_s"] = int(left.Seconds())
 		}
+	}
+	if c.bare && c.state == stateUpdated {
+		v["needs_firmware"] = true
 	}
 	return v
 }

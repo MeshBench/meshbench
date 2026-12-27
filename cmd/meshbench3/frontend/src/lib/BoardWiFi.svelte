@@ -55,7 +55,7 @@
     {#if w.state === 'refused' && w.why}<p class="err">{w.why}</p>{/if}
     {#if w.state === 'missing'}<p class="err">{w.why}</p>
       <button type="button" class="btn pri" onclick={fetchEmulator}>Get newest emulator</button>{/if}
-    {#if w.page}<button type="button" class="btn pri" onclick={() => open(w!.page)}>Open web page</button>
+    {#if w.page}<button type="button" class="btn pri" onclick={() => open(w!.page)} title="The page the board serves on its own network, such as a repeater's update page, in your browser">Open web page</button>
     {:else if w.web}<button type="button" class="btn" onclick={() => open(w!.web)} title="Port 80 on the board, for a build that serves a page while it is joined">Open web page</button>{/if}
     <label class="sw"><input type="checkbox" checked={w.access} disabled={restarting} onchange={e => setAccess((e.currentTarget as HTMLInputElement).checked)} /> Let this board reach my network</label>
     <span class="note">{#if restarting}Restarting {node} to change its Wi-Fi…
@@ -71,9 +71,9 @@
   .wf span{color:var(--dim)}
   code{font:12px var(--mono)}
   i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
-  i.on{background:#2EBD6B}
-  i.busy{background:#E8B04A}
-  .err{color:#FF5C6C}
+  i.on{background:var(--pass)}
+  i.busy{background:var(--warn)}
+  .err{color:var(--fail)}
   .btn{align-self:flex-start}
   .sw{display:flex;align-items:center;gap:6px}
   .note{color:var(--dim)}

@@ -28,6 +28,43 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **Open a recording in Wireshark**, from Record under the map, from Explain,
+  Capture, and from the message when a recording stops. It loads the dissector
+  and the columns, which opening the file from the desktop does not.
+  `capture.open` does it from a script.
+- **Undo and redo** for changes to a network or a Breadboard, from the Edit menu
+  or Ctrl Z and Ctrl Shift Z, naming the change (`edit.undo`, `edit.redo`). A
+  script's changes undo too
+- **Duplicate** a node or a Breadboard part, with Ctrl D (`nodes.duplicate`), and
+  remove what is selected with Delete
+- The timeline, events, packets and scoreboard are under the Breadboard as they
+  are under the map
+- **What is connected** lists every app, port, phone and network on every node, on
+  the map and the Breadboard, with **End** for each (`connect.list`)
+- An ESP32 build made with PlatformIO loads as `pio run` leaves it: where
+  `bootloader.bin` and `partitions.bin` are beside `firmware.bin`, the three are
+  joined, on import, on a reload and in a folder that is followed. Its board and
+  application are read from the folder it was built in
+- A program PlatformIO built for a computer, always called `program`, takes its
+  application from the folder it was built in, so MeshCore's Linux repeater
+  imports without being told what it is
+- A load sweep says at which rate the mesh stops keeping up, and draws how many
+  nodes each message reached. It drew total deliveries, which go up with the rate
+  even while most messages are lost
+- An experiment can try any firmware setting at several values from its panel, not
+  only from a script: how long repeaters wait, the most hops, or **Another
+  setting…** by the name the console gives it
+- **Import a network** from a Beacon server or from a CSV, KML, KMZ or GPX file of
+  positions, as well as from CoreScope (`import.file`)
+- Networks, firmware, positions and areas open by dropping the file on the window
+- **Save…** writes everything a node printed to a file (`node.output_save`)
+- **Focus** on a node of the map, as on a device of the Breadboard
+- A light theme
+- Right-click the map to **add** a repeater, companion, room server or observer in
+  one step, named and ready to run
+- An empty network can be started over a hill or a small village, not only a place
+  with an outline
+- Empty panels say why they are empty and have the button that fills them
 - **Focus on one device** on the Breadboard: its screen, buttons, console,
   output, USB port, debugger and every reading fill the bench, with a picker for
   the next device. Escape goes back
@@ -193,6 +230,8 @@ Espressif's QEMU fork at -33.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **Live feed** in Run is called **Against the real network**, as in Compare: they
+  are one panel
 - What went wrong stays on screen until it is closed, stacked beside any other.
 - Failures that reach the network say what happened in plain words, the same
   way for every download.
@@ -229,6 +268,159 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A bad packet's result can be read where it was sent.** Fault injection said
+  the node's Console showed it, and nothing did: a repeater only counts what it
+  threw away. **Ask its counts** asks, and shows its answer.
+- **Bytes to a companion suggests a command, not a whole frame.** The framing is
+  added, so the example it showed was read as another command, and an answer it
+  had no name for was shown as a number.
+- **Ground that has been downloaded is all used.** Now and then the last few
+  squares under the links were skipped, and the network went on saying part of
+  its ground was missing.
+- **Emulated boards and Linux builds start on Windows in developer mode**, or
+  where MeshBench runs as an administrator. A fetched emulator was found by a
+  link with no `.exe` on it, which Windows cannot start.
+- **Connecting an app to a node that is not running** says to press Play first,
+  and the Info box names a two-line button by its first line.
+- **Guided steps name their button.** Sending a message is **Send**, placing a
+  repeater **Place it** and starting a comparison **Run both**, not Next.
+- **"Download failed" goes when it is tried again.** It stayed across the window
+  after the download had landed and the run had started.
+- **A proxy that refuses in its own words is named as the proxy.** The window
+  showed the request's address and the bare status instead.
+- **A submenu stays open while the mouse is on its way to it.** Cutting across
+  the next line shut it.
+- **Arrangements are in the Window menu.** Keep the one on screen from any mode,
+  and go to a kept one from there. Docking comes back with it: one kept with
+  panels docked and gone to with docking off left every panel where it was.
+- **File, Save a copy…** writes the network to a file anywhere on the computer,
+  to send to somebody or keep with your code. The network stays open as it was.
+- **A check made in the window works in a pipeline.** `meshbench test` knew only
+  four kinds of check, by other names, so one made under Schedule and checks and
+  saved failed there as an unknown assertion. Both now ask the same judge.
+  `delivered` counts the nodes that heard something in both; `meshbench test`
+  used to count deliveries, so a floor higher than the number of nodes needs
+  lowering.
+- **`meshbench test` repeats what is scheduled to repeat.** A message sent every
+  minute went out once unless something else was scheduled after it.
+- **`meshbench test` no longer says PASS when it checked nothing.** It says
+  NOTHING CHECKED, and still exits 0.
+- **A copied history does what you did, when you did it.** History's Copy as a
+  script made every call at once: messages sent minutes apart all went in the
+  first instant, and three runs became one. The script now waits for firmware,
+  sends each message at its own moment and runs for as long as you did.
+- **Going back to a checkpoint stays on the same network.** It took the
+  checkpoint's name instead, so its tab was renamed, its checkpoints were listed
+  as another network's, and the same moment could not be gone back to twice.
+- **A traffic generator with no recorded day says to choose one.** Its **Play
+  the day** button could be pressed and sent nothing.
+- **Signal readings in Wireshark are in dB and dBm.** The packet list showed
+  12.8 dB as 128. A filter is now `msim.snr < 0`, not a number ten times it,
+  and a recording's From and Received by columns give the node numbers rather
+  than being blank.
+- An nRF52 board asked to restart into its bootloader, or to reboot, no longer
+  hangs now and then: the emulator kept the interrupt mask the old program had
+  set, and the bootloader stopped at its first call (Renode
+  `meshbench-20261227-f3f5fcd`)
+- A board given a new bootloader over Bluetooth says it has no firmware and what to
+  do about it, rather than that it started a new build (`needs_firmware` in
+  `bluetooth.state`)
+- An ESP32 board is told its Bluetooth is encrypted after its own key is
+  acknowledged, never before
+- **Previous** and **Next** in the Packet view step to the packet beside the open one,
+  and say so when there is none
+- An open packet that is a relay's copy says who it was relaying, and names the
+  message's own sender under **Sent by**
+- A row opened in the Timeline counts what the node sent and heard, rather than 0
+- A board's Bluetooth card gives one time left for an update, and its text the
+  width of the panel
+- A build chosen while a board is still starting is the one it ends up running.
+  The board stayed on the build before it, and MeshBench named the new one
+- **Computer, over a serial port** says which port it opened, as the network one
+  says its address
+- A companion offered to an app on the network or a serial port stays offered.
+  Sending from another companion on the Breadboard, or looking at its Messages,
+  took the port back while the app was between connections
+- **Open web page** on a board's own Wi-Fi opens the page the board says it
+  serves. After `start ota` it opened a repeater's greeting, which has no link to
+  the update page
+- A program built for a Linux board imports on Windows and macOS. The import
+  table turned it away as a program for Linux, though both run one in the Linux
+  virtual machine, and it now arrives with **Linux program** ticked
+- **Go back to** on the Breadboard keeps the build it went back to. The part's
+  **Build** still named the one that crashed, and the next change to the bench put
+  that back on the board
+- A node given another build while the run plays goes on hearing the mesh. It could
+  send and answer its console, and was never offered another message
+- Values typed for an experiment's setting stay as typed. The defaults came back
+  over them every few seconds
+- Starting an experiment says the seeds may agree only where one companion sends.
+  It said so for every one, and then the seeds differed
+- An experiment's verdict leads with how far the message got, where the arms
+  differ on it. It gave whichever figure moved most, so a setting that reached a
+  third more of the mesh was reported as a rise in redundant relays. It also
+  counts a difference that holds seed by seed, as the line under it does
+- **Auto-reload on change** restarts the nodes on the map and on the
+  Breadboard. Whichever took the new build first could leave the other's on the
+  old one
+- A build imported, deleted or fetched in **Settings > Firmware** is in the
+  Breadboard's **Build** list straight away, not only after the window is opened
+  again
+- An empty network opens over the place it was started for, not the whole country
+- The first node placed on an empty map had no firmware, so Play was refused
+- **Advert** on a companion was refused until something connected to it
+- Messages that reached a companion with no phone on it were not shown when one
+  connected
+- A companion's **Messages** stayed empty after adding a node, a replay or a reset,
+  because the chat was still connected to the node as it was before
+- **Last send** and the packet view name the nodes no copy of a message reached,
+  where the list said nobody had missed it
+- **Get the hills** on a coverage map downloads the ground missing under it and
+  draws it again. **Use the real hills** did nothing there
+- **Height** in a node's Antenna group raises or lowers the antenna
+  (`height_m` in `nodes.antenna`). It could be set only when placing the node
+- **Aim at** in a node's Antenna group picks the node to turn towards, and the
+  group follows an undo or a script that changes the antenna
+- Downloading the hills measures the links again over them, as its button says
+- Downloaded buildings are listed by source, date and whether they are for this
+  area, not by a folder name; places found for a study area say where they are
+- An instrument added to a breadboard lands in the nearest clear spot in view, and
+  no longer on top of a node
+- The data recorder keeps every channel from the start, so one ticked later, or a
+  preset chosen later, shows the whole run and not only what came after
+- Start-up lines are typed again after a run is reset while a board was still
+  coming up, rather than stopping with "no firmware running"
+- Play no longer gives up with "already running in another MeshBench window"
+  when the bench was changed while a board was still starting
+- A build chosen while a bench is still being put together is no longer reported
+  as a failed firmware change
+- Compare two firmwares offers the latest two releases together when they are
+  not downloaded yet, rather than one build for both repeaters
+- A node's year on solar runs at the current its run measured, says in a
+  sentence whether it lasts, and runs again when the battery or panel changes
+- **Weak points** (Network, and Explain) lists the repeaters whose loss would
+  cut other nodes off, worst first, and shows which on the map
+- The study area is outlined on the map, its name brings it all into view, and
+  how far around it still counts is set beside it
+- Moving a node measures its links again by itself, as every other change does
+- One node's coverage is drawn again when the node is moved, raised or re-aimed
+- **Count the buildings**, beside the answer in Will a repeater here work? and in
+  Coverage. It fetches the houses around the nodes, or leaves them out again
+- Turning buildings on or off measures the links and draws the coverage again.
+  The map kept the answers from before until something else changed
+- Removing a node takes its coverage off the map with it
+- After a planning question, **Get the hills** draws that question again, not a
+  map of reach
+- Coverage says how much of the ground is reached as a percentage, not a count
+  of cells (`gap_pct` and `single_point_pct` in `coverage.totals`)
+- An experiment's verdict compares with the first build chosen, not the first by
+  name, and holds each figure to how much its own runs vary. It could call a
+  change real while the line beside it said luck
+- **Correct** in Against the real network could be pressed twice and add the same
+  difference twice. The comparison now follows the corrected links by itself
+- Keys typed at a question no longer act on the window behind it
+- Reading nodes from a Beacon server asked for its web page rather than its API
+- A selection stays on its node when nodes before it are taken away
 
 - **A serial port for a node opens on a Mac.** It was refused with
   "inappropriate ioctl for device".

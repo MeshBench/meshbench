@@ -28,6 +28,8 @@ type Antenna struct {
 	Polarisation string `json:"polarisation"`
 	// FeedlineDB is cable and connector loss, as a positive number.
 	FeedlineDB float64 `json:"feedline_db"`
+	// HeightM is how high the antenna stands above the ground.
+	HeightM float64 `json:"height_m"`
 	// PeakDBi is what the pattern manages on its own boresight, before the
 	// feedline.
 	PeakDBi float64 `json:"peak_dbi"`
@@ -45,6 +47,7 @@ type AntennaChange struct {
 	DowntiltDeg   *float64
 	Polarisation  *string
 	FeedlineDB    *float64
+	HeightM       *float64
 }
 
 func (c AntennaChange) params() map[string]any {
@@ -72,6 +75,9 @@ func (c AntennaChange) params() map[string]any {
 	}
 	if c.FeedlineDB != nil {
 		p["feedline_db"] = *c.FeedlineDB
+	}
+	if c.HeightM != nil {
+		p["height_m"] = *c.HeightM
 	}
 	return p
 }

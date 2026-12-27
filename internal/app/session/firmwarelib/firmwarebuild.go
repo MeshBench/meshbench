@@ -77,7 +77,9 @@ func buildFirmware(st *state.Store, id, src, label string, roles []string) {
 			"reason": "the build tools did not download: " + plain.Why(err)})
 		return
 	}
-	what := "building MeshCore from " + src
+	// The folder is one MeshBench made for a fetched branch, and its name says
+	// which; the whole path is a line of cache folders.
+	what := "building " + filepath.Base(src)
 	_, _ = st.Do(ctx, "job.progress", state.Job{ID: id, What: what, Total: len(roles)})
 
 	logPath := ""

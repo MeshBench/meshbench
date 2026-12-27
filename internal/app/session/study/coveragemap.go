@@ -101,6 +101,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	// The ground before the raster, not after it: a cell painted over free
 	// space is a cell that says a ridge is not there, and this raster is read
 	// as a picture of where the network works.
+	*lastRasterOf(s) = lastRaster{verb: "coverage.map", asked: p, box: [4]float64{south, north, west, east}, made: true}
 	under := s.GroundOver(south, north, west, east)
 	if err := session.StudyGround(w, "coverage.map", under); err != nil {
 		return nil, err
@@ -139,22 +140,26 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	total := hh + gh
 	w.StartJob(state.Job{
 		ID: id, What: "coverage: " + painted, Total: total})
-	with := "bare earth"
+	with := "no buildings"
 	if env != nil {
 		with = "buildings priced"
 	}
 	if painted == "the whole network" {
-		w.Say(fmt.Sprintf("covering the map: %d stations, %dx%d cells, %s",
-			len(stations), gw, gh, with))
+		w.Say(fmt.Sprintf("drawing where %d repeaters are heard, %s", len(stations), with))
 	} else {
-		w.Say(fmt.Sprintf("covering from %s: %dx%d cells, %s",
-			painted, gw, gh, with))
+		w.Say(fmt.Sprintf("drawing what %s reaches, %s", painted, with))
 	}
+	newest := newestRaster(s)
+	mine := newest.Add(1)
 	go func() {
 		ctx := context.Background()
 		// However it ends, the bar comes down: a finished job that
 		// keeps owning the status line reads as a hang after the fact.
-		defer func() { _, _ = st.Do(ctx, "job.done", id) }()
+		defer func() {
+			if newest.Load() == mine {
+				_, _ = st.Do(ctx, "job.done", id)
+			}
+		}()
 		grid, frac := propagation.RasteriseHeightsProgress(ground,
 			south, north, west, east, hw, hh, func(row, _ int) {
 				_, _ = st.Do(ctx, "job.progress", state.Job{
@@ -248,6 +253,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 			}
 			combined = c
 		}
+		if newest.Load() != mine {
+			return
+		}
 		cov := paintCoverage(r, painted)
 		cov.Network = network
 		if painted == "the whole network" {
@@ -255,7 +263,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		}
 		_, _ = st.Do(ctx, "coverage.set", cov)
 		_, _ = st.Do(ctx, "coverage.combined",
-			map[string]any{"mode": "map", "combined": combined})
+			map[string]any{"mode": "map", "combined": combined, "of": painted})
 	}()
 	return map[string]any{"nodes": len(infra), "started": true,
 		"ground": under.Map()}, nil

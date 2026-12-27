@@ -180,6 +180,7 @@ func (s *Sim) refreshCompanions(w *state.World) {
 // tick rather than from the read path, because writing to the bridge while
 // reading from it is a deadlock waiting for a quiet moment to happen in.
 func (s *Sim) collectWaiting() {
+	s.relinkRestarted()
 	s.reaskSilent()
 	for node, c := range s.comps {
 		c.mu.Lock()

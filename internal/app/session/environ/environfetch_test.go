@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -221,5 +223,61 @@ func TestAPullCountsWhatItHasDownloaded(t *testing.T) {
 	_, _ = io.Copy(io.Discard, resp.Body)
 	if n.Load() != 5000 {
 		t.Errorf("counted %d of 5000 bytes", n.Load())
+	}
+}
+
+// Buildings are fetched around the nodes there are. One placed afterwards
+// stands in open ground, and the answer has to say so.
+func TestBuildingsFetchedBeforeANodeDoNotCoverIt(t *testing.T) {
+	at := func(lat, lon float64) scenario.Node {
+		var n scenario.Node
+		n.Position.Lat, n.Position.Lon = lat, lon
+		return n
+	}
+	near := []scenario.Node{at(56, -3)}
+	patches, err := environPatches(near)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := environCacheDir("merged", patches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !covers(dir, near) {
+		t.Error("they do not cover the node they were fetched for")
+	}
+	if covers(dir, append(near, at(57, -4))) || covers("", near) {
+		t.Error("they cover ground nobody fetched")
+	}
+}
+
+// The buildings on this computer were offered by the hash their folder is
+// named with, in no useful order.
+func TestTheBuildingsForHereAreOfferedFirstByName(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
+	t.Setenv("HOME", cache)
+	t.Setenv("MESA_SHADER_CACHE_DISABLE", "true")
+	n := scenario.Node{Name: "a", Kind: scenario.SimpleRepeater}
+	n.Position.Lat, n.Position.Lon = 56, -3
+	patches, err := environPatches([]scenario.Node{n})
+	if err != nil {
+		t.Fatal(err)
+	}
+	here, err := environCacheDir("osm", patches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := filepath.Join(filepath.Dir(here), "merged-00000000")
+	for _, dir := range []string{here, elsewhere} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := pullsOnDisk([]scenario.Node{n})
+	if len(got) != 2 || got[0].Dir != here || got[0].Source != "OpenStreetMap" || !got[0].Covers ||
+		got[1].Source != "Microsoft and OpenStreetMap" || got[1].Covers {
+		t.Errorf("offered %v", got)
 	}
 }

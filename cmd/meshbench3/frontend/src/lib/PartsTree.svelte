@@ -87,4 +87,5 @@
   .fold b{border:4px solid transparent;border-left:6px solid var(--dim);width:0;height:0;flex:none}[aria-expanded=true] b{transform:rotate(90deg) translate(1px,2px)}
   .leaf{touch-action:none;cursor:grab}.leaf i{width:9px;height:9px;border-radius:50%;flex:none}.leaf i.sq{border-radius:2px}
   p{margin:8px 12px;color:var(--faint);font-size:12.5px}
+  :global([data-theme=light]) i{box-shadow:0 0 0 1px var(--edge)}
 </style>

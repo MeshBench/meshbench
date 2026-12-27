@@ -25,6 +25,8 @@
     const t = n.length > room && shared ? '…' + n.slice(shared.length) : n;
     return t.length > room ? t.slice(0, room - 1) + '…' : t;
   };
+  // The last line is cut to the card; the whole of it is a click away.
+  const fit = (t: string) => { const k = Math.floor((wd - 24) / 5.1); return t.length > k ? t.slice(0, k - 1) + '…' : t; };
   const builds = $derived(names.map(n => { const nd = MB.nodes.find(m => m.name === n); return nd?.bbuild ?? nd?.build ?? ''; }));
   const sameBuild = $derived(new Set(builds).size < 2);
   // The chart: mAh drawn against run time, from zero, one line a repeater.
@@ -58,7 +60,7 @@
   {@const v = last?.by[n]}
   {@const ry = cy + ch + 20 + k * 17}
   {#if k < SERIES.length}<rect x={x0 + 12} y={ry - 8} width="9" height="9" rx="2" fill={SERIES[k]} />{/if}
-  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9"><title>{n} · {builds[k]}</title>{label(n)}{#if !sameBuild}<tspan fill="var(--dim)" font-size="10"> {builds[k]}</tspan>{/if}</text>
+  <text x={x0 + 26} y={ry} font-size="11" fill="#F2EFF9"><title>{n} · {builds[k]}</title>{label(n)}{#if !sameBuild}<tspan dx="6" fill="var(--dim)" font-size="10">{builds[k]}</tspan>{/if}</text>
   <text x={x0 + wd - 12} y={ry} font-size="10.5" fill="#F2EFF9" font-family="JetBrains Mono" text-anchor="end">{v ? `${v.ma.toFixed(2)} mA  ${mah(v.mah)} mAh` : '—'}</text>
 {/each}
-<text x={x0 + 12} y={y0 + ht - 10} font-size="10" fill={todo ? '#F2B705' : '#C3B0FF'}>{todo ? `Next: ${todo.text.toLowerCase()}` : delta || 'Recording · click for the CSV'}</text>
+<text x={x0 + 12} y={y0 + ht - 10} font-size="10" fill={todo ? '#F2B705' : '#C3B0FF'}>{fit(todo ? `Next: ${todo.text.toLowerCase()}` : delta || 'Recording · click for the CSV')}</text>

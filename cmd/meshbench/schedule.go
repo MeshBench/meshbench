@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 
 	"github.com/MeshBench/meshbench/internal/app/fixture"
@@ -16,6 +18,25 @@ import (
 type schedule struct {
 	queue []scheduled
 	quiet bool
+}
+
+// mesh is what a schedule is played against: a clock that runs, and nodes that
+// can be typed at.
+type mesh interface {
+	NowMs() uint32
+	Run(ctx context.Context, untilMs uint32) error
+	say(node, line string, nowMs uint32) error
+}
+
+// running is an engine with firmware up.
+type running struct{ *engine.Engine }
+
+func (r running) say(node, line string, nowMs uint32) error {
+	n, ok := r.NodeByName(node)
+	if !ok || n.Firmware == nil {
+		return errors.New("it runs no firmware")
+	}
+	return say(n, line, nowMs)
 }
 
 type scheduled struct {
@@ -46,17 +67,13 @@ func (s *schedule) nextDue(now, limit uint32) uint32 {
 }
 
 // fire types every line that is due at or before now.
-func (s *schedule) fire(e *engine.Engine, now uint32) error {
+func (s *schedule) fire(e mesh, now uint32) error {
 	for i := range s.queue {
 		q := &s.queue[i]
 		if q.done || q.next > now {
 			continue
 		}
-		n, ok := e.NodeByName(q.Node)
-		if !ok || n.Firmware == nil {
-			return fmt.Errorf("send at %d ms: %s runs no firmware", q.AtMs, q.Node)
-		}
-		if err := say(n, q.Command, now); err != nil {
+		if err := e.say(q.Node, q.Command, now); err != nil {
 			return fmt.Errorf("send at %d ms: %s: %w", q.AtMs, q.Node, err)
 		}
 		if !s.quiet {

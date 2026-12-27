@@ -12,14 +12,18 @@ import (
 // window between them is exactly where Close walks the node list, finds this
 // node still empty, closes nothing, and leaves the process the assignment is
 // about to store behind for the life of the workbench.
-func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32) bool {
+//
+// with is the build the process was started on, handed over rather than read
+// here: a build chosen while the node was starting is already on the node, and
+// reading that called the old build the new one.
+func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32, with scenario.FirmwareRef) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.closed {
 		return false
 	}
 	e.nodes[i].Firmware = fw
-	e.nodes[i].startedWith = e.nodes[i].specRef().Firmware
+	e.nodes[i].startedWith = with
 	// The node's own clock starts at its boot offset whenever it starts, and
 	// runs on from there with the run's. One started part-way through a run -
 	// restarted, or started on its own - was otherwise asked to catch up the

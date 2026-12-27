@@ -16,7 +16,7 @@
   import NodeConsole from './NodeConsole.svelte';
   import NodeConnect from './NodeConnect.svelte';
   import NodeDevicePage from './NodeDevicePage.svelte';
-  import { typeAt, type Info } from './nodeinfo';
+  import { advert, typeAt, type Info } from './nodeinfo';
   import { wipe } from './wipe';
 
   let { n, onsend, bench = false, children, power, onstartup, named = $bindable(undefined) }: {
@@ -86,7 +86,7 @@
     <dl class="kv"><dt>Board</dt><dd>{n.board || '-'}</dd><dt>Build</dt><dd>{n.version || '-'}{#if n.flashed}<br /><span class="plain">flashed over USB since: it runs that until you choose another build</span>{/if}{#if n.running}<br /><span class="plain">still running {n.running}: the new build starts next time it does. <button type="button" class="btn" onclick={async () => { await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }}>Restart now</button></span>{/if}</dd>{#if !bench}<dt>Antenna height</dt><dd>{n.height} m</dd>{/if}<dt>Regions</dt><dd>{n.regions.join(' ') || '-'}{#if n.state === 'running' && n.k !== 'c' && n.k !== 'o'} <button type="button" class="lnk" title="Ask the node which regions it holds now, for one changed at its console" onclick={() => doit('node.regions', { node: n.name })}>Ask it</button>{/if}</dd></dl>
     <div class="btns">
       {#if !bench}<button type="button" class="btn" onclick={() => act('coverage.compute', { node: n.name })}>Coverage from here</button>{/if}
-      {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => doit('companion.advert', { node: n.name, flood: 'true' })}>Send an advert</button>
+      {#if mute}<!-- nothing to send with -->{:else if holds}<button type="button" class="btn" onclick={() => advert(bench, n.name, true)}>Send an advert</button>
       {:else}<button type="button" class="btn" onclick={() => doit('console.type', { node: n.name, command: 'advert' })}>Send an advert</button>{/if}
       {#if !bench && !mute}<button type="button" class="btn" onclick={() => (changing = n.name)}>Change build</button>{/if}
     </div>

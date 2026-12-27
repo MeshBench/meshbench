@@ -45,9 +45,17 @@ func (b *Bridge) OpenBenchNode(node, show string) Result {
 var dockTabs = []string{"Timeline", "Events", "Packet", "Log", "Nodes", "Scoreboard", "Checks"}
 
 // OpenDock puts one of the tabs under the map in a window of its own.
-func (b *Bridge) OpenDock(tab string) Result {
+func (b *Bridge) OpenDock(tab string) Result { return b.openDock(tab, false) }
+
+// OpenBenchDock is OpenDock for the run on the Breadboard.
+func (b *Bridge) OpenBenchDock(tab string) Result { return b.openDock(tab, true) }
+
+func (b *Bridge) openDock(tab string, bench bool) Result {
 	for _, t := range dockTabs {
 		if strings.EqualFold(t, tab) {
+			if bench {
+				return b.openSolo("bench-dock:"+t, t+" · breadboard", "/?show=bench-dock&tab="+url.QueryEscape(t), t)
+			}
 			return b.openSolo("dock:"+t, t, "/?show=dock&tab="+url.QueryEscape(t), t)
 		}
 	}
@@ -66,7 +74,7 @@ func (b *Bridge) OpenItem(mode, item, title string) Result {
 }
 
 // soloPrefixes name every window opened beside the main one, which has none.
-var soloPrefixes = []string{"node:", "output:", "item:", "bench-node:", "bench-output:", "dock:", "map:"}
+var soloPrefixes = []string{"node:", "output:", "item:", "bench-node:", "bench-output:", "bench-dock:", "dock:", "map:"}
 
 func isSolo(name string) bool {
 	for _, p := range soloPrefixes {

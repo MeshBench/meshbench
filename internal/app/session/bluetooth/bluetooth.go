@@ -56,6 +56,7 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		return c.view(), nil
 	})
 
+	s.AddConnections(func() []session.Connection { return conns.open(s.LiveEngine()) })
 	conns.registerUpdate(st, s.LiveEngine, say)
 
 	st.Handle("bluetooth.state", func(w *state.World, p any) (any, error) {
@@ -80,6 +81,23 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		w.Say(fmt.Sprintf("%s: Bluetooth disconnected", name))
 		return map[string]any{"node": name, "state": stateClosed}, nil
 	})
+}
+
+// open is the links that are up, or being brought up, as connections.
+func (cs *connections) open(eng *engine.Engine) []session.Connection {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	var out []session.Connection
+	for name, c := range cs.links {
+		if c.eng != eng || !c.active() {
+			continue
+		}
+		v := c.view()
+		at, _ := v["address"].(string)
+		out = append(out, session.Connection{Node: name, Over: "bluetooth", At: at, End: "bluetooth.disconnect",
+			Attached: v["state"] == stateOpen || v["state"] == stateUpdating})
+	}
+	return out
 }
 
 // boards is every running node with Bluetooth to connect to, the link to

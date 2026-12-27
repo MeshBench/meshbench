@@ -1,7 +1,8 @@
 <script lang="ts">
   // The panel under the map: its tabs, what the run counts so far, and one tab
   // at a time. Alone, the tabs fill a window of their own.
-  import { D, S } from './store.svelte';
+  import { S } from './store.svelte';
+  import { FR } from './frontrun.svelte';
   import { missed, words } from './events';
   import { TABS } from './docklayout';
   import { menuFor } from './panels.svelte';
@@ -10,7 +11,7 @@
   import PanelHead from './PanelHead.svelte';
 
   let { alone = false }: { alone?: boolean } = $props();
-  const counts = $derived(Object.entries(D.view?.counts ?? {}).filter(([, n]) => n));
+  const counts = $derived(Object.entries(FR.view?.counts ?? {}).filter(([, n]) => n));
 </script>
 
 <section class="dock" class:alone>

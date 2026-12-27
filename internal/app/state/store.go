@@ -59,6 +59,8 @@ type Store struct {
 	// not to record when it only asks. See journal.go.
 	journal      []JournalEntry
 	journalStart time.Time
+	// wrap runs every command: see WrapCommands.
+	wrap         CommandWrap
 	journalSkip  map[string]bool
 	journalReads map[string]bool
 	// running is Run being under way, for a caller deciding whether a verb
@@ -146,6 +148,30 @@ func (s *Store) Verbs() []string {
 // running is queued and never answered until its context gives up.
 func (s *Store) Running() bool { return s.running.Load() }
 
+// CommandWrap runs one command and may look at the world before and after it.
+type CommandWrap func(w *World, verb string, params any, run func() (any, error)) (any, error)
+
+// WrapCommands has every command run inside f, on the store's goroutine. Called
+// once at start-up, before the store runs, so it needs no lock.
+func (s *Store) WrapCommands(f CommandWrap) { s.wrap = f }
+
+// answer runs one command, records it, and hands back what it said.
+func (s *Store) answer(h Handler, c cmd) {
+	run := func() (any, error) { return h(&s.world, c.params) }
+	at := JournalEntry{NowMs: s.world.NowMs, Playing: s.world.Playing}
+	var v any
+	var err error
+	// What nobody asked for changes nothing a person did.
+	if s.wrap != nil && !s.journalSkip[c.verb] {
+		v, err = s.wrap(&s.world, c.verb, c.params, run)
+	} else {
+		v, err = run()
+	}
+	s.journalRecord(at, c.verb, c.params, err)
+	s.publish()
+	c.reply <- result{v, plain.Error(err)}
+}
+
 // Run owns the state until the context ends. Everything below this line runs
 // on this goroutine and nowhere else.
 func (s *Store) Run(ctx context.Context) {
@@ -172,10 +198,7 @@ func (s *Store) Run(ctx context.Context) {
 				c.reply <- result{nil, fmt.Errorf("%w: %q", ErrUnknownVerb, c.verb)}
 				continue
 			}
-			v, err := h(&s.world, c.params)
-			s.journalRecord(c.verb, c.params, err)
-			s.publish()
-			c.reply <- result{v, plain.Error(err)}
+			s.answer(h, c)
 		case <-tick.C:
 			// Answer everything waiting before stepping.
 			//
@@ -193,10 +216,7 @@ func (s *Store) Run(ctx context.Context) {
 						c.reply <- result{nil, fmt.Errorf("%w: %q", ErrUnknownVerb, c.verb)}
 						continue
 					}
-					v, err := h(&s.world, c.params)
-					s.journalRecord(c.verb, c.params, err)
-					s.publish()
-					c.reply <- result{v, plain.Error(err)}
+					s.answer(h, c)
 				default:
 					drained = 64
 				}
@@ -332,6 +352,8 @@ func (s *Store) publish() {
 		Budgets:            s.world.Budgets,
 		LinkProfile:        s.world.LinkProfile,
 		PinnedLinks:        s.world.PinnedLinks,
+		Undo:               s.world.Undo,
+		Redo:               s.world.Redo,
 		Matrix:             s.world.Matrix,
 		Energy:             s.world.Energy,
 		Sends:              s.world.Sends,

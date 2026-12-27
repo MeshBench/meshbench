@@ -11,6 +11,7 @@ import (
 )
 
 func registerWiFi(st *state.Store, s *session.Sim) {
+	s.AddConnections(func() []session.Connection { return onNetwork(s.LiveEngine()) })
 	st.Handle("wifi.state", func(_ *state.World, p any) (any, error) {
 		name, _ := session.StringField(p, "node")
 		return boards(s.LiveEngine(), name), nil
@@ -42,6 +43,28 @@ func boards(eng *engine.Engine, only string) map[string]any {
 	}
 	sort.Slice(out, func(i, j int) bool { return fmt.Sprint(out[i]["node"]) < fmt.Sprint(out[j]["node"]) })
 	return map[string]any{"count": len(out), "boards": out}
+}
+
+// onNetwork is every board on Wi-Fi - its own access point, or the bench's
+// network - as connections.
+func onNetwork(eng *engine.Engine) []session.Connection {
+	list, _ := boards(eng, "")["boards"].([]map[string]any)
+	var out []session.Connection
+	for _, b := range list {
+		c := session.Connection{Node: fmt.Sprint(b["node"]), Over: "wifi"}
+		switch b["state"] {
+		case "access_point":
+			c.At, c.Attached = fmt.Sprint(b["access_point"]), true
+		case "joined":
+			c.At, c.Attached = fmt.Sprint(b["network"]), true
+		case "joining":
+			c.At = fmt.Sprint(b["network"])
+		default:
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // view is one board's Wi-Fi in the words the window shows: its own access

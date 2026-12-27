@@ -68,3 +68,21 @@ func TestABluetoothCompanionIsFiledWithItsTransport(t *testing.T) {
 		}
 	}
 }
+
+// PlatformIO calls every program for a computer the same, so the environment
+// it was built in is the only thing that says which application it is.
+func TestAProgramIsNamedByItsEnvironment(t *testing.T) {
+	for path, want := range map[string]string{
+		"build/linux_repeater_/program.bin":           "simple_repeater",
+		"build/linux_room_server_/program.bin":        "simple_room_server",
+		"build/linux_companion_radio_tcp/program.bin": "companion_radio",
+	} {
+		b, ok := NameOf(path)
+		if !ok || b.Role != want {
+			t.Errorf("%s read as %q (%v), want %q", path, b.Role, ok, want)
+		}
+	}
+	if b, ok := NameOf("downloads/program.bin"); ok {
+		t.Errorf("a program outside a build folder was read as %+v", b)
+	}
+}

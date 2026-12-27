@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**295**<!--verbdoc:public--> public verbs a script can call and
-**52**<!--verbdoc:internal--> internal callbacks it cannot, **347**<!--verbdoc:total-->
+**304**<!--verbdoc:public--> public verbs a script can call and
+**53**<!--verbdoc:internal--> internal callbacks it cannot, **357**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **295**<!--verbdoc:public--> public verbs, plus **52**<!--verbdoc:internal-->
-  the workbench keeps to itself, **347**<!--verbdoc:total--> registered in
+- **304**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
+  the workbench keeps to itself, **357**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -128,8 +128,10 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
+| `edit.redo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.redo")` |
+| `edit.undo` | — | `what`, `nodes`, `undo`, `redo` | `wb.call("edit.undo")` |
 | `node.aim` | *a bare string*, `node` string, `at` string | `node`, `at`, `bearing_deg`, `distance_km`, `gain_dbi` | `node.aim(at)` |
-| `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `peak_dbi` | `node.antenna` |
+| `node.antenna` | *a bare string*, `node` string | `node`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m`, `peak_dbi` | `node.antenna` |
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
 | `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note` | `node.bootloader()` |
 | `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored` | `node.restore_bootloader()` |
@@ -140,6 +142,7 @@ Two verbs are **not** in this table:
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.linux` | *a bare string*, `node` string, `linux` object | `node`, `build`, `build_linux`, `own`, `runs` | `node.linux(launch=)` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
+| `node.output_save` | *a bare string*, `node` string, `to` string, `source` string | `node`, `source`, `lines`, `path` | `wb.call("node.output_save", ...)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
 | `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat` | `node.power(**supply)` |
 | `node.previous_firmware` | *a bare string*, `node` string | `node`, `version`, `board`, `role` | `wb.call("node.previous_firmware", {"node": node})` |
@@ -161,9 +164,10 @@ Two verbs are **not** in this table:
 | `node.wipe` | *a bare string*, `node` string, `confirm` bool | `node`, `wiped`, `removed`, `would_remove` | `node.wipe()` |
 | `nodes.add_to_selection` | *a bare string*, `names` array | `added` | `wb.nodes.select(*names, add=True)` |
 | `nodes.allow_flood` | *a bare string*, `on` bool, `node` string | `nodes`, `allow_any_flood` | `node.allow_flood = bool` |
-| `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
+| `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number, `height_m` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
 | `nodes.delete` | *a bare string*, `node` string | `deleted`, `nodes` | `wb.nodes.delete(*names) / node.delete()` |
 | `nodes.delete_many` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.delete()` |
+| `nodes.duplicate` | *a bare string*, `names` array | `made`, `nodes` | `wb.call("nodes.duplicate", ...)` |
 | `nodes.keep` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.keep()` |
 | `nodes.list` | — | `nodes`, `count` | `wb.nodes  (iterate)` |
 | `nodes.move` | `node` string, `lat` number, `lon` number | `node`, `name`, `lat`, `lon` | `node.move(lat, lon)` |
@@ -195,6 +199,7 @@ Two verbs are **not** in this table:
 | `board.screen` | *a bare string*, `node` string | `node`, `has_screen`, `width`, `height`, `bpp`, `on`, `lit`, `digest` | `node.device.screen()  (numbers, not a picture)` |
 | `board.screenshot` | *a bare string*, `node` string, `to` string | `node`, `path`, `width`, `height`, `bpp`, `on` | `node.device.screenshot()  (writes a PNG)` |
 | `board.touch` | `node` string, `x` number, `y` number, `down` bool, `picture` bool | `node`, `x`, `y`, `down` | `node.device.touch(x, y, down) / .tap_at(x, y)` |
+| `connect.list` | — | `count`, `connections` | `wb.call("connect.list")` |
 | `wifi.set` | *a bare string*, `node` string, `access` bool | `node`, `access`, `restarted` | `node.device.set_wifi_access(on)` |
 | `wifi.state` | *a bare string*, `node` string | `count`, `boards` | `node.device.wifi_state()` |
 
@@ -333,12 +338,13 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `capture.file` | *a bare string*, `path` string | `path` | `wb.capture.start(path)` - *planned*, no client defines `wb.capture` yet; call the verb |
+| `capture.open` | *a bare string*, `path` string | `path`, `launched`, `launch_error` | `wb.capture.open(path)` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `capture.stop` | — | `path`, `frames` | `wb.capture.stop()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `capture.wireshark` | — | `addr`, `how`, `dissector_error`, `dissector_warning`, `launched`, `launch_error` | `wb.capture.wireshark()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |
 | `events.recent` | *a bare string*, `limit` number | `events`, `total`, `shown` | `wb.events.recent(limit=)` |
 | `packet.close` | — | — | `wb.packets.close()` - *planned*, no client defines `wb.packets` yet; call the verb |
-| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
+| `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `not_reached`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `packet.open` | *a bare string*, `id` number, `seek` number | `id`, `origin`, `heard`, `missed`, `transmissions`, `reached` | `wb.packets.open(id, seek=)` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `waterfall.capture` | *a bare string*, `node` string | `captured` | `wb.capture.waterfall(node)` - *planned*, no client defines `wb.capture` yet; call the verb |
 
@@ -363,19 +369,22 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `coverage.clear` | — | — | `wb.study.clear_coverage()` - *planned*, no client defines `wb.study` yet; call the verb |
-| `coverage.combined` | — | `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | *none* — the raster worker publishing the network-wide answer |
+| `coverage.combined` | — | `mode`, `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct` | *none* — the raster worker publishing the network-wide answer |
 | `coverage.compute` | *a bare string*, `node` string | `nodes`, `started` | `wb.study.coverage(node)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.failed` | — | — | *none* — the raster worker reporting a failure |
+| `coverage.fetch_ground` | `estimate` bool | `tiles`, `to_fetch`, `bytes_rough`, `allowed` | `wb.study.fetch_ground()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.map` | *a bare string*, `cells` number, `station` string, `south` number, `north` number, `west` number, `east` number | `nodes`, `started`, `ground` | `wb.study.coverage_map()` - *planned*, no client defines `wb.study` yet; call the verb |
+| `coverage.redraw` | — | `drawing` | *none* — asked by the session itself when what a path costs changes |
 | `coverage.resolution` | *a bare string*, `cells` number | `cells` | `wb.study.coverage_cells = n` - *planned*, no client defines `wb.study` yet; call the verb |
 | `coverage.set` | — | `node` | *none* — the raster worker publishing its answer |
 | `coverage.start` | *a bare string*, `mode` string | `mode`, `nodes`, `started`, `ground` | `wb.study.coverage(mode=)` - *planned*, no client defines `wb.study` yet; call the verb |
-| `coverage.totals` | — | `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure` | `wb.study.totals()` - *planned*, no client defines `wb.study` yet; call the verb |
+| `coverage.totals` | — | `gap_cells`, `known_cells`, `redundancy`, `single_point_of_failure`, `gap_pct`, `single_point_pct` | `wb.study.totals()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `energy.for_selection` | — | `node` | `wb.study.energy()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.routes` | `from` string, `to` string | `from`, `to`, `gap` | `wb.study.plan(a, b)` - *planned*, no client defines `wb.study` yet; call the verb |
 | `plan.set` | — | `routes` | *none* — the planner publishing its answer, or why it failed |
+| `plan.weak_points` | — | `weak`, `spare`, `alone` | `wb.study.weak_points()` - *planned*, no client defines `wb.study` yet; call the verb |
 | `power.weather` | — | — | *none* — the weather fetch handing its year back |
-| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
+| `power.year` | *a bare string*, `node` string, `duty_pct` number | `node`, `duty_pct`, `soc`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `weather_year`, `draw_ma`, `measured_by` | `node.power_year(duty_pct)` |
 
 ### Boundary, import and feeds
 
@@ -395,7 +404,8 @@ Two verbs are **not** in this table:
 | `import.commit` | *a bare string*, `strategy` string | `nodes`, `strategy` | `wb.import_.commit(strategy=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.describe` | *a bare string*, `url` string | `url` | `wb.import_.describe(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.failed` | — | — | *none* — the fetch reporting a failure |
-| `import.fetch` | *a bare string*, `url` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.call("import.file", ...)` |
 | `import.set` | — | — | *none* — the fetch publishing its preview |
 | `import.set_source` | *a bare string*, `url` string | `url` | `wb.import_.source = url` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.apply` | — | `applied`, `live` | `wb.import_.apply_inference()` - *planned*, no client defines `wb.import_` yet; call the verb |
@@ -419,7 +429,7 @@ Two verbs are **not** in this table:
 | `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `not_reproducible_why`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed` | `wb.call("sweep.results")` |
+| `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed`, `found` | `wb.call("sweep.results")` |
 | `sweep.run` | *a bare string*, `node` string | `arms`, `seeds`, `runs`, `node` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
 | `sweep.set` | — | — | *none* — the sweep runner publishing its matrix |
 
@@ -440,7 +450,7 @@ Two verbs are **not** in this table:
 | `environ.failed` | *a bare string*, `reason` string | — | *none* — the building fetch reporting a failure |
 | `environ.fetch` | *a bare string*, `source` string | `source`, `started` | `wb.rf.fetch_environment(source)` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `environ.fetched` | *a bare string*, `note` string | — | *none* — the building fetch reporting success |
-| `environ.list` | — | `dirs`, `current` | `wb.rf.environments` - *planned*, no client defines `wb.rf` yet; call the verb |
+| `environ.list` | — | `dirs`, `pulls`, `current`, `covers` | `wb.rf.environments` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.environment` | *a bare string*, `dir` string, `on` bool | `environment` | `wb.rf.environment = dir` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.excess_loss` | *a bare string*, `db` number | `db`, `links` | `wb.rf.excess_loss_db = n` - *planned*, no client defines `wb.rf` yet; call the verb |
 | `rf.mode` | *a bare string*, `mode` string | `mode` | `wb.rf.mode = 'calculated'\|'waveform'` - *planned*, no client defines `wb.rf` yet; call the verb |

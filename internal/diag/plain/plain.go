@@ -73,6 +73,8 @@ func network(err error) string {
 		return "something other than " + who + " answered; does this network have a sign-in page?"
 	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &nerr) && nerr.Timeout()):
 		return who + " did not answer in time; the connection may be slow or down"
+	case errors.As(err, &op) && op.Op == "proxyconnect":
+		return "this computer could not reach this network's proxy; is it offline?"
 	case errors.As(err, &dns):
 		if dns.IsNotFound && !dns.IsTemporary && online() {
 			return "there is no site at " + who + "; check the address"

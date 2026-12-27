@@ -44,6 +44,8 @@ type Found struct {
 	DisplayName string
 	// Kind is what the place is: country, state, administrative...
 	Kind string
+	// sort is the plainer word for it, county or town, where one is given.
+	sort string
 	// Boundaries is the polygon set, already parsed.
 	Boundaries []scenario.Boundary
 
@@ -54,6 +56,22 @@ type Found struct {
 	// of its extent is open ocean off west Africa. A geocoder answers "where
 	// is this" and that is the answer to use for pointing a camera.
 	Lat, Lon float64
+}
+
+// tellApart puts what each place is in the full name of any that share one: a
+// county and the town it is named after are otherwise the same words twice.
+func tellApart(found []Found) {
+	same := map[string]int{}
+	for _, f := range found {
+		same[f.DisplayName]++
+	}
+	for i, f := range found {
+		if same[f.DisplayName] < 2 || f.sort == "" {
+			continue
+		}
+		first, rest, _ := strings.Cut(f.DisplayName, ",")
+		found[i].DisplayName = strings.TrimSuffix(first+" ("+f.sort+"),"+rest, ",")
+	}
 }
 
 // Client searches and caches.
@@ -67,9 +85,10 @@ type Client struct {
 
 // Search asks for places matching a name, polygons included.
 //
-// Only results that carry area come back: a search for "Perth" also matches
-// bus stops and a city in Australia, and offering a point as a boundary would
-// let someone filter a network down to nothing.
+// Results that carry area come first: a search for "Perth" also matches bus
+// stops, and offering a point as a boundary would let someone filter a network
+// down to nothing. Where nothing has one, a hill or a small village does as the
+// country round it.
 func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 	base := c.BaseURL
 	if base == "" {
@@ -101,7 +120,9 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 	var rows []struct {
 		Name        string          `json:"name"`
 		DisplayName string          `json:"display_name"`
+		Category    string          `json:"category"`
 		Type        string          `json:"type"`
+		Sort        string          `json:"addresstype"`
 		GeoJSON     json.RawMessage `json:"geojson"`
 		Lat         string          `json:"lat"`
 		Lon         string          `json:"lon"`
@@ -110,8 +131,11 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		return nil, fmt.Errorf("boundary: unparseable search result: %w", err)
 	}
 
-	var out []Found
+	var out, points []Found
 	for _, r := range rows {
+		if f, ok := around(r.Name, r.DisplayName, r.Category, r.Type, r.Lat, r.Lon); ok {
+			points = append(points, f)
+		}
 		if len(r.GeoJSON) == 0 {
 			continue
 		}
@@ -127,7 +151,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 			bounds[i].Name = name
 			bounds[i].Source = "osm"
 		}
-		f := Found{Name: name, DisplayName: r.DisplayName, Kind: r.Type, Boundaries: bounds}
+		f := Found{Name: name, DisplayName: r.DisplayName, Kind: r.Type, sort: r.Sort, Boundaries: bounds}
 		// Strings on the wire; a place whose point will not parse still has
 		// its outline, so this is not a reason to drop the result.
 		f.Lat, _ = strconv.ParseFloat(r.Lat, 64)
@@ -136,8 +160,12 @@ func (c *Client) Search(ctx context.Context, query string) ([]Found, error) {
 		c.cache(name, r.GeoJSON)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no town or area called %q was found; check the spelling, or try a bigger place nearby", query)
+		out = points
 	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no town, hill or area called %q was found; check the spelling, or try a bigger place nearby", query)
+	}
+	tellApart(out)
 	return out, nil
 }
 

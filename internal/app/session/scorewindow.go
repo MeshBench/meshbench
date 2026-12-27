@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
 // Who has been busiest lately. The engine keeps running totals, so a stretch
@@ -107,13 +108,13 @@ func registerScores(st *state.Store, s *Sim) {
 				"airtime_ms": r.AirtimeMs, "duty_cycle_pct": r.DutyCyclePct,
 				"unique_deliveries": r.UniqueDelivery, "redundant_relays": r.RedundantRelay}
 			switch {
-			case r.DutyCyclePct >= dutyLimitPct:
+			case r.DutyCyclePct >= engine.DutyLimitPct:
 				row["duty"] = "over"
-			case r.DutyCyclePct >= dutyLimitPct*dutyNear:
+			case r.DutyCyclePct >= engine.DutyLimitPct*dutyNear:
 				row["duty"] = "near"
 			}
 			out = append(out, row)
 		}
-		return map[string]any{"scores": out, "over_ms": span, "duty_limit_pct": dutyLimitPct}, nil
+		return map[string]any{"scores": out, "over_ms": span, "duty_limit_pct": engine.DutyLimitPct}, nil
 	})
 }

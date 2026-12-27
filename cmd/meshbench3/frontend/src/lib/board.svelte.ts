@@ -6,6 +6,7 @@ import { BB } from './api';
 import { ensureReady, fresh } from './store.svelte';
 import { warned } from './messages.svelte';
 import { untilTaken } from './resend';
+import { portFree } from './portfree';
 import type { View, Comp } from './api';
 import { MB, W, pairs, fed, FEEDER, buildFor } from './bench.svelte';
 
@@ -20,6 +21,12 @@ export function listen() {
   if (listening) return;
   listening = true;
   Events.On('benchview', (e: any) => apply(e.data as View));
+}
+
+// watchBench is listen for a window that opens on a bench already running.
+export function watchBench() {
+  listen();
+  void BB.View().then(v => { if (!BV.view) apply(v); });
 }
 
 function apply(v: View) {
@@ -116,7 +123,7 @@ export function bringUp(name: string): Promise<string> {
 // up, as a phone that already knows a radio does on its own. It starts
 // nothing, and a companion another app already holds is left to that app.
 export async function pair(name: string) {
-  if (!BV.view?.playing || stateOf(name) !== 'running' || rising.has(name) || BV.comps.find(c => c.node === name)?.connected) return;
+  if (!BV.view?.playing || stateOf(name) !== 'running' || rising.has(name) || !portFree(BV.comps, name)) return;
   await BB.Do('companion.connect', { node: name });
 }
 
@@ -154,7 +161,9 @@ async function rise(name: string): Promise<string> {
   if (!talks.some(n => n.name === name)) return '';
   const comp = () => BV.comps.find(c => c.node === name);
   for (const n of talks) {
-    if (stateOf(n.name) === 'running' && !BV.comps.find(c => c.node === n.name)?.connected) {
+    // The one asked for is opened whoever it was offered to; the others only
+    // where nobody has given their port away.
+    if (stateOf(n.name) === 'running' && (n.name === name ? !comp()?.connected : portFree(BV.comps, n.name))) {
       const r = await BB.Do('companion.connect', { node: n.name });
       if (!r.ok && n.name === name) return r.said;
     }

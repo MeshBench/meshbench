@@ -137,6 +137,7 @@ func silentCompanion(c *compSession, node string, playing bool) error {
 }
 
 func (s *Sim) companionFor(node string) (*compSession, *engine.Node, error) {
+	s.relinkRestarted()
 	c, ok := s.comps[node]
 	if !ok {
 		return nil, nil, control.WithCode(control.Conflict, fmt.Errorf("%s is not connected; companion.connect first", node))
@@ -175,7 +176,7 @@ func (s *Sim) connectCompanion(node string) error {
 		return s.noCompanion(node)
 	}
 	stream := s.eng.CompanionStream(en)
-	c := &compSession{node: node, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}
+	c := &compSession{node: node, fw: en.Firmware, clock: en.Firmware.Bridge.Now, openedMs: s.eng.NowMs()}
 	c.release = stream.Claim(c)
 	s.comps[node] = c
 	return s.typeOpening(node, en, stream)
@@ -210,6 +211,13 @@ func (s *Sim) typeOpening(node string, en *engine.Node, stream engine.CompanionS
 	_ = stream.Type(compFrame(proto.GetDefaultScope()))
 	for i := uint8(0); i < companionChannelSlots; i++ {
 		_ = stream.Type(compFrame(proto.GetChannel(i)))
+	}
+	// And whatever arrived while no phone was connected, which the node keeps
+	// until one asks. The next tick asks, and each answer asks for the next.
+	if c := s.comps[node]; c != nil {
+		c.mu.Lock()
+		c.waiting = true
+		c.mu.Unlock()
 	}
 	return stream.Type(compFrame(proto.GetContacts(time.Unix(0, 0))))
 }

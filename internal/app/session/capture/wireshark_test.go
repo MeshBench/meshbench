@@ -3,6 +3,7 @@ package capture
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -208,5 +209,28 @@ func TestDissectorFilesFindsWhatTheBundleShips(t *testing.T) {
 	meshcore, meshbench := dissectorFiles()
 	if meshcore == "" || meshbench == "" {
 		t.Errorf("a bundle layout was not found: meshcore=%q meshbench=%q", meshcore, meshbench)
+	}
+}
+
+// A recording opened without the dissectors is a list of unnamed bytes.
+func TestARecordingOpensWithBothDissectorsAndItsColumns(t *testing.T) {
+	got := strings.Join(dissecting("/a/meshcore.lua", "/a/meshbench.lua", "-r", "/b/run.pcapng"), " ")
+	want := "-r /b/run.pcapng -X lua_script:/a/meshcore.lua -X lua_script:/a/meshbench.lua -o gui.column.format"
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("Wireshark was started with %q", got)
+	}
+}
+
+// The readings go out in tenths, and a list that says 128 for 12.8 dB is
+// wrong by ten to anybody reading it.
+func TestTheDissectorShowsWholeDecibels(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "tools", "dissector", "meshbench.lua"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"snr", "rssi"} {
+		if !regexp.MustCompile(`t:add\(f\.` + name + `,.*le_int\(\) / 10\)`).Match(b) {
+			t.Errorf("msim.%s is not shown in whole units", name)
+		}
 	}
 }

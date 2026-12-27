@@ -27,13 +27,14 @@
   import WorkspacePanel from './WorkspacePanel.svelte';
   import NodeHere from './NodeHere.svelte';
   import SystemHere from './SystemHere.svelte';
+  import WeakPanel from './WeakPanel.svelte';
   import { ON_NODE, SYS } from './tools';
 
   let { id }: { id: string } = $props();
   const PANEL: Record<string, any> = {
     sched: RunPlan, area: StudyArea, exp: Results, import: ImportPanel, fleet: FleetPanel, sweep: SweepPanel,
     validate: ValidatePanel, feed: ValidatePanel, ground: GroundPanel, jobs: JobsPanel, ckpt: CheckpointsPanel,
-    faults: FaultsPanel, routes: RoutesPanel, linkb: LinkPanel, coverage: CoveragePanel, capture: CapturePanel,
+    faults: FaultsPanel, routes: RoutesPanel, weak: WeakPanel, linkb: LinkPanel, coverage: CoveragePanel, capture: CapturePanel,
     packet: PacketHere, stats: Scoreboard, transport: TransportPanel, project: ProjectPanel, canvas: CanvasPanel,
     workspace: WorkspacePanel, network: NetworkPanel, blank: BlankBoard,
   };

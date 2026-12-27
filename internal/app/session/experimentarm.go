@@ -32,6 +32,8 @@ var VaryParams = []struct {
 	{"rep_path_hash", "repeater path hash", "0, 1, 2"},
 	{"loop_detect", "loop.detect", "off, minimal, moderate, strict"},
 	{"cad", "cad", "off, on"},
+	{"set:txdelay", "wait before repeating (txdelay)", "0, 0.5, 2"},
+	{"set:flood.max", "most hops for a flood (flood.max)", "2, 4, 64"},
 	{"repeater_version", "repeater firmware", ""},
 	{"companion_version", "companion firmware", ""},
 	{"spread_ms", "spread", "0, 5, 20"},

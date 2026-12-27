@@ -6,7 +6,7 @@ export const ICONS: Record<string, string> = {
   ground: 'M2 19l7-12 4 6 3-4 6 10z', coverage: 'M12 13v8M12 11a2 2 0 1 0 0-.01M7.5 14.5a6 6 0 1 1 9 0M4.5 17.5a10 10 0 1 1 15 0',
   transport: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l4 2', sched: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M8 16h6', fleet: 'M4 6h10M4 12h10M4 18h10M18 6h2M18 12h2M18 18h2',
   feed: 'M5 19a1 1 0 1 0 0-.01M4 12a8 8 0 0 1 8 8M4 5a15 15 0 0 1 15 15', ckpt: 'M6 3h12v18l-6-5-6 5z', jobs: 'M4 5h16M4 10h10M4 15h16M4 20h7',
-  packet: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', linkb: 'M5 12a2.5 2.5 0 1 0 0-.01M14 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M10 12h4', routes: 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6',
+  packet: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', linkb: 'M5 12a2.5 2.5 0 1 0 0-.01M14 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M10 12h4', weak: 'M5 6a2 2 0 1 0 0-.01M5 18a2 2 0 1 0 0-.01M19 12a2 2 0 1 0 0-.01M7 7l3 2M7 17l3-2M13 9l4 6M17 9l-4 6', routes: 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6',
   stats: 'M5 20V10M12 20V4M19 20v-7', capture: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
   exp: 'M9 3h6M10 3v6L4 20h16L14 9V3M7.5 14h9', sweep: 'M4 20h16M6 20v-4M10 20v-7M14 20v-10M18 20V5', validate: 'M4 12l5 5L20 6', blank: 'M7 3h10v18H7zM10 6h4M12 17v.01',
   network: 'M4 9a12 12 0 0 1 16 0M7 13a7 7 0 0 1 10 0M12 18v.01', faults: 'M13 2L5 13h6l-1 9 9-12h-6z', project: 'M3 6h7l2 2h9v11H3z', workspace: 'M3 4h18v16H3zM3 9h18M9 9v11',

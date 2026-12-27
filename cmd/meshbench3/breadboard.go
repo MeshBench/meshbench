@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -131,6 +132,18 @@ func stripNames(v *View) {
 	for i := range v.Events {
 		v.Events[i].From, v.Events[i].To = outwardName(v.Events[i].From), outwardName(v.Events[i].To)
 	}
+	for i := range v.Sends {
+		v.Sends[i].From, v.Sends[i].To = outwardName(v.Sends[i].From), outwardName(v.Sends[i].To)
+	}
+	// The snapshot's own slice, which this must not write to.
+	v.Log = slices.Clone(v.Log)
+	for i := range v.Log {
+		v.Log[i] = strings.ReplaceAll(v.Log[i], boardPrefix, "")
+	}
+	// Its own map, made afresh for this view by recode.
+	if v.Packet != nil {
+		stripValue(v.Packet)
+	}
 	for i := range v.Nodes {
 		v.Nodes[i].StoppedWhy = strings.ReplaceAll(v.Nodes[i].StoppedWhy, boardPrefix, "")
 	}
@@ -138,6 +151,8 @@ func stripNames(v *View) {
 		v.Warnings[i].Text = strings.ReplaceAll(v.Warnings[i].Text, boardPrefix, "")
 	}
 	v.Status = strings.ReplaceAll(v.Status, boardPrefix, "")
+	// The snapshot's own slice, which this must not write to.
+	v.Log = slices.Clone(v.Log)
 	for i := range v.Log {
 		v.Log[i] = strings.ReplaceAll(v.Log[i], boardPrefix, "")
 	}
@@ -360,6 +375,16 @@ func (bb *Breadboard) Do(verb string, params map[string]string) Result {
 		in[k] = v
 	}
 	r := bb.Bridge.Do(verb, in)
+	r.Said = strings.ReplaceAll(r.Said, boardPrefix, "")
+	r.Value = stripValue(r.Value)
+	return r
+}
+
+// Ask is Do for a question with more than text in its parameters. It names no
+// node: what it answers has the names the person gave.
+func (bb *Breadboard) Ask(verb string, params map[string]any) Result {
+	bb.up()
+	r := bb.Bridge.Ask(verb, params)
 	r.Said = strings.ReplaceAll(r.Said, boardPrefix, "")
 	r.Value = stripValue(r.Value)
 	return r

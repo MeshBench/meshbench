@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -179,7 +180,28 @@ func (e *EmulatedNode) WiFiState() (WiFiState, bool) {
 	if err != nil {
 		return WiFiState{}, true
 	}
-	return w.read(string(data)), true
+	st := w.read(string(data))
+	if st.Page != "" {
+		// A board that has said nothing opens at its first page.
+		said, _ := os.ReadFile(filepath.Join(dir, consoleLogName))
+		st.Page += pageSaid(said)
+	}
+	return st, true
+}
+
+// boardsPage is the board's own address for a page it serves, as a firmware
+// prints it for whoever has just asked for one.
+var boardsPage = regexp.MustCompile(`http://` + regexp.QuoteMeta(wifiBoardAP) + `(?::80)?/([^\s"'<>]*)`)
+
+// pageSaid is the path of the page a board last said it serves. What it
+// serves at its root need not lead there: MeshCore answers "start ota" with
+// the address of its update page, and its root is a greeting with no link.
+func pageSaid(console []byte) string {
+	all := boardsPage.FindAllSubmatch(console, -1)
+	if len(all) == 0 {
+		return ""
+	}
+	return string(all[len(all)-1][1])
 }
 
 func (w *WiFi) read(log string) WiFiState {

@@ -120,6 +120,22 @@ func (p DFUPackage) Size() int {
 	return n
 }
 
+// LeavesNoApplication says whether a board that took the package has nothing
+// left to run. A legacy bootloader receives a new bootloader or SoftDevice in
+// the space the application was in, so without an application of its own the
+// package leaves none. A secure one can keep the application through a new
+// bootloader, but not through a new SoftDevice.
+func (p DFUPackage) LeavesNoApplication() bool {
+	lost := false
+	for _, part := range p.Parts {
+		if part.Type == dfuApplication {
+			return false
+		}
+		lost = lost || !p.Secure || part.Type&dfuSoftDevice != 0
+	}
+	return lost
+}
+
 // manifestEntry is one image in an adafruit-nrfutil manifest.
 type manifestEntry struct {
 	Bin    string `json:"bin_file"`

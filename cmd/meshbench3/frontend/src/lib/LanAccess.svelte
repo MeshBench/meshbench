@@ -12,13 +12,13 @@
   async function allow() { toast((await api.Do('firewall.allow', {})).said); }
 
   const NAMES: Record<string, string> = { public: 'public', private: 'private', domain: 'work' };
-  const where = $derived((st?.blocked ?? []).map(b => NAMES[b] ?? b).join(' and '));
+  const where = $derived((st?.blocked.length ?? 0) > 2 ? 'every network' : `${(st?.blocked ?? []).map(b => NAMES[b] ?? b).join(' and ')} networks`);
 </script>
 
 {#if st?.asks && (st.blocked.length || !st.allowed.length)}
   <div class="lan" role="status">
     <p><b>Windows Firewall is keeping phones out</b>
-      <span>{st.blocked.length ? `It blocks MeshBench on ${where} networks, which is what pressing Cancel on its question does. Most home Wi-Fi counts as public until it is changed.` : 'It has not been told to let other devices reach MeshBench. If it is asking now, press Allow access.'}</span></p>
+      <span>{st.blocked.length ? `It blocks MeshBench on ${where}, which is what pressing Cancel on its question does. Most home Wi-Fi counts as public until it is changed.` : 'It has not been told to let other devices reach MeshBench. If it is asking now, press Allow access.'}</span></p>
     <div class="row"><button type="button" class="btn pri" onclick={allow}>Let phones in</button><span class="dim">Windows asks for permission. Apps on this computer connect without it.</span></div>
   </div>
 {/if}

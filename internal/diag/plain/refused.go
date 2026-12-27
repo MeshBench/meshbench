@@ -1,10 +1,14 @@
 package plain
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -69,5 +73,23 @@ func refusedByProxy(req *url.Error) bool {
 			return true
 		}
 	}
-	return false
+	return inItsOwnWords(req)
+}
+
+// proxyFor is the proxy a request goes by, or nil.
+var proxyFor = http.ProxyFromEnvironment
+
+// inItsOwnWords is a proxy refusing with a status it worded itself, such as
+// "Blocked by policy", which is bare text too. A failure of Go's own is a type
+// that says more, or names its package first.
+func inItsOwnWords(req *url.Error) bool {
+	u, err := url.Parse(req.URL)
+	if err != nil || u.Scheme != "https" || errors.Is(req.Err, io.EOF) || errors.Is(req.Err, io.ErrUnexpectedEOF) {
+		return false
+	}
+	via, err := proxyFor(&http.Request{URL: u})
+	bare := reflect.TypeOf(req.Err) == reflect.TypeOf(errors.New(""))
+	said := req.Err.Error()
+	return err == nil && via != nil && bare && !strings.HasPrefix(said, "http: ") &&
+		!strings.HasPrefix(said, "net/http: ") && !strings.HasPrefix(said, "tls: ")
 }

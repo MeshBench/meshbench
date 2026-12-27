@@ -29,7 +29,7 @@ Useful filters:
 msim.to == 9 && msim.crc_ok == 0     what node 9 heard but could not decode
 msim.outcome == 3                    frames dropped by dedup — working as designed
 msim.from == 1 && msim.outcome != 5  node 1's frames that nobody relayed
-msim.snr < -100                      marginal receptions (SNR is dB x10)
+msim.snr < -10                       marginal receptions
 ```
 
 The last two are the point of a **merged** capture: one transmission appears

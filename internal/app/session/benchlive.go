@@ -50,7 +50,7 @@ func (s *Sim) noCompanion(node string) error {
 	if s.benchOwnsTheClock() {
 		return fmt.Errorf("an experiment is running, and %s belongs to it until it finishes or is stopped", node)
 	}
-	return fmt.Errorf("%s runs no firmware, so it has no companion interface", node)
+	return fmt.Errorf("%s is not running, so there is nothing to talk to; press Play first", node)
 }
 
 // liveEngine is the engine the views should read: a running sweep cell's if
