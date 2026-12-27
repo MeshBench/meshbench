@@ -13,11 +13,27 @@ import (
 // openBlank is a session on an empty network with the named repeaters on it.
 func openBlank(t *testing.T, names ...string) (*Sim, func(verb string, p any) map[string]any) {
 	t.Helper()
+	s, do, _ := openStoppable(t, names...)
+	return s, do
+}
+
+// openHeld is openBlank with its store stopped, for a test that calls the
+// session itself: two callers at once is a race the application never has.
+func openHeld(t *testing.T, names ...string) *Sim {
+	t.Helper()
+	s, _, stop := openStoppable(t, names...)
+	stop()
+	return s
+}
+
+func openStoppable(t *testing.T, names ...string) (*Sim, func(verb string, p any) map[string]any, func()) {
+	t.Helper()
 	store, s := state.New(10), &Sim{}
 	Register(store, s)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
-	go store.Run(ctx)
+	ended := make(chan struct{})
+	go func() { store.Run(ctx); close(ended) }()
 	do := func(verb string, p any) map[string]any {
 		t.Helper()
 		v, err := store.Do(ctx, verb, p)
@@ -31,7 +47,7 @@ func openBlank(t *testing.T, names ...string) (*Sim, func(verb string, p any) ma
 	for i, n := range names {
 		do("nodes.place", map[string]any{"name": n, "lat": 56.2 + float64(i)/100, "lon": -3.2})
 	}
-	return s, do
+	return s, do, func() { cancel(); <-ended }
 }
 
 func namesIn(s *Sim) []string {
@@ -118,7 +134,7 @@ func TestADuplicateIsAnotherDeviceWithTheSameSettings(t *testing.T) {
 
 // Raising the node a coverage is of left the old reach on the map.
 func TestANodesCoverageFollowsTheNode(t *testing.T) {
-	s, _ := openBlank(t, "A", "B")
+	s := openHeld(t, "A", "B")
 	drawn := 0
 	s.edits.redraw = func() { drawn++ }
 	w := &state.World{Coverage: &state.Coverage{Node: "A"}}
@@ -136,7 +152,7 @@ func TestANodesCoverageFollowsTheNode(t *testing.T) {
 
 // A removed node's coverage stayed on the map, over a place with nothing in it.
 func TestANodesCoverageGoesWithTheNode(t *testing.T) {
-	s, _ := openBlank(t, "A", "B")
+	s := openHeld(t, "A", "B")
 	for _, c := range []struct {
 		of   string
 		left bool
