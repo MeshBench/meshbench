@@ -25,16 +25,16 @@ export const SIZES: Record<string, [number, number]> = { usb: [96, 74], battery:
 // of its name and its build.
 export const under = (n: { x: number; y: number }, type: string) => ({ x: n.x, y: n.y + 84 + (SIZES[type]?.[1] ?? 90) / 2 });
 
-// clearOf moves an instrument to the nearest place at p or below it, either
-// side, where it stands on no other instrument and on no node or its name: two
-// on one spot could not be read.
-export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[], nodes: Standing[] = []) {
+// clearOf moves an instrument to the nearest place to p where it stands on no
+// other instrument and on no node or its name: two on one spot could not be
+// read. A place in view is taken over a nearer one off the edge.
+export function clearOf(p: { x: number; y: number }, type: string, others: { x: number; y: number; type: string }[], nodes: Standing[] = [], seen: (x: number, y: number) => boolean = () => true) {
   const [w, h] = SIZES[type] ?? [140, 90];
   const onto = (x: number, y: number) => others.some(o => { const [ow, oh] = SIZES[o.type] ?? [140, 90]; return Math.abs(o.x - x) < (w + ow) / 2 + 16 && Math.abs(o.y - y) < (h + oh) / 2 + 26; })
     || nodes.some(n => { const b = box(n); return x + w / 2 > b.l && x - w / 2 < b.r && y + h / 2 > b.t && y - h / 2 < b.b; });
-  const steps = Array.from({ length: 12 * 27 }, (_, i) => ({ dx: ((i % 27) - 13) * 40, dy: Math.floor(i / 27) * 40 }))
-    // The right first of two as near, so a row fills the way it is read.
-    .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy) || b.dx - a.dx);
-  const at = steps.find(s => p.x + s.dx > w / 2 && !onto(p.x + s.dx, p.y + s.dy));
-  return at ? { x: p.x + at.dx, y: p.y + at.dy } : p;
+  const clear = Array.from({ length: 25 * 27 }, (_, i) => ({ dx: ((i % 27) - 13) * 40, dy: (Math.floor(i / 27) - 12) * 40 }))
+    // Of two as near, the lower and then the right, so a row fills as it is read.
+    .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy) || b.dy - a.dy || b.dx - a.dx)
+    .map(s => ({ x: p.x + s.dx, y: p.y + s.dy })).filter(q => !onto(q.x, q.y));
+  return clear.find(q => seen(q.x - w / 2, q.y - h / 2) && seen(q.x + w / 2, q.y + h / 2)) ?? clear[0] ?? p;
 }

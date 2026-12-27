@@ -5,9 +5,8 @@ import { MB, W, fed, type Widget } from './bench.svelte';
 import { BV } from './board.svelte';
 import { channelsOf, readChannels, type Reading } from './channels.svelte';
 import { pickSave } from './parts.svelte';
+import { readingAt, type Sample } from './sample';
 import { toast } from './store.svelte';
-
-export type Sample = { t: number; v: Record<string, number>; s?: Record<string, string> };
 
 // A recorder holds this many readings; past it every other one goes, so a
 // whole run stays in view at a coarser grain and memory stays flat.
@@ -36,7 +35,8 @@ export function preset(w: Widget, k: number) {
   w.cfg.chans = available(w).filter(PRESETS[k][1]).map(c => c.id);
 }
 
-// sample takes one reading from every recorder that is recording.
+// sample takes one reading from every recorder that is recording: every channel
+// its nodes publish, drawn or not, so one ticked later has its past to show.
 export async function sample() {
   await readChannels();
   const t = BV.view?.now ?? 0;
@@ -45,11 +45,9 @@ export async function sample() {
     if (w.type !== 'graph' || w.cfg.paused) continue;
     // Wired with nothing chosen yet: start it on the nodes' current.
     if (!w.cfg.chans?.length && fed(w).length) preset(w, 0);
-    const v: Record<string, number> = {}, st: Record<string, string> = {};
-    for (const c of chosen(w)) if (c.text) st[c.id] = c.text; else if (c.has && isFinite(c.value)) v[c.id] = c.value;
     const s = (W.trace[w.id] ??= []);
     if (s.length && t <= s[s.length - 1].t) { if (t < s[s.length - 1].t) s.length = 0; else continue; }
-    s.push(Object.keys(st).length ? { t, v, s: st } : { t, v });
+    s.push(readingAt(t, available(w)));
     if (w.cfg.span) while (s.length && s[0].t < t - w.cfg.span * 1000) s.shift();
     if (s.length > KEEP) W.trace[w.id] = s.filter((_, k) => k % 2 === 0 || k === s.length - 1);
   }

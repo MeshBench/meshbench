@@ -190,6 +190,7 @@
       }
     }
   }
+  const seen = (x: number, y: number) => { const q = inView(x, y, 0); return q.x === x && q.y === y; };
   // A part comes off the shelf by a drag onto the bench or by a click. Let go
   // anywhere else, or with Escape pressed on the way, it goes back.
   function partDown(e: PointerEvent, k: string) { if (e.button !== 0) return; partFrom = e; partDrag = { k, x: e.clientX, y: e.clientY }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
@@ -197,11 +198,11 @@
   function partUp(e: PointerEvent) {
     if (!partDrag) return; const k = partDrag.k; partDrag = null;
     const r = svg.getBoundingClientRect();
-    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e), q = inView(p.x, p.y); addPart(k, q.x, q.y); }
-    else if (!dragged(partFrom, e)) addPart(k, undefined, undefined, true);
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { const p = pt(e), q = inView(p.x, p.y); addPart(k, q.x, q.y, false, seen); }
+    else if (!dragged(partFrom, e)) addPart(k, undefined, undefined, true, seen);
   }
   // From the keyboard a shelf button is a click with no pointer behind it.
-  function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true); }
+  function partKey(e: MouseEvent, k: string) { if (e.detail === 0) addPart(k, undefined, undefined, true, seen); }
   const hands = { down: partDown, move: partMove, up: partUp, cancel: () => { partDrag = null; }, add: partKey };
   const focusable = $derived(!!MB.nodes[MB.sel] && MB.nodes[MB.sel].k !== 'o');
   // Losing the device leaves focus, or the next one picked would jump into it.
@@ -211,7 +212,7 @@
   const menu: MenuView = {
     link: from => { const n = MB.nodes[from]; linking = { from, x: n.x, y: n.y }; toast('Click the node to link it to.'); },
     wire: w => { wiring = { id: w.id, side: undefined, x: w.x, y: w.y }; toast('Click the node to wire it to.'); },
-    addPart: (k, x, y) => addPart(k, x, y),
+    addPart: (k, x, y) => addPart(k, x, y, false, seen),
     openLink: k => { MB.link = k; MB.sel = -1; pop = { ...at }; },
     openWidget: w => (gpop = { id: w.id, ...at }),
     templates: () => (tplOpen = true),

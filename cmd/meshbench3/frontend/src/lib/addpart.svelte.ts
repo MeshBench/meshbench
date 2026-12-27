@@ -5,8 +5,8 @@ import { toast } from './store.svelte';
 import { clearOf, freeSpot, under } from './place';
 
 // addPart puts one part from the shelf on the bench: at a point, or in the
-// nearest free spot when it was added by a click.
-export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
+// nearest free spot when it was added by a click. seen says what is in view.
+export function addPart(k: string, x?: number, y?: number, clickAdd = false, seen?: (x: number, y: number) => boolean) {
   const boardPart = DEVICES.find(d => d.id === k);
   const tall = k.startsWith(BOARD_DEV) ? !!profileOf(k.slice(BOARD_DEV.length))?.screen : !!boardPart && boardPart.id !== 'p1';
   if (x === undefined || y === undefined) ({ x, y } = freeSpot(MB.nodes, tall));
@@ -15,7 +15,7 @@ export function addPart(k: string, x?: number, y?: number, clickAdd = false) {
     // Added by a click it goes to the selected node; dropped, it is wired
     // only if it landed on one. Never to whatever happens to be nearest.
     const on = clickAdd ? MB.sel : nearestNode(x, y, 34), near = MB.nodes[on];
-    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list, MB.nodes);
+    const at = clearOf(on >= 0 && near ? under(near, k) : { x, y }, k, W.list, MB.nodes, seen);
     addWidget(k, at.x, at.y, on); return;
   }
   // Any board from the shelf's full list: placed in the first role it has a
