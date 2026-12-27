@@ -74,21 +74,25 @@ func TestAReplacedMeasurementIsNotPublished(t *testing.T) {
 	st, s := overRidge(t, nil)
 	stale := []state.Link{{A: 0, B: 1, MarginDB: 99, Known: true}}
 	ctx, cancel := context.WithCancel(t.Context())
-	hand := func(ctx context.Context) []state.Link {
-		if _, err := st.Do(t.Context(), "links.set", measuredLinks{links: stale, replaced: func() bool { return s.replacedWarm(ctx) }}); err != nil {
+	hand := func(replaced bool) int {
+		m := measuredLinks{links: stale, replaced: func() bool { return replaced }}
+		if _, err := st.Do(t.Context(), "links.set", m); err != nil {
 			t.Fatal(err)
 		}
-		return st.Snapshot().Links
+		return len(st.Snapshot().Links)
+	}
+	if s.replacedWarm(ctx) || !s.finishWarm(ctx) {
+		t.Error("a measurement still wanted was turned away")
 	}
 	cancel()
-	if got := hand(ctx); len(got) != 0 {
-		t.Fatalf("a replaced measurement put %d links on the map", len(got))
+	if !s.replacedWarm(ctx) || s.finishWarm(ctx) {
+		t.Error("a replaced measurement was taken as finished")
 	}
-	if s.finishWarm(ctx) {
-		t.Error("a replaced measurement said the links were measured")
+	if n := hand(true); n != 0 {
+		t.Fatalf("a replaced measurement put %d links on the map", n)
 	}
-	if got := hand(t.Context()); len(got) != 1 {
-		t.Fatalf("a measurement still wanted put %d links on the map", len(got))
+	if n := hand(false); n != 1 {
+		t.Fatalf("a measurement still wanted put %d links on the map", n)
 	}
 }
 
