@@ -166,7 +166,7 @@ func inspectRow(nodes []scenario.Node, it browseItem) browseRow {
 	if r.Label == "" {
 		r.Label = named.Version
 	}
-	if r.Label == "" && named.Board != "" && strings.HasPrefix(r.File, "firmware") {
+	if r.Label == "" && named.Board != "" && sources.NamedByEnvironment(r.File) {
 		r.Label = "local" // named by the environment it was built in, which is its board and role
 	}
 	if r.Label == "" {

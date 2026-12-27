@@ -45,8 +45,8 @@ func Folder(src Source) ([]Build, error) {
 	return out, err
 }
 
-// NameOf is what a build's path says it is: its own name, or for the file
-// PlatformIO always calls firmware, the environment it was built in.
+// NameOf is what a build's path says it is: its own name, or for a file
+// PlatformIO names the same whatever it built, the environment it was built in.
 func NameOf(path string) (Build, bool) { return folderBuild(path, filepath.Base(path)) }
 
 // folderBuild is one file as a build: by its own name, or by the PlatformIO
@@ -56,10 +56,11 @@ func folderBuild(p, name string) (Build, bool) {
 		return b, true
 	}
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
-	if !strings.HasPrefix(name, "firmware") || (ext != "bin" && ext != "uf2") {
+	if !NamedByEnvironment(name) || (ext != "bin" && ext != "uf2") {
 		return Build{}, false
 	}
-	env := filepath.Base(filepath.Dir(p))
+	// An environment kept out of a project's own releases ends in an underscore.
+	env := strings.TrimRight(filepath.Base(filepath.Dir(p)), "_")
 	m := rolePattern.FindStringSubmatch(env + "-x")
 	if m == nil {
 		return Build{}, false
@@ -67,6 +68,13 @@ func folderBuild(p, name string) (Build, bool) {
 	b := Build{Board: m[1], File: name, Format: ext, Merged: strings.Contains(name, "merged") || partsBeside(p)}
 	b.Role, b.Variant = role(strings.ToLower(m[2]), strings.ToLower(strings.TrimPrefix(m[3], "_")))
 	return b, true
+}
+
+// NamedByEnvironment is whether a file has the name PlatformIO gives every
+// build: firmware for a board, program for a computer.
+func NamedByEnvironment(name string) bool {
+	return strings.HasPrefix(name, "firmware") ||
+		strings.TrimSuffix(name, filepath.Ext(name)) == "program"
 }
 
 // partsBeside is whether an ESP32 build left its bootloader and partition table
