@@ -32,7 +32,7 @@
   async function update(g: Group) {
     const to = g.newer; if (!to) return;
     busy = id(g);
-    if (await get(to.fetch, keyOf(g))) toast(await putOn(g.nodes, { label: to.version, role: to.role, board: g.board }));
+    if (await get(to.fetch, keyOf(g))) toast((await putOn(g.nodes, { label: to.version, role: to.role, board: g.board })).said);
     busy = '';
     await onchange();
   }

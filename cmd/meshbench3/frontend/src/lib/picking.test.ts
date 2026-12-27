@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adds, raised, toggled } from './picking.ts';
+import { adds, raised, shared, toggled } from './picking.ts';
 
 const keys = { ctrlKey: false, metaKey: false, shiftKey: false };
 
@@ -14,4 +14,9 @@ test('the order is the one they were picked in', () => {
   assert.deepEqual(toggled([4, 1, 7], 1), [4, 7]);
   assert.deepEqual(raised([4, 1, 7], 2), [4, 7, 1]);
   assert.deepEqual(raised([4, 1, 7], 0), [4, 1, 7]);
+});
+
+test('nodes that differ have no shared value', () => {
+  assert.equal(shared(['1.17.1', '1.17.1']), '1.17.1');
+  assert.equal(shared(['1.17.1', '1.19.0']), undefined);
 });

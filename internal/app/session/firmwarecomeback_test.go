@@ -125,6 +125,23 @@ func TestAPartlyRunningNetworkBringsBackWhatWasUp(t *testing.T) {
 	})
 }
 
+// Three nodes switched on out of eleven, their masts raised, and all eleven
+// came up. A change brings back the nodes that were on and no others.
+func TestAChangeDoesNotStartNodesThatWereOff(t *testing.T) {
+	st, ctx := runningMesh(t, "a", "b", "c")
+	ask(t, st, ctx, "sim.pause", nil)
+	ask(t, st, ctx, "node.stop", map[string]any{"node": "b"})
+	ask(t, st, ctx, "node.stop", map[string]any{"node": "c"})
+	eventually(t, "only a on", func() bool { return up(st, ctx) == 1 })
+	ask(t, st, ctx, "radio.preset", map[string]any{"preset": "EU/UK (Narrow)", "nodes": []any{"a"}})
+	eventually(t, "a back", func() bool { return up(st, ctx) == 1 })
+	for end := time.Now().Add(time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if n := up(st, ctx); n > 1 {
+			t.Fatalf("%d nodes are on, wanted a alone", n)
+		}
+	}
+}
+
 // A paused run stays paused: its firmware comes back, its clock does not move.
 func TestAPausedRunComesBackPaused(t *testing.T) {
 	st, ctx := runningMesh(t, "a", "b", "c")

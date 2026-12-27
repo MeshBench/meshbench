@@ -39,18 +39,16 @@ func registerRead(st *state.Store, s *session.Sim) {
 // is the same shape for the same reason.
 func registerSet(st *state.Store, s *session.Sim) {
 	st.Handle("nodes.antenna", func(w *state.World, p any) (any, error) {
-		only, _ := session.NamedField(p, "node")
-		kind, _ := session.NamedField(p, "kind")
-		if only != "" {
-			if _, ok := s.NodeIndex(only); !ok {
-				return nil, session.NoSuchNode(only)
-			}
+		which, err := session.NamedNodes(s, "nodes.antenna", p)
+		if err != nil {
+			return nil, err
 		}
+		kind, _ := session.NamedField(p, "kind")
 		nodes := append([]scenario.Node(nil), s.Nodes()...)
 		var last scenario.Node
 		changed := 0
 		for i := range nodes {
-			if only != "" && nodes[i].Name != only {
+			if which != nil && !which[nodes[i].Name] {
 				continue
 			}
 			if kind != "" && string(nodes[i].Kind) != kind {

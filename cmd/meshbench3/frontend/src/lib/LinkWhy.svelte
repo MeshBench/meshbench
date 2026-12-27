@@ -4,27 +4,26 @@
   // margin each way, the ground between them and the budget term by term.
   // The same answer whether a line joins them or not.
   import { db as one } from './decibels';
-  import { D, S, run } from './store.svelte';
+  import GroundSays from './GroundSays.svelte';
+  import type { Why } from './chainsight';
   import { B } from './api';
 
-  // map has the drawing and the map point at the same spot.
-  let { a, b, auto = false, map = false }: { a: string; b: string; auto?: boolean; map?: boolean } = $props();
-  type Dir = { from: string; to: string; margin_db: number; terms: { name: string; db: number }[] };
-  type Sample = { dist_m: number; ground_m: number; bulged_m: number; los_m: number; fresnel_m: number };
-  type Cut = { samples: Sample[]; edges: { dist_m: number; loss_db: number }[]; low_m: number; high_m: number; worst: { dist_m: number; clearance_m: number; fresnel_pct: number; blocked: boolean; grazing: boolean } };
-  type Why = { from: string; to: string; km: number; verdict: string; assumed: string; directions?: Dir[]; cut?: Cut; a_to_b_db: number; b_to_a_db: number };
-  let why = $state<Why | null>(null), working = $state(false), said = $state('');
+  // given is a hop of a chain, worked out and drawn already: only what is
+  // behind it is shown.
+  let { a, b, auto = false, given }: { a: string; b: string; auto?: boolean; given?: Why } = $props();
+  let own = $state<Why | null>(null), working = $state(false), said = $state('');
+  const why = $derived(given ?? own);
   let hover = $state<number | null>(null);
 
   let asked = '';
   $effect(() => {
     const k = a + '|' + b, go = auto;
-    if (k !== asked) { asked = k; why = null; said = ''; }
-    if (go && a && b && !why && !working && !said) work();
+    if (k !== asked) { asked = k; own = null; said = ''; }
+    if (go && !given && a && b && !why && !working && !said) work();
   });
 
   async function work() {
-    working = true; said = ''; why = null;
+    working = true; said = ''; own = null;
     const want = [a, b];
     const r = await B.Do('link.pair', { a, b });
     if (!r.ok) { working = false; said = r.said; return; }
@@ -32,16 +31,12 @@
       await new Promise(res => setTimeout(res, 500));
       const x = await B.Do('link.result', {});
       const v = x.value as Why | undefined;
-      if (x.ok && v && v.from === want[0] && v.to === want[1] && v.cut?.samples?.length) { why = v; break; }
+      if (x.ok && v && v.from === want[0] && v.to === want[1] && v.cut?.samples?.length) { own = v; break; }
     }
     working = false;
     if (!why && asked === want.join('|')) said = 'The analysis did not finish; the status line says why.';
   }
 
-  const getting = $derived((D.view?.jobs ?? []).some(j => /fetching terrain/.test(j)));
-  let had = false;
-  $effect(() => { if (had && !getting && why) void work(); had = getting; });
-  async function hills() { await run('terrain.allow', { on: 'true' }); await run('terrain.prefetch'); }
   const db = (x: number) => `${x > 0 ? '+' : ''}${one(x)} dB`;
   const W = 320, H = 130, L = 40, R = 6, T = 8, Bm = 18;
   const span = $derived(why?.cut ? why.cut.samples[why.cut.samples.length - 1].dist_m || 1 : 1);
@@ -60,18 +55,6 @@
     why.cut.samples.forEach((s, i) => { if (Math.abs(s.dist_m - m) < Math.abs(why!.cut!.samples[best].dist_m - m)) best = i; });
     hover = m >= 0 && m <= span ? best : null;
   }
-  $effect(() => {
-    if (!map || !S.sight || !why?.cut) return;
-    S.sight.worst = why.cut.worst.dist_m / span; S.sight.blocked = why.cut.worst.blocked;
-    S.sight.at = hover == null ? null : why.cut.samples[hover].dist_m / span;
-  });
-  // Whether they can see each other, from the session's own worst point.
-  const sees = $derived.by(() => {
-    const w = why?.cut?.worst;
-    if (!w) return '';
-    const where = `${(w.dist_m / 1000).toFixed(1)} km from ${why!.from}`;
-    return w.grazing ? `They can see each other, but only just: the ground is ${Math.round(w.clearance_m)} m below the line of sight, ${where}, too close for the signal to pass freely.` : w.blocked ? `The ground is in the way: ${Math.round(-w.clearance_m)} m above the line of sight, ${where}.` : `They can see each other. The ground is closest ${where}, ${Math.round(w.clearance_m)} m below the line of sight.`;
-  });
   const tip = $derived.by(() => {
     if (!why?.cut) return '';
     if (hover == null) return `The ground between them, with the earth's curve in it. The line is the line of sight; the band round it is the zone the signal needs clear.`;
@@ -108,17 +91,14 @@
 {#if !why}<button type="button" class="btn" disabled={working} onclick={work}>{working ? 'Working it out…' : 'Work out why'}</button>{/if}
 {#if said}<p class="err" role="alert">{said}</p>{/if}
 {#if why}
-  {#if map && sees}<p class="plain" class:blocked={why.cut?.worst.blocked}>{sees}</p>{/if}
-  {#if D.view?.ground === 'bare-earth'}<p class="bare">No hills are downloaded for this network, so this is over flat ground. <button type="button" class="btn" disabled={getting} data-verb="terrain.prefetch" onclick={hills}>{getting ? 'Getting the hills…' : 'Get the hills'}</button></p>{/if}
-  {#if !map}<p class="plain">{why.verdict}</p>{@render margins()}{@render drawing()}{@render ways()}
-  {:else}{@render drawing()}{@render margins()}<details><summary>What would change it</summary><p class="plain">{why.verdict}</p>{@render ways()}</details>{/if}
+  {#if !given}<GroundSays />{/if}
+  <p class="plain">{why.verdict}</p>{@render margins()}{#if !given}{@render drawing()}{/if}{@render ways()}
   {#each why.directions ?? [] as d}<details><summary>{d.from} to {d.to}, term by term</summary><dl class="kv">{#each d.terms as t}<dt>{t.name}</dt><dd>{db(t.db)}</dd>{/each}</dl></details>{/each}
   <p class="note tell">Spare signal above what the far end needs to decode; below 0 it can't. Worked out on {why.assumed}, a best case.</p>
 {/if}
 
 <style>
-  .plain { margin: 6px 0; font-size: 13px; } .plain.blocked { color: var(--warn); }
-  .bare { margin: 6px 0; font-size: 12.5px; color: var(--dim); }
+  .plain { margin: 6px 0; font-size: 13px; }
   .err { color: var(--fail); font-size: 12.5px; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 6px 0; }
   .kv dt { color: var(--dim); } .kv dd { margin: 0; text-align: right; }

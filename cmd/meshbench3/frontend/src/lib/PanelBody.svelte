@@ -33,7 +33,7 @@
       {:else if S.lens === 'bench'}
         {#if MB.nodes[MB.sel]}<BenchPart />{/if}
         {#if checks.length}<div class="tool"><h4>Checks recorded</h4><TestResults results={checks} api={BB} /></div>{/if}
-      {:else if S.sel.kind === 'node' && S.multi.length}<div class="tool"><Selected acts /></div>
+      {:else if S.sel.kind === 'node' && S.multi.length}<Selected full />
       {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}<FieldNode i={S.sel.i} />
       {:else if S.sel.kind === 'link' && D.links[S.sel.i]}<LinkProps i={S.sel.i} />
       {:else}<div class="tool"><Fix status="Nothing selected" why="Click a node or a link on the map and its properties are here." /></div>{/if}

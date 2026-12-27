@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 358 verbs: 305 a script may call and
-53 the workbench calls on itself, which the socket refuses. Of those,
-358 say what they are for and 0 do not yet; the ones that
+The store registers 361 verbs: 307 a script may call and
+54 the workbench calls on itself, which the socket refuses. Of those,
+361 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1218,6 +1218,7 @@ Choose and aim the antenna on one node, on a kind, or on every node.
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | optional | one node; absent means every node the other filters leave |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 | `kind` | string | optional | only nodes of this scenario kind |
 | `pattern` | string | optional | isotropic, dipole, collinear or yagi |
 | `gain_dbi_peak` | number | optional | the headline gain, for a collinear or a yagi |
@@ -1423,6 +1424,7 @@ Say which regions a node holds, which is how a node placed by hand is given what
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | optional, primary | the one node to set, matched on the whole name; absent, every node in the scenario is set, and a name that matches nothing sets nothing and is not refused |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 | `regions` | array | optional | the regions the node is to hold, as strings; absent or not a list of strings leaves the node holding none, which is a clear rather than a call that did nothing |
 
 **Answers** `nodes`, `regions`, `live`. `nodes` is how many were written to, which is 0 when the name matched nothing. What is given replaces what a node held rather than adding to it. `live` is how many of them were already running firmware and so were re-provisioned over their console then and there, rather than only at their next start: a region set on a running node used to reach the scenario and the map and never the node.
@@ -3392,6 +3394,7 @@ Type one repeater command at every node at once, or at a filtered subset, and ke
 |---|---|---|---|
 | `command` | string | required, primary | the line to type, exactly as it would be typed at one node's console; blank or whitespace is refused |
 | `node` | string | optional | send to this node alone, matched on the whole name; absent, every node with firmware up is a target |
+| `nodes` | array | optional | send to these nodes, as a list of names; a name this network has not got is refused |
 | `kind` | string | optional | send only to nodes of this kind; absent, kind is not filtered on |
 
 **Answers** `command`, `sent_to`, `replies`, `warning`. The `replies` in this answer are not the replies: they are empty for every node the command reached, and carry a reason only where the send itself failed. A node answers on its own next loop, so the real replies land on the snapshot a second of simulated time later. `warning` appears only for a command that changes what the nodes are, which makes anything already measured a different mesh. It is refused when no node is running firmware.
@@ -3888,6 +3891,7 @@ Put the nodes on one of the community's agreed modem settings, which decides sen
 |---|---|---|---|
 | `preset` | string | optional, primary | the preset's label, exactly as it is listed; a label no preset has is refused, and absent lists the labels instead of changing anything |
 | `node` | string | optional | one node to move, named rather than passed bare; absent moves every node in the network |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 
 **Answers** `preset`, `nodes`. `nodes` is how many were moved, and zero is the answer where `node` named nobody. Called with no preset at all it answers instead with `presets`, the labels available. The frequency is part of a preset, so a change rebuilds the engine and remeasures every link on a worker.
 
@@ -4341,6 +4345,62 @@ Break the selected node's strongest measured link into the decibels it is made o
 **Client** `wb.links.budget()`
 
 Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
+
+### `link.chain`
+
+Work out the line of sight along several nodes in order, each to the next, so a path over a few hills is one answer rather than a pair at a time.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `nodes` | array | required, primary | from 2 to 24 nodes by name, in the order the path takes them; a node following itself is refused, and so is a name this network has not got |
+
+**Answers** `nodes`, `hops`, `note`. It answers as soon as the worker starts, with how many hops there are. Each hop is worked out as link.pair works out one, and link.chain_result reads them. Asking about another chain replaces this one.
+
+**Example** - see whether a message can be handed along three nodes
+
+```json
+{"id":1,"method":"link.chain","params":{"nodes":["Summit Mast","Ridgeback","Lakeside"]}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.links.chain(nodes)`
+
+Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
+
+### `link.chain_result`
+
+Read back the chain link.chain last analysed: every hop's cut-through and margins, and where the chain is weakest.
+
+**Takes** nothing.
+
+**Answers** `nodes`, `busy`, `failed`, `hops`, `km`, `blocked`, `grazing`, `weakest`. `busy` is true until the worker finishes, and `failed` says why where it could not. Each of `hops` is what link.result answers for that pair, with `starts_km`, how far along the chain it begins. `blocked` counts the hops the ground stands in and `grazing` those that only just clear. `weakest` is the lowest margin of any hop in either direction, with `from` and `to` saying which direction that is.
+
+**Example** - find the hop that limits a path
+
+```json
+{"id":1,"method":"link.chain_result","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.links.chain_result()`
+
+Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
+
+### `link.chain_set`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take a finished chain back from the worker, unless another has been asked about since.
+
+**Takes** nothing.
+
+**Answers** Answers nothing.
+
+**Client** none: the chain worker publishing its answer
 
 ### `link.pair`
 

@@ -10,4 +10,5 @@ func init() {
 	session.RegisterDomain(registerLinkPair)
 	session.RegisterDomain(registerLinkProfile)
 	session.RegisterDomain(registerLinkResult)
+	session.RegisterDomain(registerLinkChain)
 }

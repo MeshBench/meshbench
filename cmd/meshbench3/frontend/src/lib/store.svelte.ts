@@ -26,9 +26,9 @@ export const S = $state({
   // Which of the two Full shows on the right: what is selected, or the tool.
   panel: 'tool' as 'tool' | 'props', lens: 'map' as 'map' | 'bench' | 'board',
   sel: { kind: 'none' } as Sel, multi: [] as number[], why: false,
-  // The two ends somebody asked to see between, how far along the pointer is,
-  // and where the ground is worst. Drawn on the map while it is open.
-  sight: null as null | { a: string; b: string; at: number | null; worst: number | null; blocked: boolean },
+  // The line of sight somebody asked for along the selected nodes, how each hop
+  // of it stands, and the spot on it the pointer is over.
+  sight: null as null | { hops: { a: string; b: string; is: 'clear' | 'grazing' | 'blocked'; worst: number }[]; at: null | { hop: number; along: number } },
   // The node last picked, which outlives the selection a panel switch clears,
   // so a panel about one node can start from it.
   // focus is the selected node filling the map, its developer's view.

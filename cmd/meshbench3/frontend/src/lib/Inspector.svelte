@@ -37,7 +37,7 @@
     {#if (BV.view?.results ?? []).length}<div class="pad"><h4>Checks recorded</h4><TestResults results={BV.view?.results ?? []} api={BB} /></div>{/if}
   {:else if S.sel.kind === 'node' && S.multi.length}
     <header><small>Selected</small><h3>{S.multi.length + 1} nodes</h3></header>
-    <div class="pad"><Selected acts /></div>
+    <Selected full />
   {:else if S.sel.kind === 'node' && D.nodes[S.sel.i]}
     <FieldNode i={S.sel.i} />
   {:else if S.sel.kind === 'link' && D.links[S.sel.i]}

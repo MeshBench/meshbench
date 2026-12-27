@@ -26,10 +26,13 @@ func registerPresetsAndPlace(st *state.Store, s *Sim) {
 		if !ok {
 			return nil, fmt.Errorf("no radio preset %q", label)
 		}
-		only, _ := namedField(p, "node")
+		which, err := NamedNodes(s, "radio.preset", p)
+		if err != nil {
+			return nil, err
+		}
 		n := 0
 		for i := range s.nodes {
-			if only != "" && s.nodes[i].Name != only {
+			if which != nil && !which[s.nodes[i].Name] {
 				continue
 			}
 			// The preset's own conversion. The table holds MeshCore's

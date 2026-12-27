@@ -5,11 +5,11 @@ import { B } from './api';
 
 export type Pin = { label: string; role: string; board: string };
 
-export async function putOn(nodes: string[], b: Pin): Promise<string> {
-  if (!b.board) return (await B.Ask('firmware.set', { nodes, version: b.label, board: '', apply: true } as any)).said;
+export async function putOn(nodes: string[], b: Pin): Promise<{ ok: boolean; said: string }> {
+  if (!b.board) return B.Ask('firmware.set', { nodes, version: b.label, board: '', apply: true } as any);
   for (const node of nodes) {
     const r = await B.Ask('node.set_firmware', { node, version: b.label, board: b.board, role: b.role });
-    if (!r.ok) return `${node}: ${r.said}`;
+    if (!r.ok) return { ok: false, said: `${node}: ${r.said}` };
   }
-  return `${nodes.length === 1 ? nodes[0] : `${nodes.length} nodes`} on ${b.label}`;
+  return { ok: true, said: `${nodes.length === 1 ? nodes[0] : `${nodes.length} nodes`} on ${b.label}` };
 }

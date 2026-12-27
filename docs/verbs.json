@@ -3359,6 +3359,11 @@
           "what": "send to this node alone, matched on the whole name; absent, every node with firmware up is a target"
         },
         {
+          "name": "nodes",
+          "type": "array",
+          "what": "send to these nodes, as a list of names; a name this network has not got is refused"
+        },
+        {
           "name": "kind",
           "type": "string",
           "what": "send only to nodes of this kind; absent, kind is not filtered on"
@@ -3664,6 +3669,56 @@
         "params": {},
         "what": "start this view's layout again"
       }
+    },
+    "link.chain": {
+      "what": "work out the line of sight along several nodes in order, each to the next, so a path over a few hills is one answer rather than a pair at a time",
+      "params": [
+        {
+          "name": "nodes",
+          "type": "array",
+          "required": true,
+          "primary": true,
+          "what": "from 2 to 24 nodes by name, in the order the path takes them; a node following itself is refused, and so is a name this network has not got"
+        }
+      ],
+      "returns": [
+        "nodes",
+        "hops",
+        "note"
+      ],
+      "answers": "It answers as soon as the worker starts, with how many hops there are. Each hop is worked out as link.pair works out one, and link.chain_result reads them. Asking about another chain replaces this one.",
+      "example": {
+        "params": {
+          "nodes": [
+            "Summit Mast",
+            "Ridgeback",
+            "Lakeside"
+          ]
+        },
+        "what": "see whether a message can be handed along three nodes"
+      }
+    },
+    "link.chain_result": {
+      "what": "read back the chain link.chain last analysed: every hop's cut-through and margins, and where the chain is weakest",
+      "returns": [
+        "nodes",
+        "busy",
+        "failed",
+        "hops",
+        "km",
+        "blocked",
+        "grazing",
+        "weakest"
+      ],
+      "answers": "`busy` is true until the worker finishes, and `failed` says why where it could not. Each of `hops` is what link.result answers for that pair, with `starts_km`, how far along the chain it begins. `blocked` counts the hops the ground stands in and `grazing` those that only just clear. `weakest` is the lowest margin of any hop in either direction, with `from` and `to` saying which direction that is.",
+      "example": {
+        "params": {},
+        "what": "find the hop that limits a path"
+      }
+    },
+    "link.chain_set": {
+      "what": "take a finished chain back from the worker, unless another has been asked about since",
+      "answers": "Answers nothing."
     },
     "link.pair": {
       "what": "answer why two particular places do or do not hear each other, without the engine or a warm link matrix, which are exactly what is missing at the moment somebody points at two masts and asks",
@@ -5124,6 +5179,11 @@
           "what": "one node; absent means every node the other filters leave"
         },
         {
+          "name": "nodes",
+          "type": "array",
+          "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
+        },
+        {
           "name": "kind",
           "type": "string",
           "what": "only nodes of this scenario kind"
@@ -5449,6 +5509,11 @@
           "type": "string",
           "primary": true,
           "what": "the one node to set, matched on the whole name; absent, every node in the scenario is set, and a name that matches nothing sets nothing and is not refused"
+        },
+        {
+          "name": "nodes",
+          "type": "array",
+          "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
         },
         {
           "name": "regions",
@@ -6144,6 +6209,11 @@
           "name": "node",
           "type": "string",
           "what": "one node to move, named rather than passed bare; absent moves every node in the network"
+        },
+        {
+          "name": "nodes",
+          "type": "array",
+          "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
         }
       ],
       "returns": [

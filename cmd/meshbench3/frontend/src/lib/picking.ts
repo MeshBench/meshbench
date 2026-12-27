@@ -15,3 +15,6 @@ export function raised(now: number[], at: number): number[] {
   [out[at - 1], out[at]] = [out[at], out[at - 1]];
   return out;
 }
+
+// shared is the value they all have, or undefined where they differ.
+export const shared = <T>(vs: T[]): T | undefined => (vs.every(v => v === vs[0]) ? vs[0] : undefined);

@@ -29,12 +29,16 @@ Espressif's QEMU fork at -34.
 
 ### Added
 - **Ctrl-click selects several nodes**, on the map and in every list of them, and
-  takes one out again. The panel lists them in the order they were picked, with
-  **Line of sight** between each and the next, so a chain is read a hop at a
-  time: the ground between, whether it is in the way, and where. **Routes** is
-  beside it, and is worked out when asked for, not whenever two are selected.
-  `link.result`
-  answers `grazing` for a line that only just clears
+  takes one out again. What the panel shows is set on all of them at once: build,
+  regions, preset, antenna and height, starting and stopping, and a command typed
+  at every console. `nodes.antenna`, `radio.preset`, `nodes.regions` and
+  `fleet.send` take a list under `nodes`
+- **Line of sight along a chain of nodes**, as one drawing: the ground from the
+  first to the last, a line from each mast to the next, and where it is blocked
+  or only just clears. Asked for, never drawn by itself; `link.chain` and
+  `link.chain_result` answer the same, and `link.result` answers `grazing` for a
+  line that only just clears. Routes between two selected nodes wait to
+  be asked for too
 - **The bench clock**: the date and time a run stands for, beside Play, with the
   time since the start, UTC and the local time at a chosen place. The nodes'
   clocks, GPS, message stamps and the sun on every panel follow it, and it can

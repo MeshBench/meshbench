@@ -15,7 +15,7 @@
   const chosen = $derived(free.filter(n => ticked(n.name)).map(n => n.name));
   const all = $derived(chosen.length === free.length);
   function tick(n: string, v: boolean) { if (build.board) on[n] = v; else off[n] = !v; }
-  async function go() { busy = true; toast(await putOn(chosen, build)); busy = false; await onclose(); }
+  async function go() { busy = true; toast((await putOn(chosen, build)).said); busy = false; await onclose(); }
 </script>
 
 <div class="use" role="group" aria-label={`Use ${plainVersion(build.version)} on`}>

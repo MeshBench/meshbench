@@ -277,3 +277,24 @@ func TestAnAntennaCanBeRaised(t *testing.T) {
 		t.Error("an antenna went underground")
 	}
 }
+
+// Several named nodes change together, and a name nothing holds changes none.
+func TestNamedNodesChangeTogether(t *testing.T) {
+	st, ctx := newSim(t)
+	r := got(t, st, ctx, "nodes.antenna", map[string]any{"nodes": []any{"Mast", "Valley"}, "height_m": 31.0})
+	if r["nodes"] != 2 {
+		t.Errorf("changed %v nodes, wanted 2", r["nodes"])
+	}
+	if _, err := st.Do(ctx, "nodes.antenna", map[string]any{"nodes": []any{"Mast", "Nobody"}, "height_m": 9.0}); err == nil {
+		t.Error("a name this network has not got was let through")
+	}
+	for _, n := range []string{"Mast", "Valley"} {
+		if a := got(t, st, ctx, "node.antenna", n); a["height_m"] != 31.0 {
+			t.Errorf("%s stands %v m up, wanted 31", n, a["height_m"])
+		}
+	}
+	b := got(t, st, ctx, "radio.preset", map[string]any{})["presets"].([]string)[0]
+	if r := got(t, st, ctx, "radio.preset", map[string]any{"preset": b, "nodes": []any{"Mast"}}); r["nodes"] != 1 {
+		t.Errorf("a preset for one of two moved %v", r["nodes"])
+	}
+}
