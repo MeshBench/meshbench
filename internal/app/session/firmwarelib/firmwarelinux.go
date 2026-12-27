@@ -7,6 +7,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 	"github.com/MeshBench/meshbench/internal/firmware/linuxvm"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -38,6 +39,17 @@ func linuxOf(p any) (launch *firmware.LinuxLaunch, present bool, err error) {
 		return nil, true, session.BadParams("%v", err)
 	}
 	return &l, true, nil
+}
+
+// onlyInVM is the launch a build starts with where the Linux VM is the only
+// place on this computer it can run, or nil. Left unset it would be a build
+// that imports and then cannot start, for want of a tick nobody mentioned.
+func onlyInVM(path string) *firmware.LinuxLaunch {
+	if !linuxvm.Wanted() || emulated.InspectFile(path).OS != "linux" {
+		return nil
+	}
+	l := firmware.LinuxPresets[0].Launch
+	return &l
 }
 
 // linuxDetails is what firmware.details says about starting a build as a

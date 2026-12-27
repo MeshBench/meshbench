@@ -264,6 +264,9 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A program built for a Linux board imports on Windows and macOS. The import
+  table turned it away as a program for Linux, though both run one in the Linux
+  virtual machine, and it now arrives with **Linux program** ticked
 - **Go back to** on the Breadboard keeps the build it went back to. The part's
   **Build** still named the one that crashed, and the next change to the bench put
   that back on the board

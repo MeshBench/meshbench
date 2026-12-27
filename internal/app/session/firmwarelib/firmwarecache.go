@@ -125,6 +125,9 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 			set.Source = abs
 		}
 		set.SourceSum, _ = fileSum(set.Source)
+		if board == "" && set.Linux == nil {
+			set.Linux = onlyInVM(path)
+		}
 		if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
 			return nil, err
 		}
