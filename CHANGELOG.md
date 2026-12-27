@@ -28,6 +28,9 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -33.
 
 ### Added
+- **A Breadboard skill for coding agents**, which places nodes, sets the links,
+  sends a message and puts firmware on an emulated board. The skills open the
+  window and ask first, and run without one only when somebody wants that
 - **Open a recording in Wireshark**, from Record under the map, from Explain,
   Capture, and from the message when a recording stops. It loads the dissector
   and the columns, which opening the file from the desktop does not.
@@ -268,6 +271,11 @@ Espressif's QEMU fork at -33.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A command typed in a Breadboard console finds a contact by the name on
+  screen.** `msg Bob hello` was refused as an unknown contact while `contacts`
+  listed Bob
+- A Breadboard screenshot taken from a script answers the path the picture is at.
+  The folder in the answer did not exist
 - **A bad packet's result can be read where it was sent.** Fault injection said
   the node's Console showed it, and nothing did: a repeater only counts what it
   threw away. **Ask its counts** asks, and shows its answer.
