@@ -66,13 +66,14 @@ const serialRedial = 25 * time.Millisecond
 func DialSerial(ctx context.Context, addr string, log io.Writer) *SerialLink {
 	network := serialNetwork(addr)
 	s := &SerialLink{ready: make(chan struct{})}
+	patience := serialPatience
 	go func() {
 		var conn net.Conn
 		var err error
 		// The emulator creates the socket as it starts. Retried rather than
 		// waited on by a fixed sleep, because how long that takes is a
 		// property of the machine this is running on.
-		deadline := time.Now().Add(serialPatience)
+		deadline := time.Now().Add(patience)
 		for {
 			if ctx.Err() != nil {
 				err = ctx.Err()

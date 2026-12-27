@@ -27,9 +27,10 @@ func (s *Sim) wireReset(st *state.Store, dev *usbip.Device, name string, b hw.Bo
 	dev.Lines, dev.Baud = t.lines, t.baud
 }
 
-// serveOnUSB offers a node as a USB serial device. An emulated board goes on the cable as itself: its own chip's ids, and lines that reset it, so
-// firmware is uploaded over what it is running, from an editor, with nothing
-// erased first. Anything else is a plain serial device.
+// serveOnUSB offers a node as a USB serial device. An emulated board goes on
+// the cable as itself: its own chip's ids, and lines that reset it, so firmware
+// is uploaded over what it is running, from an editor, with nothing erased
+// first. Anything else is a plain serial device.
 func (s *Sim) serveOnUSB(st *state.Store, name string) (*engine.CompanionLink, error) {
 	h := s.usb()
 	srv, err := h.server()
