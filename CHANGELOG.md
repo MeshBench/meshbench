@@ -41,6 +41,9 @@ Espressif's QEMU fork at -33.
   `bootloader.bin` and `partitions.bin` are beside `firmware.bin`, the three are
   joined, on import, on a reload and in a folder that is followed. Its board and
   application are read from the folder it was built in
+- A load sweep says at which rate the mesh stops keeping up, and draws how many
+  nodes each message reached. It drew total deliveries, which go up with the rate
+  even while most messages are lost
 - An experiment can try any firmware setting at several values from its panel, not
   only from a script: how long repeaters wait, the most hops, or **Another
   setting…** by the name the console gives it

@@ -3,6 +3,7 @@
 package sweep
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -90,7 +91,7 @@ func registerSweep(st *state.Store, s *session.Sim) {
 		case d.err != nil:
 			w.Say("some of the load sweep did not run: " + d.err.Error())
 		default:
-			w.Say(fmt.Sprintf("swept %d rates over %d seeds", len(d.m.Arms), len(d.m.Seeds)))
+			w.Say(cmp.Or(saturation(d.m, d.m.Rows()), fmt.Sprintf("swept %d rates over %d seeds", len(d.m.Arms), len(d.m.Seeds))))
 		}
 		return nil, nil
 	})
@@ -172,8 +173,15 @@ func Answer(m *state.Matrix) map[string]any {
 		if r.Runs > 0 {
 			arms[i]["mean"], arms[i]["low"], arms[i]["high"] = r.Mean, r.Low, r.High
 		}
+		if each, ok := reachOf(m, i, r); ok {
+			arms[i]["sent"] = m.Sent[i]
+			arms[i]["each"], arms[i]["each_low"], arms[i]["each_high"] = each.mean, each.low, each.high
+		}
 	}
 	out := map[string]any{"metric": m.Metric, "seeds": m.Seeds, "arms": arms}
+	if found := saturation(m, rows); found != "" {
+		out["found"] = found
+	}
 	if m.BySeed != "" {
 		out["by_seed"] = m.BySeed
 	}

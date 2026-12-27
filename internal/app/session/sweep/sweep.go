@@ -30,6 +30,12 @@ type Rate struct {
 	EveryMs uint32
 }
 
+// messages is how many it sends in a run: one at the start, then one each time
+// it comes round before the run's sending ends.
+func (r Rate) messages(forMs uint32) int {
+	return int((forMs + r.EveryMs - 1) / r.EveryMs)
+}
+
 // DefaultPlan is small on purpose: a sweep somebody starts by accident should
 // finish while they are still looking at it.
 func DefaultPlan(node string) Plan {
@@ -58,6 +64,7 @@ func run(ctx context.Context, s *session.Sim, p Plan, nodes []scenario.Node,
 	}
 	for _, a := range p.Arms {
 		m.Arms = append(m.Arms, a.Name)
+		m.Sent = append(m.Sent, a.messages(p.ForMs))
 	}
 	var failed error
 	for i := range m.Values {

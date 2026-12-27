@@ -5489,7 +5489,7 @@ Read back the last offered-load sweep, or the last experiment's deliveries, as e
 
 **Takes** nothing.
 
-**Answers** `metric`, `seeds`, `arms`, `by_seed`. A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.
+**Answers** `metric`, `seeds`, `arms`, `by_seed`, `found`. A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. After a load sweep each arm also has `sent`, the messages offered in one run, and `each`, `each_low` and `each_high`, how many nodes each message reached, and `found` says at which rate that fell away. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.
 
 **Example** - see where the mesh stopped carrying more
 

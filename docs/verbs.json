@@ -7188,9 +7188,10 @@
         "metric",
         "seeds",
         "arms",
-        "by_seed"
+        "by_seed",
+        "found"
       ],
-      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
+      "answers": "A row an arm: its `mean`, `low` and `high` over the `runs` that finished, and `values` in the order of `seeds`, null for a cell that did not run. An arm nothing ran for has no mean. After a load sweep each arm also has `sent`, the messages offered in one run, and `each`, `each_low` and `each_high`, how many nodes each message reached, and `found` says at which rate that fell away. `arms` is empty before anything has been swept. `by_seed` is there after an experiment with two arms or more over two seeds or more: whether the second beat the first on every seed, or only on some.",
       "example": {
         "params": {},
         "what": "see where the mesh stopped carrying more",

@@ -428,7 +428,7 @@ Two verbs are **not** in this table:
 | `experiment.state` | — | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels`, `seed_list`, `sender_list`, `running`, `done`, `status`, `not_reproducible_why`, `log`, `left_s` | `wb.experiment.state()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.stop` | — | `stopped`, `done`, `total`, `settled` | `wb.experiment.stop()` - *planned*, no client defines `wb.experiment` yet; call the verb |
 | `experiment.vary` | *a bare string*, `parameter` string, `values` array | `arms`, `seeds`, `senders`, `runs`, `run_for_ms`, `send_at_ms`, `spread_ms`, `bytes`, `scope`, `arm_labels` | `wb.experiment.vary(parameter, values)` - *planned*, no client defines `wb.experiment` yet; call the verb |
-| `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed` | `wb.call("sweep.results")` |
+| `sweep.results` | — | `metric`, `seeds`, `arms`, `by_seed`, `found` | `wb.call("sweep.results")` |
 | `sweep.run` | *a bare string*, `node` string | `arms`, `seeds`, `runs`, `node` | `wb.sweep.run()` - *planned*, no client defines `wb.sweep` yet; call the verb |
 | `sweep.set` | — | — | *none* — the sweep runner publishing its matrix |
 
