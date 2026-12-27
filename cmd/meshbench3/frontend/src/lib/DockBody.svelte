@@ -4,7 +4,7 @@
   import { S, toast } from './store.svelte';
   import { B } from './api';
   import { FR } from './frontrun.svelte';
-  import { beside, missed, opened, stampMs as fmt } from './events';
+  import { beside, missed, opened, sender, stampMs as fmt } from './events';
   import Act from './Act.svelte';
   import Fix from './Fix.svelte';
   import NextStep from './NextStep.svelte';
@@ -46,7 +46,7 @@
     {:else if tab === 'Packet'}
       {#if pk}
         <div class="pk">
-          <dl class="kv"><dt>From</dt><dd>{pk.Origin}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
+          <dl class="kv"><dt>From</dt><dd>{pk.Origin}{sender(pk) === pk.Origin ? '' : `, relaying ${sender(pk)}`}</dd><dt>Kind</dt><dd>{pk.PayloadType} · {pk.RouteType}</dd><dt>Path</dt><dd>{(pk.Path ?? []).join(' → ') || 'direct'}</dd><dt>Heard</dt><dd>{pk.Heard} heard, {pk.Missed} missed</dd><dt>Copies on air</dt><dd>{pk.Transmissions} reaching {pk.Reached}</dd></dl>
           <div class="fields">{#each pk.PayloadFields ?? [] as f}<div><b>{f.Name}</b><span>{f.Decoded || f.Value}</span></div>{/each}{#if pk.Readable}<div><b>Text</b><span>{pk.Readable}</span></div>{/if}</div>
           <div class="btns"><Act icon="undo" word="Previous" verb="packet.open" onclick={() => FR.do('packet.open', beside(pk.ID, -1))} /><Act icon="step" word="Next" verb="packet.open" onclick={() => FR.do('packet.open', beside(pk.ID, 1))} /><Act icon="close" word="Close" verb="packet.close" onclick={() => FR.do('packet.close')} /></div>
         </div>

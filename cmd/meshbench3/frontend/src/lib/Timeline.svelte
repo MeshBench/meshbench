@@ -5,7 +5,7 @@
   import { KIND, toast } from './store.svelte';
   import { FR } from './frontrun.svelte';
   import { doit } from './nodeinfo';
-  import { missed, stampMs } from './events';
+  import { counted, missed, stampMs } from './events';
   import { span, stamp, ticks } from './scale';
   import { says } from './controlmenu.svelte';
   import NextStep from './NextStep.svelte';
@@ -44,6 +44,7 @@
   const sent = $derived(Map.groupBy((FR.view?.sends ?? []).filter(e => e.from && inView(e)), e => e.from));
   const heard = $derived(Map.groupBy(FR.events.filter(e => e.to && e.class !== 'sent' && inView(e)), e => e.to));
 
+  const counts = $derived(counted(FR.view?.nodes));
   const running = (i: number) => FR.nodes[i]?.state === 'running';
   const silent = (i: number) => ['sdr-observer', 'emitter'].includes(FR.nodes[i]?.kind);
   const flip = (i: number) => doit(FR.board, running(i) ? 'node.stop' : 'node.start', { node: FR.nodes[i].name, ...(running(i) ? {} : { wait: 'false' }) });
@@ -96,7 +97,7 @@
         {@const tx = sent.get(r.name) ?? []}{@const rx = heard.get(r.name) ?? []}
         <div class="row" class:sel={FR.picked(r.name)} class:part={!!r.part} style:top="{(first + k) * ROW}px">
           <div class="left">
-            {#if r.part}<span class="pn">{r.part}</span><span class="n">{r.part === 'Sent' ? FR.nodes[r.i]?.sent ?? 0 : r.part === 'Heard' ? FR.nodes[r.i]?.heard ?? 0 : ''}</span>
+            {#if r.part}<span class="pn">{r.part}</span><span class="n">{r.part === 'Sent' ? counts.get(r.name)?.sent ?? 0 : r.part === 'Heard' ? counts.get(r.name)?.heard ?? 0 : ''}</span>
             {:else}
               <button type="button" class="on" class:off={!running(r.i)} disabled={silent(r.i)} aria-label="{running(r.i) ? 'Stop' : 'Start'} {r.name}" title={silent(r.i) ? 'It runs no firmware' : running(r.i) ? 'Running: click to stop it' : 'Not running: click to start it'} onclick={() => flip(r.i)}></button>
               <span class="n">{r.i + 1}</span>
