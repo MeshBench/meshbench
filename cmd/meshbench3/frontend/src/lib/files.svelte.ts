@@ -112,6 +112,17 @@ async function elsewhere(why: string, name = suggest()) {
   if (path) toast((await B.SaveTo(path)).said);
 }
 
+// saveCopy writes the network to a file of the person's choosing, to send to
+// somebody or keep beside their code. The network open stays the one it was,
+// saved or not.
+export async function saveCopy() {
+  const { pickSave } = await import('./parts.svelte');
+  const path = await pickSave('Save a copy', `${suggest()}.json`, '*.json');
+  if (!path) return;
+  const r = await B.Ask('project.copy', { path });
+  toast(r.ok ? `Saved a copy as ${path}` : r.said);
+}
+
 // again puts the run back to its start, asking first when there is a run to
 // lose: with a mesh up, that is every node stopped and started.
 export async function again(api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string }> }, t: number, nodes: number) {

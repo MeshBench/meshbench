@@ -3,7 +3,7 @@
 import { PLACE, place } from './placenode.svelte';
 import { D, S, SPEEDS, UI, act, look, openForm, resetLayout, run, setScale, toast } from './store.svelte';
 import { B, BB } from './api';
-import { F, closeFront, fieldOpen, mine, momentName, openNet, quit, save, saveRun, title } from './files.svelte';
+import { F, closeFront, fieldOpen, mine, momentName, openNet, quit, save, saveRun, saveCopy, title } from './files.svelte';
 import { MB } from './bench.svelte';
 import { clock, drive, nothingOpen, onBoard, playing, reset, setSpeed, speedWords, starting, toggle } from './drive.svelte';
 import { flip, pickStyle, BM, STYLES } from './basemap.svelte';
@@ -29,6 +29,7 @@ export function fileItems(): Item[] {
     ...(front ? [{ head: front },
       { label: 'Save', key: chord('S'), tip: board ? 'Keeps the parts, their builds, every link and instrument; it opens again from New bench or Open' : '', act: () => save() },
       { label: 'Save as…', key: chord('S', true), act: () => save(true) },
+      ...(board ? [] : [{ label: 'Save a copy…', tip: 'Writes the network to a file anywhere on this computer: to send to somebody, or to keep with your code', act: saveCopy }]),
       { label: "Save this run's numbers", off: board, tip: board ? "A breadboard's numbers are in its data recorder: Save CSV there" : '', act: saveRun }] : []),
     ...(F.mine.length ? [{ head: 'Recent' }, ...F.mine.slice(0, 4).map(p => ({ label: title(p), act: () => openNet(mine(p)) }))] : []),
     rule,

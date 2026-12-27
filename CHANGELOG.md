@@ -274,6 +274,8 @@ Espressif's QEMU fork at -33.
 - **Bytes to a companion suggests a command, not a whole frame.** The framing is
   added, so the example it showed was read as another command, and an answer it
   had no name for was shown as a number.
+- **File, Save a copy…** writes the network to a file anywhere on the computer,
+  to send to somebody or keep with your code. The network stays open as it was.
 - **A check made in the window works in a pipeline.** `meshbench test` knew only
   four kinds of check, by other names, so one made under Schedule and checks and
   saved failed there as an unknown assertion. Both now ask the same judge.

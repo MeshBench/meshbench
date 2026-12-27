@@ -67,13 +67,14 @@
     if (!r.ok) return toast(r.said);
     verdicts = (r.value as any)?.results ?? [];
   }
+  const n = (k: number, of: string) => `${k} ${of}${k === 1 ? '' : 's'}`;
   const claim = (a: Assert) => {
     const k = a.Kind.toLowerCase();
-    if (k === 'heard') return `${a.Node || 'Every node'} hears at least ${a.AtLeast} packets`;
+    if (k === 'heard') return `${a.Node || 'Every node'} hears at least ${n(a.AtLeast, 'packet')}`;
     if (k === 'duty') return `${a.Node || 'Every node'} is on the air at most ${a.MaxPct || 10}% of the run`;
     if (k === 'missed') return `At most ${a.AtMost} receptions are lost`;
     if (k === 'battery') return `${a.Node || 'Every node with power set'} keeps at least ${a.AtLeast}% charge`;
-    if (k === 'sent') return `${a.Node || 'Every node together'} sends ${a.AtMost ? `at most ${a.AtMost}` : `at least ${a.AtLeast}`} times`;
+    if (k === 'sent') return `${a.Node || 'Every node together'} sends ${a.AtMost ? `at most ${n(a.AtMost, 'time')}` : `at least ${n(a.AtLeast, 'time')}`}`;
     return `At least ${a.AtLeast} nodes hear something`;
   };
 </script>
