@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"math"
 	"testing"
 	"time"
@@ -64,6 +65,32 @@ func TestAMovedNodesLinksAreNotFiledUnderTheOldLayout(t *testing.T) {
 	saved := loadMatrix(s.matrixDir(), geometryFingerprint(drawn, 869.618, ""))
 	if got := saved[[2]int{0, 1}] + s.excessLossDB; math.Abs(got-before) > 0.01 {
 		t.Errorf("the layout as drawn reads back %.1f dB from disk; it measured %.1f", got, before)
+	}
+}
+
+// A result that arrives after another measurement has started is of the old
+// layout, and does not stand over the new one's.
+func TestAReplacedMeasurementIsNotPublished(t *testing.T) {
+	st, s := overRidge(t, nil)
+	stale := []state.Link{{A: 0, B: 1, MarginDB: 99, Known: true}}
+	ctx, cancel := context.WithCancel(t.Context())
+	hand := func() []state.Link {
+		if _, err := st.Do(t.Context(), "links.set", measuredLinks{links: stale, replaced: func() bool { return s.replacedWarm(ctx) }}); err != nil {
+			t.Fatal(err)
+		}
+		return st.Snapshot().Links
+	}
+	cancel()
+	if got := hand(); len(got) != 0 {
+		t.Fatalf("a replaced measurement put %d links on the map", len(got))
+	}
+	if s.finishWarm(ctx) {
+		t.Error("a replaced measurement said the links were measured")
+	}
+	ctx, cancel = context.WithCancel(t.Context())
+	defer cancel()
+	if got := hand(); len(got) != 1 {
+		t.Fatalf("a measurement still wanted put %d links on the map", len(got))
 	}
 }
 

@@ -324,6 +324,10 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- A node moved just as its links finished measuring could keep the links of the
+  place it left, until something else changed: the older result arrived last
+- A script told it was subscribed could miss an event sent at that moment, and
+  wait for it for ever
 - `mesh-rs`'s companion runs on the emulated T-Deck. The
   emulator did not know how firmware on `esp-radio` calls the Bluetooth
   controller, could not copy to or from external memory by DMA, did not report

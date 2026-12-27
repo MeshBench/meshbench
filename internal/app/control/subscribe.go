@@ -39,26 +39,28 @@ type subscriber struct {
 	dropped  int
 }
 
-// subscribe registers a connection's interest and returns the handle serve
-// unregisters with when the connection goes.
-func (s *Server) subscribe(out chan any, topics []string) *subscriber {
-	sub := &subscriber{out: out, topics: topicSet(topics)}
+// admit queues the acknowledgement of a subscription and registers it, with
+// nothing able to publish in between. A second session.subscribe on the same
+// connection replaces the topics rather than adding to them. False, with nothing
+// done, while the connection's queue is full.
+func (s *Server) admit(sub **subscriber, out chan any, ack Response, topics []string) bool {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	select {
+	case out <- ack:
+	default:
+		return false
+	}
+	if *sub != nil {
+		(*sub).topics = topicSet(topics)
+		return true
+	}
+	*sub = &subscriber{out: out, topics: topicSet(topics)}
 	if s.subs == nil {
 		s.subs = map[*subscriber]struct{}{}
 	}
-	s.subs[sub] = struct{}{}
-	s.mu.Unlock()
-	return sub
-}
-
-// setTopics changes an existing subscription's interest - a second
-// session.subscribe on the same connection replaces the set rather than adding
-// a second registration.
-func (s *Server) setTopics(sub *subscriber, topics []string) {
-	s.mu.Lock()
-	sub.topics = topicSet(topics)
-	s.mu.Unlock()
+	s.subs[*sub] = struct{}{}
+	return true
 }
 
 func (s *Server) unsubscribe(sub *subscriber) {
