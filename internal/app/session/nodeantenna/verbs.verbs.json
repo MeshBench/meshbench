@@ -74,6 +74,11 @@
         "what": "one node; absent means every node the other filters leave"
       },
       {
+        "name": "nodes",
+        "type": "array",
+        "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
+      },
+      {
         "name": "kind",
         "type": "string",
         "what": "only nodes of this scenario kind"

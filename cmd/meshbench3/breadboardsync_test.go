@@ -11,6 +11,13 @@ import (
 
 func testBoard(t *testing.T) (*Breadboard, context.Context) {
 	t.Helper()
+	bb, _, ctx := testBoards(t)
+	return bb, ctx
+}
+
+// testBoards is the Breadboard and the map's side of the window.
+func testBoards(t *testing.T) (*Breadboard, *Bridge, context.Context) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	boot := func() (*state.Store, *session.Sim) {
@@ -20,7 +27,7 @@ func testBoard(t *testing.T) (*Breadboard, context.Context) {
 	t.Cleanup(func() { field.Close() })
 	bb := NewBreadboard(ctx, field, boot)
 	t.Cleanup(func() { bb.Close() })
-	return bb, ctx
+	return bb, field, ctx
 }
 
 // A part whose build is not on this computer waits for it by itself: put on a

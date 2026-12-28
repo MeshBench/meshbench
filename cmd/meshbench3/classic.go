@@ -54,7 +54,7 @@ var classicTabs = map[string]string{
 }
 
 // mapLayers are the layers the map draws, by the names its buttons show.
-var mapLayers = []string{"Links", "Labels", "Traffic", "Coverage", "Terrain", "Buildings", "Regions"}
+var mapLayers = []string{"Links", "Labels", "Traffic", "Coverage", "Terrain", "Buildings", "Regions", "Study area"}
 
 // ask hands the window one translated request.
 func (c *classicUI) ask(verb string, p map[string]any) error {

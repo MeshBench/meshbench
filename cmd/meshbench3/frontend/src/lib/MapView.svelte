@@ -4,16 +4,20 @@
   import maplibregl from 'maplibre-gl';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, untrack } from 'svelte';
-  import { D, S, KIND, KCOL, run, toast } from './store.svelte';
+  import { D, S, KIND, KCOL, run, toast, choose, chosen, pickMore } from './store.svelte';
+  import { adds as addsTo } from './picking';
+  import SightLine from './SightLine.svelte';
   import GetHills from './GetHills.svelte';
   import { B } from './api';
   import MapTools from './MapTools.svelte';
   import MapStrip from './MapStrip.svelte';
   import { focusOn } from './focus.svelte';
   import { duplicate } from './edits.svelte';
-  import { BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
+  import { Retries } from './maptiles';
+  import { AWAY, HEIGHTS, hillsOn, BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
   import { PLACE, adds, place } from './placenode.svelte';
-  import { MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
+  import { drawNetwork } from './coverage.svelte';
+  import { ASKED, MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
   import { dragged } from './hand';
   import { outlineAreas } from './arealine';
 
@@ -33,10 +37,23 @@
   // one of any kind they could not be drawn either.
   const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#161616' } }] };
   const OURS = ['shade', 'cov', 'area'];
-  function askAgain() { BM.away = false; ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
+  function askAgain() { BM.away = ''; tiles.clear(); ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
+  const tiles = new Retries(lost => { if (BM.away !== 'all') BM.away = lost ? 'part' : ''; });
+  type Tile = { state: string; uses: number; tileID: { key: string } };
+  type Managers = { style?: { tileManagers: Record<string, { _reloadTile(id: string, state: string): Promise<void> } | undefined> } };
+  // retry asks for one tile again if it is still on the map without its
+  // picture. Left as loading meanwhile, so the map keeps what it has there.
+  function retry(sourceId: string, tile: Tile) {
+    tiles.failed(`${sourceId}/${tile.tileID.key}`, () => {
+      const from = (map as unknown as Managers).style?.tileManagers[sourceId];
+      if (!mounted || !from || tile.uses < 1 || tile.state !== 'errored') return false;
+      void from._reloadTile(tile.tileID.key, 'loading');
+      return true;
+    }, () => tile.uses > 0);
+  }
   // A style picked here, in the View menu or in another part of the window.
-  let asked = 0;
-  $effect(() => { if (BM.asked !== asked && map) { asked = BM.asked; askAgain(); } });
+  let asked = 0, drawn = '';
+  $effect(() => { if (BM.asked !== asked && map) { asked = BM.asked; if (untrack(() => BM.away) === 'part' && BM.style === drawn) tiles.now(); else askAgain(); } });
   let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
 
   // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
@@ -65,6 +82,9 @@
     map = new maplibregl.Map({
       container: el, style: STYLES[BM.style][1], boxZoom: false, attributionControl: { compact: true },
       bounds: bounds(), fitBoundsOptions: { padding: 50 }, dragRotate: false, pitchWithRotate: false,
+      // Tiles are then read as plain pictures. Read the other way, WebKit now and
+      // then gives one tile another's picture: hills drawn over the sea.
+      refreshExpiredTiles: false,
     });
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -72,31 +92,33 @@
     // Our own layers ride on whichever style is under them, so they go back
     // on each time the style changes.
     map.on('style.load', () => {
-      // Pre-rendered shading: no client-side DEM maths, so no tile seams or holes.
-      map.addSource('shade', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 15, attribution: 'Hillshade © Esri' });
+      map.addSource('shade', HEIGHTS);
       const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
-      map.addLayer({ id: 'hills', type: 'raster', source: 'shade', paint: { 'raster-opacity': 0.55, 'raster-brightness-max': 0.75, 'raster-saturation': -0.3, 'raster-fade-duration': 0 } }, first);
+      map.addLayer(hillsOn(BM.style), first);
       if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
-      ready = true;
+      ready = true; drawn = BM.style;
     });
     map.on('error', e => {
-      const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
-      if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : BM.away) return;
-      BM.away = true;
-      if (!ready) setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
+      const { sourceId, tile } = e as unknown as { sourceId?: string; tile?: Tile };
+      if (ready) { if (sourceId && tile) retry(sourceId, tile); return; }
+      if (BM.away) return;
+      BM.away = 'all';
+      setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
     });
-    map.on('sourcedata', e => { if (BM.away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') BM.away = false; });
+    map.on('sourcedata', e => { const t = e.tile as Tile | undefined; if (t?.state === 'loaded') tiles.arrived(`${e.sourceId}/${t.tileID.key}`); });
+    map.on('moveend', () => tiles.moved());
     map.on('mousedown', boxStart);
     const bump = () => { rev++; zoom = map.getZoom(); seen(); };
     map.on('move', bump); map.on('resize', bump); map.on('load', bump);
     // Until somebody moves it, the whole network stays in view as the window
     // and its panels change size round it.
     map.on('resize', () => { if (!moved && D.nodes.length) map.fitBounds(bounds(), { padding: 50, duration: 0 }); });
-    map.on('movestart', e => { if ((e as { originalEvent?: Event }).originalEvent) moved = true; });
+    map.on('movestart', e => { const by = e as { originalEvent?: Event; asked?: boolean }; if (by.originalEvent || by.asked) moved = true; });
     map.on('click', e => {
       if (S.flow === 'site' && S.step === 0) { S.ghost = [e.lngLat.lat, e.lngLat.lng]; return; }
       if (MT.tool === 'measure') { addPoint([e.lngLat.lat, e.lngLat.lng]); return; }
-      if (!S.flow) { S.sel = { kind: 'none' }; S.multi = []; }
+      // A Ctrl-click that misses keeps what has been picked so far.
+      if (!S.flow && !addsTo(e.originalEvent)) { S.sel = { kind: 'none' }; S.multi = []; }
     });
     map.on('contextmenu', e => {
       const ll: [number, number] = [e.lngLat.lat, e.lngLat.lng];
@@ -106,7 +128,7 @@
         ...PLACE.map(([kind, label]) => ({ label: `${adds(label)} here`, act: () => place(kind, ll) })),
         { label: 'Try it on a Breadboard (no map)', act: () => { S.lens = 'bench'; S.flow = ''; S.home = false; } },
         { label: 'Fit the whole network', act: fit },
-        { label: 'Coverage of this view', verb: 'coverage.map' },
+        { label: 'Coverage of this view', act: async () => { const r = await drawNetwork('view'); if (!r.ok) toast(r.said); } },
       ] };
     });
     mounted = true;
@@ -143,11 +165,17 @@
   function pickNode(i: number, add: boolean) {
     if (MT.tool === 'measure') { addPoint([D.nodes[i].lat, D.nodes[i].lon]); return; }
     if (MT.routeFrom >= 0 && MT.routeFrom !== i) { S.sel = { kind: 'node', i: MT.routeFrom }; S.multi = [i]; MT.routeFrom = -1; return; }
-    if (add && S.sel.kind === 'node') { if (!S.multi.includes(i)) S.multi = [...S.multi, i]; return; }
+    if (add) { pickMore(i); S.panel = 'props'; return; }
     S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview';
   }
   function nodeMenu(e: MouseEvent, i: number) {
-    e.preventDefault(); e.stopPropagation(); pickNode(i, false); const n = D.nodes[i].name;
+    e.preventDefault(); e.stopPropagation();
+    if (S.multi.length && chosen().includes(i)) { S.panel = 'props'; S.ctx = { x: e.clientX, y: e.clientY, items: [
+      { label: `Line of sight between these ${chosen().length}…`, act: () => { S.panel = 'props'; } },
+      { label: 'Duplicate', act: duplicate },
+      { label: 'Only this one', act: () => choose([i]) },
+    ] }; return; }
+    pickNode(i, false); const n = D.nodes[i].name;
     S.ctx = { x: e.clientX, y: e.clientY, items: [
       { label: 'Send a message from here', act: () => { S.ntab = S.guided ? 'Overview' : 'Messages'; S.panel = 'props'; setTimeout(() => (document.querySelector('.send input') as HTMLInputElement | null)?.focus(), 50); } },
       { label: 'Coverage from here', verb: 'coverage.compute' },
@@ -159,7 +187,7 @@
       { label: 'Open in its own window', act: () => B.OpenWindow(n, 'node') },
       { label: 'Change its build', verb: 'node.set_firmware' },
       { label: 'Duplicate', act: duplicate },
-      { label: 'Centre the map here', act: () => map.easeTo({ center: [D.nodes[i].lon, D.nodes[i].lat] }) },
+      { label: 'Centre the map here', act: () => map.easeTo({ center: [D.nodes[i].lon, D.nodes[i].lat] }, ASKED) },
       { label: 'Remove from the network', verb: 'nodes.delete' },
       { label: `Everything you can do with ${n}…`, act: () => { S.finder = true; S.query = 'node'; } },
     ] };
@@ -177,9 +205,11 @@
   // under the overlay. Turned on by itself, because asking for coverage and
   // then having to find a switch to see it is one step too many.
   let footH = $state(0);
+  // Its own value, so that each new view of the run does not fetch the picture
+  // again and turn back on what somebody has hidden.
+  const covKey = $derived(D.view?.covKey ?? '');
   $effect(() => {
-    const key = D.view?.covKey;
-    if (!ready || !key) return;
+    if (!covKey || !ready) return;
     B.Coverage().then(r => {
       if (!r.url) return;
       const coords: [[number, number], [number, number], [number, number], [number, number]] = [[r.west, r.north], [r.east, r.north], [r.east, r.south], [r.west, r.south]];
@@ -190,21 +220,24 @@
       const src = map.getSource('cov') as maplibregl.ImageSource | undefined;
       if (src) src.updateImage({ url: r.url, coordinates: coords });
       else { map.addSource('cov', { type: 'image', url: r.url, coordinates: coords }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
-      layers.Coverage = true; MT.covKey = r.key ?? [];
+      layers.Coverage = true; showCoverage(true); MT.covKey = r.key ?? []; MT.covSquare = r.squareM;
       MT.coverage = (r.title || `Coverage from ${r.node || 'every node'}`) + (r.noData ? `, ${Math.round((100 * r.noData) / Math.max(1, r.cells))}% with no ground data` : '') + (D.view?.ground === 'bare-earth' ? '. Over bare earth: hills are not in it, so it flatters' : D.view?.ground === 'partial' ? '. Partly over bare earth, which flatters' : '');
     });
   });
-  $effect(() => { if (ready && map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', layers.Coverage ? 'visible' : 'none'); });
+  // Read before asking whether there is a picture: an effect that returns first
+  // never learns to watch the switch, and coverage could not be hidden.
+  function showCoverage(on: boolean) { if (map.getLayer('cov')) map.setLayoutProperty('cov', 'visibility', on ? 'visible' : 'none'); }
+  $effect(() => { const on = layers.Coverage; if (ready) showCoverage(on); });
   const areas = $derived((D.view?.areas ?? []).join('\n'));
-  $effect(() => { const any = !!areas; if (ready) void outlineAreas(map, any, () => ready); });
+  $effect(() => { const any = layers['Study area'] && !!areas; if (ready) void outlineAreas(map, any, () => ready); });
   let selI = $derived(S.sel.kind === 'node' ? S.sel.i : -1);
   const clearCoverage = () => run('coverage.clear');
   // Cleared from here, the strip, a panel or a script, it comes off the map.
   $effect(() => {
-    if (D.view?.covKey || !lastCov) return;
+    if (covKey || !lastCov) return;
     if (ready && map.getLayer('cov')) map.removeLayer('cov');
     if (ready && map.getSource('cov')) map.removeSource('cov');
-    lastCov = null; MT.coverage = ''; MT.covKey = []; layers.Coverage = false;
+    lastCov = null; MT.coverage = ''; MT.covKey = []; MT.covSquare = 0; layers.Coverage = false;
   });
   // Search asks for the map to come to a node by bumping MT.centre; a
   // selection made any other way leaves the map where it is.
@@ -214,7 +247,7 @@
     if (!c || c === centred || !ready) return;
     centred = c;
     const n = S.sel.kind === 'node' ? D.nodes[untrack(() => (S.sel as any).i)] : null;
-    if (n) map.easeTo({ center: [n.lon, n.lat], zoom: Math.max(map.getZoom(), 11) });
+    if (n) map.easeTo({ center: [n.lon, n.lat], zoom: Math.max(map.getZoom(), 11) }, ASKED);
   });
   // An empty network opens over the place it was started for, which is looked
   // up after the map is already drawn.
@@ -237,6 +270,7 @@
           onclick={e => { e.stopPropagation(); if (held(e)) return; S.sel = { kind: 'link', i: k }; S.multi = []; S.why = false; }} oncontextmenu={e => linkMenu(e, k)} />
       {/if}{/each}
     {/if}
+    {#if S.sight}<SightLine {P} />{/if}
     {#if layers.Traffic}
       {#each S.pulses.filter(p => D.nodes[p.a] && D.nodes[p.b]) as p}
         {@const a = P(D.nodes[p.a].lat, D.nodes[p.a].lon)}{@const c = P(D.nodes[p.b].lat, D.nodes[p.b].lon)}{@const f = Math.min(1, (now - p.t0) / 600)}
@@ -246,7 +280,7 @@
     {/if}
     {#each D.nodes as n, i}
       {@const p = MT.drag?.i === i ? P(MT.drag.lat, MT.drag.lon) : P(n.lat, n.lon)}{@const k = KIND[n.kind]?.[1] ?? 'r'}{@const on = selI === i || S.multi.includes(i)}
-      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, e.shiftKey); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
+      <g class="hit" class:move={MT.tool === 'move'} opacity={dim[i] && !on ? 0.22 : 1} role="presentation" onpointerdown={e => { if (MT.tool === 'move' && e.button === 0) startMove(e, i); }} onclick={e => { e.stopPropagation(); if (!held(e)) pickNode(i, addsTo(e)); }} oncontextmenu={e => nodeMenu(e, i)} data-n={i}>
         {#if on}<circle cx={p[0]} cy={p[1]} r="11" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
         {#if k === 'c'}<rect x={p[0] - 4} y={p[1] - 4} width="8" height="8" rx="2" fill={KCOL[k]} stroke="#0B0A12" />
         {:else if k === 's'}<path d="M{p[0]} {p[1] - 5}L{p[0] + 5} {p[1]}L{p[0]} {p[1] + 5}L{p[0] - 5} {p[1]}Z" fill={KCOL[k]} stroke="#0B0A12" />
@@ -294,9 +328,9 @@
     </span>
   </div>
   <div class="foot" bind:clientHeight={footH}>
-  {#if BM.away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
-  {#if layers.Coverage && MT.coverage}
-    <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><GetHills small /><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
+  {#if BM.away}<div class="hint key away" role="status">{AWAY[BM.away][1]}<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
+  {#if MT.coverage}
+    <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><GetHills small /><button type="button" title="{layers.Coverage ? 'Hides the coverage and keeps it, so it can be shown again' : 'Puts the coverage back on the map'}" onclick={() => flip('Coverage')}>{layers.Coverage ? 'Hide' : 'Show'}</button><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
     <div class="hint">{S.flow === 'site' && S.step === 0 ? 'Click where the repeater would go' : 'Scroll to zoom, drag to move, Shift-drag to select, right-click anything for options'}</div>
   {/if}

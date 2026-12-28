@@ -32,3 +32,11 @@ func (n Node) Bootloader(ctx context.Context) (Bootloader, error) {
 func (n Node) RestoreBootloader(ctx context.Context) error {
 	return n.w.Do(ctx, "node.bootloader_restore", map[string]any{"node": n.name})
 }
+
+// UseBootloader restarts the node with its build behind the bootloader in the
+// file at path, a .zip update package or a .hex with the SoftDevice in it, for
+// a firmware that does not run behind the maker's. An empty path takes a
+// chosen one away. The choice belongs to the build.
+func (n Node) UseBootloader(ctx context.Context, path string) error {
+	return n.w.Do(ctx, "node.bootloader_use", map[string]any{"node": n.name, "path": path})
+}

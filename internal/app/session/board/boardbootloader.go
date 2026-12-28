@@ -5,15 +5,16 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
-	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/firmware/emulated"
 )
 
 // heldBootloader is a backend that can say what its board holds beneath its
-// application and put the maker's back: the emulated nRF52 boards.
+// application and put the maker's back: the emulated boards.
 type heldBootloader interface {
 	BootloaderHeld() emulated.BootloaderState
 	RestoreBootloader() error
+	ChooseBootloader(file string) error
+	CheckBootloader(file string) error
 }
 
 // registerBoardBootloader: what a board holds beneath its application, and
@@ -51,6 +52,33 @@ func registerBoardBootloader(st *state.Store, s *session.Sim) {
 	})
 }
 
+// registerBoardBootloaderUse: a bootloader of somebody's own beneath the build
+// a node runs. It is the build's from then on, whichever node runs it.
+func registerBoardBootloaderUse(st *state.Store, s *session.Sim) {
+	st.Handle("node.bootloader_use", func(w *state.World, p any) (any, error) {
+		name, held, err := bootloaderOf(s, p, "node.bootloader_use")
+		if err != nil {
+			return nil, err
+		}
+		path, _ := session.StringField(p, "path")
+		// Judged before the board is stopped, so a file that will not do leaves
+		// it running.
+		if err := held.CheckBootloader(path); err != nil {
+			return nil, err
+		}
+		if err := s.StopFirmware(w, name, "changing its bootloader"); err != nil {
+			return nil, err
+		}
+		if err := held.ChooseBootloader(path); err != nil {
+			return nil, err
+		}
+		if err := s.StartFirmware(w, name, "behind its bootloader"); err != nil {
+			return nil, err
+		}
+		return map[string]any{"node": name, "chosen": path != ""}, nil
+	})
+}
+
 func bootloaderOf(s *session.Sim, p any, verb string) (string, heldBootloader, error) {
 	name, _ := session.StringField(p, "node")
 	if name == "" {
@@ -61,17 +89,8 @@ func bootloaderOf(s *session.Sim, p any, verb string) (string, heldBootloader, e
 		return "", nil, fmt.Errorf("%s is not running: start it to read what its board holds", name)
 	}
 	held, ok := n.Firmware.Backend.(heldBootloader)
-	if !ok || !hasSoftDeviceFlash(n.Spec().Firmware.Board) {
-		return "", nil, fmt.Errorf("%s is not an emulated nRF52 board, and only those have a bootloader "+
-			"and SoftDevice beneath the application", name)
+	if !ok {
+		return "", nil, fmt.Errorf("%s runs on this computer rather than on an emulated board, so it has no bootloader", name)
 	}
 	return name, held, nil
-}
-
-// hasSoftDeviceFlash is whether a board is laid out the way these verbs read
-// it. An ESP32 board runs under the same emulated node, and was told it had no
-// bootloader and should fetch one, when its image carries its own.
-func hasSoftDeviceFlash(board string) bool {
-	b, err := hw.BoardByName(board)
-	return err == nil && b.Renode != nil
 }

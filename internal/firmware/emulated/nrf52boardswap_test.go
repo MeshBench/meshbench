@@ -12,7 +12,7 @@ import (
 // and the same board started again keeps its own.
 func TestAnotherBoardDoesNotInheritTheKeptBootloader(t *testing.T) {
 	dir := t.TempDir()
-	rak := &EmulatedNode{Dir: dir, BoardName: "RAK_4631"}
+	rak := &EmulatedNode{Emulator: Renode, Dir: dir, BoardName: "RAK_4631"}
 	boardWith(t, dir, 0x26000, 0x00B6, "")
 	for range 2 {
 		if err := rak.forgetOtherBoard(); err != nil {
@@ -22,7 +22,7 @@ func TestAnotherBoardDoesNotInheritTheKeptBootloader(t *testing.T) {
 			t.Fatal("the same board lost its bootloader")
 		}
 	}
-	if err := (&EmulatedNode{Dir: dir, BoardName: "Heltec_t114"}).forgetOtherBoard(); err != nil {
+	if err := (&EmulatedNode{Emulator: Renode, Dir: dir, BoardName: "Heltec_t114"}).forgetOtherBoard(); err != nil {
 		t.Fatal(err)
 	}
 	if fileExists(rak.keptBoard()) {
@@ -38,7 +38,7 @@ func TestAnUpdateCutOffPartWayIsSaid(t *testing.T) {
 	if err := os.WriteFile(image, uf2blk(0x26000, bytes.Repeat([]byte{7}, 256)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e := &EmulatedNode{Dir: dir, Image: image}
+	e := &EmulatedNode{Emulator: Renode, Dir: dir, Image: image}
 	flash := bytes.Repeat([]byte{0xFF}, nrf52FlashBytes)
 	write := func() {
 		if err := os.WriteFile(e.keptFlash(), flash, 0o644); err != nil {

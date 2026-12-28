@@ -57,6 +57,13 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 	// A bare sim.play only moves the clock; the window and headless both
 	// bring the mesh up first, and so does this.
 	l := b.cur()
+	if l == nil && machineWide[verb] && b.spare != nil {
+		// With only a Breadboard open, its session does it: what is
+		// downloaded or built is the computer's, whoever asked.
+		if spare := b.spare(); spare != nil {
+			return b.on(spare, verb, typed)
+		}
+	}
 	if l == nil {
 		return Result{Said: "nothing is open on this bench"}
 	}
@@ -84,6 +91,16 @@ func (b *Bridge) Do(verb string, params map[string]string) Result {
 	}
 	r := b.call(verb, typed)
 	return r
+}
+
+// machineWide are the verbs that change this computer rather than a network, so
+// any open session can carry them out.
+var machineWide = map[string]bool{
+	"firmware.download": true, "firmware.source.fetch": true, "firmware.build_ref": true, "firmware.build_result": true,
+	"firmware.import": true, "firmware.import_many": true,
+	"resource.fetch": true, "resource.install": true, "resource.remove": true,
+	"update.download": true, "terrain.allow": true, "job.cancel": true,
+	"logs.export": true, "ui.keep_above": true,
 }
 
 func (b *Bridge) call(verb string, params any) Result {

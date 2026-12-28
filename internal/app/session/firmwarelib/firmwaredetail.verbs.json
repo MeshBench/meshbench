@@ -109,6 +109,11 @@
         "name": "symbols",
         "type": "string",
         "what": "the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF"
+      },
+      {
+        "name": "bootloader",
+        "type": "string",
+        "what": "the bootloader to run the build behind, in place of the usual one. For an nRF52 build, a .zip update package or a .hex, with the SoftDevice in it; for an ESP32 build, the bootloader.bin its own build makes. Empty goes back to the usual one. Refused where the file holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip"
       }
     ],
     "returns": [

@@ -39,7 +39,7 @@ and a verb added tomorrow is usable today.
 
 ### Why two layers rather than one
 
-**358**<!--verbdoc:total--> addressable methods hand-written across two
+**366**<!--verbdoc:total--> addressable methods hand-written across two
 languages is twice that many things to keep in step. Keeping them in step is what the verb manifest (`docs/verbs.json`) is for: a
 hand-written surface that names a verb the tree no longer has is exactly the
 drift it catches, where once a tool could call a deleted verb and nothing
@@ -137,7 +137,7 @@ newer than the build it connects to fails **here**, with a sentence naming both
 versions, rather than halfway through a script with a verb returning something
 unexpected, which in a CI run reads as a firmware regression.
 
-The policy behind both rules below, and what a 0.x version number promises more
+The policy behind both rules below, and what a version number promises more
 generally, is [compatibility.md](compatibility.md). This section is the wire
 detail.
 
@@ -903,7 +903,7 @@ so — loudly, every time, the way the CLI already does.
 
 ## What has deliberately no façade
 
-**54**<!--verbdoc:nofacade--> verbs. They are the store talking to itself: a warm publishing its matrix, a
+**55**<!--verbdoc:nofacade--> verbs. They are the store talking to itself: a warm publishing its matrix, a
 fetch reporting a failure, a worker retiring its own progress row. They are
 listed with their reasons in
 [scripting-verbs.md](scripting-verbs.md), and they stay reachable through

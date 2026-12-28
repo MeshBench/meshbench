@@ -46,8 +46,20 @@ type Build struct {
 	SHA256 string `json:"sha256,omitempty"`
 	Format string `json:"format"`
 	Merged bool   `json:"merged,omitempty"`
-	Runs   Runs   `json:"runs"`
-	Why    string `json:"why,omitempty"`
+	// Bootloader is the package that has to be on the board first, for a
+	// build that does not run behind the maker's bootloader.
+	Bootloader *Asset `json:"bootloader,omitempty"`
+	// Needs is what somebody said every build of this program has to have.
+	Needs Need   `json:"-"`
+	Runs  Runs   `json:"runs"`
+	Why   string `json:"why,omitempty"`
+	// Called is the published name, where somebody said which board it is. Two
+	// names can be matched to one board, and their builds are still two.
+	Called string `json:"called,omitempty"`
+	// ownBoot is a build its publisher installs behind a bootloader of its own.
+	ownBoot bool
+	// unread is a file that did not say what program it is.
+	unread bool
 }
 
 // Label is what the library knows a fetched build by and what a node pins:
@@ -59,7 +71,13 @@ func (b Build) Label() string {
 		return b.Tag
 	}
 	if b.Source == Official || b.Source == Native || b.Source == "" {
+		if b.Called != "" {
+			return b.Called + "-" + b.Version
+		}
 		return b.Version
+	}
+	if b.Called != "" {
+		return b.Source + "-" + b.Called + "-" + b.Version
 	}
 	return b.Source + "-" + b.Version
 }

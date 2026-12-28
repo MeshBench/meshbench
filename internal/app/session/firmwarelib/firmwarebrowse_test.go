@@ -30,6 +30,7 @@ func browseBench(t *testing.T) (*state.Store, *session.Sim, context.Context) {
 	registerFirmwareLibrary(store, sim)
 	registerFirmwareBrowse(store, sim)
 	registerFirmwareWatch(store, sim)
+	registerFirmwareDetail(store, sim)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go store.Run(ctx)

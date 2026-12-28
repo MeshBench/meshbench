@@ -70,6 +70,14 @@ func (s *Sim) bringFirmwareBack(st *state.Store, w *state.World) {
 		w.Say("paused: " + err.Error())
 		return
 	}
+	if s.partUp && !s.partsWait && !w.Playing {
+		// Only some were on and nothing is running past them, so only those
+		// come back: raising the masts of three nodes is not starting the rest.
+		s.comeBack = false
+		w.Say("the network changed, so the nodes that were on are starting again")
+		s.startThose(st, s.wasUp)
+		return
+	}
 	w.Say("the network changed, so its firmware is starting again and the run goes back to the beginning")
 	s.startFirmware(st, w.Seed)
 }

@@ -171,7 +171,7 @@ func (s *Sim) nodeStats(events []state.Event) []state.NodeStat {
 			}
 			st.RunningFirmware = Build{Version: v, Board: sw.Board}.Describe()
 		}
-		st.Flashed = st.Board != "" && flashedOverUSB(st.Name)
+		st.Flashed = st.Board != "" && (flashedOverUSB(st.Name) || flashedAfterTouch(st.Name, st.Firmware+" "+st.Board))
 		st.USBPort = s.usbPortOf(st.Name)
 		st.Unsaved, st.Lost = s.unsavedFor(st.Name, fw)
 		if why, down := eng.StoppedAnswering(st.Name); down && fw != nil {

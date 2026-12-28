@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -35,11 +36,33 @@ func TestFieldsOpenBesideEachOther(t *testing.T) {
 	if names := unsavedOf(b); len(names) != 1 || names[0] != "fife-strict" {
 		t.Fatalf("unsaved with one behind: %v", names)
 	}
+	behind := v.Others[0].Order
+	if r := b.AskField(behind, "firmware.set", map[string]any{"nodes": []any{"Markinch"}, "version": "v9.9.9"}); !r.OK {
+		t.Fatalf("changing a build on the network behind: %s", r.Said)
+	}
+	if v := b.View(); len(v.Nodes) != 0 || len(v.Others) != 1 {
+		t.Fatalf("asking the network behind brought it forward: %d nodes, others %+v", len(v.Nodes), v.Others)
+	}
+	if r := b.AskField(behind+99, "firmware.fleet", nil); r.OK {
+		t.Fatal("a network that is not open answered")
+	}
 	if r := b.SwitchField(0); !r.OK {
 		t.Fatal(r.Said)
 	}
 	if v := b.View(); len(v.Nodes) != 58 || !v.Dirty || len(v.Others) != 1 || v.Others[0].Nodes != 0 {
 		t.Fatalf("switched back: %d nodes, dirty %v, others %+v", len(v.Nodes), v.Dirty, v.Others)
+	}
+	// The build is put on in the background.
+	runs := ""
+	for end := time.Now().Add(5 * time.Second); runs != "v9.9.9" && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		for _, n := range b.View().Nodes {
+			if n.Name == "Markinch" {
+				runs = n.Version
+			}
+		}
+	}
+	if runs != "v9.9.9" {
+		t.Fatalf("Markinch runs %q, want the build it was given while behind", runs)
 	}
 	b.closeFront()
 	if v := b.View(); v.Closed || len(v.Nodes) != 0 || len(v.Others) != 0 {

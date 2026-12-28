@@ -29,6 +29,13 @@ type Asset struct {
 	URL    string `json:"browser_download_url"`
 	Size   int64  `json:"size"`
 	Digest string `json:"digest"`
+	// Board and Role are what a publisher's page said beside the file, for one
+	// whose name does not say. GitHub gives neither.
+	Board string `json:"board,omitempty"`
+	Role  string `json:"role,omitempty"`
+	// Bootloader is the package this build's publisher installs first, on
+	// boards where its builds do not run behind the maker's.
+	Bootloader *Asset `json:"bootloader,omitempty"`
 }
 
 // releasesRead is how many releases of a source are read: enough to reach
@@ -79,7 +86,13 @@ var nativeName = regexp.MustCompile(`^meshcore-([a-z_]+)-([a-z0-9]+)-([a-z0-9]+)
 // Builds turns one source's releases into builds, each judged for how it runs
 // here. Pre-releases are left out unless the source includes them.
 func Builds(src Source, rs []Release) []Build {
-	var out []Build
+	out, _ := Read(src, rs)
+	return out
+}
+
+// Read is Builds, and beside them the files that look like firmware whose
+// names do not say what they are, for somebody to match.
+func Read(src Source, rs []Release) (out, unread []Build) {
 	for _, r := range rs {
 		if r.Pre && !src.Pre {
 			continue
@@ -91,10 +104,13 @@ func Builds(src Source, rs []Release) []Build {
 			}
 		}
 		for _, a := range r.Assets {
-			b, ok := read(a.Name, r.Tag, devices)
+			b, ok := read(a, r.Tag, devices)
 			if !ok {
-				continue
+				if b, ok = unreadBuild(a.Name, r.Tag); !ok || nativeName.MatchString(a.Name) {
+					continue
+				}
 			}
+			src.settle(&b)
 			// A tag that ends in the publisher's own name says it twice once
 			// the label puts the source in front.
 			b.Version = strings.TrimSuffix(b.Version, "-"+src.ID)
@@ -103,14 +119,23 @@ func Builds(src Source, rs []Release) []Build {
 			if len(r.Published) >= 10 {
 				b.Released = r.Published[:10]
 			}
+			if b.Role == "" {
+				unread = append(unread, b)
+				continue
+			}
 			out = append(out, b)
 		}
 	}
-	return out
+	return out, unread
 }
 
-// read is one asset as a build, by whichever of the four shapes it has.
-func read(name, tag string, devices map[string]bool) (Build, bool) {
+// read is one asset as a build, by what its page said or by whichever of the four
+// shapes its name has.
+func read(a Asset, tag string, devices map[string]bool) (Build, bool) {
+	if a.Board != "" {
+		return readListed(a, tag), true
+	}
+	name := a.Name
 	if m := nativeName.FindStringSubmatch(name); m != nil {
 		if m[2] != runtime.GOOS || m[3] != runtime.GOARCH {
 			return Build{}, false

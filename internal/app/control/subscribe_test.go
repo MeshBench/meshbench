@@ -240,3 +240,27 @@ func TestSubscribeAckIsNotOvertakenByNotifications(t *testing.T) {
 		_ = sub.Close()
 	}
 }
+
+// A client told it is subscribed is told everything from then on. Registering
+// after the answer had gone lost an event published in between.
+func TestNothingIsLostOnceSubscribed(t *testing.T) {
+	srv := &Server{}
+	for range 2000 {
+		out := make(chan any, 4)
+		var sub *subscriber
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			srv.admit(&sub, out, Response{}, []string{"status"})
+		}()
+		if _, ok := (<-out).(Response); !ok {
+			t.Fatal("something came before the acknowledgement")
+		}
+		srv.Notify("status", nil)
+		<-done
+		if len(out) != 1 {
+			t.Fatal("an event published after the acknowledgement was lost")
+		}
+		srv.unsubscribe(sub)
+	}
+}

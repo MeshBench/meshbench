@@ -66,7 +66,7 @@ func stateProfile(cut pathview.CutThrough, from, to string,
 		w := cut.Samples[cut.Worst]
 		p.Worst = state.ProfileWorst{
 			DistM: w.DistM, ClearanceM: w.ClearanceM,
-			FresnelPct: cut.WorstF1Pct, Blocked: cut.Blocked,
+			FresnelPct: cut.WorstF1Pct, Blocked: cut.Blocked, Grazing: cut.Grazing(),
 		}
 	}
 	// The obstructions, each with its own Bullington contribution. Only

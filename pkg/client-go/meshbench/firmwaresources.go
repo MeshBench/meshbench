@@ -1,6 +1,9 @@
 package meshbench
 
-import "context"
+import (
+	"context"
+	"maps"
+)
 
 // The sources a build can come from: MeshCore's own releases, forks, a folder
 // of your own builds. GitHub is asked only by CheckSources.
@@ -23,12 +26,37 @@ func (f Firmware) CheckSources(ctx context.Context, id string) error {
 	return f.w.Do(ctx, "firmware.sources.check", p)
 }
 
-// AddSource adds a GitHub owner/name or a folder, and returns its id.
+// AddSource adds a GitHub owner/name, a web page or a folder, and returns its id.
 func (f Firmware) AddSource(ctx context.Context, where, name string) (string, error) {
 	var out struct {
 		ID string `json:"id"`
 	}
 	return out.ID, f.w.CallInto(ctx, "firmware.source.add", map[string]any{"where": where, "name": name}, &out)
+}
+
+// EditSource changes a source: where, name, note or pre (its pre-releases).
+// What is left out stays, and reset puts a listed one back as it came.
+func (f Firmware) EditSource(ctx context.Context, id string, changes map[string]any) error {
+	p := map[string]any{"source": id}
+	maps.Copy(p, changes)
+	return f.w.Do(ctx, "firmware.source.edit", p)
+}
+
+// SourceNames is every name a source publishes under, and the board each is.
+func (f Firmware) SourceNames(ctx context.Context, id string) ([]map[string]any, error) {
+	var out struct {
+		Names []map[string]any `json:"names"`
+	}
+	err := f.w.CallInto(ctx, "firmware.source.names", map[string]any{"source": id}, &out)
+	return out.Names, err
+}
+
+// SourceNeeds says what a source's builds for a board need: role and variant
+// pick the program, then device, bootloader or card_required.
+func (f Firmware) SourceNeeds(ctx context.Context, id, name string, needs map[string]any) error {
+	p := map[string]any{"source": id, "name": name}
+	maps.Copy(p, needs)
+	return f.w.Do(ctx, "firmware.source.needs", p)
 }
 
 // RemoveSource takes away a source that was added. A listed one stays.

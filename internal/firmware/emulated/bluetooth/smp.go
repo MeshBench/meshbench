@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/diag"
@@ -23,6 +24,12 @@ const (
 // pairingTimeout is SMP's 30 s, doubled for an emulated board's pace.
 const pairingTimeout = 60 * time.Second
 
+// askAgainAfter is how long a board that asked for security itself has to
+// answer the request it was sent at the same moment.
+var askAgainAfter = 3 * time.Second
+
+var errStoppedPairing = errors.New("bluetooth: the board stopped answering pairing")
+
 // pairingRequest asks for LE legacy pairing with passkey entry: the central
 // is a keyboard, MeshCore's board displays its PIN, MITM protection is
 // required, and nothing is bonded or distributed - the short-term key this
@@ -41,15 +48,19 @@ type smp struct {
 	in   chan []byte
 	adv  Advert
 	bond bool
+	// securityAsked is closed once the board has asked for security itself.
+	securityAsked chan struct{}
+	askedOnce     sync.Once
 }
 
 func newSMP(ch *channels, adv Advert, bond bool) *smp {
-	s := &smp{ch: ch, in: make(chan []byte, 4), adv: adv, bond: bond}
+	s := &smp{ch: ch, in: make(chan []byte, 4), adv: adv, bond: bond, securityAsked: make(chan struct{})}
 	ch.handle(cidSMP, func(p []byte) {
 		diag.Printf("bluetooth", "pairing: the board says % x", p)
 		if len(p) == 0 || p[0] == smpSecurityReq {
 			// A board may ask for security as the pairing that gives it starts,
 			// and a central that is pairing passes over it (Vol 3, Part H, 2.4.6).
+			s.askedOnce.Do(func() { close(s.securityAsked) })
 			return
 		}
 		select {
@@ -62,20 +73,23 @@ func newSMP(ch *channels, adv Advert, bond bool) *smp {
 
 // Pair pairs with the passkey the board shows - MeshCore's PIN - and returns
 // the short-term key that encrypts the link.
-func (s *smp) Pair(passkey uint32) ([16]byte, error) {
+func (s *smp) Pair(ask Passkey) ([16]byte, error) {
 	var stk [16]byte
 	req := pairingRequest
 	if s.bond {
 		req = bondingRequest
 	}
-	s.say(req)
-	pres, err := s.expect(smpPairingRsp)
+	pres, err := s.begin(req)
 	if errors.Is(err, ErrLinkLost) || errors.Is(err, errUnspecified) {
 		// Zephyr's host gives no reason where it wants the pairing kept, and
 		// can hang up on its own refusal before it is sent. Either way the
 		// answer to being asked was no.
 		err = ErrSecureOnly
 	}
+	if err != nil {
+		return stk, err
+	}
+	passkey, err := s.ask(ask)
 	if err != nil {
 		return stk, err
 	}
@@ -105,6 +119,31 @@ func (s *smp) Pair(passkey uint32) ([16]byte, error) {
 		return stk, errors.New("bluetooth: the board's confirm value does not match - wrong PIN")
 	}
 	return s1(tk, srand, mrand), nil
+}
+
+// begin asks the board to pair and returns its answer. A board that asks for
+// security itself, and does not answer what it was sent as it did, was not
+// listening yet: it is asked again, as a central that is asked for security
+// starts pairing (Vol 3, Part H, 2.4.6). mesh-rs's host is one.
+func (s *smp) begin(req []byte) ([]byte, error) {
+	s.say(req)
+	select {
+	case <-s.securityAsked:
+	case p := <-s.in:
+		return s.check(smpPairingRsp, p)
+	case <-s.ch.link.Done():
+		return s.expect(smpPairingRsp)
+	case <-time.After(pairingTimeout):
+		return nil, errStoppedPairing
+	}
+	select {
+	case p := <-s.in:
+		return s.check(smpPairingRsp, p)
+	case <-s.ch.link.Done():
+	case <-time.After(askAgainAfter):
+		s.say(req)
+	}
+	return s.expect(smpPairingRsp)
 }
 
 // keys waits for the board to finish handing over its key: its Master
@@ -146,7 +185,7 @@ func (s *smp) expect(op byte) ([]byte, error) {
 			return nil, ErrLinkLost
 		}
 	case <-time.After(pairingTimeout):
-		return nil, errors.New("bluetooth: the board stopped answering pairing")
+		return nil, errStoppedPairing
 	}
 }
 

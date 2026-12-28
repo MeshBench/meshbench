@@ -106,7 +106,7 @@
       "source",
       "watching"
     ],
-    "answers": "The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
+    "answers": "The file is looked at every two seconds, and so is the file its bootloader was chosen from, where it has one. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.",
     "example": {
       "params": {
         "version": "my-fix",

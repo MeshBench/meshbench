@@ -10,11 +10,11 @@ export const apiOf = (bench: boolean) => (bench ? BB : B);
 
 // canStart offers whatever this node has yet to download before it can start,
 // the way Play does for a whole run. False is somebody saying not now.
-export async function canStart(bench: boolean, node: string): Promise<boolean> {
-  const api = apiOf(bench);
-  const wants = async () => (await runNeeds(api)).filter(x => !x.update && x.nodes.some(k => k === node || k === `Board-${node}`));
+export async function canStart(bench: boolean, node: string | string[]): Promise<boolean> {
+  const api = apiOf(bench), of = [node].flat();
+  const wants = async () => (await runNeeds(api)).filter(x => !x.update && x.nodes.some(k => of.some(n => k === n || k === `Board-${n}`)));
   const rows = await wants();
-  return !rows.length || offer(api, rows, wants, 'Download and start', `${node} starts as soon as everything has landed.`);
+  return !rows.length || offer(api, rows, wants, 'Download and start', `${of.length === 1 ? `${of[0]} starts` : 'They start'} as soon as everything has landed.`);
 }
 
 // doit runs a verb in the node's own session and says what came of it.

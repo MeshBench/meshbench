@@ -1,17 +1,18 @@
 <script lang="ts">
-  // What the open network runs, a row for each build in use, with the one
+  // What the chosen network or breadboard runs, a row for each build in use, with the one
   // thing worth doing about it: download what is missing, or move to the
   // newer release. The groups and the newer release are the session's
   // (firmware.fleet).
   import { B } from './api';
   import { toast } from './store.svelte';
+  import { askAt, type Place } from './places.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import { DL, dlKey, fetchFor } from './downloads.svelte';
   import { boardLabel } from './emu.svelte';
   import { nodesWord, plainVersion, variantWord, type Fetch, type Group } from './fwwords';
   import { putOn } from './fwuse';
 
-  let { groups, onchange, onpick }: { groups: Group[]; onchange: () => Promise<void> | void; onpick: (device: string) => void } = $props();
+  let { groups, place, onchange, onpick }: { place?: Place; groups: Group[]; onchange: () => Promise<void> | void; onpick: (device: string) => void } = $props();
   let busy = $state('');
   let choices = $state<Record<string, string[]>>({});
   const id = (g: Group) => `${g.role}|${g.board}|${g.version}`;
@@ -21,7 +22,7 @@
   // Builds already here that a role short of its own could run instead.
   $effect(() => {
     if (!groups.some(g => !g.on_disk)) return;
-    B.Ask('firmware.needed', {}).then(r => { choices = Object.fromEntries((((r.value as any)?.roles ?? []) as any[]).map(n => [n.role, n.choices ?? []])); });
+    askAt(place, 'firmware.needed').then(r => { choices = Object.fromEntries((((r.value as any)?.roles ?? []) as any[]).map(n => [n.role, n.choices ?? []])); });
   });
   async function get(f: Fetch | undefined, k: string) {
     if (!f) return true;
@@ -32,7 +33,7 @@
   async function update(g: Group) {
     const to = g.newer; if (!to) return;
     busy = id(g);
-    if (await get(to.fetch, keyOf(g))) toast(await putOn(g.nodes, { label: to.version, role: to.role, board: g.board }));
+    if (await get(to.fetch, keyOf(g))) toast((await putOn(g.nodes, { label: to.version, role: to.role, board: g.board }, place)).said);
     busy = '';
     await onchange();
   }
@@ -44,13 +45,13 @@
     await onchange();
   }
   async function instead(g: Group, v: string) {
-    toast((await B.Ask('firmware.set', { nodes: g.nodes, version: v, role: g.role, apply: true } as any)).said);
+    toast((await putOn(g.nodes, { label: v, role: g.role, board: '' }, place)).said);
     await onchange();
   }
 </script>
 
 <section aria-labelledby="fleet-h">
-  <div class="head"><h4 id="fleet-h">On your network</h4>
+  <div class="head"><h4 id="fleet-h">On {place?.name ?? 'your network'}</h4>
     {#if behind.length > 1}<button type="button" class="btn" disabled={!!busy} onclick={updateAll}>Update all</button>{/if}</div>
   {#each groups as g (id(g))}
     <div class="g" class:missing={!g.on_disk}>
@@ -71,7 +72,7 @@
       </span>
       {#if DL[keyOf(g)]}<div class="dl"><DownloadBar k={keyOf(g)} retry={() => (g.on_disk ? update(g) : fetchMissing(g))} /></div>{/if}
     </div>
-  {:else}<p class="note">No node here runs firmware yet. Place a repeater on the map and its build shows here.</p>{/each}
+  {:else}<p class="note">No node here runs firmware yet. {place?.bench ? 'Drop a repeater on the breadboard' : 'Place a repeater on the map'} and its build shows here.</p>{/each}
 </section>
 
 <style>

@@ -182,6 +182,7 @@ func PadImageKeeping(src, dst string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	_ = os.Remove(espBootMark(dst))
 	// Written after the flash, so an interrupted write leaves a stamp that
 	// does not match and the next run rebuilds rather than booting half a
 	// chip. Best effort: a stamp that cannot be written costs a re-flash on

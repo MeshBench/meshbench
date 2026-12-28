@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**305**<!--verbdoc:public--> public verbs a script can call and
-**53**<!--verbdoc:internal--> internal callbacks it cannot, **358**<!--verbdoc:total-->
+**312**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **366**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **305**<!--verbdoc:public--> public verbs, plus **53**<!--verbdoc:internal-->
-  the workbench keeps to itself, **358**<!--verbdoc:total--> registered in
+- **312**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **366**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -135,6 +135,7 @@ Two verbs are **not** in this table:
 | `node.boardview` 🪟 | *a bare string*, `node` string, `tab` string | `node`, `board`, `tab` | `wb.board_view(node)` |
 | `node.bootloader` | *a bare string*, `node` string | `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note` | `node.bootloader()` |
 | `node.bootloader_restore` | *a bare string*, `node` string | `node`, `restored` | `node.restore_bootloader()` |
+| `node.bootloader_use` | *a bare string*, `node` string, `path` string | `node`, `chosen` | `node.use_bootloader(path)` |
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool, `show` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `native_debug`, `note` | `node.debug(wait=, port=, off=)` |
@@ -164,7 +165,7 @@ Two verbs are **not** in this table:
 | `node.wipe` | *a bare string*, `node` string, `confirm` bool | `node`, `wiped`, `removed`, `would_remove` | `node.wipe()` |
 | `nodes.add_to_selection` | *a bare string*, `names` array | `added` | `wb.nodes.select(*names, add=True)` |
 | `nodes.allow_flood` | *a bare string*, `on` bool, `node` string | `nodes`, `allow_any_flood` | `node.allow_flood = bool` |
-| `nodes.antenna` | `node` string, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number, `height_m` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
+| `nodes.antenna` | `node` string, `nodes` array, `kind` string, `pattern` string, `gain_dbi_peak` number, `beamwidth_deg` number, `front_to_back_db` number, `bearing_deg` number, `downtilt_deg` number, `polarisation` string, `feedline_db` number, `height_m` number | `nodes`, `pattern`, `gain_dbi_peak`, `beamwidth_deg`, `front_to_back_db`, `bearing_deg`, `downtilt_deg`, `polarisation`, `feedline_db`, `height_m` | `node.set_antenna(...) / wb.nodes.set_antenna(...)` |
 | `nodes.delete` | *a bare string*, `node` string | `deleted`, `nodes` | `wb.nodes.delete(*names) / node.delete()` |
 | `nodes.delete_many` | *a bare string*, `nodes` array | `deleted`, `nodes` | `wb.nodes.delete()` |
 | `nodes.duplicate` | *a bare string*, `names` array | `made`, `nodes` | `wb.call("nodes.duplicate", ...)` |
@@ -173,7 +174,7 @@ Two verbs are **not** in this table:
 | `nodes.move` | `node` string, `lat` number, `lon` number | `node`, `name`, `lat`, `lon` | `node.move(lat, lon)` |
 | `nodes.near` | *a bare string*, `node` string, `count` number | `node`, `near` | `wb.nodes.near()` |
 | `nodes.place` | *a bare string*, `name` string, `lat` number, `lon` number, `kind` string, `board` string, `height_m` number, `tx_dbm` number | `placed`, `kind`, `regions`, `board`, `nodes` | `wb.nodes.place(name, kind, lat, lon, ...)` |
-| `nodes.regions` | *a bare string*, `node` string, `regions` array | `nodes`, `regions`, `live` | `node.regions = [...]` |
+| `nodes.regions` | *a bare string*, `node` string, `nodes` array, `regions` array | `nodes`, `regions`, `live` | `node.regions = [...]` |
 | `nodes.scores` | *a bare string*, `last_s` number | `scores`, `over_ms`, `duty_limit_pct` | `wb.call("nodes.scores", {"last_s": 60})` |
 | `nodes.search` | *a bare string*, `query` string, `limit` number | `query`, `matches`, `total` | `wb.nodes.search() / wb.nodes.find()` |
 | `nodes.select` | *a bare string*, `node` string | `selected` | `wb.nodes.select(name)` |
@@ -185,8 +186,9 @@ Two verbs are **not** in this table:
 
 | verb | takes | returns | façade |
 |---|---|---|---|
-| `bluetooth.connect` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)` |
+| `bluetooth.connect` | *a bare string*, `node` string, `pin` string, `ask` bool | `node`, `state`, `why`, `address`, `paired` | `node.device.connect_bluetooth(pin=None)  /  .pair_bluetooth()` |
 | `bluetooth.disconnect` | *a bare string*, `node` string | `node`, `state` | `node.device.disconnect_bluetooth()` |
+| `bluetooth.pin` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.type_bluetooth_pin(pin)` |
 | `bluetooth.state` | *a bare string*, `node` string | `count`, `connections`, `paused` | `node.device.bluetooth_state()` |
 | `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
@@ -268,8 +270,11 @@ Two verbs are **not** in this table:
 | `firmware.set` | *a bare string*, `version` string, `node` string, `nodes` array, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
 | `firmware.shelf` | `device` string, `source` string, `role` string, `variant` string, `on_disk` bool | `device`, `lines`, `count` | `wb.firmware.shelf(device, source=\|role=\|variant=\|on_disk=)` |
 | `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
+| `firmware.source.edit` | *a bare string*, `source` string, `where` string, `name` string, `note` string, `matches` object, `pre` bool, `reset` bool | `id`, `name`, `kind`, `changed` | `wb.firmware.edit_source(source, **changes)` |
 | `firmware.source.fetch` | `source` string, `file` string, `version` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file, version=)` |
 | `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
+| `firmware.source.names` | *a bare string*, `source` string | `source`, `names`, `count` | `wb.firmware.source_names(source)` |
+| `firmware.source.needs` | *a bare string*, `source` string, `name` string, `role` string, `variant` string, `device` string, `bootloader` string, `card_required` bool | `source`, `name`, `bootloader`, `card_required` | `wb.firmware.source_needs(source, name, **needs)` |
 | `firmware.source.remove` | *a bare string*, `source` string | `removed` | `wb.firmware.remove_source(source)` |
 | `firmware.sources` | — | `sources`, `count` | `wb.firmware.sources()` |
 | `firmware.sources.check` | `source` string | `checking` | `wb.firmware.check_sources(source)` |
@@ -277,7 +282,7 @@ Two verbs are **not** in this table:
 | `firmware.start` | — | `starting` | `wb.firmware.start()` |
 | `firmware.started` | — | `running`, `playing` | *none* — the firmware starter reporting back |
 | `firmware.state` | — | `running`, `nodes`, `total`, `starting`, `failed` | `wb.firmware.state()  /  wb.firmware.wait_started()` |
-| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `dialect` string, `linux` object, `notes` string, `symbols` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|notes=\|linux=)` |
+| `firmware.update` | *a bare string*, `version` string, `role` string, `board` string, `label` string, `new_role` string, `new_board` string, `card_required` bool, `dialect` string, `linux` object, `notes` string, `symbols` string, `bootloader` string | `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings` | `wb.firmware.update(build, label=\|new_role=\|notes=\|linux=)` |
 | `firmware.watch` | *a bare string*, `version` string, `role` string, `board` string, `on` bool | `version`, `board`, `source`, `watching` | `wb.firmware.watch(version, board=None, on=True)` |
 | `firmware.watching` | — | `builds`, `count` | `wb.firmware.watching()` |
 | `firmware.window` 🪟 | *a bare string*, `version` string, `role` string, `board` string | `role`, `version`, `board` | `wb.firmware.window(build)` |
@@ -291,7 +296,7 @@ Two verbs are **not** in this table:
 | `console.read` | *a bare string*, `node` string | `node`, `lines`, `tail` | `node.console.read()  /  node.console.tail` |
 | `console.type` | `node` string, `command` string, `at_ms` number | `node`, `sent`, `note`, `paused`, `queued`, `at_ms`, `now_ms` | `node.console.send(line)` |
 | `fleet.replies` | — | `replies` | *none* — the reply collector, called only by its own goroutine |
-| `fleet.send` | *a bare string*, `command` string, `node` string, `kind` string | `command`, `sent_to`, `replies`, `warning` | `wb.fleet.send(command, kind=\|node=)` - *planned*, no client defines `wb.fleet` yet; call the verb |
+| `fleet.send` | *a bare string*, `command` string, `node` string, `nodes` array, `kind` string | `command`, `sent_to`, `replies`, `warning` | `wb.fleet.send(command, kind=\|node=)` - *planned*, no client defines `wb.fleet` yet; call the verb |
 
 ### Companion
 
@@ -322,12 +327,12 @@ Two verbs are **not** in this table:
 | `bench.serve` | `node` string, `kind` string, `name` string, `port` number | `node`, `addr` | `node.serve(kind='tcp'\|'serial'\|'usb'\|'ble', name=)` |
 | `bench.stray` | — | `at` | `wb.endpoints.stray()` - *planned*, no client defines `wb.endpoints` yet; call the verb |
 | `radio.deliver` | `node` string, `hex` string, `as` string | `node`, `as`, `bytes`, `delivered` | `node.deliver(frame_hex, as_='ok')` |
-| `radio.preset` | *a bare string*, `preset` string, `node` string | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
+| `radio.preset` | *a bare string*, `preset` string, `node` string, `nodes` array | `preset`, `nodes` | `wb.radio.presets  /  wb.radio.apply(preset, node=)` - *planned*, no client defines `wb.radio` yet; call the verb |
 | `sdr.serve` | *a bare string*, `node` string | `node`, `addr`, `rate_hz` | `node.serve_sdr()` |
 | `sdr.stop` | *a bare string*, `node` string | `stopped` | `node.unserve_sdr()` |
 | `usb.blank` | *a bare string*, `board` string | `name`, `board` | `wb.firmware.blank(board)` |
 | `usb.blank.boards` | `board` string | `boards`, `needs` | `wb.firmware.blank_boards()` |
-| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes` | `wb.firmware.keep_blank(role, version)` |
+| `usb.blank.finish` | *a bare string*, `role` string, `version` string | `kept`, `why`, `board`, `role`, `version`, `bytes`, `bootloader` | `wb.firmware.keep_blank(role, version)` |
 | `usb.blank.reset` | — | — | *none* — a blank board's control lines restarting it, through the store |
 | `usb.blank.state` | — | `powered`, `name`, `board`, `booted`, `usb_chip`, `bridge`, `nrf52` | `wb.firmware.blank_state()` |
 | `usb.plug` | *a bare string*, `node` string | `node`, `plugging` | `node.plug()` |
@@ -354,6 +359,9 @@ Two verbs are **not** in this table:
 | verb | takes | returns | façade |
 |---|---|---|---|
 | `budget.for_selection` | — | `budgets` | `wb.links.budget()` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.chain` | *a bare string*, `nodes` array | `nodes`, `hops`, `note` | `wb.links.chain(nodes)` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.chain_result` | — | `nodes`, `busy`, `failed`, `hops`, `km`, `blocked`, `grazing`, `weakest` | `wb.links.chain_result()` - *planned*, no client defines `wb.links` yet; call the verb |
+| `link.chain_set` | — | — | *none* — the chain worker publishing its answer |
 | `link.pair` | `a` object, `b` object | `from`, `to`, `ground`, `note` | `wb.links.pair(a, b)` - *planned*, no client defines `wb.links` yet; call the verb |
 | `link.pair_set` | — | `from`, `to`, `km`, `edges` | *none* — the pair worker publishing its answer |
 | `link.pin` | *a bare string*, `a` string, `b` string, `loss_db` number, `note` string | `pinned` | `wb.links.pin(a, b, loss_db, note)` - *planned*, no client defines `wb.links` yet; call the verb |

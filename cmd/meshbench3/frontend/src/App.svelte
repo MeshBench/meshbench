@@ -3,7 +3,7 @@
   import { bestCase } from './lib/bestcase';
   import { onMount } from 'svelte';
   import { listenShell } from './lib/shell.svelte';
-  import { D, S, load, run, startFlow, home, toast, UI } from './lib/store.svelte';
+  import { D, S, load, run, startFlow, home, toast, UI, inList } from './lib/store.svelte';
   import { MB, TEMPLATES } from './lib/bench.svelte';
   import { BS, listBoards, openSavedBoard, restoreDrawing, startFrom } from './lib/savedboards.svelte';
   import MapView from './lib/MapView.svelte';
@@ -120,7 +120,7 @@
   $effect(() => { if (S.sel.kind === 'node') S.lastNode = D.nodes[S.sel.i]?.name ?? S.lastNode; });
   // What was just picked is what the panel shows; with nothing picked it is
   // the tool's again.
-  $effect(() => { S.panel = S.sel.kind === 'none' ? 'tool' : 'props'; });
+  $effect(() => { S.panel = S.sel.kind === 'none' || inList.pick ? 'tool' : 'props'; inList.pick = false; });
 
   const over = $derived(!S.guided && !nothingOpen);
   const docks = $derived(over && docking() && !onBoard);

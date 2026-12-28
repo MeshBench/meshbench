@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"testing"
+	"time"
 )
 
 func be(t *testing.T, s string) []byte {
@@ -60,6 +61,26 @@ func (l *boardLink) Queue(llid byte, p []byte) {
 	}
 }
 
+// A board that was not listening when it was first asked, and then asks for
+// security itself, is asked again: mesh-rs's does both on every connection.
+func TestABoardThatWasNotListeningIsAskedAgain(t *testing.T) {
+	was := askAgainAfter
+	askAgainAfter = 20 * time.Millisecond
+	defer func() { askAgainAfter = was }()
+	l, asked, ltk := &boardLink{done: make(chan struct{})}, 0, []byte(nil)
+	answer := securePeripheral(t, 123456, &ltk)
+	l.answer = func(p []byte) []byte {
+		if asked++; asked == 1 {
+			return []byte{smpSecurityReq, authBond | authMITM | authSecure}
+		}
+		return answer(p)
+	}
+	key, err := newSMP(newChannels(l), Advert{Address: [6]byte{1, 2, 3, 4, 5, 6}}, true).PairSecure(KnownPasskey(123456))
+	if err != nil || !bytes.Equal(key[:], reversed(ltk)) {
+		t.Errorf("got %x, %v; the board has %x", key, err, ltk)
+	}
+}
+
 // A board that wants LE Secure Connections says so by refusing, and is gone
 // by the time anybody reads why: ZephCore's companions do exactly that, and
 // it was reported as the board dropping the connection.
@@ -74,7 +95,7 @@ func TestABoardThatPairsOnlySecurelyIsToldApart(t *testing.T) {
 			return []byte{smpPairingFailed, 0x03 + byte(i%4/3)*5}
 		}
 		l.done = make(chan struct{})
-		if _, err := newSMP(newChannels(l), Advert{}, true).Pair(123456); !errors.Is(err, ErrSecureOnly) {
+		if _, err := newSMP(newChannels(l), Advert{}, true).Pair(KnownPasskey(123456)); !errors.Is(err, ErrSecureOnly) {
 			t.Fatalf("refused with %v", err)
 		}
 	}
@@ -88,7 +109,7 @@ func TestSecurePairingAgreesOnAKey(t *testing.T) {
 		var ltk []byte
 		l := &boardLink{done: make(chan struct{})}
 		l.answer = securePeripheral(t, pin, &ltk)
-		got, err := newSMP(newChannels(l), Advert{Address: [6]byte{1, 2, 3, 4, 5, 6}}, true).PairSecure(typed)
+		got, err := newSMP(newChannels(l), Advert{Address: [6]byte{1, 2, 3, 4, 5, 6}}, true).PairSecure(KnownPasskey(typed))
 		if typed != pin {
 			if err == nil || err.Error() != pairingRefused(0x04).Error() {
 				t.Errorf("a wrong PIN: %v", err)

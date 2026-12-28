@@ -31,7 +31,7 @@ func boardWith(t *testing.T, dir string, sdEnd uint32, fwid uint16, bootloader s
 func TestTheBoardKeepsTheBootloaderAnUpdateInstalled(t *testing.T) {
 	dir := t.TempDir()
 	boardWith(t, dir, 0x27000, 0x0123, "UF2 Bootloader 9.9.9")
-	e := &EmulatedNode{Dir: dir, Image: writeUF2(t, 0x27000)}
+	e := &EmulatedNode{Emulator: Renode, Dir: dir, Image: writeUF2(t, 0x27000)}
 	st := e.BootloaderHeld()
 	if st.Bootloader != "UF2 Bootloader 9.9.9" || st.SoftDevice != "s140 7.3.0" || st.From != "update" || !st.Fits {
 		t.Fatalf("held = %+v", st)
@@ -56,7 +56,7 @@ func TestTheBoardKeepsTheBootloaderAnUpdateInstalled(t *testing.T) {
 func TestABuildForAnotherSoftDeviceIsNotLaidOverTheKeptBoard(t *testing.T) {
 	dir := t.TempDir()
 	boardWith(t, dir, 0x26000, 0x00B6, "")
-	e := &EmulatedNode{Dir: dir, Image: writeUF2(t, 0x27000)}
+	e := &EmulatedNode{Emulator: Renode, Dir: dir, Image: writeUF2(t, 0x27000)}
 	if st := e.BootloaderHeld(); st.Fits || st.Note == "" || st.SoftDevice != "s140 6.1.1" {
 		t.Fatalf("held = %+v", st)
 	}
@@ -69,7 +69,7 @@ func TestABuildForAnotherSoftDeviceIsNotLaidOverTheKeptBoard(t *testing.T) {
 func TestABootloaderWithNoNameIsFingerprinted(t *testing.T) {
 	dir := t.TempDir()
 	boardWith(t, dir, 0x27000, 0x0123, "mesh-rs")
-	got := (&EmulatedNode{Dir: dir}).BootloaderHeld().Bootloader
+	got := (&EmulatedNode{Emulator: Renode, Dir: dir}).BootloaderHeld().Bootloader
 	if got == "" || got == "mesh-rs" {
 		t.Fatalf("bootloader = %q", got)
 	}
@@ -85,7 +85,7 @@ func TestRestoringTheBootloaderForgetsWhatTheUpdateInstalled(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	e := &EmulatedNode{Dir: dir}
+	e := &EmulatedNode{Emulator: Renode, Dir: dir}
 	if err := e.RestoreBootloader(); err != nil {
 		t.Fatal(err)
 	}

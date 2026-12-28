@@ -26,10 +26,14 @@ func registerFleet(st *state.Store, s *session.Sim) {
 		}
 		only, _ := session.NamedField(p, "node")
 		kind, _ := session.NamedField(p, "kind")
+		which, err := session.NamedNodes(s, "fleet.send", p)
+		if err != nil {
+			return nil, err
+		}
 
 		targets := make([]string, 0, len(s.Nodes()))
 		for _, n := range s.Nodes() {
-			if only != "" && n.Name != only {
+			if which != nil && !which[n.Name] {
 				continue
 			}
 			if kind != "" && string(n.Kind) != kind {
@@ -149,7 +153,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 				}
 			}
 		}
-		which, err := namedNodes(s, "nodes.regions", p)
+		which, err := session.NamedNodes(s, "nodes.regions", p)
 		if err != nil {
 			return nil, err
 		}
@@ -185,7 +189,7 @@ func registerFleet(st *state.Store, s *session.Sim) {
 		if v, ok := session.BoolField(p, "on"); ok {
 			on = v
 		}
-		which, err := namedNodes(s, "nodes.allow_flood", p)
+		which, err := session.NamedNodes(s, "nodes.allow_flood", p)
 		if err != nil {
 			return nil, err
 		}

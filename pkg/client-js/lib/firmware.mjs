@@ -109,6 +109,8 @@ export class Firmware {
   async checkSources(source = "") { await this._wb.call("firmware.sources.check", source ? { source } : {}); }
   /** Add a GitHub owner/name or a folder; resolves to its id. */
   async addSource(where, name = "") { return (await this._wb.call("firmware.source.add", { where, name }))?.id ?? ""; }
+  /** Change a source: where, name, note or pre. reset: true puts a listed one back. */
+  async editSource(source, changes) { await this._wb.call("firmware.source.edit", { source, ...changes }); }
   /** Take away a source that was added. A listed one stays. */
   async removeSource(source) { await this._wb.call("firmware.source.remove", { source }); }
   /** The boards that can be powered up blank for a flasher. */

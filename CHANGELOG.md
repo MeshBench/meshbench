@@ -5,15 +5,15 @@ Notable changes to MeshBench, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**MeshBench is 0.x deliberately, and there is no 1.0 scheduled.** While the
-major version is 0 the interface may change between releases, and this file is
-the only notice: there is no deprecation period behind it. Three things are the
+**The 3 in MeshBench 3 is the third interface, not a promise of stability.** The
+interface may change between releases, and this file is the only notice: there
+is no deprecation period behind it. Three things are the
 exception, because a mismatch there is refused at runtime rather than guessed
 at: the control protocol number, the rule that a client and the workbench it
 drives are the same release, and the fixture format, which refuses a file
 written by a later build. [`docs/compatibility.md`](docs/compatibility.md) says
-what each of those promises, and what would have to be true before 1.0 was
-worth cutting.
+what each of those promises, and what has to be true before stability is
+promised.
 
 **The 0.0.x entries below were reconstructed from the commit history.** Those
 four releases shipped with identical installation notes and no record of what
@@ -25,9 +25,67 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -34.
+Espressif's QEMU fork at -35.
 
 ### Added
+- **Edit on every firmware build**, downloaded or not, and from a node's
+  **More firmware** too: its board, type, bootloader and whether it needs a
+  card, in one place. What is set goes with later releases of the same program.
+- **Boards, on every firmware source**: the names it publishes under and the
+  board each one is, any of them changeable, with room to add more. A file whose
+  name does not say what it is can be given a board and a type there.
+- **Any web page that links to firmware can be a source**, not only one laid out
+  as mesh-rs's is.
+- **Coverage detail in the Coverage panel**, from 240 to 3840 squares, with the
+  size of a square on the ground, and **Area** to draw only what is on screen.
+  **Stop** ends a coverage being worked out.
+- **Hide and Show** for coverage, in the panel and under the map.
+- **Study area** is a layer of the map: its dashed outline starts off.
+- **More firmware**, beside a node's build, opens the Firmware page on every
+  build there is for its board and role, whoever publishes it. **Use on** the
+  node downloads it where it has to and puts it on. **Change build** has it too.
+- **mesh-rs** is a firmware source, read from its own downloads page. Its
+  nRF52 builds arrive as update packages with the bootloader and SoftDevice
+  they need, and a node pinned to one starts behind that bootloader, as the
+  board does. Its T-Deck companion runs too, Bluetooth included
+- **A build can name the bootloader it needs, on every emulated board**:
+  **Bootloader** on a build under Firmware, or **Choose bootloader…** in a node's
+  Device controls, takes a `.zip` or a `.hex` for an nRF52 and a `bootloader.bin`
+  for an ESP32, and every node given the build starts behind it. Auto-reload
+  watches it too, and a board flashed over USB with a bootloader and then a
+  firmware is kept as both (`node.bootloader_use`, `firmware.update` with
+  `bootloader`)
+- **A running nRF52 board is flashed over virtual USB**, as an ESP32 already was:
+  a flasher resets it into its bootloader and sends a firmware or a bootloader.
+  **Flash over virtual USB** is beside **Choose bootloader…**, on a node and in a
+  build's details. `nodes.stats` answers `flashed` for a board running what was
+  written to it that way
+- **Any firmware source can be edited**, those that come with MeshBench included:
+  its address, name, note and whether its pre-releases count
+  (`firmware.source.edit`). **Put back as it came** undoes it. A publisher's web
+  page can be added as a source beside a repository and a folder
+- **The arrow keys roll a T-Deck's trackball**, and Shift+Enter clicks it, with
+  the board's screen clicked first. Arrow buttons beside the screen do the same
+- **The Firmware page works on whichever bench it was opened from**, and **Nodes
+  on** picks any other that is open. Its list, its counts and **Use on…** were
+  always the network in front, never a Breadboard
+- **A PIN a board shows only while it pairs** can be typed when it appears:
+  press **Connect** with no PIN, as on a phone (`bluetooth.connect` with `ask`,
+  then `bluetooth.pin`)
+- **A build whose Bluetooth MeshBench does not know** says so on its Bluetooth
+  card, with what to do instead. It used to have no card, and could stop without
+  a reason
+- **Ctrl-click selects several nodes**, on the map and in every list of them, and
+  takes one out again. What the panel shows is set on all of them at once: build,
+  regions, preset, antenna and height, starting and stopping, and a command typed
+  at every console. `nodes.antenna`, `radio.preset`, `nodes.regions` and
+  `fleet.send` take a list under `nodes`
+- **Line of sight along a chain of nodes**, as one drawing: the ground from the
+  first to the last, a line from each mast to the next, and where it is blocked
+  or only just clears. Asked for, never drawn by itself; `link.chain` and
+  `link.chain_result` answer the same, and `link.result` answers `grazing` for a
+  line that only just clears. Routes between two selected nodes wait to
+  be asked for too
 - **The bench clock**: the date and time a run stands for, beside Play, with the
   time since the start, UTC and the local time at a chosen place. The nodes'
   clocks, GPS, message stamps and the sun on every panel follow it, and it can
@@ -239,7 +297,8 @@ Espressif's QEMU fork at -34.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
-- The repeaters in both Fife networks run MeshCore 1.19.0 rather than 1.17.1
+- Every node in the Fife, Scotland and Ireland networks runs MeshCore 1.19.0
+  rather than 1.17.1
 - Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
   purple of the logo
 - A run starts at midnight on 21 December 2026 unless its clock is set, and a
@@ -285,7 +344,45 @@ Espressif's QEMU fork at -34.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
-- Backspace on an emulated T-Deck typed an "a" in firmware that reads the
+
+- Topographic and satellite tiles, and the heights the hills are drawn from, are
+  kept on this computer once fetched, for a month or until the site can be
+  reached again. Ground already looked at draws with no network. **Settings >
+  Resources** has their size, under **map tiles**, and removes them.
+- A square of the topographic map drawn in another style, at Haddington for one:
+  OpenTopoMap sends some tiles empty. One is made from the four beneath it.
+- Hills were sometimes drawn over the sea, in squares on the map. WebKit, which
+  draws the page on Linux and macOS, now and then gives one map tile another's
+  picture. Tiles are read another way, which it gets right.
+- A map tile that did not arrive left a square at another zoom until the map was
+  moved. It is asked for again, up to four times. **Map squares missing** says
+  when some are given up on, where **No background map** was shown over a map
+  that was there. **Try again** asks for only those.
+- The map no longer turns grey once its hills load. They are shaded from terrain
+  heights, on all three map styles.
+- The **Coverage** button under the map hides coverage. It did nothing.
+- Coverage of a whole network reaches 60 km round every station. It stopped in a
+  straight line at the study area's border.
+- **Coverage of this view** covers the view, not the whole network.
+- A map zoomed with the buttons stays where it was put when a panel changes size.
+- With only a Breadboard open, downloading a firmware or a resource, building a
+  branch and stopping a download said "nothing is open on this bench"
+- A bundled Mac download no longer says it is a compact one with emulators to fetch
+- A node moved just as its links finished measuring could keep the links of the
+  place it left, until something else changed: the older result arrived last
+- A script told it was subscribed could miss an event sent at that moment, and
+  wait for it for ever
+- `mesh-rs`'s companion runs on the emulated T-Deck. The
+  emulator did not know how firmware on `esp-radio` calls the Bluetooth
+  controller, could not copy to or from external memory by DMA, did not report
+  the end of what a peripheral sent, and never said the sound output had run
+  out, so the board stopped at its first notification tone. None of it is
+  particular to `mesh-rs`
+- A board that asks for pairing before it is ready to answer is asked again,
+  and one that gives itself a private Bluetooth address gets one
+-- Changing a network starts only the nodes that were on. It started every node
+  when any had been.
+ Backspace on an emulated T-Deck typed an "a" in firmware that reads the
   keyboard's raw matrix, wadamesh among them
 - **The update channel can be changed from the window.** The button for early
   releases asked for a channel the session does not have, and the panel showed

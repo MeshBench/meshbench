@@ -3,22 +3,20 @@
 What a MeshBench version number promises, what it does not, and how you find
 out when something has moved under you.
 
-MeshBench is **0.x, deliberately**. There is no 1.0 scheduled, and there will
-not be one until the list at the end of this page is worked through. The
-decision is the owner's and it is the honest one: 1.0 is a claim about
-stability, and this project is still learning what it is.
+**The 3 in MeshBench 3 is the third interface, not a promise of stability.**
+MeshBench 2 is version 0.5 and the ones before it. MeshBench 3 starts at
+`3.0.0-alpha.1`, and what may change between releases is the same as it was
+under 0.x. A promise that nothing breaks within a major version waits until the
+list at the end of this page is worked through.
 
-## What 0.x means here
+## What a version number means here
 
-The usual reading of a leading zero is that anything may break at any time. That
-is a licence, and taken literally it would make this page unnecessary. It also
-would not be true: three client libraries are published to two package indexes,
-a control socket is documented verb by verb, and files people save are opened
-again months later. Somebody is depending on all of it, and saying "0.x, so
-caveat emptor" while quietly expecting them not to is dishonest in the other
-direction.
+The usual reading of an alpha is that anything may break at any time. Taken
+literally that would make this page unnecessary, and it would not be true: three
+client libraries are published to two package indexes, a control socket is
+documented verb by verb, and files people save are opened again months later.
 
-So the promise is narrower than 1.0 and wider than nothing:
+So the promise is narrower than a stable major version's and wider than nothing:
 
 **Three things are checked at runtime, and a mismatch is refused rather than
 guessed at.** The control protocol number, the client and workbench pairing, and
@@ -31,8 +29,8 @@ rules is bought to avoid one.
 **Everything else may change between any two releases**, including the verb set,
 the shape of a result, the command-line flags, the panels, the file layout of an
 installation, and the numbers a study produces when the model improves. The
-`CHANGELOG.md` says what changed. It is the only notice you get, and while the
-major version is 0 there is no deprecation period behind it.
+`CHANGELOG.md` says what changed. It is the only notice you get, and there is
+no deprecation period behind it.
 
 **A release is a plain `X.Y.Z`, spelled that way everywhere.** The git tag
 carries a leading `v`, the linker stamp carries the tag, and PyPI and npm carry
@@ -177,10 +175,10 @@ plain `X.Y.Z`, because a workbench stamped `vv0.1.0` is not a release as far as
 the pairing rule can tell, and would pair silently with every client of every
 version.
 
-## Before 1.0 is worth cutting
+## Before stability is promised
 
 Not aspirations. Each of these is something a person could check off, and each
-is a reason a 1.0 today would be a claim the project cannot support.
+is a reason that promise made today would be a claim the project cannot support.
 
 1. **A predicted margin has been compared with a real reception.** The
    validation harness exists, counts its exclusions and refuses to treat a
@@ -188,35 +186,30 @@ is a reason a 1.0 today would be a claim the project cannot support.
    it against a real CoreScope or Beacon export and publish the bias and the
    spread. Until then every propagation number is correct according to the
    textbook, which is not the same as true on the hill.
-2. **The board in the reader's hand works.** Ten boards are described and, as
-   last measured, one passes every capability the board check asks of it. Three
-   nRF52 boards advert once and go quiet, two ESP32 boards assert inside
-   ESP-IDF startup, and two have never been attempted. A 1.0 whose odds against
-   an arbitrary board are seven in ten is a version number doing marketing.
+2. **The board in the reader's hand works.** Every board described passes every
+   capability the board check asks of it, with the firmware published for it.
+   `docs/shortcomings.md` says where one does not.
 3. **A downloaded build runs without the operating system objecting.** macOS is
    ad-hoc signed and not notarised; Windows is unsigned and SmartScreen warns.
    Both need a signing identity, which needs an account, which is the actual
    task.
-4. **Every platform can fetch what it needs.** Windows still cannot fetch an
-   emulator, because the resource downloader reads ELF and Mach-O headers and
-   not PE.
-5. **A release has been rebuilt from its own source archive**, by somebody who
+4. **A release has been rebuilt from its own source archive**, by somebody who
    did not build it, on a machine that has never seen this repository. The
    archive is published with every release and the obligation is met on paper;
    nobody has demonstrated it.
-6. **The verb surface has gone two consecutive releases without a breaking
+5. **The verb surface has gone two consecutive releases without a breaking
    change.** `docs/verb-reference.md` is generated, so the diff between two
    releases is the evidence: additions are fine, and a verb changing what it
    means or what it takes is not. A wire that has never been stable for two
    releases cannot be promised to be stable for a major version.
-7. **The fixture format has a way forward, or a stated reason it will not need
+6. **The fixture format has a way forward, or a stated reason it will not need
    one.** Refusing a later file is the right answer while the format is moving.
-   At 1.0 it stops being an answer, because the whole promise of a major version
-   is that the file you saved keeps opening.
+   It stops being an answer once stability is promised, because the promise is
+   that the file you saved keeps opening.
 
-When those are done, 1.0 means: the control protocol and the fixture format do
+When those are done, the promise is: the control protocol and the fixture format do
 not break within the major version, the clients and the workbench keep their
-pairing rule, and anything that would break either gets a 2.0. Not before.
+pairing rule, and anything that would break either gets the next major version. Not before.
 
 ## The source archive, and the forks
 

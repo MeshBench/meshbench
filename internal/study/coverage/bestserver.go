@@ -81,6 +81,9 @@ func BestServer(g propagation.HeightGrid, stations []Endpoint, r *Raster, o Opti
 			}
 			cands := make([]cand, 0, len(stations))
 			for y := range rows {
+				if o.stopped() {
+					continue
+				}
 				for x := 0; x < r.Width; x++ {
 					idx := y*r.Width + x
 					lat, lon := r.LatLonAt(x, y)

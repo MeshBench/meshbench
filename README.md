@@ -8,7 +8,21 @@
 
 **An RF-accurate MeshCore network simulator: real firmware, modelled air.**
 
-[![CI](https://github.com/MeshBench/meshbench/actions/workflows/ci.yml/badge.svg)](https://github.com/MeshBench/meshbench/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/MeshBench/meshbench?display_name=tag)](https://github.com/MeshBench/meshbench/releases/latest) [![Docs](https://img.shields.io/badge/docs-meshbench.github.io-E8500F)](https://meshbench.github.io/docs/) [![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE) [![Go](https://img.shields.io/badge/go-1.25-00ADD8)](go.mod)
+[![CI](https://github.com/MeshBench/meshbench/actions/workflows/ci.yml/badge.svg)](https://github.com/MeshBench/meshbench/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/MeshBench/meshbench?display_name=tag)](https://github.com/MeshBench/meshbench/releases/latest) [![Docs](https://img.shields.io/badge/docs-meshbench.github.io-E8500F)](https://meshbench.github.io/docs/3/) [![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE) [![Go](https://img.shields.io/badge/go-1.25-00ADD8)](go.mod)
+
+## MeshBench 3 Alpha
+
+MeshBench 3 is the redesigned interface, and what `main` builds. It is an alpha:
+some things will break. It adds a breadboard for wiring and developing on
+emulated boards, a guided mode that starts from what somebody wants to find out,
+virtual USB and Bluetooth, and power measured from what the chip did.
+
+- **[Get the alpha](https://meshbench.github.io/download/alpha/)**, and
+  [its manual](https://meshbench.github.io/docs/3/). It installs over
+  MeshBench 2 and keeps its settings.
+- **MeshBench 2** (version 0.5) stays the
+  [latest release](https://github.com/MeshBench/meshbench/releases/latest) until
+  MeshBench 3 is stable, with [its own manual](https://meshbench.github.io/docs/).
 
 ## Overview
 
@@ -30,12 +44,12 @@ result:
   CRC) recovers the frame or does not. **Capture effect and partial
   collisions emerge from the physics**, not from a rule, at 20 to 50 times
   the cost. The chain is held to real silicon by
-  [golden vectors](https://meshbench.github.io/docs/golden-vectors.html):
+  [golden vectors](https://meshbench.github.io/docs/3/golden-vectors.html):
   frames captured off a real SX1262 decode end to end through it.
 
 The channel itself decides nothing in either mode: it produces signal, and
-the receiver finds out. [RF simulation](https://meshbench.github.io/docs/rf-simulation.html)
-compares the two models; [the RF chain](https://meshbench.github.io/docs/rf-chain.html)
+the receiver finds out. [RF simulation](https://meshbench.github.io/docs/3/rf-simulation.html)
+compares the two models; [the RF chain](https://meshbench.github.io/docs/3/rf-chain.html)
 walks the physics they share.
 
 It exists because a link-budget rule cannot answer the questions that
@@ -50,7 +64,7 @@ work, believe it; if it says a link works marginally, go and measure.
 [`docs/shortcomings.md`](docs/shortcomings.md) is the maintained account of
 what is not modelled, and it is stated in the interface on every result.
 
-![The plan view: the shipped Scotland and Ireland network, 378 nodes running real MeshCore firmware, showing the 1787 strongest of 4873 links](docs/images/workbench-plan.png)
+![MeshBench 3 on an invented network: the map with its links, one repeater's settings beside it, and a timeline of what each node sent and heard](docs/images/meshbench-3.webp)
 
 ## Features
 
@@ -76,7 +90,7 @@ what is not modelled, and it is stated in the interface on every result.
   radio on a desk.
 - **Scriptable end to end**: a control socket and three clients (Go,
   Python, Node) in [`pkg/`](pkg/); the
-  [cookbook](https://meshbench.github.io/docs/cookbook.html) shows the same
+  [cookbook](https://meshbench.github.io/docs/3/cookbook.html) shows the same
   seven programs in each.
 - **Evidence out**: Wireshark live or as pcapng, IQ export and a served
   rtl_tcp stream an unmodified SDR client can tune, waterfall and dechirped
@@ -84,9 +98,10 @@ what is not modelled, and it is stated in the interface on every result.
 
 ## Installation
 
-Download the build for your platform from the
-[latest release](https://github.com/MeshBench/meshbench/releases/latest);
-nothing else has to be installed first.
+Download the build for your platform: the
+[MeshBench 3 alpha](https://meshbench.github.io/download/alpha/), or MeshBench 2
+from the [latest release](https://github.com/MeshBench/meshbench/releases/latest).
+Nothing else has to be installed first.
 
 ```console
 # Linux
@@ -98,21 +113,25 @@ in the same release;
 per-platform detail, including the signing caveats, is in
 [`docs/install.md`](docs/install.md).
 
-To build from source instead (needs Go 1.27 and a C toolchain with GL and
-X11 headers):
+To build from source instead (needs Go 1.27, Node, a C toolchain with the
+GTK 3 and WebKitGTK 4.1 headers, and
+[`wails3`](https://v3.wails.io) at the version `cmd/meshbench3/go.mod` names):
 
 ```console
 git clone https://github.com/MeshBench/meshbench
-cd meshbench
-go build ./cmd/meshbench
+cd meshbench/cmd/meshbench3
+make bindings && make
+./bin/meshbench3
 ```
+
+The command line on its own needs none of that: `go build ./cmd/meshbench`.
 
 ## Usage
 
-Open the workbench on a real network and press **Play**:
+Open the window on a network and press **Play**:
 
 ```console
-meshbench workbench
+meshbench
 ```
 
 Run your MeshCore branch on every repeater in the mesh:
@@ -146,17 +165,17 @@ with Workbench.headless(fixture="fife-strict", seed=7) as wb:
     print(wb.assertions.check())
 ```
 
-The **[documentation site](https://meshbench.github.io/docs/)** takes it
-from here: [your first simulation](https://meshbench.github.io/docs/first-simulation.html),
-[debugging packet delivery](https://meshbench.github.io/docs/debugging.html),
-[running experiments](https://meshbench.github.io/docs/experiments.html),
+The **[documentation site](https://meshbench.github.io/docs/3/)** takes it
+from here: [your first simulation](https://meshbench.github.io/docs/3/first-simulation.html),
+[debugging packet delivery](https://meshbench.github.io/docs/3/debugging.html),
+[running experiments](https://meshbench.github.io/docs/3/experiments.html),
 and the full CLI, control-socket and client references. This repository's
 [`docs/`](docs/README.md) keeps the engineering notebook behind it.
 
-MeshBench is **0.x deliberately**, and there is no 1.0 scheduled.
+The 3 in MeshBench 3 is the third interface, not a promise of stability.
 [`docs/compatibility.md`](docs/compatibility.md) says what that means for
 anything depending on it: what may break, what is refused at connect rather
-than guessed at, and what would have to be true before a 1.0 was worth cutting.
+than guessed at, and what has to be true before stability is promised.
 The short version for a script is that a client and the workbench it drives
 must be the same release, and a mismatched pair is refused before any verb
 runs.

@@ -159,7 +159,7 @@ func (c *connection) dfuOn(air *ble.Air, wait time.Duration, secure bool) (dfuLi
 	c.mu.Unlock()
 	dfu, err := openSender(central.ATT, secure)
 	if errors.Is(err, ble.ErrNeedsPairing) {
-		if err = central.Secure(0); err == nil {
+		if err = central.Secure(ble.KnownPasskey(0)); err == nil {
 			dfu, err = openSender(central.ATT, secure)
 		}
 	}

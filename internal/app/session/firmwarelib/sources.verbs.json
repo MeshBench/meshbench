@@ -1,18 +1,18 @@
 {
   "firmware.sources": {
-    "what": "list the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here",
+    "what": "list the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, mesh-rs from its own site, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here",
     "returns": [
       "sources",
       "count"
     ],
-    "answers": "Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.",
+    "answers": "Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether a listed one has been changed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.",
     "example": {
       "params": {},
       "what": "see which sources have been read and what they offer"
     }
   },
   "firmware.sources.check": {
-    "what": "ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network",
+    "what": "ask every publisher for its newest builds, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network",
     "params": [
       {
         "name": "source",
@@ -23,7 +23,7 @@
     "returns": [
       "checking"
     ],
-    "answers": "`checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.",
+    "answers": "`checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with the reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour, or a page that no longer lists builds MeshBench can read.",
     "example": {
       "params": {
         "source": "jhuebert"
@@ -33,22 +33,22 @@
   },
   "firmware.sources.read": {
     "what": "take a source check's answer back onto the session, so firmware.sources stops saying it is being read",
-    "answers": "Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason."
+    "answers": "Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with the reason."
   },
   "firmware.source.add": {
-    "what": "add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included",
+    "what": "add a place firmware comes from: a GitHub repository's releases, a publisher's web page of builds, or a folder of builds on this computer, a PlatformIO checkout included",
     "params": [
       {
         "name": "where",
         "type": "string",
-        "what": "a GitHub owner/name or github.com address, or a folder on this computer; refused when it is neither, when it is a single file, or when it is already a source",
+        "what": "a GitHub owner/name or github.com address, a web page's address, or a folder on this computer; refused when it is none of them, when it is a single file, or when it is already a source",
         "required": true,
         "primary": true
       },
       {
         "name": "name",
         "type": "string",
-        "what": "what to call it; absent, the repository or the folder's name"
+        "what": "what to call it; absent, the repository, the page's site or the folder's name"
       }
     ],
     "returns": [
@@ -56,7 +56,7 @@
       "name",
       "kind"
     ],
-    "answers": "A GitHub source is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.",
+    "answers": "A GitHub source or a page is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.",
     "example": {
       "params": {
         "where": "~/MeshCore",
@@ -65,13 +65,150 @@
       "what": "offer whatever a MeshCore checkout has built"
     }
   },
+  "firmware.source.edit": {
+    "what": "change a firmware source, one that comes with MeshBench included, or put one of those back as it came",
+    "params": [
+      {
+        "name": "source",
+        "type": "string",
+        "what": "the source's id",
+        "required": true,
+        "primary": true
+      },
+      {
+        "name": "where",
+        "type": "string",
+        "what": "its new address: a GitHub owner/name, a web page or a folder; refused when another source has it, and for MeshCore's own two, whose builds are filed as MeshCore's"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "what": "what to call it; empty, the repository, the page's site or the folder's name"
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "what": "a few words on what is different about it"
+      },
+      {
+        "name": "matches",
+        "type": "object",
+        "what": "which board each name the source publishes is, taking the place of the whole list: [{name, device, role, variant}]. device is a board's profile name, or none for a name that is no board MeshBench has; role and variant are for a file whose name does not say what program it is. [] goes back to what MeshBench takes the names for; refused for a board there is none of and for one name given twice"
+      },
+      {
+        "name": "pre",
+        "type": "bool",
+        "what": "include its pre-releases"
+      },
+      {
+        "name": "reset",
+        "type": "bool",
+        "what": "put a source that comes with MeshBench back as it came, and ignore the rest; refused for an added one"
+      }
+    ],
+    "returns": [
+      "id",
+      "name",
+      "kind",
+      "changed"
+    ],
+    "answers": "What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came. firmware.source.names lists the names there are to match.",
+    "example": {
+      "params": {
+        "source": "jhuebert",
+        "pre": true
+      },
+      "what": "offer jhuebert's pre-releases as well"
+    }
+  },
+  "firmware.source.names": {
+    "what": "list every name a source publishes its builds under, and the board each is taken for",
+    "params": [
+      {
+        "name": "source",
+        "type": "string",
+        "what": "the source's id",
+        "required": true,
+        "primary": true
+      }
+    ],
+    "returns": [
+      "source",
+      "names",
+      "count"
+    ],
+    "answers": "Each name has `device`, the board it is now, `usual`, the one MeshBench takes it for by itself, both empty where there is none, and `set`, whether somebody chose it. `unread` marks a file whose name does not say what program it is: it is offered as a build once firmware.source.edit gives it a device and a role. `files` is how many builds carry the name and `example` one of them. Those somebody chose come first, then those that are no board yet. Read from what the source last answered, so it costs no network.",
+    "example": {
+      "params": "mesh-rs",
+      "what": "see which of mesh-rs's boards MeshBench knows"
+    }
+  },
+  "firmware.source.needs": {
+    "what": "say what one of a source's programs needs on a board, for every build of it fetched from now on",
+    "params": [
+      {
+        "name": "source",
+        "type": "string",
+        "what": "the source's id",
+        "required": true,
+        "primary": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "what": "the board as the source publishes it, `board` in firmware.builds",
+        "required": true
+      },
+      {
+        "name": "role",
+        "type": "string",
+        "what": "the program, such as simple_repeater"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "what": "what its name adds, such as ble"
+      },
+      {
+        "name": "device",
+        "type": "string",
+        "what": "the board that name is, for every program published under it, or none; absent leaves it"
+      },
+      {
+        "name": "bootloader",
+        "type": "string",
+        "what": "the file its builds start behind: a .zip or .hex for an nRF52, a bootloader.bin for an ESP32. Empty goes back to the usual one; absent leaves it. Refused where there is no such file or it is the wrong kind for the board"
+      },
+      {
+        "name": "card_required",
+        "type": "bool",
+        "what": "whether a node running it is always given a memory card; absent leaves it"
+      }
+    ],
+    "returns": [
+      "source",
+      "name",
+      "bootloader",
+      "card_required"
+    ],
+    "answers": "Builds already in the library stay as they are: change one of those with firmware.update. The bootloader is checked against each build as it is fetched, and one that does not go with it is left off and said so on the status line.",
+    "example": {
+      "params": {
+        "source": "jhuebert",
+        "name": "Heltec_v3",
+        "role": "simple_repeater",
+        "bootloader": "~/esp/bootloader.bin"
+      },
+      "what": "start every jhuebert repeater for a Heltec V3 behind a bootloader of your own"
+    }
+  },
   "firmware.source.remove": {
     "what": "take an added firmware source off the list",
     "params": [
       {
         "name": "source",
         "type": "string",
-        "what": "the source's id; the five that come with MeshBench are refused",
+        "what": "the source's id; those that come with MeshBench are refused",
         "required": true,
         "primary": true
       }
@@ -150,7 +287,7 @@
       "device",
       "job"
     ],
-    "answers": "Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.",
+    "answers": "Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the checksum its publisher gives, where it gives one; the application in an nRF52 update package (.zip) is taken out and filed as a .uf2; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.",
     "example": {
       "params": {
         "source": "jhuebert",

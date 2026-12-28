@@ -112,7 +112,15 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 			RunSeed:   runSeed,
 			Dir:       dir,
 		}
-		return withParts(node, board, spec, firmware.LoadBuildSettings(src))
+		set := firmware.LoadBuildSettings(src)
+		own, err := chosenBootloader(set, spec.Firmware.Version)
+		if err != nil {
+			return nil, err
+		}
+		if own != "" {
+			node.BoardBootloader, node.BuildBootloader = own, true
+		}
+		return withParts(node, board, spec, set)
 	}
 
 	// Padded once per node, beside its own working directory: QEMU takes only
@@ -134,13 +142,14 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		if err := emulated.EraseKeeping(padded); err != nil {
 			return nil, err
 		}
-	} else if _, err := emulated.PadImageKeeping(src, padded); err != nil {
+	} else if err := putOnBoard(src, padded, spec.Firmware.Version, set); err != nil {
 		return nil, err
 	}
 
 	node = &emulated.EmulatedNode{
 		Emulator:   emulated.QEMU,
 		Image:      padded,
+		Build:      src,
 		Machine:    board.QEMU.Machine,
 		SPI:        board.QEMU.SPI,
 		NSS:        board.QEMU.NSS,
@@ -166,6 +175,30 @@ func emulatedBackend(spec scenario.Node, allowUnverified bool, runSeed uint64) (
 		ConsoleOnUSB: board.QEMU.ConsoleOnUSB,
 	}
 	return withParts(node, board, spec, set)
+}
+
+// chosenBootloader is the bootloader a build names, or "" for one that runs
+// behind the board's own. Said here where it has gone, before a board starts
+// without it.
+func chosenBootloader(set firmware.BuildSettings, version string) (string, error) {
+	own := set.BootloaderPath()
+	if own == "" {
+		return "", nil
+	}
+	if _, err := os.Stat(own); err != nil {
+		return "", fmt.Errorf("%s runs behind its own bootloader, which is no longer on this computer: choose it again on the build's page under Firmware, or download the build again", version)
+	}
+	return own, nil
+}
+
+// putOnBoard lays an ESP32 build out as the flash its board runs from, behind
+// the bootloader chosen for it.
+func putOnBoard(src, flash, version string, set firmware.BuildSettings) error {
+	own, err := chosenBootloader(set, version)
+	if err != nil {
+		return err
+	}
+	return emulated.PadImageBehind(src, own, flash)
 }
 
 // gpsEpoch is the date and time the first sentence carries.

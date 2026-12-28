@@ -74,6 +74,9 @@ func TestVerdictDistinguishesTheThreeActions(t *testing.T) {
 	if grazing.WorstF1Pct >= 60 {
 		t.Skipf("geometry gives %.0f%% of F1, not a grazing case", grazing.WorstF1Pct)
 	}
+	if !grazing.Grazing() || clear.Grazing() || blocked.Grazing() {
+		t.Error("only the path that just clears is grazing")
+	}
 	if !strings.HasPrefix(grazing.Verdict(), "GRAZING") {
 		t.Errorf("clear sight line but %.0f%% of F1: %s", grazing.WorstF1Pct, grazing.Verdict())
 	}

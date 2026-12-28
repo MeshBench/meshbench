@@ -124,14 +124,14 @@ func registerFirmwareCache(st *state.Store, s *session.Sim) {
 		if abs, err := filepath.Abs(set.Source); err == nil {
 			set.Source = abs
 		}
-		set.SourceSum, _ = fileSum(set.Source)
+		set.SourceSum, _ = set.Sum()
 		if board == "" && set.Linux == nil {
 			set.Linux = onlyInVM(path)
 		}
 		if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
 			return nil, err
 		}
-		watcherOf(s).took[img.URL] = set.SourceSum
+		watcherOf(s).took[takenFrom(img.URL, set)] = set.SourceSum
 		fillLibrary(s, w)
 		w.Say("imported " + img.Version + " as " + role)
 		return map[string]any{

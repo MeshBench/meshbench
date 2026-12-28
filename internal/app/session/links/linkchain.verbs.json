@@ -1,0 +1,54 @@
+{
+  "link.chain": {
+    "what": "work out the line of sight along several nodes in order, each to the next, so a path over a few hills is one answer rather than a pair at a time",
+    "params": [
+      {
+        "name": "nodes",
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "what": "from 2 to 24 nodes by name, in the order the path takes them; a node following itself is refused, and so is a name this network has not got"
+      }
+    ],
+    "returns": [
+      "nodes",
+      "hops",
+      "note"
+    ],
+    "answers": "It answers as soon as the worker starts, with how many hops there are. Each hop is worked out as link.pair works out one, and link.chain_result reads them. Asking about another chain replaces this one.",
+    "example": {
+      "params": {
+        "nodes": [
+          "Summit Mast",
+          "Ridgeback",
+          "Lakeside"
+        ]
+      },
+      "what": "see whether a message can be handed along three nodes"
+    }
+  },
+  "link.chain_result": {
+    "what": "read back the chain link.chain last analysed: every hop's cut-through and margins, and where the chain is weakest",
+    "params": [],
+    "returns": [
+      "nodes",
+      "busy",
+      "failed",
+      "hops",
+      "km",
+      "blocked",
+      "grazing",
+      "weakest"
+    ],
+    "answers": "`busy` is true until the worker finishes, and `failed` says why where it could not. Each of `hops` is what link.result answers for that pair, with `starts_km`, how far along the chain it begins. `blocked` counts the hops the ground stands in and `grazing` those that only just clear. `weakest` is the lowest margin of any hop in either direction, with `from` and `to` saying which direction that is.",
+    "example": {
+      "params": {},
+      "what": "find the hop that limits a path"
+    }
+  },
+  "link.chain_set": {
+    "what": "take a finished chain back from the worker, unless another has been asked about since",
+    "returns": [],
+    "answers": "Answers nothing."
+  }
+}

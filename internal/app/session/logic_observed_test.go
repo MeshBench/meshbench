@@ -169,7 +169,7 @@ func TestNewLinksAreComparedWithWhatWasHeard(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ margin, median float64 }{{6, 2}, {4, 0}} {
-		if _, err := st.Do(t.Context(), "links.set", []state.Link{{A: 1, B: 2, MarginDB: c.margin, Known: true}}); err != nil {
+		if _, err := st.Do(t.Context(), "links.set", measuredLinks{links: []state.Link{{A: 1, B: 2, MarginDB: c.margin, Known: true}}}); err != nil {
 			t.Fatal(err)
 		}
 		if r := st.Snapshot().Residuals; r == nil || r.MedianDB != c.median {

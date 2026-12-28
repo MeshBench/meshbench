@@ -7,6 +7,46 @@ const NAMED: Record<string, string> = { Enter: '\r', Backspace: '\b' };
 // typed is what a key press types on a board's keyboard, or nothing.
 export const typed = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey || e.altKey ? '' : NAMED[e.key] ?? (/^[ -~]$/.test(e.key) ? e.key : ''));
 
+const WAYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+// How long one step of a trackball holds its line, for a firmware that looks
+// at the line rather than being told of the edge.
+const STEP_MS = 60;
+
+// ball turns the arrow keys into a trackball, a step a press, and Shift+Enter
+// into its click, held for as long as the key is. pins are the board's four,
+// up, down, left and right. A key is answered with true where the ball took it.
+export function ball(tell: (verb: string, p: Record<string, string>) => Promise<unknown>, pins: () => number[] | undefined, click: () => number | undefined) {
+  let busy = 0, held: number | undefined;
+  async function step(way: number) {
+    const pin = pins()?.[way];
+    // A key held down repeats faster than a board at half speed steps, and
+    // what queues up would go on rolling after the key is let go.
+    if (pin == null || busy > 1) return;
+    busy++;
+    await tell('board.press', { pin: String(pin), down: 'true' });
+    await new Promise(r => setTimeout(r, STEP_MS));
+    await tell('board.press', { pin: String(pin), down: 'false' });
+    busy--;
+  }
+  function release() {
+    if (held == null) return;
+    const pin = held; held = undefined;
+    setTimeout(() => tell('board.press', { pin: String(pin), down: 'false' }), 250);
+  }
+  return {
+    step, release,
+    down(e: KeyboardEvent) {
+      if (!pins()?.length || e.ctrlKey || e.metaKey || e.altKey) return false;
+      const way = WAYS.indexOf(e.key);
+      if (way >= 0) { step(way); return true; }
+      if (e.key !== 'Enter' || !e.shiftKey) return false;
+      if (held == null && (held = click()) != null) tell('board.press', { pin: String(held), down: 'true' });
+      return true;
+    },
+    up(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === 'Shift') release(); },
+  };
+}
+
 // inPicture is where a point falls on a picture drawn to fit a box, in the
 // picture's own pixels, kept inside it.
 export function inPicture(px: number, py: number, box: { left: number; top: number; width: number; height: number }, w: number, h: number) {

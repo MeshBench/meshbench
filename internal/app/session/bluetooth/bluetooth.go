@@ -39,6 +39,9 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 		}
 		air := airOf(n)
 		if air == nil {
+			if why := unknownBluetooth(n); why != "" {
+				return nil, fmt.Errorf("%s: %s", name, why)
+			}
 			return nil, fmt.Errorf("%s has no Bluetooth to connect to: it runs a build "+
 				"without it", name)
 		}
@@ -48,15 +51,17 @@ func registerBluetooth(st *state.Store, s *session.Sim) {
 			return nil, fmt.Errorf("%s is already connected, or connecting; "+
 				"bluetooth.disconnect it first", name)
 		}
-		c := &connection{node: name, eng: eng, state: stateConnecting}
+		c := &connection{node: name, eng: eng, state: stateConnecting, typed: make(chan uint32, 1)}
 		conns.links[name] = c
 		conns.mu.Unlock()
-		go c.run(air, pin, havePIN, say)
+		ask, _ := session.BoolField(p, "ask")
+		go c.run(air, c.passkeyFor(pin, havePIN, ask, say), say)
 		w.Say(fmt.Sprintf("%s: connecting over Bluetooth", name))
 		return c.view(), nil
 	})
 
 	s.AddConnections(func() []session.Connection { return conns.open(s.LiveEngine()) })
+	conns.registerPIN(st)
 	conns.registerUpdate(st, s.LiveEngine, say)
 
 	st.Handle("bluetooth.state", func(w *state.World, p any) (any, error) {
@@ -110,7 +115,14 @@ func (cs *connections) boards(eng *engine.Engine, only string) map[string]any {
 	if eng != nil {
 		for _, n := range eng.Nodes() {
 			name := n.Spec().Name
-			if (only != "" && name != only) || n.Firmware == nil || airOf(n) == nil {
+			if (only != "" && name != only) || n.Firmware == nil {
+				continue
+			}
+			if airOf(n) == nil {
+				if why := unknownBluetooth(n); why != "" {
+					out = append(out, map[string]any{"node": name, "state": stateUnknown, "why": why, "paired": false,
+						"address": "", "companion": false, "update": "", "board": n.Spec().Firmware.Board})
+				}
 				continue
 			}
 			view := map[string]any{"node": name, "state": "none", "paired": false, "address": "", "why": ""}
@@ -147,6 +159,15 @@ func updateReadiness(n *engine.Node) string {
 		return "unknown"
 	}
 	return "bootloader"
+}
+
+// unknownBluetooth is why a board whose build has Bluetooth cannot be
+// connected to, or empty.
+func unknownBluetooth(n *engine.Node) string {
+	if b, ok := n.Firmware.Backend.(interface{ BluetoothUnknown() string }); ok {
+		return b.BluetoothUnknown()
+	}
+	return ""
 }
 
 // airOf is the Bluetooth a running node's board offers, or nil.

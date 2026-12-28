@@ -5,11 +5,13 @@
   // are the session's usb.blank verbs; this only lays them out.
   import { B } from './api';
   import { offer, toast, type Need } from './store.svelte';
+  import { DROP } from './dropfile.svelte';
   import UsbPlug from './UsbPlug.svelte';
 
   type St = { powered: boolean; name?: string; board?: string; booted?: boolean; bridge?: boolean; nrf52?: boolean; usb_chip?: string };
   let boards = $state<string[]>([]);
-  let board = $state('');
+  let board = $state(DROP.blank);
+  DROP.blank = '';
   let st = $state<St>({ powered: false });
   let role = $state('');
   let seen = $state(''), kept = $state(''), another = $state(false);
@@ -30,7 +32,7 @@
     kept = ''; const r = await B.Ask('usb.blank', { board }); toast(r.said); if (r.ok) { another = false; seen = ''; } await read();
   }
   async function reset() { const r = await B.Ask('board.reset', { node: st.name ?? '' }); toast(r.said); await read(); }
-  async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string; kept?: boolean; version?: string; role?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); kept = v?.kept ? `${roles.find(x => x[0] === v.role)?.[1] ?? v.role} ${v.version}` : ''; await read(); }
+  async function keep() { const r = await B.Ask('usb.blank.finish', { role }); const v = r.value as { why?: string; kept?: boolean; version?: string; role?: string; bootloader?: string } | undefined; toast(v?.why ? `Not kept: ${v.why}` : r.said); kept = v?.kept ? `${roles.find(x => x[0] === v.role)?.[1] ?? v.role} ${v.version}${v.bootloader ? ', with the bootloader you flashed' : ''}` : ''; await read(); }
 </script>
 
 <div class="blank">

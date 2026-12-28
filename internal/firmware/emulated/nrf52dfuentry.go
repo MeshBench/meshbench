@@ -64,10 +64,11 @@ func dfuProtocolIn(flash []byte) DFUProtocol {
 // heldFlash is the board's flash beneath its application: what an update left
 // there, else the maker's.
 func (e *EmulatedNode) heldFlash() []byte {
-	if flash := e.boardFlash(); flash != nil {
+	base, _ := UF2Base(e.Image)
+	if flash := e.boardFlash(); flash != nil && (!e.BuildBootloader || e.boardServes(flash, base)) {
 		return flash
 	}
-	return e.makerFlash()
+	return e.beneathFlash()
 }
 
 // UpdateProtocol says which protocol the board's bootloader takes an update

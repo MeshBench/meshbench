@@ -14,9 +14,12 @@
 package firmware
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,15 +61,60 @@ type BuildSettings struct {
 	// turn a binary log back into the lines the firmware's author wrote. The
 	// image on a board carries none of them: defmt keeps them on the host.
 	Symbols string `json:"symbols,omitempty"`
+	// Bootloader is the .hex of the bootloader and SoftDevice this build is
+	// installed behind on a real board, for one that does not run behind the
+	// maker's: a path below the bootloader folder of the cache.
+	Bootloader string `json:"bootloader,omitempty"`
+	// BootloaderSource is the file that bootloader was chosen from, taken again
+	// with the build when either is rebuilt.
+	BootloaderSource string `json:"bootloader_source,omitempty"`
 	// Source is the file the build was imported from, and Watch says the
 	// workbench takes it again whenever that file changes, restarting the
 	// nodes running it, so a firmware being built is on the bench as soon as
 	// the build finishes.
 	Source string `json:"source,omitempty"`
 	Watch  bool   `json:"watch,omitempty"`
-	// SourceSum is the SHA-256 of Source as it was last taken, so a change
+	// SourceSum is Sum as the files were last taken, so a change
 	// made while the workbench was closed is taken when it next opens.
 	SourceSum string `json:"source_sum,omitempty"`
+}
+
+// Sum says what the files a build is taken from hold now: the SHA-256 of
+// Source, with that of the bootloader's file after it where there is one. It
+// decides that a build changed, because a build tool touches its output on a
+// build that changed nothing, and that is no reason to restart a bench.
+func (b BuildSettings) Sum() (string, error) {
+	sum, err := fileSum(b.Source)
+	if err != nil || b.BootloaderSource == "" {
+		return sum, err
+	}
+	boot, err := fileSum(b.BootloaderSource)
+	return sum + "+" + boot, err
+}
+
+func fileSum(path string) (string, error) {
+	f, err := os.Open(path) //nolint:gosec // the file a build was imported from
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// BootloaderDir is where bootloaders are kept, the makers' and the builds'.
+func BootloaderDir() string { return filepath.Join(filepath.Dir(DefaultCacheDir()), "bootloader") }
+
+// BootloaderPath is the bootloader this build brings, or "" for one that runs
+// behind the board's own.
+func (b BuildSettings) BootloaderPath() string {
+	if b.Bootloader == "" {
+		return ""
+	}
+	return filepath.Join(BootloaderDir(), filepath.FromSlash(b.Bootloader))
 }
 
 // SpeaksMeshCore reports whether provisioning can be sent to this build.

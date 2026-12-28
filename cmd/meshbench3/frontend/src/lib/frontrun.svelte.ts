@@ -2,7 +2,7 @@
 // front, its nodes and events, and which of them is picked. A window opened
 // for one of those panels says which run it is for in its address.
 import { B, BB } from './api';
-import { D, S, toast } from './store.svelte';
+import { D, S, toast, pickMore } from './store.svelte';
 import { MB } from './bench.svelte';
 import { BV } from './board.svelte';
 import type { Node, View } from './api';
@@ -31,7 +31,7 @@ export const FR = {
     if (board()) { MB.sel = MB.nodes.findIndex(n => n.name === name); MB.link = ''; return; }
     const i = D.nodes.findIndex(n => n.name === name);
     if (i < 0) return;
-    if (add && S.sel.kind === 'node') { if (i !== S.sel.i) S.multi = S.multi.includes(i) ? S.multi.filter(x => x !== i) : [...S.multi, i]; return; }
+    if (add) return pickMore(i);
     S.sel = { kind: 'node', i }; S.multi = []; S.ntab = 'Overview';
   },
   async do(verb: string, params: Record<string, string> = {}) {

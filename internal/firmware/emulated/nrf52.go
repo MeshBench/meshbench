@@ -70,6 +70,9 @@ func (e *EmulatedNode) renodeFlash() (string, error) {
 	if err := e.forgetOtherBoard(); err != nil {
 		return "", err
 	}
+	if err := e.forgetOtherBootloader(); err != nil {
+		return "", err
+	}
 	regions, err := e.flashRegions()
 	if err != nil {
 		return "", err

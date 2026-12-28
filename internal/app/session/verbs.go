@@ -352,10 +352,14 @@ func Register(st *state.Store, s *Sim) {
 		return map[string]any{"warming": true}, nil
 	})
 	st.HandleInternal("links.set", func(w *state.World, p any) (any, error) {
-		links, ok := p.([]state.Link)
+		m, ok := p.(measuredLinks)
 		if !ok {
 			return nil, wrongCallback("links.set")
 		}
+		if m.replaced != nil && m.replaced() {
+			return map[string]any{"links": len(w.Links)}, nil
+		}
+		links := m.links
 		w.Links = links
 		// What was heard is compared with these links now, not with the ones
 		// it was fetched against.

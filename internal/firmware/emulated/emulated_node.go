@@ -54,6 +54,9 @@ type EmulatedNode struct {
 	// bootloader and partition table as well as the application. A bare
 	// application image boots nothing.
 	Image string
+	// Build is the file in the library Image was laid out from, on an ESP32
+	// board, which runs from a copy of its own.
+	Build string
 
 	// Wiring is where the radio sits on this board. Wrong values do not fail
 	// loudly - they produce a driver that reports no chip, which reads as a
@@ -148,6 +151,10 @@ type EmulatedNode struct {
 	// not start where its controller cannot be found.
 	NeedsBluetooth bool
 
+	// bluetoothUnknown marks a build with a Bluetooth controller in it that
+	// matches no signature, so it runs with nothing at the other end.
+	bluetoothUnknown bool
+
 	// WiFi is how an ESP32 board's own Wi-Fi is reached, or nil.
 	WiFi *WiFi
 
@@ -241,6 +248,9 @@ type EmulatedNode struct {
 	// straight into the application as a .uf2 flashed over USB leaves it. It
 	// is what takes an update over Bluetooth.
 	BoardBootloader string
+	// BuildBootloader says BoardBootloader came with the build, in place of
+	// the maker's.
+	BuildBootloader bool
 	// MakerBootloader is the board's own bootloader file whether or not this
 	// image boots behind it, for naming it and for putting it back.
 	MakerBootloader string

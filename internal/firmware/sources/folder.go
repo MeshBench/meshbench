@@ -12,8 +12,14 @@ import (
 // .pio/build/<env>/firmware file is named by its environment. Read each time,
 // so a build made a minute ago is there.
 func Folder(src Source) ([]Build, error) {
-	var out []Build
-	err := filepath.WalkDir(src.Path, func(p string, d fs.DirEntry, err error) error {
+	out, _, err := ReadFolder(src)
+	return out, err
+}
+
+// ReadFolder is Folder, and beside the builds the files that look like
+// firmware and do not say what they are.
+func ReadFolder(src Source) (out, unread []Build, err error) {
+	err = filepath.WalkDir(src.Path, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil //nolint:nilerr // an unreadable corner is skipped, not the whole folder
 		}
@@ -25,24 +31,44 @@ func Folder(src Source) ([]Build, error) {
 		}
 		b, ok := folderBuild(p, d.Name())
 		if !ok {
-			return nil
+			if b, ok = unreadInFolder(p, d.Name()); !ok {
+				return nil
+			}
 		}
 		if fi, err := d.Info(); err == nil {
 			b.Bytes = fi.Size()
-			if b.Version == "" {
+			if b.Version == "" || b.Version == "current" {
 				b.Version = "local-" + fi.ModTime().Format("20060102-1504")
 			}
 			b.Released = fi.ModTime().Format("2006-01-02")
 		}
 		b.Source, b.Path = src.ID, p
-		judge(&b)
+		if !b.unread {
+			judge(&b)
+		}
+		src.settle(&b)
+		if b.Role == "" {
+			unread = append(unread, b)
+			return nil
+		}
 		out = append(out, b)
 		return nil
 	})
 	if _, statErr := os.Stat(src.Path); statErr != nil {
-		return nil, statErr
+		return nil, nil, statErr
 	}
-	return out, err
+	return out, unread, err
+}
+
+// unreadInFolder is an unread file, one PlatformIO built by the environment it
+// was built in.
+func unreadInFolder(p, name string) (Build, bool) {
+	if !NamedByEnvironment(name) {
+		return unreadBuild(name, "")
+	}
+	b, ok := unreadBuild(filepath.Base(filepath.Dir(p))+filepath.Ext(name), "")
+	b.File, b.Merged = name, strings.Contains(name, "merged") || partsBeside(p)
+	return b, ok
 }
 
 // NameOf is what a build's path says it is: its own name, or for a file

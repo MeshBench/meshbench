@@ -12,7 +12,12 @@
       {
         "name": "pin",
         "type": "string",
-        "what": "the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused"
+        "what": "the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent, with `ask` off, connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused"
+      },
+      {
+        "name": "ask",
+        "type": "bool",
+        "what": "where no pin is given, pair all the same and wait for `bluetooth.pin` once the board shows its PIN, as a phone does. For a firmware that draws a new PIN for every pairing, which nobody can know before it starts"
       }
     ],
     "returns": [
@@ -22,13 +27,46 @@
       "address",
       "paired"
     ],
-    "answers": "It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.",
+    "answers": "It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. With `ask`, `state` is pin while the board shows its PIN and waits for `bluetooth.pin`; a board gives up after about thirty seconds of its own time, which ends it in failed. A wrong PIN ends in `state` failed with the board's own reason.",
     "example": {
       "params": {
         "node": "West Lomond",
         "pin": "123456"
       },
       "what": "pair with a board's companion and open it"
+    }
+  },
+  "bluetooth.pin": {
+    "what": "type the PIN a board shows while it is pairing, for a connection started with ask",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the board that is waiting; refused when absent, when it has no Bluetooth connection, or when it is not waiting for a PIN"
+      },
+      {
+        "name": "pin",
+        "type": "string",
+        "required": true,
+        "what": "the six digits on the board's screen; anything else is refused"
+      }
+    ],
+    "returns": [
+      "node",
+      "state",
+      "why",
+      "address",
+      "paired"
+    ],
+    "answers": "It answers as soon as the PIN is handed over, with `state` pairing or still pin for an instant; `bluetooth.state` follows it to open, or to failed for a wrong one.",
+    "example": {
+      "params": {
+        "node": "Deck",
+        "pin": "482910"
+      },
+      "what": "finish pairing with a board that shows a new PIN each time"
     }
   },
   "bluetooth.state": {
@@ -46,7 +84,7 @@
       "connections",
       "paused"
     ],
-    "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.",
+    "answers": "Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, pin while the board shows a PIN and waits for `bluetooth.pin`, open, failed or closed; unknown for a build whose Bluetooth controller MeshBench does not know, with `why`; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.",
     "example": {
       "params": {},
       "what": "see which boards can be connected over Bluetooth, and how each is",

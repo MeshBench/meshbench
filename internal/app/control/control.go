@@ -390,22 +390,19 @@ func (s *Server) serve(c net.Conn) {
 		// registers this connection's interest and replies, without a trip
 		// through the handler.
 		//
-		// The acknowledgement is queued to the writer before the subscription
-		// is registered, and that order matters: register first and a publish
-		// in the gap would push a notification into the same queue ahead of the
-		// ack, and the client's subscribe Call - which decodes exactly one
-		// reply - would read that notification as its answer. Queued first, the
-		// ack is always the first frame the writer sends.
+		// The acknowledgement and the registration are one step, so no
+		// notification can come between them: ahead of the ack it would be
+		// read as the client's answer, and one published after the ack was
+		// read but before the registration would never be sent.
 		if req.Method == SubscribeMethod {
 			topics := parseTopics(req.Params)
-			if !sendOrGiveUp(out, writerDone, Response{
-				ID: req.ID, Result: map[string]any{"subscribed": topics}}) {
-				return
-			}
-			if sub == nil {
-				sub = s.subscribe(out, topics)
-			} else {
-				s.setTopics(sub, topics)
+			ack := Response{ID: req.ID, Result: map[string]any{"subscribed": topics}}
+			for !s.admit(&sub, out, ack, topics) {
+				select {
+				case <-writerDone:
+					return
+				case <-time.After(time.Millisecond): // the writer is behind
+				}
 			}
 			continue
 		}

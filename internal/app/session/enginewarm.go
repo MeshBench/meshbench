@@ -184,9 +184,10 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 			s.abandonWarmJob(ctx, st)
 			return
 		}
-		s.warmMu.Lock()
-		s.warmed = true
-		s.warmMu.Unlock()
+		if !s.finishWarm(ctx) {
+			s.abandonWarmJob(ctx, st)
+			return
+		}
 		// What was measured survives the process, keyed by the geometry it
 		// is about. On its own goroutine already, and after the staleness
 		// checks, so what lands on disk is a matrix somebody saw.
@@ -201,7 +202,11 @@ func (s *Sim) warm(st *state.Store, nodes int) {
 		// to reach the store - so these inherit it without its cancellation.
 		done, release := finishing(ctx)
 		defer release()
-		_, _ = st.Do(done, "links.set", links)
+		_, _ = st.Do(done, "links.set", measuredLinks{links: links, replaced: func() bool { return s.replacedWarm(ctx) }})
+		if s.replacedWarm(ctx) {
+			s.abandonWarmJob(ctx, st)
+			return
+		}
 		// What this warm was actually able to walk, recorded with it: a matrix
 		// measured over ground half of which never arrived is a matrix that has
 		// to say so wherever it is read.

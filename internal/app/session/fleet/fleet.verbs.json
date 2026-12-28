@@ -22,6 +22,11 @@
         "what": "send to this node alone, matched on the whole name; absent, every node with firmware up is a target"
       },
       {
+        "name": "nodes",
+        "type": "array",
+        "what": "send to these nodes, as a list of names; a name this network has not got is refused"
+      },
+      {
         "name": "kind",
         "type": "string",
         "what": "send only to nodes of this kind; absent, kind is not filtered on"
@@ -100,6 +105,11 @@
         "type": "string",
         "primary": true,
         "what": "the one node to set, matched on the whole name; absent, every node in the scenario is set, and a name that matches nothing sets nothing and is not refused"
+      },
+      {
+        "name": "nodes",
+        "type": "array",
+        "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
       },
       {
         "name": "regions",

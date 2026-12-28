@@ -4,6 +4,7 @@
 package session
 
 import (
+	"github.com/MeshBench/meshbench/internal/app/resource"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
@@ -49,6 +50,14 @@ func boardProfile(b hw.Board) map[string]any {
 		}
 	}
 	p["lamps"], p["buttons"], p["button_pins"] = lamps, buttons, pins
+	// The four pins a trackball turns, as up, down, left and right on screen.
+	if balls := b.Hardware.PartsOfKind(hw.Ball); len(balls) > 0 {
+		p["ball"] = balls[0].Pins
+	}
+	p["bootloader"], p["no_blank"] = usualBootloader(b), ""
+	if err := canBlank(b); err != nil {
+		p["no_blank"] = err.Error()
+	}
 	p["touch"] = len(b.Hardware.PartsOfKind(hw.Touch)) > 0
 	p["keyboard"] = len(b.Hardware.PartsOfKind(hw.Keys)) > 0
 	p["what"] = boardWhat(b, lamps)
@@ -58,6 +67,19 @@ func boardProfile(b hw.Board) map[string]any {
 			"parallel": s.Parallel, "solar": s.Solar, "solar_max_v": s.SolarMaxV}
 	}
 	return p
+}
+
+// usualBootloader is where a board's bootloader comes from when a build names
+// none: in an ESP32's image, the maker's file, or nowhere MeshBench knows, and
+// then the firmware starts on its own.
+func usualBootloader(b hw.Board) string {
+	switch {
+	case b.QEMU != nil:
+		return "image"
+	case resource.KnowsBootloader(b.Name):
+		return "maker"
+	}
+	return "none"
 }
 
 // boardWhat is one line for a picker: the processor, then what it shows.

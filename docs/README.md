@@ -32,10 +32,10 @@ has fallen behind this one.
 ## Policy
 
 `compatibility.md` - what a MeshBench version number promises and what it does
-not: what 0.x means here, the control protocol number, the rule that a client
+not: what a version number means here, the control protocol number, the rule that a client
 and the workbench it drives must be the same release, the fixture format's
 refusal of a file from a later build, how every platform stamps its version,
-and the list of things that would have to be true before 1.0 is worth cutting.
+and the list of things that have to be true before stability is promised.
 
 Maintained, and the authority for the three checks the code makes at connect and
 at load. `scripting-api.md` carries the wire detail behind the first two.

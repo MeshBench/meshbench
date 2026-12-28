@@ -41,7 +41,7 @@
 </form>
 {#each found as f}<div class="li"><span>{f.split(', ')[0]}<small>{f.split(', ').slice(1).join(', ')}</small></span><button type="button" class="btn ghost" onclick={() => add(f)}>Add</button></div>{/each}
 {#if areas.length}
-  <div class="chips">{#each areas as a}<span class="chip"><button type="button" class="name" title="Brings the whole study area into view. Its outline is the dashed line on the map." onclick={showArea}>{a}</button><button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
+  <div class="chips">{#each areas as a}<span class="chip"><button type="button" class="name" title="Brings the whole study area into view and shows its dashed outline." onclick={showArea}>{a}</button><button type="button" aria-label="Remove {a} from the study area" onclick={() => remove(a)}>×</button></span>{/each}</div>
   <Prop name="Keep around it"><Num label="Keep around it" value={margin} unit="km" step={1} min={0} max={500} places={0} tip="How far outside the line a node still counts. A repeater a little way over it is still heard inside." verb="study.margin" params={v => ({ km: v })} onset={v => { void keep(v); }} /></Prop>
   {#if out}
     <div class="trim"><span><b>{out} {out === 1 ? 'node is' : 'nodes are'}</b> outside, more than {margin} km from the line.</span>

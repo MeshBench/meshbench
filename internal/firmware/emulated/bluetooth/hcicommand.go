@@ -20,8 +20,9 @@ var (
 )
 
 const (
-	vendorGroup    = 0x3f
-	unknownCommand = 0x01
+	vendorGroup       = 0x3f
+	unknownCommand    = 0x01
+	unknownConnection = 0x02
 )
 
 // supportedCommands says every command is supported except the two that
@@ -49,6 +50,7 @@ func (c *Controller) command(op uint16, p []byte) {
 		c.mu.Lock()
 		link := c.link
 		c.link, c.advertising, c.advData, c.scanData = nil, false, nil, nil
+		c.private, c.enhanced = privacy{}, false
 		c.mu.Unlock()
 		if link != nil {
 			link.end(errors.New("bluetooth: the board reset its Bluetooth"))
@@ -94,9 +96,15 @@ func (c *Controller) command(op uint16, p []byte) {
 		copy(c.random[:], p)
 		c.mu.Unlock()
 	case 0x2006: // LE Set Advertising Parameters: whose address it uses
+		c.advertisingParameters(p)
+	case 0x2001: // LE Set Event Mask
 		c.mu.Lock()
-		c.ownRandom = len(p) > 5 && p[5]&1 == 1
+		c.enhanced = len(p) > 1 && p[1]&0x02 != 0
 		c.mu.Unlock()
+	case 0x2027:
+		c.addResolving(p)
+	case 0x202c: // LE Read Local Resolvable Address
+		ok = c.localResolvable()
 	case 0x2008: // LE Set Advertising Data
 		c.mu.Lock()
 		if len(p) > 0 && int(p[0]) < len(p) {

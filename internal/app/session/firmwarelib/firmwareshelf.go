@@ -2,6 +2,7 @@ package firmwarelib
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -353,7 +354,12 @@ func lineRow(l shelfLine, name string, read bool) map[string]any {
 	for i, b := range l.builds {
 		row := map[string]any{"version": b.Version, "label": b.label, "role": b.LibraryRole(), "board": boardOf(b),
 			"released": b.Released, "pre": b.Pre, "newest": i == n && read, "bytes": b.Bytes, "on_disk": b.onDisk,
-			"in_use": b.inUse, "path": b.Path, "url": b.URL, "file": b.File, "sha256": b.SHA256, "runs": b.Runs, "why": b.Why}
+			"in_use": b.inUse, "path": b.Path, "bootloader": ownBootloader(b.Path), "url": b.URL, "file": b.File, "sha256": b.SHA256, "runs": b.Runs, "why": b.Why}
+		if b.Source != ownSource && b.Runs != sources.RunsHere {
+			// What to say about the program rather than about this one build.
+			row["called"], row["brings_bootloader"] = b.Called, b.Bootloader != nil
+			row["published"], row["needs_bootloader"], row["needs_card"] = b.Board, b.Needs.Bootloader, b.Needs.CardRequired
+		}
 		if b.fetch != nil && !b.onDisk {
 			row["fetch"] = b.fetch
 		}
@@ -412,4 +418,16 @@ func deviceRows(all []shelfBuild) []map[string]any {
 		out = append(out, map[string]any{"device": n, "runs_here": r.runs, "builds": r.builds, "on_disk": r.onDisk, "in_use": r.inUse})
 	}
 	return out
+}
+
+// ownBootloader is the bootloader somebody chose for a build, or one its
+// publisher sends with it, by its file's name; "" is the usual one.
+func ownBootloader(path string) string {
+	if path == "" {
+		return ""
+	}
+	if b := firmware.LoadBuildSettings(path).Bootloader; b != "" {
+		return filepath.Base(b)
+	}
+	return ""
 }

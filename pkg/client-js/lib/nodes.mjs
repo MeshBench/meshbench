@@ -419,6 +419,11 @@ export class Node {
    *  reflashing the factory image does. What the firmware stored is kept. */
   async restore_bootloader() { await this._wb.call("node.bootloader_restore", { node: this.name }); }
 
+  /** Restart this node with its build behind the bootloader in the file at
+   *  path, a .zip update package or a .hex with the SoftDevice in it. An empty
+   *  path takes a chosen one away. The choice belongs to the build. */
+  async use_bootloader(path = "") { await this._wb.call("node.bootloader_use", { node: this.name, path: String(path) }); }
+
   /** Read, or with `launch` set, this node's own command line and wiring for
    *  a build that is a program for a Linux board: an object of args, env,
    *  spidev, gpiochip, dio1, busy, nss and reset, or false to go back to the

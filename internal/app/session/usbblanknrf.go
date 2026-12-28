@@ -43,6 +43,9 @@ func (t *touch) lines(dtr, _ bool) {
 // channel it travels on is restarted into its bootloader instead, which is
 // what the firmware would have done, only as slowly as a whole new machine.
 func (s *Sim) touchUSB(name string, restart func(download bool)) {
+	if spec, ok := s.nodeByName(name); ok {
+		noteTouch(name, spec.Firmware.Version+" "+spec.Firmware.Board)
+	}
 	n, found := s.liveEngine().NodeByName(name)
 	if found && n.Firmware != nil {
 		if p, ok := n.Firmware.Backend.(interface{ TouchUSB() error }); ok && p.TouchUSB() == nil {
@@ -59,7 +62,7 @@ func flashedNRF52(dir string) (flashed, string, error) {
 	if !ok {
 		return flashed{}, "nothing has been flashed onto it yet: the bootloader records an application only once a flasher's update has finished", nil
 	}
-	return flashed{img: img, base: base}, "", nil
+	return flashed{img: img, base: base, dir: dir}, "", nil
 }
 
 // forgetFlash makes a board out of the box: whatever a board of this name
@@ -67,6 +70,9 @@ func flashedNRF52(dir string) (flashed, string, error) {
 // does not.
 func forgetFlash(dir string) {
 	_ = os.Remove(filepath.Join(dir, "flash.bin.src"))
+	_ = os.Remove(filepath.Join(dir, touchMark))
+	// And whatever bootloader it was given in place of its maker's.
+	_ = os.Remove(filepath.Join(dir, "board.bin"))
 	kept, _ := filepath.Glob(filepath.Join(dir, "flash-*.bin"))
 	for _, f := range kept {
 		_ = os.Remove(f)

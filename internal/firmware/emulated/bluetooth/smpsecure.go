@@ -26,13 +26,12 @@ const (
 // Part H, 2.3.5.6.3): an elliptic curve key agreement, then the board's PIN
 // proved a bit at a time, so neither side learns it from a wrong guess. It
 // returns the long-term key that encrypts the link.
-func (s *smp) PairSecure(passkey uint32) ([16]byte, error) {
+func (s *smp) PairSecure(ask Passkey) ([16]byte, error) {
 	var none [16]byte
 	// Bonding, as a phone asks: Zephyr's host refuses a pairing that is not
 	// to be remembered, and no key is asked for beyond the one this makes.
 	req := []byte{smpPairingReq, 0x02, 0x00, authBond | authMITM | authSecure, 16, 0x00, 0x00}
-	s.say(req)
-	pres, err := s.expect(smpPairingRsp)
+	pres, err := s.begin(req)
 	if err != nil {
 		return none, err
 	}
@@ -58,6 +57,10 @@ func (s *smp) PairSecure(passkey uint32) ([16]byte, error) {
 		return none, errors.New("bluetooth: the board's public key is not on the curve")
 	}
 	shared, err := key.ECDH(peer)
+	if err != nil {
+		return none, err
+	}
+	passkey, err := s.ask(ask)
 	if err != nil {
 		return none, err
 	}

@@ -13,7 +13,7 @@ export type Supply = { slots: number; holder: string; parallel: boolean; solar: 
 export type Profile = {
   board: string; vendor: string; mcu: string; what: string; screen?: string;
   lamps: string[] | null; buttons: string[] | null; button_pins: number[] | null;
-  touch?: boolean; keyboard?: boolean; wiring?: Record<string, string>;
+  touch?: boolean; ball?: number[]; bootloader?: 'image' | 'maker' | 'none'; no_blank?: string; keyboard?: boolean; wiring?: Record<string, string>;
   power_measured: boolean; charge_efficiency: number; supply?: Supply;
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];
@@ -102,8 +102,6 @@ export function boardsFor(k: string) {
 
 export const boardLabel = (board?: string) => DEVICES.find(d => d.board === board)?.name ?? boardWords(board ?? '');
 
-// runOn puts a node on a board. Past MAX_BOARDS the earliest other node on
-// one goes back to this computer, and says so.
 // MAX_BOARDS is how many emulated boards run at once: each is a whole
 // emulator at about real time, and two is what a side-by-side comparison
 // needs without taking an ordinary machine down.
@@ -120,11 +118,22 @@ async function pick(board: string, role: string, wanted: () => boolean) {
   }
 }
 
-export function runOn(n: BNode, board: string) {
+// seat makes n that board, with its picture, and no build chosen yet. Over the
+// number of boards run at once, the first of the others goes back.
+export function seat(n: BNode, board: string) {
   const others = MB.nodes.filter(o => o !== n && o.board);
   for (const o of others.slice(0, Math.max(0, others.length - (MAX_BOARDS - 1)))) { o.board = undefined; o.bbuild = undefined; toast(`${o.name} is back on this computer: ${MAX_BOARDS} emulated boards run at once at most.`); }
   n.board = board;
   n.bbuild = undefined; n.brole = undefined;
+  const d = DEVICES.find(x => x.board === board);
+  const lit = !d && !!profileOf(board)?.screen;
+  n.dev = d?.id ?? (lit ? BOARD_DEV + board : undefined);
+  n.devOpen = d ? d.screen !== 'led' : lit;
+}
+
+// runOn puts a node on a board, on the build the session picks for it.
+export function runOn(n: BNode, board: string) {
+  seat(n, board);
   // Which build it runs is the session's choice, the same one a script gets.
   // Not on disk: offer it, so the node runs on the board it shows; declined,
   // it stays on this computer rather than showing a board it is not running on.
@@ -139,10 +148,6 @@ export function runOn(n: BNode, board: string) {
       else if (!ok && n.board === board && !n.bbuild) { n.board = undefined; n.dev = undefined; toast(`${n.name} stays on this computer.`); }
     });
   });
-  const d = DEVICES.find(x => x.board === board);
-  const lit = !d && !!profileOf(board)?.screen;
-  n.dev = d?.id ?? (lit ? BOARD_DEV + board : undefined);
-  n.devOpen = d ? d.screen !== 'led' : lit;
 }
 
 // pairBoards puts a comparison's two repeaters on the same board with

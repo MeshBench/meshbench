@@ -21,10 +21,32 @@ class FirmwareSources:
         self._wb.call("firmware.sources.check", {"source": source} if source else {})
 
     def add_source(self, where: str, name: str = "") -> str:
-        """Add a GitHub owner/name or a folder; returns its id."""
+        """Add a GitHub owner/name, a web page or a folder; returns its id."""
         return (
             self._wb.call("firmware.source.add", {"where": where, "name": name}) or {}
         ).get("id", "")
+
+    def edit_source(self, source: str, **changes: str | bool) -> None:
+        """Change a source: where, name, note or pre (its pre-releases).
+        What is left out stays. reset=True puts a listed one back."""
+        self._wb.call("firmware.source.edit", {"source": source, **changes})
+
+    def source_names(self, source: str) -> list[dict]:
+        """Every name a source publishes under, and the board each is."""
+        got = self._wb.call("firmware.source.names", {"source": source}) or {}
+        return list(got.get("names") or [])
+
+    def match_boards(self, source: str, matches: list[dict]) -> None:
+        """Say which board each name is: [{"name": "t-deck", "device":
+        "LilyGo_TDeck"}]. Takes the place of the whole list."""
+        self._wb.call("firmware.source.edit", {"source": source, "matches": matches})
+
+    def source_needs(self, source: str, name: str, **needs: str | bool) -> None:
+        """Say what a source's builds for a board need: role and variant
+        pick the program, then device, bootloader or card_required."""
+        self._wb.call(
+            "firmware.source.needs", {"source": source, "name": name, **needs}
+        )
 
     def remove_source(self, source: str) -> None:
         """Take away a source that was added. A listed one stays."""

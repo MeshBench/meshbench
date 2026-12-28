@@ -27,6 +27,8 @@ type btSet struct {
 	// task is the controller task's stack, priority and wait where the
 	// framework's are not ESP-IDF's, as the device's own settings.
 	task string
+	// direct is the controller's own calls rather than ESP-IDF's.
+	direct bool
 }
 
 func btSets() ([]btSet, error) {
@@ -34,6 +36,7 @@ func btSets() ([]btSet, error) {
 		Chip      string `json:"chip"`
 		Framework string `json:"framework"`
 		Task      *struct{ Stack, Prio, Wait int }
+		Direct    bool
 		Functions map[string]struct {
 			Addr uint32 `json:"addr"`
 			Code string `json:"code"`
@@ -45,7 +48,7 @@ func btSets() ([]btSet, error) {
 	}
 	sets := make([]btSet, 0, len(raw))
 	for _, r := range raw {
-		s := btSet{chip: r.Chip, framework: r.Framework, functions: map[string]btSignature{}}
+		s := btSet{chip: r.Chip, framework: r.Framework, direct: r.Direct, functions: map[string]btSignature{}}
 		if t := r.Task; t != nil {
 			s.task = fmt.Sprintf(";task_stack=%d;task_prio=%d;task_wait=%d", t.Stack, t.Prio, t.Wait)
 		}
@@ -112,7 +115,8 @@ func btControllerHooks(flash []byte, chip string) (string, error) {
 			sort.Strings(names)
 			pairs := make([]string, 0, len(names))
 			for _, name := range names {
-				pairs = append(pairs, fmt.Sprintf("%s=%#x", name, found[name]))
+				hook, _, _ := strings.Cut(name, ":")
+				pairs = append(pairs, fmt.Sprintf("%s=%#x", hook, found[name]))
 			}
 			return strings.Join(pairs, ";") + set.task, nil
 		}
@@ -121,6 +125,9 @@ func btControllerHooks(flash []byte, chip string) (string, error) {
 }
 
 func (s btSet) find(segs []segment) (map[string]uint32, bool) {
+	if s.direct {
+		return s.findDirect(segs)
+	}
 	found := map[string]uint32{}
 	lo, hi := ^uint32(0), uint32(0)
 	for _, name := range btAnchors {
@@ -163,6 +170,28 @@ func (s btSet) find(segs []segment) (map[string]uint32, bool) {
 	was := apart(s.functions[btTasks[0]].addr, s.functions[btTasks[1]].addr)
 	if was <= btTaskSpread && apart(found[btTasks[0]], found[btTasks[1]]) > btTaskSpread {
 		return nil, false
+	}
+	return found, true
+}
+
+// btDirectNeeded is what a build that drives the controller itself has to have.
+// The rest are settings a linker drops from a build that never changes them.
+var btDirectNeeded = []string{"osi_register", "init", "enable", "check_send_available", "send_packet", "register_callback"}
+
+// findDirect finds the controller's own calls. They are one vendor library's,
+// the same bytes in every build, so each is looked for on its own, across the
+// whole image: the linker of a Rust build keeps no two of them together.
+func (s btSet) findDirect(segs []segment) (map[string]uint32, bool) {
+	found := map[string]uint32{}
+	for name, sig := range s.functions {
+		if at, ok := longestUnique(segs, sig, 0, ^uint32(0)); ok {
+			found[name] = at
+		}
+	}
+	for _, name := range btDirectNeeded {
+		if _, ok := found[name]; !ok {
+			return nil, false
+		}
 	}
 	return found, true
 }

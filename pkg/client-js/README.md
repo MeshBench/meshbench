@@ -213,4 +213,4 @@ Python examples one for one.
 A number this prints is a simulated number, kinder than the air, exactly as it
 is from the application. The limits travel with it - `wb.provenance()` is the
 line to print above any number a script emits - see
-[what it does not do](https://meshbench.github.io/docs/what-it-does-not-do.html).
+[what it does not do](https://meshbench.github.io/docs/3/what-it-does-not-do.html).

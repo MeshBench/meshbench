@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/firmware"
 )
 
 // pollEvery is how often a watched build's file is looked at: a stat, which
@@ -45,13 +46,35 @@ func poll(st *state.Store) {
 	}
 }
 
+// filesNow is a build's files as they are now, taken together: a change to
+// either moves the newest of their times. False while one is not there.
+func filesNow(files ...string) (seen, bool) {
+	var now seen
+	for _, f := range files {
+		if f == "" {
+			continue
+		}
+		fi, err := os.Stat(f)
+		if err != nil {
+			return seen{}, false
+		}
+		now.size += fi.Size()
+		if fi.ModTime().After(now.mod) {
+			now.mod = fi.ModTime()
+		}
+	}
+	return now, true
+}
+
 func look(st *state.Store, b map[string]any, last map[string]seen) {
-	src, _ := b["source"].(string)
-	fi, err := os.Stat(src)
-	if err != nil {
+	var set firmware.BuildSettings
+	set.Source, _ = b["source"].(string)
+	set.BootloaderSource, _ = b["bootloader_source"].(string)
+	src := takenFrom(set.Source, set)
+	now, ok := filesNow(set.Source, set.BootloaderSource)
+	if !ok {
 		return
 	}
-	now := seen{size: fi.Size(), mod: fi.ModTime()}
 	was, known := last[src]
 	last[src] = now
 	switch {
@@ -64,7 +87,7 @@ func look(st *state.Store, b map[string]any, last map[string]seen) {
 	}
 	now.settled = true
 	last[src] = now
-	sum, err := fileSum(src)
+	sum, err := set.Sum()
 	if want, _ := b["source_sum"].(string); err != nil || sum == want {
 		return
 	}

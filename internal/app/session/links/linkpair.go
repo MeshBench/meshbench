@@ -15,9 +15,6 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
-	"github.com/MeshBench/meshbench/internal/rf/terrain"
-	"github.com/MeshBench/meshbench/internal/study/linkbudget"
-	"github.com/MeshBench/meshbench/internal/study/pathview"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -104,78 +101,18 @@ type pairResult struct {
 	budgets []state.Budget
 }
 
-// pairProfile computes the cut-through and both margins for a pair on a
-// worker. Everything the worker needs is captured here, on the store's
-// goroutine, so it reads no Sim state of its own.
+// pairProfile answers for one pair on a worker.
 func pairProfile(s *session.Sim, st *state.Store, a, b pairEnd) {
-	freq := s.FreqMHz()
-	assumedFreq := ""
-	if freq <= 0 {
-		// Two places can be asked about before any scenario is loaded; the
-		// band is assumed and said, rather than refused.
-		freq = 868
-		assumedFreq = ", 868 MHz assumed"
-	}
-	terr := s.Terrain()
-	excess := s.ExcessLossDB()
-	built, priced := s.BuildingLoss(terr, freq), s.Environment() != nil
-	pin, pinned := session.PinnedLoss(s.PinnedLinks(), a.n.Name, b.n.Name)
-	_, errA := nodeEnd(s, a.n.Name)
-	_, errB := nodeEnd(s, b.n.Name)
-	pinnable := errA == nil && errB == nil
+	ask := askPair(s, a, b)
 	go func() {
 		ctx := context.Background()
-		cut, err := pathview.Analyse(terr,
-			a.n.Position.Lat, a.n.Position.Lon, a.n.HeightAGLm,
-			b.n.Position.Lat, b.n.Position.Lon, b.n.HeightAGLm, freq, 256)
+		r, err := ask.work()
 		if err != nil {
 			_, _ = st.Do(ctx, "link.pair_set", (*pairResult)(nil))
 			_, _ = st.Do(ctx, "ui.said", "link: "+err.Error())
 			return
 		}
-		pts := make([]terrain.Point, 0, len(cut.Samples))
-		for _, sm := range cut.Samples {
-			pts = append(pts, terrain.Point{DistM: sm.DistM, HeightM: sm.GroundM})
-		}
-		// The margins come from exactly the model the chart draws - free
-		// space plus the Bullington edges plus the calibrated excess, and the
-		// buildings where some are loaded - so
-		// the picture and the numbers cannot tell different stories.
-		loss := terrain.FSPLdB(cut.DistanceKm, freq) +
-			terrain.MultiEdgeLossDB(pts, a.n.HeightAGLm, b.n.HeightAGLm, freq) +
-			excess + built(
-			[3]float64{a.n.Position.Lat, a.n.Position.Lon, a.n.HeightAGLm},
-			[3]float64{b.n.Position.Lat, b.n.Position.Lon, b.n.HeightAGLm})
-		model := loss
-		if pinned {
-			// The engine runs this pair on the measurement, so the margins
-			// the panel shows are the ones the simulation will use.
-			loss = pin.LossDB
-		}
-		ab := linkbudget.OneWayDB(a.n, b.n, loss)
-		ba := linkbudget.OneWayDB(b.n, a.n, loss)
-		p := session.StateProfile(cut, a.label, b.label, ab, ba,
-			a.n.HeightAGLm, b.n.HeightAGLm, freq)
-		ground := "no buildings"
-		if priced {
-			ground = "terrain and buildings"
-		}
-		p.Assumed = fmt.Sprintf(
-			"%s + %.1f dB excess, default noise floor%s", ground, excess, assumedFreq)
-		p.Pinnable = pinnable
-		if pinned {
-			p.Pinned, p.PinnedDB, p.ModelDB, p.PinnedNote = true, pin.LossDB, model, pin.Note
-			p.Assumed = fmt.Sprintf("a measured path loss, default noise floor%s", assumedFreq)
-		}
-		_, _ = st.Do(ctx, "link.pair_set", &pairResult{
-			profile: p,
-			budgets: []state.Budget{
-				{From: a.label, To: b.label, MarginDB: ab,
-					Terms: session.TermsOf(linkbudget.Terms(a.n, b.n, loss))},
-				{From: b.label, To: a.label, MarginDB: ba,
-					Terms: session.TermsOf(linkbudget.Terms(b.n, a.n, loss))},
-			},
-		})
+		_, _ = st.Do(ctx, "link.pair_set", r)
 	}()
 }
 
@@ -253,27 +190,33 @@ func registerLinkResult(st *state.Store, _ *session.Sim) {
 				"no link has been analysed yet: ask for one with link.pair or " +
 					"link.profile, then read it here")
 		}
-		out := map[string]any{
-			"from": p.From, "to": p.To, "km": p.DistanceKm,
-			// The two margins from the profile itself, which always agree
-			// with its ends. w.Budgets is written by link.pair and not by
-			// link.profile, so it can be empty after the selection route and
-			// stale after a different pair - and a breakdown for one link
-			// under the headline of another is two answers reported as one.
-			"a_to_b_db": p.AtoB, "b_to_a_db": p.BtoA,
-			"verdict": p.Verdict, "assumed": p.Assumed,
-			"edges": len(p.Edges), "samples": len(p.Samples),
-			"worst_at_km": p.Worst.DistM / 1000,
-			"cut":         cutOf(p),
-		}
-		if dirs := budgetsFor(p, w.Budgets); dirs != nil {
-			out["directions"] = dirs
-		} else {
-			out["note"] = "the per-term breakdown is computed by link.pair; " +
-				"the two margins above are the profile's own"
-		}
-		return out, nil
+		return resultOf(p, w.Budgets), nil
 	})
+}
+
+// resultOf is one analysed link as link.result answers it, and as each hop of
+// link.chain_result does.
+func resultOf(p *state.Profile, budgets []state.Budget) map[string]any {
+	out := map[string]any{
+		"from": p.From, "to": p.To, "km": p.DistanceKm,
+		// The two margins from the profile itself, which always agree
+		// with its ends. The snapshot's budgets are written by link.pair and not by
+		// link.profile, so it can be empty after the selection route and
+		// stale after a different pair - and a breakdown for one link
+		// under the headline of another is two answers reported as one.
+		"a_to_b_db": p.AtoB, "b_to_a_db": p.BtoA,
+		"verdict": p.Verdict, "assumed": p.Assumed,
+		"edges": len(p.Edges), "samples": len(p.Samples),
+		"worst_at_km": p.Worst.DistM / 1000,
+		"cut":         cutOf(p),
+	}
+	if dirs := budgetsFor(p, budgets); dirs != nil {
+		out["directions"] = dirs
+	} else {
+		out["note"] = "the per-term breakdown is computed by link.pair; " +
+			"the two margins above are the profile's own"
+	}
+	return out
 }
 
 // budgetsFor is the per-direction breakdown for exactly this profile, or nil
@@ -317,5 +260,5 @@ func cutOf(p *state.Profile) map[string]any {
 	}
 	return map[string]any{"samples": samples, "edges": edges, "low_m": p.LowM, "high_m": p.HighM,
 		"worst": map[string]any{"dist_m": p.Worst.DistM, "clearance_m": p.Worst.ClearanceM,
-			"fresnel_pct": p.Worst.FresnelPct, "blocked": p.Worst.Blocked}}
+			"fresnel_pct": p.Worst.FresnelPct, "blocked": p.Worst.Blocked, "grazing": p.Worst.Grazing}}
 }

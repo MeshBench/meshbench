@@ -7,8 +7,8 @@
   import { B, BB } from './api';
   import { bestCase } from './bestcase';
   import { bar, percent } from './scale';
-  import { BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
-  import { MT, GROUPS, fitAll, theMap } from './maptool.svelte';
+  import { AWAY, BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
+  import { ASKED, MT, GROUPS, fitAll, theMap } from './maptool.svelte';
   import { RT } from './routing.svelte';
   import { picture } from './mapshot';
   import { pickSave } from './parts.svelte';
@@ -23,8 +23,8 @@
 
   let { solo, layersOf }: { solo: boolean; layersOf: () => HTMLElement } = $props();
   const scale = $derived(bar(MT.zoom, MT.lat, 90));
-  const zoomBy = (by: number) => theMap()?.easeTo({ zoom: MT.zoom + by });
-  const zoomTo = (pc: number) => theMap()?.easeTo({ zoom: MT.whole + Math.log2(pc / 100) });
+  const zoomBy = (by: number) => theMap()?.easeTo({ zoom: MT.zoom + by }, ASKED);
+  const zoomTo = (pc: number) => theMap()?.easeTo({ zoom: MT.whole + Math.log2(pc / 100) }, ASKED);
   const zooms = (): Item[] => [
     { label: 'Fit the network', act: fitAll }, { rule: true },
     ...[50, 100, 200, 400, 800].map(p => ({ label: `${p}%`, on: percent(MT.zoom, MT.whole) === p, act: () => zoomTo(p) })),
@@ -72,7 +72,7 @@
   <s></s>
   {#each Object.keys(MT.layers) as k}<button type="button" class="i" aria-pressed={MT.layers[k]} aria-label={k} title="{k}: {LAYER_TIPS[k] ?? ''}" onclick={() => flip(k)}><Icon name={k.toLowerCase()} size={15} /></button>{/each}
   <MenuButton items={styles} label="Map style" tip="What is drawn under the network" cls="stripm"><Icon name="map" size={15} /> <span class="t">{STYLES[BM.style][0]}</span> ▾</MenuButton>
-  {#if BM.away}<span class="say warn" title="The background map cannot be reached. Nodes, links and results do not need it.">No background map</span><button type="button" class="stripm lk" onclick={() => BM.asked++}>Try again</button>{/if}
+  {#if BM.away}<span class="say warn" title={AWAY[BM.away][1]}>{AWAY[BM.away][0]}</span><button type="button" class="stripm lk" onclick={() => BM.asked++}>Try again</button>{/if}
   <s></s>
   <span class="popw" use:dismiss={() => (filtering = false)}>
     <button type="button" class="stripm" class:lit={shown !== 'All nodes'} aria-expanded={filtering} title="Which nodes are drawn at full strength; the rest are dimmed" onclick={() => (filtering = !filtering)}><Icon name="filter" size={14} /> <span class="cut">{shown}</span> ▾</button>
@@ -85,8 +85,8 @@
       </div>
     {/if}
   </span>
-  {#if MT.layers.Coverage && MT.coverage}<span class="say chip" title="{MT.coverage}. Best case: {bestCase(D.view)}."><span class="cut">{MT.coverage}</span><GetHills small /><button type="button" aria-label="Clear the coverage" title="Clear the coverage" onclick={() => run('coverage.clear')}>×</button></span>{/if}
-  {#if RT.pair}
+  {#if MT.coverage}<span class="say chip" title="{MT.coverage}. Best case: {bestCase(D.view)}."><span class="cut">{MT.coverage}</span><GetHills small /><button type="button" title="{MT.layers.Coverage ? 'Hides the coverage and keeps it, so it can be shown again' : 'Puts the coverage back on the map'}" onclick={() => flip('Coverage')}>{MT.layers.Coverage ? 'Hide' : 'Show'}</button><button type="button" aria-label="Clear the coverage" title="Clear the coverage" onclick={() => run('coverage.clear')}>×</button></span>{/if}
+  {#if RT.pair && !S.routesListed}
     <button type="button" class="stripm lit" aria-expanded={routing} title="Routes from {RT.pair[0]} to {RT.pair[1]}" onclick={() => (routing = !routing)}><Icon name="routes" size={14} /> {RT.busy ? 'Finding routes…' : `${RT.list.length} ${RT.list.length === 1 ? 'route' : 'routes'}`} ▾</button>
     {#if routing}<div class="pop routes" role="region" aria-label="Routes"><RouteList /></div>{/if}
   {/if}
@@ -107,6 +107,7 @@
   s{width:1px;height:16px;background:var(--line2);margin:0 5px;flex:none}
   .scale{flex:none;border:1px solid var(--dim);border-top:0;font-size:10.5px;line-height:11px;text-align:center;margin:0 6px 0 8px}
   .say{display:inline-flex;align-items:center;gap:8px;overflow:hidden}.grow{flex:1;padding:0 6px;color:var(--ink)}
+  .chip{flex:0 1 auto;min-width:290px}.chip .cut{flex:0 1 180px;min-width:0}.chip :global(button){flex:none}
   .chip button{border:0;background:none;color:var(--dim);padding:0}
   .cut{max-width:200px;overflow:hidden;text-overflow:ellipsis}
   .tight .t,.tight .scale{display:none}.tight .cut{max-width:90px}.tight .credit{max-width:60px}.tight s{margin:0 1px}

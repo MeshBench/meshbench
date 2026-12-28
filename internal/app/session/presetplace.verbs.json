@@ -75,6 +75,11 @@
         "name": "node",
         "type": "string",
         "what": "one node to move, named rather than passed bare; absent moves every node in the network"
+      },
+      {
+        "name": "nodes",
+        "type": "array",
+        "what": "several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call"
       }
     ],
     "returns": [

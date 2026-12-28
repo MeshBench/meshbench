@@ -91,3 +91,34 @@ func TestCoverageResolutionGovernsTheGrid(t *testing.T) {
 		t.Fatalf("out-of-range resolution gives %d, want the default", got)
 	}
 }
+
+// The raster stopped in a straight line at the study area's border, and a
+// repeater outside it drew nothing.
+func TestARasterReachesRoundEveryStation(t *testing.T) {
+	out := nodeAt("out", scenario.SimpleRepeater, 54.3, -4.4)
+	in := nodeAt("in", scenario.SimpleRepeater, 57, -4)
+	south, north, west, east := roundStations(54.6, 61, -9, 0, []scenario.Node{out, in})
+	if km := (54.3 - south) * 111.32; km < reachKm-0.1 {
+		t.Errorf("the picture stops %.0f km south of a repeater outside the study area", km)
+	}
+	if north != 61 || west != -9 || east != 0 {
+		t.Errorf("the rest of the study area moved: %v %v %v", north, west, east)
+	}
+}
+
+// A sharp raster runs for minutes, and nothing stopped one.
+func TestGroundIsSilentOnceItsRasterIsStopped(t *testing.T) {
+	stop := false
+	g := untilStopped{hill{}, func() bool { return stop }}
+	if _, ok := g.ElevationM(56, -4); !ok {
+		t.Fatal("no ground before it was stopped")
+	}
+	stop = true
+	if _, ok := g.ElevationM(56, -4); ok {
+		t.Error("still sampling after it was stopped")
+	}
+}
+
+type hill struct{}
+
+func (hill) ElevationM(_, _ float64) (float64, bool) { return 100, true }

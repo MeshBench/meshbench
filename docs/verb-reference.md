@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 358 verbs: 305 a script may call and
-53 the workbench calls on itself, which the socket refuses. Of those,
-358 say what they are for and 0 do not yet; the ones that
+The store registers 366 verbs: 312 a script may call and
+54 the workbench calls on itself, which the socket refuses. Of those,
+366 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -527,9 +527,9 @@ Say which bootloader and SoftDevice the board holds, and where they came from.
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the emulated nRF52 node |
+| `node` | string | required, primary | the emulated node |
 
-**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record, and is empty on an ESP32, which has none. `from` is `image` for the one in an ESP32 build's own image, `maker` for an nRF52 board's own bootloader file, `update` for one an update or a flashing tool installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated board.
 
 **Example**
 
@@ -543,15 +543,15 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `node.bootloader_restore`
 
-Put the maker's bootloader and SoftDevice back on the board.
+Put the usual bootloader back on the board: an nRF52's maker's with its SoftDevice, or the one an ESP32's build has.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the emulated nRF52 node |
+| `node` | string | required, primary | the emulated node |
 
-**Answers** `node`, `restored`. Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `restored`. Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated board.
 
 **Example**
 
@@ -562,6 +562,29 @@ Put the maker's bootloader and SoftDevice back on the board.
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.restore_bootloader()`
+
+### `node.bootloader_use`
+
+Run the build a node is on behind a bootloader of your own, for a firmware that does not run behind the maker's.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated node |
+| `path` | string | optional | the bootloader: for an nRF52 the .zip update package or the .hex its maker publishes, with the SoftDevice in it; for an ESP32 the bootloader.bin its build makes. Absent or empty takes a chosen one away. Refused where it holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip |
+
+**Answers** `node`, `chosen`. Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated board.
+
+**Example**
+
+```json
+{"id":1,"method":"node.bootloader_use","params":{"node":"West Lomond","path":"/home/me/fleet_bootloader_signed.zip"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.use_bootloader(path)`
 
 ### `node.card`
 
@@ -1218,6 +1241,7 @@ Choose and aim the antenna on one node, on a kind, or on every node.
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | optional | one node; absent means every node the other filters leave |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 | `kind` | string | optional | only nodes of this scenario kind |
 | `pattern` | string | optional | isotropic, dipole, collinear or yagi |
 | `gain_dbi_peak` | number | optional | the headline gain, for a collinear or a yagi |
@@ -1423,6 +1447,7 @@ Say which regions a node holds, which is how a node placed by hand is given what
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | optional, primary | the one node to set, matched on the whole name; absent, every node in the scenario is set, and a name that matches nothing sets nothing and is not refused |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 | `regions` | array | optional | the regions the node is to hold, as strings; absent or not a list of strings leaves the node holding none, which is a clear rather than a call that did nothing |
 
 **Answers** `nodes`, `regions`, `live`. `nodes` is how many were written to, which is 0 when the name matched nothing. What is given replaces what a node held rather than adding to it. `live` is how many of them were already running firmware and so were re-provisioned over their console then and there, rather than only at their next start: a region set on a running node used to reach the scenario and the map and never the node.
@@ -1522,7 +1547,7 @@ Recompute every node's counters now rather than at the next tick, and answer wit
 
 **Takes** nothing.
 
-**Answers** `nodes`, `stats`. `nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. Each is absent where there is nothing to say. `firmware` is the build the node is pinned to: an update the board took over Bluetooth or over the air is not in it, and asking the board its version is what says so. A session with no engine built has no counters to report and answers with none, which is not a failure.
+**Answers** `nodes`, `stats`. `nodes` is how many rows there are and `stats` is the rows. Each row carries `airtime_ms`, cumulative over the run, and `duty_cycle_pct` over the run's whole length, the same numbers as the Scores panel; a node the engine has no score for has neither. An emulated board that reports its own clock carries `firmware_clock`, `{lockstep, ratio, behind}`: `ratio` is how fast the firmware's clock has run against the engine's, and `behind` marks a board running free far enough behind that its timers no longer mean what the firmware meant; a board that does not report it has none. A row carries `unsaved`, the region lines typed at that node and not yet saved with `region save`, and `lost`, those a restart has since thrown away; `running_firmware` names the build its process is still running where a different one has been pinned. `flashed` is true on a board running what was written to it over its USB cable rather than the build it was given. Each is absent where there is nothing to say. `firmware` is the build the node is pinned to: an update the board took over Bluetooth or over the air is not in it, and asking the board its version is what says so. A session with no engine built has no counters to report and answers with none, which is not a failure.
 
 **Example** - read every node's state and counters
 
@@ -1561,9 +1586,10 @@ Connect the workbench to a running board's Bluetooth the way a phone would, pair
 | parameter | type | | what |
 |---|---|---|---|
 | `node` | string | required, primary | the board to connect to; refused when absent, when the node is not running, when it is already connected or connecting, or when its build has no Bluetooth, or (on an ESP32 board) its build's Bluetooth controller is not one the workbench can find |
-| `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
+| `pin` | string | optional | the six-digit PIN to pair with: the one on the board's screen, which MeshCore draws at random each boot when a display is fitted, or the build's own where it has none. Absent, with `ask` off, connects without pairing, which a MeshCore companion answers by refusing its serial service; a PIN that is not six digits is refused |
+| `ask` | bool | optional | where no pin is given, pair all the same and wait for `bluetooth.pin` once the board shows its PIN, as a phone does. For a firmware that draws a new PIN for every pairing, which nobody can know before it starts |
 
-**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. A wrong PIN ends in `state` failed with the board's own reason.
+**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the connection is started, with `state` connecting: waiting for an advert, pairing and opening the serial service take seconds of the board's time, and `bluetooth.state` follows them. Once `state` is open, the board's companion is the node's companion, so `bench.serve` over TCP, a serial port or USB, and the companion tab, all reach it over Bluetooth. With `ask`, `state` is pin while the board shows its PIN and waits for `bluetooth.pin`; a board gives up after about thirty seconds of its own time, which ends it in failed. A wrong PIN ends in `state` failed with the board's own reason.
 
 **Example** - pair with a board's companion and open it
 
@@ -1573,7 +1599,7 @@ Connect the workbench to a running board's Bluetooth the way a phone would, pair
 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
-**Client** `node.device.connect_bluetooth(pin=None)`
+**Client** `node.device.connect_bluetooth(pin=None)  /  .pair_bluetooth()`
 
 ### `bluetooth.disconnect`
 
@@ -1597,6 +1623,29 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.device.disconnect_bluetooth()`
 
+### `bluetooth.pin`
+
+Type the PIN a board shows while it is pairing, for a connection started with ask.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the board that is waiting; refused when absent, when it has no Bluetooth connection, or when it is not waiting for a PIN |
+| `pin` | string | required | the six digits on the board's screen; anything else is refused |
+
+**Answers** `node`, `state`, `why`, `address`, `paired`. It answers as soon as the PIN is handed over, with `state` pairing or still pin for an instant; `bluetooth.state` follows it to open, or to failed for a wrong one.
+
+**Example** - finish pairing with a board that shows a new PIN each time
+
+```json
+{"id":1,"method":"bluetooth.pin","params":{"node":"Deck","pin":"482910"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.type_bluetooth_pin(pin)`
+
 ### `bluetooth.state`
 
 List the running boards with Bluetooth to connect to, and the workbench's link to each.
@@ -1607,7 +1656,7 @@ List the running boards with Bluetooth to connect to, and the workbench's link t
 |---|---|---|---|
 | `node` | string | optional, primary | only this board; absent lists every one |
 
-**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, open, failed or closed; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.
+**Answers** `count`, `connections`, `paused`. Each board has `node`, `state` (none until the workbench connects, then connecting, pairing, pin while the board shows a PIN and waits for `bluetooth.pin`, open, failed or closed; unknown for a build whose Bluetooth controller MeshBench does not know, with `why`; updating then updated or failed for an update), `why` when it failed, the board's `address` once it advertised, whether it is `paired`, its `board`, whether it has a `companion` on Bluetooth to connect to, by its build's name or by the serial service it advertises, and `update`: ready where it booted through its bootloader and takes `bluetooth.update`, bootloader where Resources can fetch the bootloader it booted without, unknown where MeshBench has none for the board, and empty for a board that updates some other way. During an update `sent` and `total` say how far it has got, in bytes. Every running nRF52 board is listed, and an ESP32 board whose build has Bluetooth. A board that stops, or restarts, ends its connection as failed with the link lost. `paused` is whether the run is paused: every board stands still in one, so a connection waits until it plays. Nothing is refused: no such board answers a count of zero. While an update is going, `left_s` is how many seconds the rest should take at the pace so far, absent until enough has been sent to judge by. After one, `needs_firmware` is true where the package replaced the bootloader or SoftDevice and carried no application, which leaves the board with nothing to run until a build is chosen or sent.
 
 **Example** - see which boards can be connected over Bluetooth, and how each is
 
@@ -3004,16 +3053,16 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.source.add`
 
-Add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included.
+Add a place firmware comes from: a GitHub repository's releases, a publisher's web page of builds, or a folder of builds on this computer, a PlatformIO checkout included.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `where` | string | required, primary | a GitHub owner/name or github.com address, or a folder on this computer; refused when it is neither, when it is a single file, or when it is already a source |
-| `name` | string | optional | what to call it; absent, the repository or the folder's name |
+| `where` | string | required, primary | a GitHub owner/name or github.com address, a web page's address, or a folder on this computer; refused when it is none of them, when it is a single file, or when it is already a source |
+| `name` | string | optional | what to call it; absent, the repository, the page's site or the folder's name |
 
-**Answers** `id`, `name`, `kind`. A GitHub source is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.
+**Answers** `id`, `name`, `kind`. A GitHub source or a page is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.
 
 **Example** - offer whatever a MeshCore checkout has built
 
@@ -3024,6 +3073,34 @@ Add a place firmware comes from: a GitHub repository's releases, or a folder of 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.firmware.add_source(where, name)`
+
+### `firmware.source.edit`
+
+Change a firmware source, one that comes with MeshBench included, or put one of those back as it came.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+| `where` | string | optional | its new address: a GitHub owner/name, a web page or a folder; refused when another source has it, and for MeshCore's own two, whose builds are filed as MeshCore's |
+| `name` | string | optional | what to call it; empty, the repository, the page's site or the folder's name |
+| `note` | string | optional | a few words on what is different about it |
+| `matches` | object | optional | which board each name the source publishes is, taking the place of the whole list: [{name, device, role, variant}]. device is a board's profile name, or none for a name that is no board MeshBench has; role and variant are for a file whose name does not say what program it is. [] goes back to what MeshBench takes the names for; refused for a board there is none of and for one name given twice |
+| `pre` | bool | optional | include its pre-releases |
+| `reset` | bool | optional | put a source that comes with MeshBench back as it came, and ignore the rest; refused for an added one |
+
+**Answers** `id`, `name`, `kind`, `changed`. What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came. firmware.source.names lists the names there are to match.
+
+**Example** - offer jhuebert's pre-releases as well
+
+```json
+{"id":1,"method":"firmware.source.edit","params":{"pre":true,"source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.edit_source(source, **changes)`
 
 ### `firmware.source.fetch`
 
@@ -3037,7 +3114,7 @@ Fetch one build from a source and put it in the library under its label, ready f
 | `file` | string | required | the build's file name, as firmware.builds lists it |
 | `version` | string | optional | which release's, where one file name is in several, as every build for this computer is; absent is the newest |
 
-**Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the digest GitHub published, where it published one; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
+**Answers** `fetching`, `label`, `role`, `device`, `job`. Refused for a build that runs only on real hardware, with the reason firmware.builds gives. The download runs as a job and is checked against the checksum its publisher gives, where it gives one; the application in an nRF52 update package (.zip) is taken out and filed as a .uf2; a build from a folder is copied straight in. Once it lands it is in firmware.library as `role` `label` for `device`, and a node can pin it.
 
 **Example** - run jhuebert's repeater on an emulated Heltec V3
 
@@ -3061,6 +3138,56 @@ Put a fetched build into the library once its download has landed.
 
 **Client** none: a source fetch reporting back to the store
 
+### `firmware.source.names`
+
+List every name a source publishes its builds under, and the board each is taken for.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+
+**Answers** `source`, `names`, `count`. Each name has `device`, the board it is now, `usual`, the one MeshBench takes it for by itself, both empty where there is none, and `set`, whether somebody chose it. `unread` marks a file whose name does not say what program it is: it is offered as a build once firmware.source.edit gives it a device and a role. `files` is how many builds carry the name and `example` one of them. Those somebody chose come first, then those that are no board yet. Read from what the source last answered, so it costs no network.
+
+**Example** - see which of mesh-rs's boards MeshBench knows
+
+```json
+{"id":1,"method":"firmware.source.names","params":"mesh-rs"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.source_names(source)`
+
+### `firmware.source.needs`
+
+Say what one of a source's programs needs on a board, for every build of it fetched from now on.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+| `name` | string | required | the board as the source publishes it, `board` in firmware.builds |
+| `role` | string | optional | the program, such as simple_repeater |
+| `variant` | string | optional | what its name adds, such as ble |
+| `device` | string | optional | the board that name is, for every program published under it, or none; absent leaves it |
+| `bootloader` | string | optional | the file its builds start behind: a .zip or .hex for an nRF52, a bootloader.bin for an ESP32. Empty goes back to the usual one; absent leaves it. Refused where there is no such file or it is the wrong kind for the board |
+| `card_required` | bool | optional | whether a node running it is always given a memory card; absent leaves it |
+
+**Answers** `source`, `name`, `bootloader`, `card_required`. Builds already in the library stay as they are: change one of those with firmware.update. The bootloader is checked against each build as it is fetched, and one that does not go with it is left off and said so on the status line.
+
+**Example** - start every jhuebert repeater for a Heltec V3 behind a bootloader of your own
+
+```json
+{"id":1,"method":"firmware.source.needs","params":{"bootloader":"~/esp/bootloader.bin","name":"Heltec_v3","role":"simple_repeater","source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.source_needs(source, name, **needs)`
+
 ### `firmware.source.remove`
 
 Take an added firmware source off the list.
@@ -3069,7 +3196,7 @@ Take an added firmware source off the list.
 
 | parameter | type | | what |
 |---|---|---|---|
-| `source` | string | required, primary | the source's id; the five that come with MeshBench are refused |
+| `source` | string | required, primary | the source's id; those that come with MeshBench are refused |
 
 **Answers** `removed`. What was read from it is forgotten; builds already fetched from it stay in the library.
 
@@ -3085,11 +3212,11 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.sources`
 
-List the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here.
+List the places firmware comes from - MeshCore's releases, MeshCore built for this computer, the forks, mesh-rs from its own site, and any GitHub repository or folder somebody added - with how many builds each offers and how many of those run here.
 
 **Takes** nothing.
 
-**Answers** `sources`, `count`. Each source has its id, name, kind (github or folder), repo or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
+**Answers** `sources`, `count`. Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether a listed one has been changed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
 
 **Example** - see which sources have been read and what they offer
 
@@ -3103,7 +3230,7 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.sources.check`
 
-Ask GitHub for the newest releases of every GitHub source, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network.
+Ask every publisher for its newest builds, or one, and keep what comes back on this computer; the only firmware-source verb that uses the network.
 
 **Takes**
 
@@ -3111,7 +3238,7 @@ Ask GitHub for the newest releases of every GitHub source, or one, and keep what
 |---|---|---|---|
 | `source` | string | optional | the id of one source to check; absent checks them all |
 
-**Answers** `checking`. `checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with GitHub's reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour.
+**Answers** `checking`. `checking` is the ids now being read. The reading runs in the background: firmware.sources shows `reading` until it lands, and `failed` with the reason if it did not - a repository that is private or not there, or GitHub limiting how often this computer may ask, which passes within the hour, or a page that no longer lists builds MeshBench can read.
 
 **Example** - look for a new jhuebert release
 
@@ -3131,7 +3258,7 @@ Take a source check's answer back onto the session, so firmware.sources stops sa
 
 **Takes** nothing.
 
-**Answers** Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with GitHub's reason.
+**Answers** Handed the source and any error by the check itself, and anything else is refused. It answers nothing; a failure goes to the status line with the reason.
 
 **Client** none: a source check reporting back to the store
 
@@ -3200,6 +3327,7 @@ Rename a build, move it to another board or role, or change how it is run.
 | `linux` | object | optional | run this build for this machine as an unmodified program for a Linux board with an SX1262, under virtual-sx1262's preload library: {args, env, spidev, gpiochip, dio1, busy, nss, reset}. args is its command line, with {data}, {freq_mhz}, {sf}, {bw_khz}, {cr}, {spidev}, {gpiochip}, {dio1}, {busy}, {nss} and {reset} filled in per node; env is extra KEY=value lines. null or false makes it a MeshBench native build again; refused on a board image, and where the four lines are not distinct or a path is missing. Linux computers only for now |
 | `notes` | string | optional | what the next person should know about this build |
 | `symbols` | string | optional | the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF |
+| `bootloader` | string | optional | the bootloader to run the build behind, in place of the usual one. For an nRF52 build, a .zip update package or a .hex, with the SoftDevice in it; for an ESP32 build, the bootloader.bin its own build makes. Empty goes back to the usual one. Refused where the file holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip |
 
 **Answers** `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings`. The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `card_required`, `dialect`, `notes` and `linux` as they now stand. Refused for a build not on this machine, and refused while a node is running it.
 
@@ -3226,7 +3354,7 @@ Take a build again whenever the file it was imported from changes, and restart t
 | `board` | string | optional | its board, where two builds share the label; empty for a build for this machine |
 | `on` | bool | optional | false stops watching; absent or true starts |
 
-**Answers** `version`, `board`, `source`, `watching`. The file is looked at every two seconds. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.
+**Answers** `version`, `board`, `source`, `watching`. The file is looked at every two seconds, and so is the file its bootloader was chosen from, where it has one. A change is taken once the file has stayed the same for one look, so a build being written is not taken half way, and only when its contents differ, so a build that touched its output without changing it restarts nothing. A change made while the workbench was closed is taken when it next opens. Refused for a build not imported from a file on this computer, and for one whose file has gone.
 
 **Example** - keep the bench on the build PlatformIO is writing
 
@@ -3392,6 +3520,7 @@ Type one repeater command at every node at once, or at a filtered subset, and ke
 |---|---|---|---|
 | `command` | string | required, primary | the line to type, exactly as it would be typed at one node's console; blank or whitespace is refused |
 | `node` | string | optional | send to this node alone, matched on the whole name; absent, every node with firmware up is a target |
+| `nodes` | array | optional | send to these nodes, as a list of names; a name this network has not got is refused |
 | `kind` | string | optional | send only to nodes of this kind; absent, kind is not filtered on |
 
 **Answers** `command`, `sent_to`, `replies`, `warning`. The `replies` in this answer are not the replies: they are empty for every node the command reached, and carry a reason only where the send itself failed. A node answers on its own next loop, so the real replies land on the snapshot a second of simulated time later. `warning` appears only for a command that changes what the nodes are, which makes anything already measured a different mesh. It is refused when no node is running firmware.
@@ -3888,6 +4017,7 @@ Put the nodes on one of the community's agreed modem settings, which decides sen
 |---|---|---|---|
 | `preset` | string | optional, primary | the preset's label, exactly as it is listed; a label no preset has is refused, and absent lists the labels instead of changing anything |
 | `node` | string | optional | one node to move, named rather than passed bare; absent moves every node in the network |
+| `nodes` | array | optional | several nodes, as a list of names, changed in one go and measured once; a name this network has not got refuses the whole call |
 
 **Answers** `preset`, `nodes`. `nodes` is how many were moved, and zero is the answer where `node` named nobody. Called with no preset at all it answers instead with `presets`, the labels available. The frequency is part of a preset, so a change rebuilds the engine and remeasures every link on a worker.
 
@@ -4002,7 +4132,7 @@ Keep what was flashed onto the blank board in the firmware library.
 | `role` | string | optional, primary | what was flashed: simple_repeater, companion_radio_usb, companion_radio_ble or simple_room_server; read from the image when left out |
 | `version` | string | optional | the name the build is kept under; flashed- and the date when left out |
 
-**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`. When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds.
+**Answers** `kept`, `why`, `board`, `role`, `version`, `bytes`, `bootloader`. When the board's flash holds an application image it goes into the library under the board, the role and the version, as a merged image from address 0; the board stays on the mesh running it. When only the application was written - a flasher's update, with no bootloader before it, which a blank board cannot start - or nothing yet, kept is false and why says so. Refused when no blank board has been powered up. On an nRF52 board it is the application the bootloader committed, read from the board's kept flash and stored as a UF2 at the address it was linked for, as MeshCore publishes nRF52 builds. A bootloader flashed onto the board in place of its maker's is kept with the build, so every node given the build starts behind it: `bootloader` names it, and is empty where the board still holds its maker's.
 
 **Example** - keep the repeater the web flasher wrote
 
@@ -4342,6 +4472,62 @@ Break the selected node's strongest measured link into the decibels it is made o
 
 Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
 
+### `link.chain`
+
+Work out the line of sight along several nodes in order, each to the next, so a path over a few hills is one answer rather than a pair at a time.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `nodes` | array | required, primary | from 2 to 24 nodes by name, in the order the path takes them; a node following itself is refused, and so is a name this network has not got |
+
+**Answers** `nodes`, `hops`, `note`. It answers as soon as the worker starts, with how many hops there are. Each hop is worked out as link.pair works out one, and link.chain_result reads them. Asking about another chain replaces this one.
+
+**Example** - see whether a message can be handed along three nodes
+
+```json
+{"id":1,"method":"link.chain","params":{"nodes":["Summit Mast","Ridgeback","Lakeside"]}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.links.chain(nodes)`
+
+Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
+
+### `link.chain_result`
+
+Read back the chain link.chain last analysed: every hop's cut-through and margins, and where the chain is weakest.
+
+**Takes** nothing.
+
+**Answers** `nodes`, `busy`, `failed`, `hops`, `km`, `blocked`, `grazing`, `weakest`. `busy` is true until the worker finishes, and `failed` says why where it could not. Each of `hops` is what link.result answers for that pair, with `starts_km`, how far along the chain it begins. `blocked` counts the hops the ground stands in and `grazing` those that only just clear. `weakest` is the lowest margin of any hop in either direction, with `from` and `to` saying which direction that is.
+
+**Example** - find the hop that limits a path
+
+```json
+{"id":1,"method":"link.chain_result","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.links.chain_result()`
+
+Planned, not written: no client defines `wb.links` yet - the link matrix, one pair, and a terrain profile through it. Call the verb itself in the meantime.
+
+### `link.chain_set`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take a finished chain back from the worker, unless another has been asked about since.
+
+**Takes** nothing.
+
+**Answers** Answers nothing.
+
+**Client** none: the chain worker publishing its answer
+
 ### `link.pair`
 
 Answer why two particular places do or do not hear each other, without the engine or a warm link matrix, which are exactly what is missing at the moment somebody points at two masts and asks.
@@ -4444,7 +4630,7 @@ Read back the link the last link.pair or link.profile analysed: the cut-through'
 
 **Takes** nothing.
 
-**Answers** `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`, `cut`. why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right. cut is the cut-through to draw: samples along the path in metres (ground, ground with the earth's curve in it, line of sight, first Fresnel radius), the obstructions with each one's own loss, the height range, and the worst point with its clearance and how much of the Fresnel zone is clear; edges and samples beside it are their counts.
+**Answers** `from`, `to`, `km`, `a_to_b_db`, `b_to_a_db`, `verdict`, `assumed`, `edges`, `samples`, `worst_at_km`, `directions`, `note`, `cut`. why these two hear each other or do not, in both directions - a margin that does not say which direction is wrong even when the arithmetic is right. cut is the cut-through to draw: samples along the path in metres (ground, ground with the earth's curve in it, line of sight, first Fresnel radius), the obstructions with each one's own loss, the height range, and the worst point with its clearance and how much of the Fresnel zone is clear, `blocked` where the ground is above the line and `grazing` where it only just clears; edges and samples beside it are their counts.
 
 **Example** - read back the cut-through and both margins of the link just analysed
 

@@ -154,10 +154,16 @@ type Options struct {
 	// for none. BestServer is handed its own, by station.
 	// Compute calls it from several goroutines at once.
 	BuildingLossDB func(lat, lon, txAslM, rxAslM, distM float64) float64
+	// Stopped says the raster is no longer wanted, asked before each row from
+	// several goroutines at once. The rows left are skipped and what comes back
+	// is not an answer. Nil never stops.
+	Stopped func() bool
 	// RowDone is told as each row is finished, from several goroutines at
 	// once, or nil for nobody asking.
 	RowDone func()
 }
+
+func (o Options) stopped() bool { return o.Stopped != nil && o.Stopped() }
 
 // Compute evaluates a raster.
 //

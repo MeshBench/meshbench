@@ -24,7 +24,7 @@ import (
 // from disk with no server. It is not pinned and hashed like the emulators,
 // because the manual changes on every push and is pages to read, not code to
 // run; a name has to stay inside the site, and the copy has a ceiling.
-const manualSite = "https://meshbench.github.io/docs/"
+const manualSite = "https://meshbench.github.io/docs/3/"
 
 // The site is about fifty pages and a few dozen pictures; past these limits
 // whatever is being followed is not the manual.

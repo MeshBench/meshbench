@@ -7,7 +7,7 @@
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
 
-  type Api = { Do: (verb: string, p: Record<string, string>) => Promise<{ ok: boolean; said: string; value: unknown }> };
+  type Api = { Do: (verb: string, p: Record<string, string | boolean>) => Promise<{ ok: boolean; said: string; value: unknown }> };
   let { node, api, named = false }: { node: string; api: Api; named?: boolean } = $props();
   type Link = {
     node: string; state: string; why: string; address: string; paired: boolean;
@@ -29,8 +29,11 @@
 
   async function connect() {
     busy = true;
-    const r = await api.Do('bluetooth.connect', { node, pin });
+    const r = await waiting
+      ? await api.Do('bluetooth.pin', { node, pin })
+      : await api.Do('bluetooth.connect', pin ? { node, pin } : { node, ask: true });
     if (!r.ok) toast(r.said);
+    else pin = '';
     busy = false;
     await read();
   }
@@ -49,10 +52,12 @@
   }
 
   const working = $derived(link?.state === 'connecting' || link?.state === 'pairing');
+  // The board is showing a PIN and waiting for it, as it waits for a phone.
+  const waiting = $derived(link?.state === 'pin');
   const updating = $derived(link?.state === 'updating');
-  const held = $derived(paused && (working || updating));
+  const held = $derived(paused && (working || waiting || updating));
   const headline = $derived(({
-    open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…',
+    open: 'Connected over Bluetooth', connecting: 'Connecting…', pairing: 'Pairing…', pin: 'Type the PIN it shows', unknown: 'Bluetooth out of reach',
     updating: 'Updating over Bluetooth…', updated: link?.needs_firmware ? 'New bootloader installed' : 'Updated over Bluetooth',
     failed: link?.total ? 'Update failed' : 'Not connected', closed: 'Disconnected',
   } as Record<string, string>)[link?.state ?? ''] ?? (link?.companion ? 'Not connected' : 'Bluetooth'));
@@ -62,21 +67,25 @@
 
 {#if link}
   <div class="bt">
-    <p><b><i class:on={link.state === 'open' || link.state === 'updated'} class:busy={working || updating}></i>{named ? `${node}: ` : ''}{headline}</b>
+    <p><b><i class:on={link.state === 'open' || link.state === 'updated'} class:busy={working || waiting || updating}></i>{named ? `${node}: ` : ''}{headline}</b>
       {#if link.state === 'open'}
         <span>Paired with {link.address}. An app you connect to {node} under Connect now reaches the board over this link, as a phone would.</span>
       {:else if held}
         <span>The run is paused, so {node} stands still. Press Play and it carries on.</span>
       {:else if working}
         <span>The board has to advertise, accept the connection and check the PIN. On an emulated board that takes a few seconds.</span>
+      {:else if waiting}
+        <span>{node} is showing a six-digit PIN on its screen. It waits about half a minute. If the screen is dark, press the board's button.</span>
       {:else if updating}
         <span>{link.sent ? `${kb(link.sent)} of ${kb(link.total)} sent to the bootloader${link.left_s != null ? `, about ${link.left_s < 90 ? `${Math.max(1, link.left_s)} seconds` : `${Math.round(link.left_s / 60)} minutes`} left` : ''}.${link.left_s == null ? ' A whole image takes around ten minutes, as Bluetooth is slow.' : ''}` : 'Restarting the board into its bootloader.'} The board restarts into the new build when it has all of it.</span>
       {:else if link.needs_firmware}
         <span>The board has no firmware now: a new bootloader arrives through the space it was in, on a real board too. Choose a build under Firmware, or send one here.</span>
       {:else if link.state === 'updated'}
         <span>The bootloader took the whole image, checked it and started the new build. It does that without resetting the board, so the board's USB console stays quiet until a reset.</span>
+      {:else if link.state === 'unknown'}
+        <span>{node}'s build has Bluetooth of a kind MeshBench does not know, so nothing can connect to it. Use its USB connection instead. If the board stops soon after starting, this can be why: try a build without Bluetooth, or a newer MeshBench.</span>
       {:else if link.companion}
-        <span>The workbench connects to this board as a phone would. Type the six-digit PIN the board shows on its screen; press its button if the screen has gone dark.</span>
+        <span>The workbench connects to this board as a phone would. Press Connect, then type the PIN the board shows. If a PIN is on its screen already, you can type it first.</span>
       {:else if !link.update}
         <span>This build has Bluetooth of its own, but not a MeshCore companion, so there is nothing here to connect to.</span>
       {/if}
@@ -89,17 +98,20 @@
         <button type="button" class="btn" onclick={disconnect}>{updating ? 'Stop the update' : 'Disconnect'}</button>
       </div>
     {:else}
-      {#if link.companion}
+      {#if link.companion || waiting}
         <div class="row">
           <input class="pin" inputmode="numeric" maxlength="6" placeholder="PIN" aria-label="The PIN on the board's screen" bind:value={pin}
-            onkeydown={e => { if (e.key === 'Enter' && pinOK && !busy) connect(); }} />
-          <button type="button" class="btn pri" disabled={!pinOK || busy} onclick={connect}>Connect</button>
+            onkeydown={e => { if (e.key === 'Enter' && !busy && (pinOK || (!waiting && !pin))) connect(); }} />
+          <button type="button" class="btn pri" disabled={busy || (waiting ? !pinOK : pin !== '' && !pinOK)} onclick={connect}>{waiting ? 'Pair' : 'Connect'}</button>
+          {#if waiting}<button type="button" class="btn" onclick={disconnect}>Cancel</button>{/if}
         </div>
       {/if}
       {#if link.state === 'updated' && !link.needs_firmware}
         <button type="button" class="btn pri" onclick={async () => toast((await api.Do('board.reset', { node })).said)}>Reset the board</button>
       {/if}
-      {#if link.update === 'ready'}
+      {#if waiting}
+        <!-- Nothing else to offer until it has its PIN. -->
+      {:else if link.update === 'ready'}
         <div class="act">
           <button type="button" class="btn" class:pri={link.needs_firmware} onclick={update}>Update over Bluetooth…</button>
           <span>Sends an update package, the .zip MeshCore publishes beside each nRF52 build, as a phone's DFU app does.</span>

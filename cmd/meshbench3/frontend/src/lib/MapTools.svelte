@@ -32,9 +32,8 @@
   });
   const onlyName = $derived(MT.only >= 0 ? D.nodes[MT.only]?.name ?? '' : '');
 
-  // Routes, whenever exactly two nodes are selected: the session plans
-  // between the two it has selected, so it is told which two first.
-  $effect(() => planFor(S.sel.kind === 'node' && S.multi.length === 1 ? [D.nodes[S.sel.i]?.name, D.nodes[S.multi[0]]?.name] : S.routePair));
+  // Routes, once somebody asks for them between two nodes.
+  $effect(() => planFor(S.routePair));
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -63,7 +62,7 @@
 </svg>
 {#if S.guided}
   <div class="meas" role="status"><MapSays /></div>
-  {#if RT.pair}<div class="routes" role="region" aria-label="Routes"><RouteList /></div>{/if}
+  {#if RT.pair && !S.routesListed}<div class="routes" role="region" aria-label="Routes"><RouteList /></div>{/if}
 {/if}
 
 <style>

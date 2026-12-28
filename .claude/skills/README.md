@@ -65,7 +65,7 @@ holding an install can tell whether it is current instead of guessing.
 
 The docs site explains what each skill is for and how to install it into
 Claude Code, Cursor, VS Code, Gemini CLI and Codex:
-<https://meshbench.github.io/docs/agent-skills.html>.
+<https://meshbench.github.io/docs/3/agent-skills.html>.
 
 ## The register they are written in
 

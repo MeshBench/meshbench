@@ -102,7 +102,7 @@ var mirrors = []mirror{
 				"why a packet missed, a bench of emulated boards, and the clients and control socket that ask.",
 			catalogue:   "meshbench-skills",
 			marketplace: "MeshBench's own agent skills, published from the repository that defines them.",
-			homepage:    "https://meshbench.github.io/docs/agent-skills.html",
+			homepage:    "https://meshbench.github.io/docs/3/agent-skills.html",
 		},
 		skills: []installed{
 			{
