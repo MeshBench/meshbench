@@ -107,7 +107,7 @@
   s{width:1px;height:16px;background:var(--line2);margin:0 5px;flex:none}
   .scale{flex:none;border:1px solid var(--dim);border-top:0;font-size:10.5px;line-height:11px;text-align:center;margin:0 6px 0 8px}
   .say{display:inline-flex;align-items:center;gap:8px;overflow:hidden}.grow{flex:1;padding:0 6px;color:var(--ink)}
-  .chip{flex:none}.chip .cut{max-width:180px}.chip :global(button){flex:none}
+  .chip{flex:0 1 auto;min-width:290px}.chip .cut{flex:0 1 180px;min-width:0}.chip :global(button){flex:none}
   .chip button{border:0;background:none;color:var(--dim);padding:0}
   .cut{max-width:200px;overflow:hidden;text-overflow:ellipsis}
   .tight .t,.tight .scale{display:none}.tight .cut{max-width:90px}.tight .credit{max-width:60px}.tight s{margin:0 1px}
