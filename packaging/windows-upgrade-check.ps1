@@ -23,7 +23,12 @@ function Get-Installed {
 
 function Invoke-Msi([string] $What, [string[]] $Arguments) {
   $log = Join-Path $work 'msi.log'
-  $run = Start-Process msiexec -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$log`"")) -Wait -PassThru
+  # 1619 is a file that will not open: one just built is still being scanned.
+  foreach ($try in 1..6) {
+    $run = Start-Process msiexec -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$log`"")) -Wait -PassThru
+    if ($run.ExitCode -ne 1619) { break }
+    Start-Sleep 10
+  }
   # 3010 is done, with a restart wanted for a file that was in use.
   if ($run.ExitCode -notin 0, 3010) {
     Get-Content $log -Tail 40
