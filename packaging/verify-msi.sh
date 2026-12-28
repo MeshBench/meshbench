@@ -142,6 +142,10 @@ files=$(table File)
 for f in meshbench.exe meshbench3.exe installed-by-msi.txt; do
   holds "$files" "$f" || bad "$msi does not carry $f"
 done
+# Without it Renode finds none of its own files, and no nRF52 board starts.
+case "$msi" in
+  *bundled*) holds "$files" '\.renode-root' || bad "$msi does not carry .renode-root" ;;
+esac
 n=$(grep -c . <<<"$files")
 if [ -n "$want_files" ] && [ "$n" != "$want_files" ]; then
   bad "$msi carries $n files and the bundle has $want_files: the installer is not the bundle"

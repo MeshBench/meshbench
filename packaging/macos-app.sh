@@ -36,6 +36,9 @@ case "$VER" in
        { echo "version '$VER' is not X.Y.Z or X.Y.Z-dev.N" >&2; exit 1; } ;;
 esac
 
+# Without this a build only opens on the macOS it was made on, or later.
+export MACOSX_DEPLOYMENT_TARGET=13.0
+
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
@@ -54,6 +57,12 @@ go build -trimpath \
             -X github.com/MeshBench/meshbench/internal/world/basemap.defaultCartoKey=${CARTO_API_KEY} \
             -X github.com/MeshBench/meshbench/internal/app/version.Version=v$VER" \
   -o "$APP/Contents/MacOS/meshbench-bin" ./cmd/meshbench
+
+for b in meshbench3 meshbench-bin; do
+  min=$(otool -l "$APP/Contents/MacOS/$b" | awk '$1 == "minos" { print $2; exit }')
+  [ "$(printf '%s\n' "$min" "$MACOSX_DEPLOYMENT_TARGET" | sort -V | tail -1)" = "$MACOSX_DEPLOYMENT_TARGET" ] ||
+    { echo "$b needs macOS $min, want $MACOSX_DEPLOYMENT_TARGET or older" >&2; exit 1; }
+done
 
 echo "--- icon"
 ICONSET=$(mktemp -d)/meshbench.iconset
@@ -89,7 +98,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>meshbench</string>
   <key>CFBundleIconFile</key><string>MeshBench</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>$MACOSX_DEPLOYMENT_TARGET</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSBluetoothAlwaysUsageDescription</key><string>MeshBench offers a simulated node over Bluetooth, so a phone or a MeshCore app can connect to it.</string>
 </dict>

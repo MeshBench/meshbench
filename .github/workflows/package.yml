@@ -374,31 +374,14 @@ jobs:
 
   macos:
     timeout-minutes: 75
-    # macos-15 is Apple Silicon and is the standard runner, not the xlarge -
-    # larger runners are billed on every plan and fail with a message about
-    # account payments, which is a confusing way to be told you picked the
-    # expensive label.
+    # The project's own Mac: GitHub's queue for a hosted one ran past its
+    # 15 minute limit. If the Mac is off, macos-15 builds the same bundle.
     #
-    # That label is history now rather than a live constraint. The 10x macOS
-    # multiplier on a private repository is what first bought a Mac to run
-    # this on; the repository is public, so standard hosted runners cost
-    # nothing and cost is no longer an argument either way. What survives is
-    # that the M4 is faster than a hosted macos-15, and that a runner we own
-    # keeps release credentials off shared infrastructure. Moving back to
-    # hosted is now a choice somebody could make on those two grounds, and
-    # should be made on purpose rather than because a comment went stale.
-    #
-    # Skippable, because a dispatched test build has no reason to build the
-    # dmg at all. Not to save money: nothing in this file is billed.
-    # GitHub's hosted Apple-silicon runner. The repository is public, so it
-    # costs nothing, and it is there when the M4 org runner is not: a release
-    # waiting on one machine being switched on is a release that does not
-    # ship. Back to [self-hosted, macos-m4] when the speed is worth that.
     # A tag push carries no inputs, and a release with no Mac build in it is
     # not the release this job exists to make. The input still lets a
     # dispatched test build skip the Mac build.
     if: inputs.mac || startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    runs-on: [self-hosted, macOS, ARM64, m4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -413,7 +396,8 @@ jobs:
         # LTO section"), which failed v0.5.0; 1.27.5 allows passive bitcode
         # again. The Windows job must not follow blindly: 1.27.5 refuses the
         # -exclude-symbols directives in wgpu's Windows archive.
-        with: { go-version: '1.27.5' }
+        # The Mac keeps its own build cache; uploading it takes minutes.
+        with: { go-version: '1.27.5', cache: false }
 
       # The window's page is built with Vite: packaging/build-window.sh.
       - uses: actions/setup-node@v7
@@ -860,6 +844,8 @@ jobs:
           name: msi-stage
           retention-days: 1
           path: dist/msi
+          # Renode finds its own files by .renode-root.
+          include-hidden-files: true
 
       - uses: actions/upload-artifact@v7
         if: inputs.release || inputs.keep || startsWith(github.ref, 'refs/tags/v')
