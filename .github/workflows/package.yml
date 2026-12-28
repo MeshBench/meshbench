@@ -396,7 +396,8 @@ jobs:
         # LTO section"), which failed v0.5.0; 1.27.5 allows passive bitcode
         # again. The Windows job must not follow blindly: 1.27.5 refuses the
         # -exclude-symbols directives in wgpu's Windows archive.
-        with: { go-version: '1.27.5' }
+        # The Mac keeps its own build cache; uploading it takes minutes.
+        with: { go-version: '1.27.5', cache: false }
 
       # The window's page is built with Vite: packaging/build-window.sh.
       - uses: actions/setup-node@v7
