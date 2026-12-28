@@ -39,6 +39,9 @@ func TestFindRadioLibTellsAbsentFromUnreadable(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "platformio.ini"), nil, 0o000); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := os.ReadFile(filepath.Join(dir, "platformio.ini")); err == nil {
+		t.Skip("Windows reads a file whatever its mode")
+	}
 	if _, err := FindRadioLib(context.Background(), dir, nil); err == nil {
 		t.Error("an unreadable platformio.ini fell back to the vendored copy")
 	}

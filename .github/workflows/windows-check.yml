@@ -72,12 +72,10 @@ jobs:
       - name: The GPU kernels against their CPU twins
         shell: bash
         # No tail: the failing test is the one that gets cut off, every time.
-        continue-on-error: true
         run: go test ./internal/rf/gpu/ -count=1 -v -timeout 15m
 
       - name: The platform layer
         shell: bash
-        continue-on-error: true
         run: go test ./cmd/meshbench/ ./internal/firmware/ ./internal/mesh/companion/ ./internal/sim/engine/ -short -count=1 2>&1 | tail -20
 
       # The cheapest question there is, and one that went a week unasked:
