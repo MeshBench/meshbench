@@ -79,7 +79,7 @@ func main() {
 		Description: "MeshBench 3",
 		Icon:        icons.PNG,
 		Services:    []application.Service{application.NewService(b), application.NewService(bb)},
-		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Assets:      application.AssetOptions{Handler: newMapTiles().withTiles(application.AssetFileServerFS(assets))},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	b.setApp(app)

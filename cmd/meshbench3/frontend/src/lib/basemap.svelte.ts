@@ -4,19 +4,22 @@ import type maplibregl from 'maplibre-gl';
 import { D, run, toast } from './store.svelte';
 import { MT, zoomNow } from './maptool.svelte';
 
+// tilesOf is where the program keeps one kind of tile: it fetches each once,
+// so the map comes back without the network. maptiles.go has the sites.
+function tilesOf(kind: string) { return `${location.protocol}//${location.host}/maptiles/${kind}/{z}/{x}/{y}`; }
 function raster(url: string, attribution: string, maxzoom: number): maplibregl.StyleSpecification {
   return { version: 8, sources: { base: { type: 'raster', tiles: [url], tileSize: 256, attribution, maxzoom } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
 }
 export const STYLES: Record<string, [string, string | maplibregl.StyleSpecification]> = {
   dark: ['Dark', 'https://tiles.openfreemap.org/styles/dark'],
-  topo: ['Topographic', raster('https://tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors', 17)],
-  sat: ['Satellite', raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Imagery © Esri', 19)],
+  topo: ['Topographic', raster(tilesOf('topo'), '© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors', 17)],
+  sat: ['Satellite', raster(tilesOf('sat'), 'Imagery © Esri', 19)],
 };
 // HEIGHTS and hillsOn draw the hills over a style from the same heights the
 // radio model reads: slopes are lit and shaded, and level ground and sea are
 // left as the map has them. The topographic map has shading of its own, so it
 // gets less, and a dark one shows light better than shadow.
-export const HEIGHTS: maplibregl.SourceSpecification = { type: 'raster-dem', encoding: 'terrarium', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, attribution: 'Elevation: AWS terrarium' };
+export const HEIGHTS: maplibregl.SourceSpecification = { type: 'raster-dem', encoding: 'terrarium', tiles: [tilesOf('heights')], tileSize: 256, maxzoom: 14, attribution: 'Elevation: AWS terrarium' };
 export function hillsOn(style: string): maplibregl.LayerSpecification {
   const dark = style === 'dark';
   return { id: 'hills', type: 'hillshade', source: 'shade', paint: {

@@ -345,6 +345,12 @@ Espressif's QEMU fork at -35.
 
 ### Fixed
 
+- Topographic and satellite tiles, and the heights the hills are drawn from, are
+  kept on this computer once fetched, for a month or until the site can be
+  reached again. Ground already looked at draws with no network. **Settings >
+  Resources** has their size, under **map tiles**, and removes them.
+- A square of the topographic map drawn in another style, at Haddington for one:
+  OpenTopoMap sends some tiles empty. One is made from the four beneath it.
 - Hills were sometimes drawn over the sea, in squares on the map. WebKit, which
   draws the page on Linux and macOS, now and then gives one map tile another's
   picture. Tiles are read another way, which it gets right.
