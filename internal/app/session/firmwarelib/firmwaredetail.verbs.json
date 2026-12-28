@@ -113,7 +113,7 @@
       {
         "name": "bootloader",
         "type": "string",
-        "what": "the bootloader an nRF52 build is installed behind on a real board, where that is not the board maker's: a .zip update package or a .hex, with the SoftDevice in it. Empty goes back to the maker's. Refused where the file holds no bootloader or no SoftDevice, where its SoftDevice is not the one the build is made for, and for an ESP32 build, whose bootloader is part of its image"
+        "what": "the bootloader to run the build behind, in place of the usual one. For an nRF52 build, a .zip update package or a .hex, with the SoftDevice in it; for an ESP32 build, the bootloader.bin its own build makes. Empty goes back to the usual one. Refused where the file holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip"
       }
     ],
     "returns": [

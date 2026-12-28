@@ -35,9 +35,10 @@ Espressif's QEMU fork at -35.
   nRF52 builds arrive as update packages with the bootloader and SoftDevice
   they need, and a node pinned to one starts behind that bootloader, as the
   board does. Its T-Deck companion runs too, Bluetooth included
-- **A build can name the bootloader it needs**: **Choose bootloader…** under
-  **Needs** in a build's details, or in a node's Device controls, takes a `.zip`
-  or a `.hex`, and every node given the build starts behind it. Auto-reload
+- **A build can name the bootloader it needs, on every emulated board**:
+  **Bootloader** on a build under Firmware, or **Choose bootloader…** in a node's
+  Device controls, takes a `.zip` or a `.hex` for an nRF52 and a `bootloader.bin`
+  for an ESP32, and every node given the build starts behind it. Auto-reload
   watches it too, and a board flashed over USB with a bootloader and then a
   firmware is kept as both (`node.bootloader_use`, `firmware.update` with
   `bootloader`)
@@ -46,6 +47,12 @@ Espressif's QEMU fork at -35.
   **Flash over virtual USB** is beside **Choose bootloader…**, on a node and in a
   build's details. `nodes.stats` answers `flashed` for a board running what was
   written to it that way
+- **Any firmware source can be edited**, those that come with MeshBench included:
+  its address, name, note and whether its pre-releases count
+  (`firmware.source.edit`). **Put back as it came** undoes it. A publisher's web
+  page can be added as a source beside a repository and a folder
+- **The arrow keys roll a T-Deck's trackball**, and Shift+Enter clicks it, with
+  the board's screen clicked first. Arrow buttons beside the screen do the same
 - **The Firmware page works on whichever bench it was opened from**, and **Nodes
   on** picks any other that is open. Its list, its counts and **Use on…** were
   always the network in front, never a Breadboard

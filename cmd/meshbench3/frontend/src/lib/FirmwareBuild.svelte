@@ -5,7 +5,7 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
-  import { DROP } from './dropfile.svelte';
+  import BuildBootloader from './BuildBootloader.svelte';
   import LinuxLaunch from './LinuxLaunch.svelte';
 
   type Row = { role: string; version: string; board: string; in_use: number; path: string };
@@ -30,12 +30,6 @@
   async function symbols() {
     const p = await pickOpen('Symbols (ELF)', '*');
     if (p) await update({ symbols: p });
-  }
-  const leaf = (p: string) => p.split(/[\\/]/).pop();
-  // The bootloader the build goes behind, where that is not the board maker's.
-  async function bootloader() {
-    const p = await pickOpen('Bootloader (.zip or .hex)', '*.zip;*.hex');
-    if (p) await update({ bootloader: p });
   }
   // Taking it again from the file it came from, now or whenever that file
   // changes: firmware.reload and firmware.watch.
@@ -67,8 +61,8 @@
       <dt>Runs as</dt><dd>{d.native ? (d.linux ? (d.linux_runs_in === 'a Linux VM' ? 'a Linux VM on this computer' : 'this machine, as a Linux board') : 'this machine, natively') : `${row.board || 'a board'}, emulated`}</dd>
       {#if d.dialect}<dt>Dialect</dt><dd>{d.dialect}</dd>{/if}
       {#if d.flash_mb}<dt>Flash</dt><dd>{d.flash_mb} MB</dd>{/if}
-      <dt>Needs</dt><dd class="needs"><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> A card to start</label>
-        {#if d.bootloader || /\.uf2$/i.test(d.path)}<div class="symrow" title="What the board starts this build behind. Every node running the build gets it.">{#if d.bootloader}<span>Its own bootloader <span class="p">{leaf(d.bootloader)}</span></span><button type="button" class="btn ghost" onclick={() => update({ bootloader: '' })}>Use the maker's</button>{:else}<span class="dim">The maker's bootloader</span>{/if}<button type="button" class="btn" onclick={bootloader}>Choose bootloader…</button><button type="button" class="btn" title="Powers up a blank board for your own flashing tool. Flash the bootloader, then the firmware, and keep both as a build." onclick={() => (DROP.blank = row.board)}>Flash over virtual USB</button></div>{/if}</dd>
+      <dt>Needs</dt><dd class="needs"><label class="sw"><input type="checkbox" checked={!!d.card_required} onchange={e => update({ card_required: (e.currentTarget as HTMLInputElement).checked })} /> A card to start</label></dd>
+      {#if row.board}<dt>Bootloader</dt><dd><BuildBootloader version={row.version} role={row.role} board={row.board} chosen={d.bootloader ?? ''} onchange={ondone} /></dd>{/if}
       {#if !d.native}<dt>Symbols</dt><dd class="symrow">{#if d.symbols}<span class="p">{d.symbols}</span><button type="button" class="btn ghost" onclick={() => update({ symbols: '' })}>Clear</button>{:else}<span class="dim">none</span>{/if}<button type="button" class="btn" onclick={symbols}>Choose ELF…</button></dd>{/if}
       {#if d.source}<dt>From</dt><dd><span class="p">{d.source}</span>
         <label class="sw"><input type="checkbox" checked={!!d.watching} onchange={e => watch((e.currentTarget as HTMLInputElement).checked)} /> Auto-reload on change</label></dd>{/if}
@@ -85,9 +79,9 @@
 
 <style>
   .det{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;background:var(--s2);border-bottom:1px solid var(--line)}
-  label{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;font-size:13px}label span{color:var(--dim)}
+  label{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:center;font-size:13px}label span{color:var(--dim)}
   input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:min(8px,var(--round));padding:5px 8px;color:var(--ink);font:inherit;font-size:13px}
-  dl{display:grid;grid-template-columns:70px 1fr;gap:4px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
+  dl{display:grid;grid-template-columns:80px 1fr;gap:6px 8px;margin:0;font-size:13px}dt{color:var(--dim)}dd{margin:0}
   .needs{display:flex;flex-direction:column;gap:6px}
   .p{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;color:var(--dim)}
   .symrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}

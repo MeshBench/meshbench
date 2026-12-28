@@ -13,7 +13,7 @@ export type Supply = { slots: number; holder: string; parallel: boolean; solar: 
 export type Profile = {
   board: string; vendor: string; mcu: string; what: string; screen?: string;
   lamps: string[] | null; buttons: string[] | null; button_pins: number[] | null;
-  touch?: boolean; keyboard?: boolean; wiring?: Record<string, string>;
+  touch?: boolean; ball?: number[]; bootloader?: 'image' | 'maker' | 'none'; no_blank?: string; keyboard?: boolean; wiring?: Record<string, string>;
   power_measured: boolean; charge_efficiency: number; supply?: Supply;
   battery: { chemistry: string; capacity_mah: number; cells: number };
   missing_tools?: string[];

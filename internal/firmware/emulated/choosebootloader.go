@@ -19,15 +19,16 @@ import (
 const chosenBootloaders = "chosen"
 
 // KeepBootloader keeps the bootloader in file for the build in image, and
-// answers where it is below the bootloader folder: a .zip update package or a
-// .hex, with a SoftDevice and a bootloader in it. One made for another
-// SoftDevice than the build is refused, because the board would not start.
+// answers where it is below the bootloader folder. For an nRF52 it is a .zip
+// update package or a .hex, with a SoftDevice and a bootloader in it, and one
+// made for another SoftDevice than the build is refused, because the board
+// would not start. For an ESP32 it is the bootloader.bin a build makes.
 func KeepBootloader(file, image string) (string, error) {
+	dir := filepath.Join(firmware.BootloaderDir(), chosenBootloaders)
 	base, err := UF2Base(image)
 	if err != nil {
-		return "", fmt.Errorf("only an nRF52 board's build runs behind a bootloader of its own: an ESP32 board's is part of its image")
+		return keepESPBootloader(file, image, dir)
 	}
-	dir := filepath.Join(firmware.BootloaderDir(), chosenBootloaders)
 	var kept string
 	switch strings.ToLower(filepath.Ext(file)) {
 	case ".zip":
@@ -81,8 +82,9 @@ func fileByContent(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name := fmt.Sprintf("%s-%x.hex", strings.TrimSuffix(filepath.Base(path), ".hex"), sha256.Sum256(b))
-	name = name[:len(name)-len(".hex")-56] + ".hex"
+	ext := filepath.Ext(path)
+	sum := sha256.Sum256(b)
+	name := fmt.Sprintf("%s-%x%s", strings.TrimSuffix(filepath.Base(path), ext), sum[:4], ext)
 	return chosenBootloaders + "/" + name, os.Rename(path, filepath.Join(filepath.Dir(path), name)) //nolint:gosec // both names are ones this package gave the file, in its own folder
 }
 
@@ -155,13 +157,27 @@ func untilErased(b []byte) []byte {
 	return b
 }
 
+// build is the file in the library this node runs. An ESP32 board runs from a
+// copy of it.
+func (e *EmulatedNode) build() string {
+	if e.Build != "" {
+		return e.Build
+	}
+	return e.Image
+}
+
+// ownBootloader is the bootloader this node's build names, or "".
+func (e *EmulatedNode) ownBootloader() string {
+	return firmware.LoadBuildSettings(e.build()).BootloaderPath()
+}
+
 // CheckBootloader is why the bootloader in file cannot go beneath the build
 // this node runs, or nil. An empty file, the maker's again, always can.
 func (e *EmulatedNode) CheckBootloader(file string) error {
 	if file == "" {
 		return nil
 	}
-	_, err := KeepBootloader(file, e.Image)
+	_, err := KeepBootloader(file, e.build())
 	return err
 }
 
@@ -170,11 +186,11 @@ func (e *EmulatedNode) CheckBootloader(file string) error {
 // held, as programming it over a debugger does. What the firmware stored is
 // kept.
 func (e *EmulatedNode) ChooseBootloader(file string) error {
-	set := firmware.LoadBuildSettings(e.Image)
-	if err := SetBootloader(&set, file, e.Image); err != nil {
+	set := firmware.LoadBuildSettings(e.build())
+	if err := SetBootloader(&set, file, e.build()); err != nil {
 		return err
 	}
-	if err := firmware.SaveBuildSettings(e.Image, set); err != nil {
+	if err := firmware.SaveBuildSettings(e.build(), set); err != nil {
 		return err
 	}
 	return e.RestoreBootloader()

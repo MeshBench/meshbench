@@ -1,6 +1,9 @@
 package meshbench
 
-import "context"
+import (
+	"context"
+	"maps"
+)
 
 // The sources a build can come from: MeshCore's own releases, forks, a folder
 // of your own builds. GitHub is asked only by CheckSources.
@@ -23,12 +26,20 @@ func (f Firmware) CheckSources(ctx context.Context, id string) error {
 	return f.w.Do(ctx, "firmware.sources.check", p)
 }
 
-// AddSource adds a GitHub owner/name or a folder, and returns its id.
+// AddSource adds a GitHub owner/name, a web page or a folder, and returns its id.
 func (f Firmware) AddSource(ctx context.Context, where, name string) (string, error) {
 	var out struct {
 		ID string `json:"id"`
 	}
 	return out.ID, f.w.CallInto(ctx, "firmware.source.add", map[string]any{"where": where, "name": name}, &out)
+}
+
+// EditSource changes a source: where, name, note or pre (its pre-releases).
+// What is left out stays, and reset puts a listed one back as it came.
+func (f Firmware) EditSource(ctx context.Context, id string, changes map[string]any) error {
+	p := map[string]any{"source": id}
+	maps.Copy(p, changes)
+	return f.w.Do(ctx, "firmware.source.edit", p)
 }
 
 // RemoveSource takes away a source that was added. A listed one stays.

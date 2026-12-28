@@ -7,7 +7,7 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "the emulated nRF52 node"
+        "what": "the emulated node"
       }
     ],
     "returns": [
@@ -19,7 +19,7 @@
       "protocol",
       "note"
     ],
-    "answers": "`bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.",
+    "answers": "`bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record, and is empty on an ESP32, which has none. `from` is `image` for the one in an ESP32 build's own image, `maker` for an nRF52 board's own bootloader file, `update` for one an update or a flashing tool installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated board.",
     "example": {
       "params": {
         "node": "West Lomond"
@@ -34,19 +34,19 @@
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "the emulated nRF52 node"
+        "what": "the emulated node"
       },
       {
         "name": "path",
         "type": "string",
-        "what": "the bootloader: the .zip update package or the .hex its maker publishes, with the SoftDevice in it. Absent or empty takes a chosen one away. Refused where it holds no bootloader or no SoftDevice, and where its SoftDevice is not the one the build is made for"
+        "what": "the bootloader: for an nRF52 the .zip update package or the .hex its maker publishes, with the SoftDevice in it; for an ESP32 the bootloader.bin its build makes. Absent or empty takes a chosen one away. Refused where it holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip"
       }
     ],
     "returns": [
       "node",
       "chosen"
     ],
-    "answers": "Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated nRF52 board.",
+    "answers": "Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated board.",
     "example": {
       "params": {
         "node": "West Lomond",
@@ -55,21 +55,21 @@
     }
   },
   "node.bootloader_restore": {
-    "what": "put the maker's bootloader and SoftDevice back on the board",
+    "what": "put the usual bootloader back on the board: an nRF52's maker's with its SoftDevice, or the one an ESP32's build has",
     "params": [
       {
         "name": "node",
         "type": "string",
         "required": true,
         "primary": true,
-        "what": "the emulated nRF52 node"
+        "what": "the emulated node"
       }
     ],
     "returns": [
       "node",
       "restored"
     ],
-    "answers": "Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.",
+    "answers": "Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated board.",
     "example": {
       "params": {
         "node": "West Lomond"

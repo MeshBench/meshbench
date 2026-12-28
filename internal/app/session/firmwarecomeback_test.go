@@ -190,6 +190,9 @@ func TestADeadNodeSaysSoAndCanBeStarted(t *testing.T) {
 		r := row("b")
 		return r["state"] == "stopped" && r["stopped_why"] != ""
 	})
+	eventually(t, "nothing still starting", func() bool {
+		return ask(t, st, ctx, "firmware.state", nil)["starting"] == false
+	})
 	ask(t, st, ctx, "node.start", map[string]any{"node": "b"})
 	eventually(t, "b back", func() bool { return row("b")["state"] == "running" && up(st, ctx) == 3 })
 }

@@ -112,7 +112,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 				why = rerr.Error()
 			}
 			row := map[string]any{"id": src.ID, "name": src.Name, "kind": src.Kind, "repo": src.Repo, "path": src.Path, "page": src.Page,
-				"note": src.Note, "listed": src.Listed, "pre": src.Pre, "builds": len(bs), "runs_here": here,
+				"note": src.Note, "listed": src.Listed, "changed": src.Changed, "pre": src.Pre, "builds": len(bs), "runs_here": here,
 				"latest": latest, "reading": ss.reading[src.ID], "failed": why}
 			if !at.IsZero() {
 				row["read_at"] = at.UTC().Format(time.RFC3339)
@@ -126,7 +126,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 		where, _ := session.StringField(p, "where")
 		name, _ := session.StringField(p, "name")
 		if where == "" {
-			return nil, session.BadParams("firmware.source.add needs where: a GitHub owner/name or a folder")
+			return nil, session.BadParams("firmware.source.add needs where: a GitHub owner/name, a web page or a folder")
 		}
 		src, err := sourceStore().Add(where, name)
 		if err != nil {
@@ -135,7 +135,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 		w.Say("added " + src.Name + " as a firmware source")
 		// Added by name is asked about at once: the person has just said
 		// where to look.
-		if src.Kind == sources.KindGitHub {
+		if src.Kind != sources.KindFolder {
 			checkSources(st, s, w, []sources.Source{src})
 		}
 		return map[string]any{"id": src.ID, "name": src.Name, "kind": src.Kind}, nil
@@ -150,6 +150,8 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 		w.Say("removed the firmware source " + id)
 		return map[string]any{"removed": id}, nil
 	})
+
+	registerSourceEdit(st, s)
 
 	st.Handle("firmware.builds", func(w *state.World, p any) (any, error) {
 		device, _ := session.StringField(p, "device")

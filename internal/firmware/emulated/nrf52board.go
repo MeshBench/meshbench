@@ -139,7 +139,7 @@ func boardFits(flash []byte, base uint32) bool {
 type BootloaderState struct {
 	Bootloader string `json:"bootloader"`
 	SoftDevice string `json:"softdevice"`
-	// From is "maker" for the board's own bootloader file, "update" for one
+	// From is "image" for an ESP32 build's own, "maker" for the board's own bootloader file, "update" for one
 	// an update put on the board, "build" for one the pinned build brings
 	// with it, or "none" when the board boots without one.
 	From string `json:"from"`
@@ -154,6 +154,9 @@ type BootloaderState struct {
 
 // BootloaderHeld says what the board holds beneath its application.
 func (e *EmulatedNode) BootloaderHeld() BootloaderState {
+	if e.Emulator == QEMU {
+		return e.espBootloaderHeld()
+	}
 	st := e.bootloaderHeld()
 	if e.updateUnfinished() {
 		st.Note = "An update has cleared the board's firmware and nothing has followed it, so the board waits in its bootloader. Send it an application, or put the maker's bootloader back to run the pinned build again."
@@ -265,8 +268,11 @@ func (e *EmulatedNode) updateUnfinished() bool {
 // RestoreBootloader puts the maker's bootloader back, as reflashing the
 // board's factory image does: the kept board and every build's whole-flash
 // copy go, because each holds the bootloader an update installed. What the
-// firmware stored is left alone.
+// firmware stored is left alone. An ESP32 board gets its build's again.
 func (e *EmulatedNode) RestoreBootloader() error {
+	if e.Emulator == QEMU {
+		return e.forgetESPBootloader()
+	}
 	kept, _ := filepath.Glob(filepath.Join(e.Dir, "flash-*.bin"))
 	laid, _ := filepath.Glob(filepath.Join(e.Dir, "board_*.bin"))
 	kept = append(kept, laid...)

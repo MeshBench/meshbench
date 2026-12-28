@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 363 verbs: 309 a script may call and
+The store registers 364 verbs: 310 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-363 say what they are for and 0 do not yet; the ones that
+364 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -527,9 +527,9 @@ Say which bootloader and SoftDevice the board holds, and where they came from.
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the emulated nRF52 node |
+| `node` | string | required, primary | the emulated node |
 
-**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record. `from` is `maker` for the board's own bootloader file, `update` for one an update installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `bootloader`, `softdevice`, `from`, `fits`, `protocol`, `note`. `bootloader` is the bootloader by the name it gives itself, or a fingerprint when it gives none; `softdevice` is read from the SoftDevice's own record, and is empty on an ESP32, which has none. `from` is `image` for the one in an ESP32 build's own image, `maker` for an nRF52 board's own bootloader file, `update` for one an update or a flashing tool installed, `build` for one the pinned build comes with, `none` when the board boots without one. A board keeps them when its application changes. `protocol` is how it takes an update over the air, `legacy` (the Adafruit bootloader and its forks) or `secure` (Nordic's Secure DFU), and `bluetooth.update` refuses a package made for the other. `fits` is false when the pinned build is linked for another SoftDevice, which then boots on its own; `note` says so. Refused where the node is not running or is not an emulated board.
 
 **Example**
 
@@ -543,15 +543,15 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `node.bootloader_restore`
 
-Put the maker's bootloader and SoftDevice back on the board.
+Put the usual bootloader back on the board: an nRF52's maker's with its SoftDevice, or the one an ESP32's build has.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the emulated nRF52 node |
+| `node` | string | required, primary | the emulated node |
 
-**Answers** `node`, `restored`. Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `restored`. Restarts the node around deleting what an update installed beneath the application, as reflashing the board's factory image powered down does, so it comes back behind the maker's bootloader. What the firmware stored is kept. Refused where the node is not running or is not an emulated board.
 
 **Example**
 
@@ -571,10 +571,10 @@ Run the build a node is on behind a bootloader of your own, for a firmware that 
 
 | parameter | type | | what |
 |---|---|---|---|
-| `node` | string | required, primary | the emulated nRF52 node |
-| `path` | string | optional | the bootloader: the .zip update package or the .hex its maker publishes, with the SoftDevice in it. Absent or empty takes a chosen one away. Refused where it holds no bootloader or no SoftDevice, and where its SoftDevice is not the one the build is made for |
+| `node` | string | required, primary | the emulated node |
+| `path` | string | optional | the bootloader: for an nRF52 the .zip update package or the .hex its maker publishes, with the SoftDevice in it; for an ESP32 the bootloader.bin its build makes. Absent or empty takes a chosen one away. Refused where it holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip |
 
-**Answers** `node`, `chosen`. Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated nRF52 board.
+**Answers** `node`, `chosen`. Restarts the node around it, as programming a board with a debugger does: the board starts behind the new bootloader, and what the firmware stored is kept. The choice belongs to the build, so every node running it starts behind that bootloader from its next start. A refused file leaves the board running as it was. Refused where the node is not running or is not an emulated board.
 
 **Example**
 
@@ -3053,16 +3053,16 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 ### `firmware.source.add`
 
-Add a place firmware comes from: a GitHub repository's releases, or a folder of builds on this computer, a PlatformIO checkout included.
+Add a place firmware comes from: a GitHub repository's releases, a publisher's web page of builds, or a folder of builds on this computer, a PlatformIO checkout included.
 
 **Takes**
 
 | parameter | type | | what |
 |---|---|---|---|
-| `where` | string | required, primary | a GitHub owner/name or github.com address, or a folder on this computer; refused when it is neither, when it is a single file, or when it is already a source |
-| `name` | string | optional | what to call it; absent, the repository or the folder's name |
+| `where` | string | required, primary | a GitHub owner/name or github.com address, a web page's address, or a folder on this computer; refused when it is none of them, when it is a single file, or when it is already a source |
+| `name` | string | optional | what to call it; absent, the repository, the page's site or the folder's name |
 
-**Answers** `id`, `name`, `kind`. A GitHub source is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.
+**Answers** `id`, `name`, `kind`. A GitHub source or a page is checked at once, since somebody has just said where to look. A folder is read whenever builds are listed. Added sources are kept in firmware-sources.json beside the workbench's settings.
 
 **Example** - offer whatever a MeshCore checkout has built
 
@@ -3073,6 +3073,33 @@ Add a place firmware comes from: a GitHub repository's releases, or a folder of 
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.firmware.add_source(where, name)`
+
+### `firmware.source.edit`
+
+Change a firmware source, one that comes with MeshBench included, or put one of those back as it came.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+| `where` | string | optional | its new address: a GitHub owner/name, a web page or a folder; refused when another source has it, and for MeshCore's own two, whose builds are filed as MeshCore's |
+| `name` | string | optional | what to call it; empty, the repository, the page's site or the folder's name |
+| `note` | string | optional | a few words on what is different about it |
+| `pre` | bool | optional | include its pre-releases |
+| `reset` | bool | optional | put a source that comes with MeshBench back as it came, and ignore the rest; refused for an added one |
+
+**Answers** `id`, `name`, `kind`, `changed`. What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came.
+
+**Example** - offer jhuebert's pre-releases as well
+
+```json
+{"id":1,"method":"firmware.source.edit","params":{"pre":true,"source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.edit_source(source, **changes)`
 
 ### `firmware.source.fetch`
 
@@ -3138,7 +3165,7 @@ List the places firmware comes from - MeshCore's releases, MeshCore built for th
 
 **Takes** nothing.
 
-**Answers** `sources`, `count`. Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
+**Answers** `sources`, `count`. Each source has its id, name, kind (github, page for a publisher's own web page, or folder), repo, page or path, note, whether it came listed, whether a listed one has been changed, whether pre-releases are included, builds, runs_here, latest, read_at, reading and failed. A GitHub source or a page is described as it was last read and costs no network: builds is 0 until firmware.sources.check has read it once. A folder is read every time, so a build made a minute ago is counted.
 
 **Example** - see which sources have been read and what they offer
 
@@ -3249,7 +3276,7 @@ Rename a build, move it to another board or role, or change how it is run.
 | `linux` | object | optional | run this build for this machine as an unmodified program for a Linux board with an SX1262, under virtual-sx1262's preload library: {args, env, spidev, gpiochip, dio1, busy, nss, reset}. args is its command line, with {data}, {freq_mhz}, {sf}, {bw_khz}, {cr}, {spidev}, {gpiochip}, {dio1}, {busy}, {nss} and {reset} filled in per node; env is extra KEY=value lines. null or false makes it a MeshBench native build again; refused on a board image, and where the four lines are not distinct or a path is missing. Linux computers only for now |
 | `notes` | string | optional | what the next person should know about this build |
 | `symbols` | string | optional | the ELF the image was built from, whose defmt format strings let the node's console show its binary log as the lines its author wrote; empty clears it. Refused for a file that is not an ELF |
-| `bootloader` | string | optional | the bootloader an nRF52 build is installed behind on a real board, where that is not the board maker's: a .zip update package or a .hex, with the SoftDevice in it. Empty goes back to the maker's. Refused where the file holds no bootloader or no SoftDevice, where its SoftDevice is not the one the build is made for, and for an ESP32 build, whose bootloader is part of its image |
+| `bootloader` | string | optional | the bootloader to run the build behind, in place of the usual one. For an nRF52 build, a .zip update package or a .hex, with the SoftDevice in it; for an ESP32 build, the bootloader.bin its own build makes. Empty goes back to the usual one. Refused where the file holds no bootloader, where an nRF52's has no SoftDevice or not the one the build is made for, and where an ESP32's is for another chip |
 
 **Answers** `role`, `version`, `board`, `path`, `renamed`, `repinned`, `settings`. The build's identity after the change comes back, with `renamed` saying whether the file actually moved and `repinned` how many nodes were pointed at the new name, which happens on their behalf so none is left naming a build nothing answers to. `settings` holds `card_required`, `dialect`, `notes` and `linux` as they now stand. Refused for a build not on this machine, and refused while a node is running it.
 

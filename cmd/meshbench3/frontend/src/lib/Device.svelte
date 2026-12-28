@@ -13,7 +13,7 @@
   import { B, BB } from './api';
   import { P } from './power.svelte';
   import { profileOf } from './emu.svelte';
-  import { finger, typed } from './hands';
+  import { ball, finger, typed } from './hands';
   import { toast } from './store.svelte';
 
   // phone draws the companion's phone app rather than its board.
@@ -65,7 +65,9 @@
   let sent: Promise<unknown> = Promise.resolve();
   const tell = (verb: string, p: Record<string, string>) => (sent = sent.then(async () => { const r = await BB.Do(verb, { node: n.name, ...p }); if (!r.ok) toast(r.said); }));
   const hand = finger((v, p) => { if (prof?.touch) tell(v, p); }, () => pixels);
+  const roll = ball(tell, () => prof?.ball, () => prof?.button_pins?.[0]);
   function type(e: KeyboardEvent) {
+    if (roll.down(e)) { e.preventDefault(); e.stopPropagation(); return; }
     const text = prof?.keyboard ? typed(e) : '';
     if (text) { e.preventDefault(); e.stopPropagation(); tell('board.key', { text }); }
   }
@@ -76,7 +78,7 @@
   {#if shot && hands}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
     <image class="live" href={shot} {x} {y} width={w} height={h} preserveAspectRatio="xMidYMid meet" tabindex="0" role="application" aria-label="{n.name}'s screen"
-      onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type}><title>{prof?.keyboard ? 'Click to touch it, then type' : 'Click to touch it'}</title></image>
+      onpointerdown={hand.down} onpointermove={hand.move} onpointerup={hand.up} onpointercancel={hand.up} onkeydown={type} onkeyup={roll.up} onblur={roll.release}><title>{prof?.keyboard ? 'Click to touch it, then type' : 'Click to touch it'}</title></image>
   {:else if shot}<image href={shot} {x} {y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
   {:else}<text x={x + w / 2} y={y + h / 2 + 3} font-size="8" text-anchor="middle" fill="#8E88A8" font-family="Inter">{why || said || 'Reading its screen…'}</text>{/if}
 {/snippet}

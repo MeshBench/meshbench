@@ -54,6 +54,9 @@ type EmulatedNode struct {
 	// bootloader and partition table as well as the application. A bare
 	// application image boots nothing.
 	Image string
+	// Build is the file in the library Image was laid out from, on an ESP32
+	// board, which runs from a copy of its own.
+	Build string
 
 	// Wiring is where the radio sits on this board. Wrong values do not fail
 	// loudly - they produce a driver that reports no chip, which reads as a
