@@ -64,10 +64,10 @@ func (b hostBuild) sources() ([]source, error) {
 
 // globSafe is a folder's path as a pattern that matches only itself.
 func globSafe(dir string) string {
-	if runtime.GOOS == "windows" {
-		return dir // a backslash separates there, and escapes nothing
+	if runtime.GOOS != "windows" { // where a backslash separates, and escapes nothing
+		dir = strings.ReplaceAll(dir, `\`, `\\`)
 	}
-	return strings.NewReplacer(`\`, `\\`, `[`, `\[`, `*`, `\*`, `?`, `\?`).Replace(dir)
+	return strings.NewReplacer(`[`, `[[]`, `*`, `[*]`, `?`, `[?]`).Replace(dir)
 }
 
 // roleFlags reads the flags one role needs in every file, and none when it

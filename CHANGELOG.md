@@ -345,6 +345,7 @@ Espressif's QEMU fork at -35.
 
 ### Fixed
 
+- On Windows, firmware builds from a folder with `[` in its name.
 - Topographic and satellite tiles, and the heights the hills are drawn from, are
   kept on this computer once fetched, for a month or until the site can be
   reached again. Ground already looked at draws with no network. **Settings >
