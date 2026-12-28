@@ -30,6 +30,12 @@ func PreambleSymbols(sf int) int {
 // cr is the coding rate denominator offset, 1..4 for 4/5..4/8. crc reflects
 // whether the hardware CRC is enabled; explicitHeader reflects the header mode.
 func AirtimeMillis(sf int, bandwidthHz float64, cr int, n int, crc, explicitHeader bool) float64 {
+	return AirtimeWithPreambleMillis(sf, bandwidthHz, cr, PreambleSymbols(sf), n, crc, explicitHeader)
+}
+
+// AirtimeWithPreambleMillis is AirtimeMillis for a radio whose preamble is not
+// the one MeshCore sets, as Meshtastic's is.
+func AirtimeWithPreambleMillis(sf int, bandwidthHz float64, cr, preamble, n int, crc, explicitHeader bool) float64 {
 	// Symbol length in milliseconds — the unit RadioLib works in, and the unit
 	// the low-data-rate threshold below is expressed in.
 	symbolMs := float64(uint64(1)<<uint(sf)) / (bandwidthHz / 1000.0)
@@ -65,7 +71,7 @@ func AirtimeMillis(sf int, bandwidthHz float64, cr int, n int, crc, explicitHead
 	// The lone +8 is the sync word and header symbols. It belongs to the frame,
 	// not to the payload — adding it in both places is an easy 8-symbol error
 	// that at SF12 is 262 ms of airtime that does not exist.
-	total := float64(PreambleSymbols(sf)) + sfCoeff1 + 8 + float64(coded*(cr+4))
+	total := float64(preamble) + sfCoeff1 + 8 + float64(coded*(cr+4))
 	// RadioLib returns microseconds and MeshCore divides by 1000 with integer
 	// truncation, so the firmware sees a whole number of milliseconds. Matching
 	// that truncation is the point.

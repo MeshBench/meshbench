@@ -23,7 +23,6 @@ import (
 	"math"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
-	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
 // corruptedSymbols counts how many of a transmission's symbols were destroyed
@@ -73,7 +72,7 @@ func (e *Engine) corruptedSymbols(rx int, t transmission, wantedDBm float64,
 	if symbolMs <= 0 {
 		return 0, 0
 	}
-	hdrFrom, hdrTo := headerBlockMs(t.startMs, txPHY.sf, symbolMs)
+	hdrFrom, hdrTo := headerBlockMs(t.startMs, txPHY.preambleSymbols(), symbolMs)
 	var headerMs float64
 	for _, h := range hits {
 		from, to := math.Max(float64(h.from), hdrFrom), math.Min(float64(h.to), hdrTo)
@@ -101,7 +100,7 @@ func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
 		if to <= from {
 			continue
 		}
-		if !e.phyOf(nodes[other.from].specRef()).sameChannel(txPHY) {
+		if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
 			continue
 		}
 		loss, ok := e.pathLoss(other.from, rx)
@@ -127,7 +126,7 @@ func (e *Engine) weakFailure(rx int, t transmission, wantedDBm float64,
 	concurrent []transmission, nodes []*Node, txPHY phy, headerDamaged float64) firmware.FrameFailure {
 
 	symbolMs := 1000 * math.Pow(2, float64(txPHY.sf)) / txPHY.bandwidthHz
-	lockMs := float64(t.startMs) + float64(dsp.PreambleSymbols(txPHY.sf)-4)*symbolMs
+	lockMs := float64(t.startMs) + float64(txPHY.preambleSymbols()-4)*symbolMs
 	for _, h := range e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY) {
 		if float64(h.from) < lockMs {
 			return firmware.FailedNoLock
@@ -139,8 +138,8 @@ func (e *Engine) weakFailure(rx int, t transmission, wantedDBm float64,
 // headerBlockMs is where a transmission's explicit header sits on the air: the
 // first interleaver block after the preamble, the two sync symbols and the
 // 2.25-symbol start of frame, eight symbols long and always coded at CR 4/8.
-func headerBlockMs(startMs uint32, sf int, symbolMs float64) (from, to float64) {
-	from = float64(startMs) + (float64(dsp.PreambleSymbols(sf))+4.25)*symbolMs
+func headerBlockMs(startMs uint32, preamble int, symbolMs float64) (from, to float64) {
+	from = float64(startMs) + (float64(preamble)+4.25)*symbolMs
 	return from, from + 8*symbolMs
 }
 

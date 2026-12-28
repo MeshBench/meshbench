@@ -27,6 +27,9 @@ type Provisioning struct {
 	SetName     bool `json:"set_name"`
 	SetPosition bool `json:"set_position"`
 	SetClock    bool `json:"set_clock"`
+	// SetRadio puts a node on the network's radio settings. Off leaves what its
+	// firmware has, and the engine follows the chip either way.
+	SetRadio bool `json:"set_radio"`
 	// RegionFromArea defines a transport region named after the study area on
 	// every node, and DefaultScope makes it the one they originate under.
 	RegionFromArea bool `json:"region_from_area"`
@@ -74,7 +77,7 @@ type Provisioning struct {
 // two must be the same run.
 func DefaultProvisioning() Provisioning {
 	return Provisioning{
-		SetName: true, SetPosition: true, SetClock: true,
+		SetName: true, SetPosition: true, SetClock: true, SetRadio: true,
 		StaggerMs: 250,
 		// 32 against the firmware's default of 8, matching the old
 		// workbench: the cost is airtime on adverts, which are small and
@@ -96,7 +99,7 @@ func (s *Sim) provisioning() *Provisioning {
 func (p Provisioning) Describe() map[string]any {
 	return map[string]any{
 		"set_name": p.SetName, "set_position": p.SetPosition,
-		"set_clock": p.SetClock, "region_from_area": p.RegionFromArea,
+		"set_clock": p.SetClock, "set_radio": p.SetRadio, "region_from_area": p.RegionFromArea,
 		"default_scope": p.DefaultScope, "advert_hops": p.AdvertHops,
 		"stagger_ms": p.StaggerMs, "extra": p.Extra,
 		"advert_minutes":   p.AdvertMinutes,
@@ -128,6 +131,9 @@ func (p Provisioning) CommandsFor(n scenario.Node, at time.Time) []string {
 		// part - and ScotMesh names carry emoji, so a byte cut would hand the
 		// firmware half a UTF-8 sequence.
 		out = append(out, "set name "+truncateRunes(n.Name, maxNodeNameRunes))
+	}
+	if p.SetRadio && n.Kind.RunsFirmware() && n.Kind != scenario.Companion {
+		out = append(out, radioCommands(n.Radio)...)
 	}
 	if mode := p.pathHashFor(n); mode >= 0 {
 		out = append(out, fmt.Sprintf("set path.hash.mode %d", mode))

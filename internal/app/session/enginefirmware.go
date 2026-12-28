@@ -65,6 +65,7 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 			_, _ = st.Do(ctx, "firmware.failed", err.Error())
 			return
 		}
+		s.tellCompanionRadios(eng, nodes)
 		at := eng.WallTime()
 		if n := provisionAll(eng, nodes, func(n scenario.Node) []state.ProvisionLine {
 			return s.provisionLines(n, at)

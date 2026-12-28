@@ -136,7 +136,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 	// The transmitter's own radio settings, not the scenario's. Two nodes on
 	// different presets are on different channels, and a channel that ignores
 	// that lets a UK Narrow repeater decode an Australian one.
-	txPHY := e.phyOf(src.specRef())
+	txPHY := e.phyAt(src)
 
 	for i, dst := range nodes {
 		if i == t.from {
@@ -160,7 +160,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		// An SDR observer is exempt — it is wideband by definition, and being
 		// able to watch a channel your own nodes are not on is the point of
 		// having one.
-		rxPHY := e.phyOf(dst.specRef())
+		rxPHY := e.phyAt(dst)
 		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
 			e.notOffered(t, src, dst, fmt.Sprintf(
 				"tuned elsewhere: it is on %.3f MHz SF%d BW%.0f CR4/%d and this is "+
@@ -224,7 +224,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// Energy on another channel is not interference. Adding it would
 			// make a mesh on a second preset degrade the first one, which is
 			// the opposite of why an operator splits them.
-			if !e.phyOf(nodes[other.from].specRef()).sameChannel(txPHY) {
+			if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
 				continue
 			}
 			ol, ok := e.pathLoss(other.from, i)
@@ -449,14 +449,13 @@ func (e *Engine) collectTransmissions(now uint32) error {
 
 func (e *Engine) startTransmission(from int, frame []byte, now uint32) {
 	e.mu.Lock()
-	spec := e.nodes[from].Spec()
+	phy := e.phyAt(e.nodes[from])
 	e.mu.Unlock()
 	// Airtime is a property of the transmitter's own modem settings: the same
 	// bytes at SF12/62.5 occupy the air some forty times longer than at
 	// SF7/250, and a shared figure makes every duty cycle and every collision
 	// window wrong for every node not on the default.
-	phy := e.phyOf(&spec)
-	airtime := dsp.AirtimeMillis(phy.sf, phy.bandwidthHz, phy.codingRate, len(frame), true, true)
+	airtime := phy.airtimeMs(len(frame))
 
 	e.mu.Lock()
 	e.packet++

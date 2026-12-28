@@ -27,8 +27,7 @@ func (e *Engine) emitterNoiseAt(rx int) float64 {
 	e.mu.Unlock()
 
 	total := math.Inf(-1)
-	rxSpec := nodes[rx].Spec()
-	rxPHY := e.phyOf(&rxSpec)
+	rxPHY := e.phyAt(nodes[rx])
 	for i, n := range nodes {
 		if n.specRef().Kind != scenario.Emitter || i == rx {
 			continue
@@ -92,17 +91,13 @@ func (e *Engine) FloorAt(name string) (thermalDBm, withEmittersDBm float64, ok b
 	if idx < 0 {
 		return 0, 0, false
 	}
-	spec := e.nodeSpec(idx)
-	thermal := dsp.NoiseFloorDBm(e.phyOf(&spec).bandwidthHz, e.noiseFigOf(&spec))
+	e.mu.Lock()
+	spec, rxPHY := e.nodes[idx].Spec(), e.phyAt(e.nodes[idx])
+	e.mu.Unlock()
+	thermal := dsp.NoiseFloorDBm(rxPHY.bandwidthHz, e.noiseFigOf(&spec))
 	extra := e.emitterNoiseAt(idx)
 	if math.IsInf(extra, -1) {
 		return thermal, thermal, true
 	}
 	return thermal, addDBm(thermal, extra), true
-}
-
-func (e *Engine) nodeSpec(i int) scenario.Node {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.nodes[i].Spec()
 }

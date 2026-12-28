@@ -118,7 +118,7 @@ func (e *Engine) rxPowerDBm(nodes []*Node, from, to int, lossDB float64) float64
 	txDBi, rxDBi := e.linkGainsDBi(nodes, from, to)
 	crossPol := antenna.MismatchLossDB(
 		nodes[from].specRef().Antenna, nodes[to].specRef().Antenna)
-	return nodes[from].specRef().TxPowerDBm + txDBi - lossDB + rxDBi - crossPol
+	return nodes[from].specRef().TxPowerDBm + txDBi - lossDB + rxDBi - crossPol - e.offPlanLossDB(nodes[from])
 }
 
 // groundAt is the terrain elevation under a node, measured once and kept on
@@ -194,6 +194,8 @@ type phy struct {
 	bandwidthHz float64
 	sf          int
 	codingRate  int
+	// preamble is in symbols, zero until a chip has reported its own.
+	preamble int
 }
 
 // sameChannel reports whether two radios can hear each other at all.
@@ -203,8 +205,8 @@ type phy struct {
 // receiver at SF10 does not demodulate SF7, it sees noise. Coding rate is in
 // the explicit header, so it does not have to match.
 func (a phy) sameChannel(b phy) bool {
-	return math.Abs(a.freqMHz-b.freqMHz) < 0.001 &&
-		a.bandwidthHz == b.bandwidthHz && a.sf == b.sf
+	return math.Abs(a.freqMHz-b.freqMHz) < sameFreqMHz &&
+		sameBandwidth(a.bandwidthHz, b.bandwidthHz) && a.sf == b.sf
 }
 
 // noiseFigOf resolves a node's receive noise figure, falling back to the
@@ -222,7 +224,7 @@ func (e *Engine) noiseFigOf(n *scenario.Node) float64 {
 	return e.Config.NoiseFigDB
 }
 
-// phyOf resolves a node's radio, falling back to the scenario's defaults for
+// phyOf is the modem the network gives a node, falling back to the scenario's defaults for
 // nodes imported without one.
 func (e *Engine) phyOf(n *scenario.Node) phy {
 	p := phy{

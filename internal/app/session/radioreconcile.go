@@ -58,13 +58,14 @@ func registerRadioReconcile(st *state.Store, s *Sim) {
 				out["reported"], out["note"] = nil, note
 				return out, nil
 			}
+			s.fromChip(name, rep)
 			out["reported"] = rep.describe()
 			diff := scen.differences(*rep)
 			out["differences"] = diff
 			if len(diff) > 0 {
-				w.Say(fmt.Sprintf("%s disagrees with the model: %v", name, diff))
+				w.Say(fmt.Sprintf("%s is not on the network's settings: %v", name, diff))
 			} else {
-				w.Say(name + ": the node agrees with the model")
+				w.Say(name + ": the node is on the network's settings")
 			}
 			return out, nil
 		}
@@ -99,16 +100,17 @@ func registerRadioReconcile(st *state.Store, s *Sim) {
 			SF:      int(self.SF), CR: int(self.CR),
 			TxDBm: float64(self.TxPowerDBm),
 		}
+		s.fromChip(name, &rep)
 		out["reported"] = rep.describe()
 		diff := scen.differences(rep)
 		out["differences"] = diff
 		if len(diff) == 0 {
-			w.Say(name + ": the node agrees with the model")
+			w.Say(name + ": the node is on the network's settings")
 		} else {
 			// Loudly. A model computing path loss from a transmit power the
 			// node does not have is wrong by exactly that difference, and
 			// nothing else in the run will say so.
-			w.Say(fmt.Sprintf("%s disagrees with the model: %v", name, diff))
+			w.Say(fmt.Sprintf("%s is not on the network's settings: %v", name, diff))
 		}
 		return out, nil
 	})
@@ -174,7 +176,7 @@ func (r scenarioRadio) describe() map[string]any {
 	return map[string]any{
 		"freq_mhz": r.FreqMHz, "bandwidth_hz": r.BwHz,
 		"spreading_factor": r.SF, "coding_rate": r.CR, "tx_dbm": r.TxDBm,
-		"coding_rate_note": "model and node use different conventions for this; " +
+		"coding_rate_note": "network and node use different conventions for this; " +
 			"MeshCore's CLI takes the denominator, 5 to 8",
 	}
 }
@@ -184,27 +186,42 @@ func (r scenarioRadio) describe() map[string]any {
 func (r scenarioRadio) differences(o scenarioRadio) []string {
 	var out []string
 	if math.Abs(r.TxDBm-o.TxDBm) > 0.5 {
-		out = append(out, fmt.Sprintf("transmit power: model %.0f dBm, node %.0f dBm",
+		out = append(out, fmt.Sprintf("transmit power: network %.0f dBm, node %.0f dBm",
 			r.TxDBm, o.TxDBm))
 	}
 	if o.FreqMHz > 0 && math.Abs(r.FreqMHz-o.FreqMHz) > 0.001 {
-		out = append(out, fmt.Sprintf("frequency: model %.3f MHz, node %.3f MHz",
+		out = append(out, fmt.Sprintf("frequency: network %.3f MHz, node %.3f MHz",
 			r.FreqMHz, o.FreqMHz))
 	}
 	if o.BwHz > 0 && math.Abs(r.BwHz-o.BwHz) > 1 {
-		out = append(out, fmt.Sprintf("bandwidth: model %.0f Hz, node %.0f Hz",
+		out = append(out, fmt.Sprintf("bandwidth: network %.0f Hz, node %.0f Hz",
 			r.BwHz, o.BwHz))
 	}
 	if o.SF > 0 && r.SF != o.SF {
-		out = append(out, fmt.Sprintf("spreading factor: model %d, node %d", r.SF, o.SF))
+		out = append(out, fmt.Sprintf("spreading factor: network %d, node %d", r.SF, o.SF))
 	}
 	// The model keeps the coding rate as 1-4 for 4/5-4/8 and the CLI gives
 	// the denominator, so the node's 5 is the model's 1: the same setting,
 	// compared once both are in one convention.
 	if o.CR > 0 && r.CR+4 != o.CR {
-		out = append(out, fmt.Sprintf("coding rate: model 4/%d, node 4/%d", r.CR+4, o.CR))
+		out = append(out, fmt.Sprintf("coding rate: network 4/%d, node 4/%d", r.CR+4, o.CR))
 	}
 	return out
+}
+
+// fromChip puts what the node's chip is set to over what its firmware says it
+// has stored. The two differ under tempradio, which "get radio" does not show.
+func (s *Sim) fromChip(name string, r *scenarioRadio) {
+	if s.eng == nil {
+		return
+	}
+	en, ok := s.eng.NodeByName(name)
+	if !ok {
+		return
+	}
+	if c, ok := s.eng.ChipRadio(en); ok {
+		r.FreqMHz, r.BwHz, r.SF, r.CR = c.CentreHz/1e6, c.BandwidthHz, c.SpreadFactor, c.CodingRate+4
+	}
 }
 
 func selectedName(w *state.World) string {

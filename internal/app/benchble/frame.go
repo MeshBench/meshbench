@@ -1,6 +1,10 @@
 package benchble
 
-import "bytes"
+import (
+	"bytes"
+
+	"github.com/MeshBench/meshbench/internal/mesh/companion"
+)
 
 // Over USB and TCP the companion protocol is framed: '>' (node to client) or
 // '<' (client to node), a two-byte little-endian length, then the frame. Over
@@ -18,21 +22,13 @@ func (d *deframer) feed(data []byte) [][]byte {
 	d.buf = append(d.buf, data...)
 	var out [][]byte
 	for {
-		i := bytes.IndexByte(d.buf, '>')
-		if i < 0 {
-			d.buf = d.buf[:0]
+		payload, rest := companion.NextFrame(d.buf)
+		if payload == nil {
+			d.buf = rest
 			return out
 		}
-		d.buf = d.buf[i:]
-		if len(d.buf) < 3 {
-			return out
-		}
-		n := int(d.buf[1]) | int(d.buf[2])<<8
-		if len(d.buf) < 3+n {
-			return out
-		}
-		out = append(out, append([]byte(nil), d.buf[3:3+n]...))
-		d.buf = d.buf[3+n:]
+		out = append(out, bytes.Clone(payload))
+		d.buf = rest
 	}
 }
 

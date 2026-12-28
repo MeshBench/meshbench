@@ -10,6 +10,7 @@ import (
 
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 func registerProvisioningSettings(st *state.Store, s *session.Sim) {
@@ -23,6 +24,7 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 			"set_name":         func(v bool) { pr.SetName = v },
 			"set_position":     func(v bool) { pr.SetPosition = v },
 			"set_clock":        func(v bool) { pr.SetClock = v },
+			"set_radio":        func(v bool) { pr.SetRadio = v },
 			"region_from_area": func(v bool) { pr.RegionFromArea = v },
 			"default_scope":    func(v bool) { pr.DefaultScope = v },
 		} {
@@ -71,6 +73,11 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 			en, ok := s.Engine().NodeByName(n.Name)
 			if !ok || en.Firmware == nil {
 				continue
+			}
+			if n.Kind == scenario.Companion {
+				if err := s.TellRadio(s.Engine(), en); err != nil {
+					return nil, fmt.Errorf("%s: %w", n.Name, err)
+				}
 			}
 			// The start's own list, regions and all, and nothing for a build
 			// that does not take MeshCore's commands.

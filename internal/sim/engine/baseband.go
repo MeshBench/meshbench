@@ -62,7 +62,7 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 	if rxIndex < 0 || rxIndex >= len(nodes) {
 		return nil
 	}
-	rxPHY := e.phyOf(nodes[rxIndex].specRef())
+	rxPHY := e.phyAt(nodes[rxIndex])
 
 	var out []channel.Transmission
 	cache := modCache{}
@@ -70,7 +70,7 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 		// Only what this receiver could actually see. A transmission on another
 		// channel is not in this waterfall, for the same reason it is not in
 		// this receiver's ledger.
-		if !e.phyOf(nodes[t.from].specRef()).sameChannel(rxPHY) {
+		if !e.phyAt(nodes[t.from]).sameChannel(rxPHY) {
 			continue
 		}
 		tx, ok := e.rxTransmission(t, rxIndex, float64(t.startMs), nodes, cache)
@@ -98,7 +98,7 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 func (e *Engine) rxTransmission(t transmission, rxIdx int, anchorMs float64,
 	nodes []*Node, cache modCache) (channel.Transmission, bool) {
 	src := nodes[t.from]
-	txPHY := e.phyOf(src.specRef())
+	txPHY := e.phyAt(src)
 	loss, ok := e.pathLoss(t.from, rxIdx)
 	if !ok {
 		return channel.Transmission{}, false
@@ -128,7 +128,7 @@ func (e *Engine) rxTransmissions(t transmission, rxIdx int, anchorMs float64,
 	}
 	out := []channel.Transmission{direct}
 	if echo, has := e.echoFor(direct, nodes[t.from].specRef().Name,
-		nodes[rxIdx].specRef().Name, e.phyOf(nodes[t.from].specRef()), t.startMs); has {
+		nodes[rxIdx].specRef().Name, e.phyAt(nodes[t.from]), t.startMs); has {
 		out = append(out, echo)
 	}
 	return out
@@ -144,10 +144,10 @@ func loraParams(p phy) lora.Params {
 }
 
 // frameLayout is the on-air arrangement a transmitter's modem implies:
-// MeshCore's own preamble length, the standard private sync word, the SFD.
+// its own preamble length, the standard private sync word, the SFD.
 func frameLayout(p phy) dsp.FrameLayout {
 	a, b := dsp.StandardSync(p.sf)
-	return dsp.FrameLayout{SF: p.sf, Preamble: dsp.PreambleSymbols(p.sf), SyncA: a, SyncB: b}
+	return dsp.FrameLayout{SF: p.sf, Preamble: p.preambleSymbols(), SyncA: a, SyncB: b}
 }
 
 // frameSamples renders a frame as a real SX126x would send it: preamble,

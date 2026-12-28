@@ -1,12 +1,12 @@
 <script lang="ts">
-  // A node's radio twice over: what the model transmits with, and what the
-  // firmware itself says when asked over its console. The node answers when
+  // A node's radio twice over: what the network gives it, and what its
+  // chip and firmware say it is set to. The node answers when
   // the engine steps, so a paused run is told that and offered one step.
   import Fix from './Fix.svelte';
   import { S } from './store.svelte';
   type Radio = { freq_mhz: number; bandwidth_hz: number; spreading_factor: number; coding_rate: number; tx_dbm: number };
   type Answer = { node: string; assumed: Radio; reported: Radio | null; note?: string; differences?: string[] };
-  let { node, api, playing, adoptable = false }: { node: string; api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string; value?: any }> }; playing: boolean; adoptable?: boolean } = $props();
+  let { node, api, playing, adoptable = false, companion = false }: { node: string; api: { Do: (v: string, p: any) => Promise<{ ok: boolean; said: string; value?: any }> }; playing: boolean; adoptable?: boolean; companion?: boolean } = $props();
   let r = $state<Answer | null>(null), said = $state(''), asking = $state(false);
 
   async function ask() {
@@ -50,17 +50,17 @@
 {#if said}<p class="err" role="alert">{said}</p>{/if}
 {#if r}
   <table>
-    <thead><tr><th></th><th>The model</th><th>The node says</th></tr></thead>
+    <thead><tr><th></th><th>The network</th><th>The node says</th></tr></thead>
     <tbody>{#each rows as [k, m, n]}<tr class:off={n && n !== m}><th scope="row">{k}</th><td>{m}</td><td>{n || '—'}</td></tr>{/each}</tbody>
   </table>
   {#if r.reported}
-    <p class="note">{r.differences?.length ? `The node disagrees with the model: ${r.differences.join('; ')}.` : 'The node agrees with the model.'}</p>
+    <p class="note">{r.differences?.length ? 'The node is set differently from the network. The run uses what its radio is set to.' : 'The node is on the network\'s settings.'}</p>
     {#if r.differences?.length && adoptable}<button type="button" class="btn" onclick={adopt}>Use the node's settings</button><p class="note tell">Measures every link again, and takes the run back to its start.</p>
-    {:else if r.differences?.length}<p class="note">Open this node's chat in Messages, and the model can take the node's settings.</p>{/if}
+    {:else if companion && r.differences?.length}<p class="note">Open this node's chat in Messages, and the network can take the node's settings.</p>{/if}
   {:else if asking}
     <p class="note">Asking the node over its console…</p>
   {:else if !playing}
-    {#if S.guided}<p class="note">The node answers over its console when the run moves. It is paused, so only the model's settings are shown.</p>
+    {#if S.guided}<p class="note">The node answers over its console when the run moves. It is paused, so only the network's settings are shown.</p>
     <button type="button" class="btn" onclick={stepThenAsk}>Step once and ask the node</button>
     {:else}<Fix status="Paused, so it can't answer" why="The node answers over its console when the run moves. This steps the run once and asks it." icon="step" word="Ask" verb="sim.step" go={stepThenAsk} />{/if}
   {:else}

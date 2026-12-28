@@ -155,6 +155,11 @@ func whyProvision(cmd string) string {
 	case strings.HasPrefix(cmd, "time"):
 		return "a node whose clock disagrees rejects messages as replays, which " +
 			"reads as a radio fault"
+	case strings.HasPrefix(cmd, "set radio"):
+		return "the network's radio settings, stored by the node and used from " +
+			"its next boot"
+	case strings.HasPrefix(cmd, "tempradio"):
+		return "the same settings, used straight away"
 	case strings.HasPrefix(cmd, "set advert.hops"):
 		return "caps how far an advert floods"
 	case strings.HasPrefix(cmd, "set flood.max.advert"):

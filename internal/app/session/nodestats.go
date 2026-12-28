@@ -316,7 +316,10 @@ func (s *Sim) startNodeOn(ctx context.Context, eng *engine.Engine, name string, 
 	// happens to be down - another node halfway through its own change of
 	// build. Asked for by name, so no longer kept down.
 	eng.KeepDown(name, false)
-	return eng.AttachOne(ctx, seed, name)
+	if err := eng.AttachOne(ctx, seed, name); err != nil {
+		return err
+	}
+	return s.TellRadio(eng, n)
 }
 
 // setFirmware changes which build a node will run next time it starts.

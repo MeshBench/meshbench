@@ -49,7 +49,7 @@ func (e *Engine) LinkMargins() []LinkMargin {
 
 	out := make([]LinkMargin, 0, len(nodes)*8)
 	for from, src := range nodes {
-		txPHY := e.phyOf(src.specRef())
+		txPHY := e.phyAt(src)
 		for to, dst := range nodes {
 			if from == to {
 				continue
@@ -57,7 +57,7 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if !dst.specRef().Kind.RunsFirmware() && dst.specRef().Kind != scenario.SDRObserver {
 				continue
 			}
-			if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(e.phyOf(dst.specRef())) {
+			if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(e.phyAt(dst)) {
 				continue
 			}
 			loss, ok := e.pathLoss(from, to)

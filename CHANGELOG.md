@@ -297,6 +297,11 @@ Espressif's QEMU fork at -35.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **MeshCore nodes are told the network's radio settings when they start.** They
+  ran on whatever their build came with, so a preset changed the sums and not the
+  radios. **Tell it the network's radio settings**, in Boot settings, turns it
+  off (`provisioning.set` with `set_radio`). A published companion image on a
+  board is left to the app that connects to it (#830)
 - Every node in the Fife, Scotland and Ireland networks runs MeshCore 1.19.0
   rather than 1.17.1
 - Guided and Full wear one theme. Standard is grey in both, and MeshBench is the
@@ -344,6 +349,18 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Meshtastic on an emulated RAK4631 has working random numbers and
+  encryption.** The crypto engine's random number generator never gave the
+  firmware any, so setting a region for the first time crashed the board and
+  lost the setting. The nRF52 boards that use the same engine have it too (#831)
+- **Time on air, overlap and range follow what a node's radio is really set
+  to**, preamble included, and not only the network's settings. A node moved with
+  `set radio`, `tempradio` or an app was still charged for the network's
+  bandwidth and spreading factor (#830)
+- **A companion answers after stray text on its serial port.** Bytes that were
+  not a frame could be read as the length of one, and everything sent after them
+  was swallowed. The same fault is gone from the Bluetooth connection to a phone
+  (#829)
 
 - On Windows, firmware builds from a folder with `[` in its name.
 - Topographic and satellite tiles, and the heights the hills are drawn from, are
