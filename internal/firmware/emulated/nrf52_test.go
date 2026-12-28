@@ -124,6 +124,17 @@ func TestFICRSaysHowBigTheFlashIs(t *testing.T) {
 	}
 }
 
+// Zero in the random number generator's calibration tells Nordic's crypto
+// library to collect no bytes, and Meshtastic then had no random numbers (#831).
+func TestFICRLeavesTheRandomNumberCalibrationBlank(t *testing.T) {
+	w := (&EmulatedNode{NodeName: "n1"}).ficrWrites()
+	for off := 0xC00; off < 0xC20; off += 4 {
+		if want := fmt.Sprintf("0x%08X 0xFFFFFFFF", 0x10000000+off); !strings.Contains(w, want) {
+			t.Errorf("FICR does not write %s", want)
+		}
+	}
+}
+
 // A kept file of InternalFS alone, from before the region reached below it,
 // goes back where it was taken from.
 func TestKeptInternalFSFromAnOlderBenchGoesBackWhereItWas(t *testing.T) {

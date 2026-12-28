@@ -94,6 +94,7 @@ func (e *Engine) ApplyRadioState(i int, st firmware.RadioStats) {
 	if i < 0 || i >= len(e.nodes) {
 		return
 	}
+	e.applyModem(i, st)
 	n := e.nodes[i]
 	txDBm, nfDB, ok := effectiveRF(n, st)
 	if !ok || (n.specRef().TxPowerDBm == txDBm && n.specRef().NoiseFigureDB == nfDB) {

@@ -34,11 +34,12 @@
 //   DST_LLI_* the output, then SRC_LLI_* starts it.
 //
 // What is modelled: SHA-1, SHA-224 and SHA-256 with resumable state; AES ECB,
-// CBC and CTR, encrypt and decrypt, at 128, 192 and 256 bits; the bypass path
-// (a DMA copy). What is not: timing, as with the rest of this model - every
-// DMA has finished before the firmware can look - and CMAC, CBC-MAC, OFB, XTS,
-// the AES-to-hash tunnel and the SRAM-side DMA, none of which MeshCore asks
-// for. Those are said in the log rather than answered with zeros.
+// CBC and CTR, encrypt and decrypt, and CBC-MAC, at 128, 192 and 256 bits; the
+// bypass path (a DMA copy); and those paths fed from the engine's own SRAM, as
+// Nordic's runtime collects its random samples. What is not: timing, as with
+// the rest of this model - every DMA has finished before the firmware can look
+// - and CMAC, OFB, XTS, the AES-to-hash tunnel and DMA into the SRAM.
+// Those are said in the log rather than answered with zeros.
 //
 // Key and IV words are the bytes in memory order read as little-endian
 // words, because the runtime copies a byte key into a word array and writes
@@ -239,7 +240,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     regs[offset] = value;
                     return;
                 case SrcLliWord1:
-                    Run(Get(SrcLliWord0), value);
+                    Run(value == 0 ? new byte[0] : read(Get(SrcLliWord0), (int)value), MemToDin);
+                    return;
+                case SrcSramAddr:
+                    regs[offset] = value;
+                    return;
+                case SrcSramLen:
+                    Run(FromSram(Get(SrcSramAddr), (int)value), SramToDin);
                     return;
             }
             regs[offset] = value;
@@ -251,9 +258,19 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
         // --- the DMA ---------------------------------------------------------
 
-        private void Run(uint addr, uint len)
+        private byte[] FromSram(uint addr, int len)
         {
-            var data = len == 0 ? new byte[0] : read(addr, (int)len);
+            var bytes = new byte[len];
+            for(var i = 0; i < len; i++)
+            {
+                var at = addr + (uint)i;
+                bytes[i] = (byte)(sram[(at / 4) % sram.Length] >> (int)(8 * (at % 4)));
+            }
+            return bytes;
+        }
+
+        private void Run(byte[] data, uint taken)
+        {
             var path = Get(CryptoCtl) & 0x1F;
             byte[] result = null;
             switch(path)
@@ -270,11 +287,11 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     Hash(data);
                     break;
                 default:
-                    note(string.Format("CRYPTO_CTL {0} is not modelled; {1} bytes went nowhere", path, len));
+                    note(string.Format("CRYPTO_CTL {0} is not modelled; {1} bytes went nowhere", path, data.Length));
                     break;
             }
             Trace(path, data, result);
-            irr |= MemToDin | SymDmaCompleted;
+            irr |= taken | SymDmaCompleted;
             if(path != PathHash)
             {
                 irr |= DoutToMem;
@@ -469,12 +486,31 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                             Words(counter, ctr);
                         }
                         break;
+                    case AesCbcMac:
+                        CbcMac(enc, data);
+                        return new byte[0];
                     default:
                         note(string.Format("AES mode {0} is not modelled; output left unwritten", mode));
                         return new byte[0];
                 }
             }
             return output;
+        }
+
+        // The MAC is the last block of the chain. It is left in the IV registers
+        // and nothing goes to memory.
+        private void CbcMac(ICryptoTransform enc, byte[] data)
+        {
+            var chain = Bytes(iv, 4);
+            for(var at = 0; at + 16 <= data.Length; at += 16)
+            {
+                for(var i = 0; i < 16; i++)
+                {
+                    chain[i] ^= data[at + i];
+                }
+                enc.TransformBlock(chain, 0, 16, chain, 0);
+            }
+            Words(chain, iv);
         }
 
         // --- tracing ---------------------------------------------------------
@@ -640,6 +676,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const long DinMemDmaBusy = 0xC20;
         private const long SrcLliWord0 = 0xC28;
         private const long SrcLliWord1 = 0xC2C;
+        private const long SrcSramAddr = 0xC30;
+        private const long SrcSramLen = 0xC34;
         private const long DinSramDmaBusy = 0xC38;
         private const long FifoInEmpty = 0xC50;
         private const long DoutMemDmaBusy = 0xD20;
@@ -656,7 +694,9 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const uint AesEcb = 0;
         private const uint AesCbc = 1;
         private const uint AesCtr = 2;
+        private const uint AesCbcMac = 3;
 
+        private const uint SramToDin = 1u << 4;
         private const uint MemToDin = 1u << 6;
         private const uint DoutToMem = 1u << 7;
         private const uint SymDmaCompleted = 1u << 11;

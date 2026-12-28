@@ -16,6 +16,7 @@
       "set_name",
       "set_position",
       "set_clock",
+      "set_radio",
       "region_from_area",
       "default_scope",
       "advert_hops",
@@ -52,6 +53,11 @@
         "name": "set_clock",
         "type": "bool",
         "what": "set every node to the run's own epoch; absent leaves it alone, and off leaves clocks that reject traffic as replays"
+      },
+      {
+        "name": "set_radio",
+        "type": "bool",
+        "what": "put each node on the network's radio settings; absent leaves it alone, and off leaves whatever its firmware has"
       },
       {
         "name": "region_from_area",
@@ -113,6 +119,7 @@
       "set_name",
       "set_position",
       "set_clock",
+      "set_radio",
       "region_from_area",
       "default_scope",
       "advert_hops",

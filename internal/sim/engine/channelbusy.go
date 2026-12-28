@@ -74,8 +74,8 @@ func (e *Engine) detects(nodes []*Node, t transmission, i int) bool {
 	// Activity on another channel is not activity this node can detect - the
 	// rule delivery already uses. Without it a node would defer to a mesh it is
 	// not part of.
-	txPHY := e.phyOf(src.specRef())
-	if !txPHY.sameChannel(e.phyOf(dst.specRef())) {
+	txPHY := e.phyAt(src)
+	if !txPHY.sameChannel(e.phyAt(dst)) {
 		return false
 	}
 	loss, ok := e.pathLoss(t.from, i)

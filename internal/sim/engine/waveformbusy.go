@@ -23,7 +23,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 	// Fill the cache serially before the listeners fan out: the workers
 	// only read it, and a lazily-filled map under them would be a race.
 	for _, t := range air {
-		e.modulated(cache, t, e.phyOf(nodes[t.from].specRef()))
+		e.modulated(cache, t, e.phyAt(nodes[t.from]))
 	}
 	// Every listener in parallel. Three hundred nodes each dechirping a
 	// symbol every tick is real work, it lands on the tick that paces the
@@ -44,13 +44,13 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			rxPHY := e.phyOf(dst.specRef())
+			rxPHY := e.phyAt(dst)
 			var txs []channel.Transmission
 			for _, t := range air {
 				if t.from == i {
 					continue
 				}
-				if !e.phyOf(nodes[t.from].specRef()).sameChannel(rxPHY) {
+				if !e.phyAt(nodes[t.from]).sameChannel(rxPHY) {
 					continue
 				}
 				if tx, ok := e.rxTransmission(t, i, float64(now), nodes, cache); ok {

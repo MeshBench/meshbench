@@ -54,7 +54,7 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 	// Our own Detect needs this many stable symbols; chip measurement
 	// literature puts the commit near four.
 	lockMs := uint32(math.Ceil(float64(dsp.PreambleDetectSymbols) * symbolMs))
-	preambleMs := uint32(math.Ceil(float64(dsp.PreambleSymbols(txPHY.sf)) * symbolMs))
+	preambleMs := uint32(math.Ceil(float64(txPHY.preambleSymbols()) * symbolMs))
 
 	// The candidates: everything detectable at this receiver that overlaps
 	// anything relevant, t included, in start order. The receiver's own
@@ -81,7 +81,7 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 				nodes[t.from].specRef().Name, true})
 			continue
 		}
-		otherPHY := e.phyOf(nodes[other.from].specRef())
+		otherPHY := e.phyAt(nodes[other.from])
 		if !otherPHY.sameChannel(txPHY) {
 			// A receiver is not locked by a packet it is not tuned to hear,
 			// which is the whole reason an operator splits a mesh across two

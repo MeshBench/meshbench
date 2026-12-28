@@ -270,6 +270,12 @@ func (e *EmulatedNode) ficrWrites() string {
 		regs[0x080+4*i] = 0x11111111 * (i + 1) // ER[0..3]
 		regs[0x090+4*i] = 0x22222222 * (i + 1) // IR[0..3]
 	}
+	// TRNG90B, the random number generator's calibration: blank, as a part
+	// that was not calibrated reads, and Nordic's crypto library then uses its
+	// own figures. Zero tells it to collect no bytes, and it gives up.
+	for off := uint32(0xC00); off < 0xC20; off += 4 {
+		regs[off] = 0xFFFFFFFF
+	}
 
 	offs := make([]uint32, 0, len(regs))
 	for off := range regs {

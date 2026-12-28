@@ -5,7 +5,7 @@
   import { B } from './api';
   import { D, toast } from './store.svelte';
 
-  type Boot = { set_name: boolean; set_position: boolean; set_clock: boolean; region_from_area: boolean; default_scope: boolean; advert_minutes: number; flood_max_advert: number; path_hash_mode: number; comp_path_hash_mode: number; loop_detect: string; cad: string; extra: string };
+  type Boot = { set_name: boolean; set_position: boolean; set_clock: boolean; set_radio: boolean; region_from_area: boolean; default_scope: boolean; advert_minutes: number; flood_max_advert: number; path_hash_mode: number; comp_path_hash_mode: number; loop_detect: string; cad: string; extra: string };
   let v = $state<Boot | null>(null), said = $state(''), sending = $state(false);
   let area = $state('');
   const running = $derived(D.nodes.filter(n => n.state === 'running').length);
@@ -29,6 +29,7 @@
     ['set_name', 'Tell it its name', 'Without it a node reports as its board type.'],
     ['set_position', 'Tell it its position', 'Without it a node advertises none, and apps cannot place it.'],
     ['set_clock', "Tell it the run's clock", 'Nodes whose clocks disagree drop messages as repeats of old ones.'],
+    ['set_radio', "Tell it the network's radio settings", 'Without it a node keeps the frequency and modulation its firmware has.'],
   ];
   const HASH = [[-1, "The firmware's own"], [0, '1 byte'], [1, '2 bytes'], [2, '3 bytes']] as const;
 </script>

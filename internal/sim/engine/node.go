@@ -75,6 +75,9 @@ type nodeState struct {
 	// terrain has been asked, because sea level is a real answer.
 	groundM     float64
 	groundKnown bool
+	// modem is what the firmware programmed into the chip, nil until the chip
+	// has reported. The spec keeps what the network asked for.
+	modem *phy
 }
 
 // Spec is what the world says this node is, as one consistent value.

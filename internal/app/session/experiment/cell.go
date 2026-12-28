@@ -142,6 +142,9 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 		// reached. What a companion needs is sent through the protocol that can
 		// actually set it, once its session is claimed.
 		if n.Kind == scenario.Companion {
+			if err := s.TellRadio(eng, en); err != nil {
+				refused = append(refused, n.Name)
+			}
 			continue
 		}
 		// The session's settings with this arm written over them.

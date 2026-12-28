@@ -68,15 +68,15 @@ func (e *Engine) ObserveSpan(rxIdx int, fromMs uint32, n int) []complex128 {
 func (e *Engine) ObserveSignalAt(rxIdx int, fromSample uint64, n int) []complex128 {
 	e.mu.Lock()
 	ok := rxIdx >= 0 && rxIdx < len(e.nodes)
-	var spec scenario.Node
+	var rxPHY phy
 	if ok {
-		spec = e.nodes[rxIdx].Spec()
+		rxPHY = e.phyAt(e.nodes[rxIdx])
 	}
 	e.mu.Unlock()
 	if !ok {
 		return make([]complex128, n)
 	}
-	spms := e.phyOf(&spec).bandwidthHz / 1000
+	spms := rxPHY.bandwidthHz / 1000
 	return e.observeSpan(rxIdx, float64(fromSample)/spms, n, false)
 }
 
@@ -89,9 +89,8 @@ func (e *Engine) ObserverNoisePSD(rxIdx int) float64 {
 		e.mu.Unlock()
 		return 0
 	}
-	spec := e.nodes[rxIdx].Spec()
+	spec, rxPHY := e.nodes[rxIdx].Spec(), e.phyAt(e.nodes[rxIdx])
 	e.mu.Unlock()
-	rxPHY := e.phyOf(&spec)
 	noiseDBm := dsp.NoiseFloorDBm(rxPHY.bandwidthHz, e.noiseFigOf(&spec))
 	return math.Pow(10, noiseDBm/10) / rxPHY.bandwidthHz
 }
@@ -109,7 +108,7 @@ func (e *Engine) observeSpan(rxIdx int, fromMs float64, n int, withNoise bool) [
 		return nil
 	}
 
-	rxPHY := e.phyOf(nodes[rxIdx].specRef())
+	rxPHY := e.phyAt(nodes[rxIdx])
 	spms := rxPHY.bandwidthHz / 1000
 	spanMs := float64(n) / spms
 	// The cache survives between windows and is pruned to the air: without

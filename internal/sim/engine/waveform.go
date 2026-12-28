@@ -144,14 +144,14 @@ type wfDelivery struct {
 func (e *Engine) prepareWaveform(t transmission, concurrent []transmission,
 	nodes []*Node, cache modCache) *wfDelivery {
 	src := nodes[t.from]
-	txPHY := e.phyOf(src.specRef())
+	txPHY := e.phyAt(src)
 	d := &wfDelivery{
 		t: t, src: src, txPHY: txPHY,
 		txSamples: e.modulated(cache, t, txPHY),
 	}
 	for _, other := range concurrent {
 		if other.packetID != t.packetID {
-			e.modulated(cache, other, e.phyOf(nodes[other.from].specRef()))
+			e.modulated(cache, other, e.phyAt(nodes[other.from]))
 		}
 	}
 	d.cands, d.deaf = e.waveformCandidates(t, concurrent, nodes, txPHY)
@@ -239,7 +239,7 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 		if e.IsKeptDown(dst.specRef().Name) {
 			continue
 		}
-		rxPHY := e.phyOf(dst.specRef())
+		rxPHY := e.phyAt(dst)
 		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
 			continue
 		}
@@ -314,7 +314,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		if other.endMs <= t.startMs || other.startMs >= t.endMs {
 			continue
 		}
-		if !e.phyOf(nodes[other.from].specRef()).sameChannel(txPHY) {
+		if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
 			continue
 		}
 		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, cache)

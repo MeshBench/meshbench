@@ -9,7 +9,7 @@
 package session
 
 import (
-	"encoding/binary"
+	"bytes"
 	"encoding/hex"
 	"fmt"
 	"sync"
@@ -98,29 +98,14 @@ func (c *compSession) Write(b []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.partial = append(c.partial, b...)
-	// MeshCore's own framing: '>' from the device, then a little-endian
-	// length, then that many bytes. Anything else in the stream is the
-	// firmware's console output and is skipped rather than guessed at - the
-	// first version of this read the length from wherever the buffer happened
-	// to start and decoded rubbish.
 	for {
-		i := 0
-		for i < len(c.partial) && c.partial[i] != '>' {
-			i++
-		}
-		if i > 0 {
-			c.partial = c.partial[i:]
-		}
-		if len(c.partial) < 3 {
+		payload, rest := companion.NextFrame(c.partial)
+		c.partial = rest
+		if payload == nil {
 			break
 		}
-		n := int(binary.LittleEndian.Uint16(c.partial[1:3]))
-		if len(c.partial) < 3+n {
-			break
-		}
-		frame := append([]byte(nil), c.partial[3:3+n]...)
-		c.partial = c.partial[3+n:]
-		f, err := proto.Decode(frame)
+		// Copied, because a decoded frame outlives the buffer it came out of.
+		f, err := proto.Decode(bytes.Clone(payload))
 		if err != nil {
 			c.note("undecoded frame: " + err.Error())
 			continue

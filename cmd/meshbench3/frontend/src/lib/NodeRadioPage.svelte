@@ -22,7 +22,7 @@
   }
 </script>
 
-<NodeRadio node={n.name} {api} playing={bench ? !!BV.view?.playing : S.playing} adoptable={!!comp?.connected && !!comp.ready} />
+<NodeRadio node={n.name} {api} playing={bench ? !!BV.view?.playing : S.playing} companion={n.k === 'c'} adoptable={!!comp?.connected && !!comp.ready} />
 {#if S.guided}<div class="btns"><button type="button" class="btn" onclick={() => more('radio.preset', { node: n.name })}>Change preset</button>{#if !bench}<button type="button" class="btn" onclick={() => act('node.aim', { node: n.name })}>Aim antenna</button><button type="button" class="btn" onclick={() => act('node.truerf', { node: n.name })}>Detailed physics here</button>{/if}</div>{/if}
 {#if !bench}
   {#if S.guided}<button type="button" class="link" onclick={strongest}>Its strongest link, in decibels</button>{:else}<div class="btns"><Act icon="linkb" word="Budget" long="Its strongest link, in decibels" tip="Every term of the budget on its strongest link." verb="budget.for_selection" onclick={strongest} /></div>{/if}

@@ -1007,6 +1007,10 @@ the AGC reset interval and the noise-floor calibration interval are still the
 firmware's own numbers running against a channel that does not model what those
 mechanisms are for.
 
+Time on air follows the modem settings a node's chip reports. Until the chip has
+reported, the network's settings stand in. A node on another frequency is given
+the difference in free-space loss, and not a new path over the ground.
+
 ### 4.2 `isInRecvMode()` is what the node can observe, not what the channel knows
 
 The native node reports "listening whenever not transmitting". A real node is
