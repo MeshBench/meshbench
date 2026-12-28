@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       package_run:
-        description: 'A package run whose Windows download to open and drive (blank skips it)'
+        description: 'A package run, or a release tag such as v3.0.0-alpha.1, whose Windows download to open and drive (blank skips it)'
         type: string
         default: ''
       portable:
@@ -144,7 +144,9 @@ jobs:
         if: ${{ !inputs.portable }}
         shell: pwsh
         run: |
-          gh run download ${{ inputs.package_run }} -n meshbench-windows-msi -D new
+          $from = '${{ inputs.package_run }}'
+          if ($from -like 'v*') { gh release download $from -p meshbench-windows-x86_64-bundled.msi -D new }
+          else { gh run download $from -n meshbench-windows-msi -D new }
           gh release download -p meshbench-windows-x86_64-bundled.msi -D old
           tools/installcheck/windows.ps1 -Old old/meshbench-windows-x86_64-bundled.msi -New new/meshbench-windows-x86_64-bundled.msi
       - uses: actions/upload-artifact@v7
