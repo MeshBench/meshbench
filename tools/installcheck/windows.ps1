@@ -52,6 +52,10 @@ Save-Screen 'opened'
 python -u tools/installcheck/drive.py pkg/client-python
 $code = $LASTEXITCODE
 Save-Screen 'driven'
+if ($code) {
+  Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA, $env:TEMP -Recurse -Filter emulator.log -ErrorAction SilentlyContinue |
+    ForEach-Object { Write-Output "--- $($_.FullName)"; Get-Content $_ -Tail 40 }
+}
 if ($p.HasExited) { throw "MeshBench closed during the run with $($p.ExitCode)" }
 Stop-Process -Id $p.Id
 exit $code
