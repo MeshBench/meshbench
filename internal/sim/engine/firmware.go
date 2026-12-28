@@ -229,7 +229,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// engine ticks immediately afterwards, and a tick to a bridge with
 		// nothing on the other end fails — so the wait is not a convenience,
 		// it is the difference between working and not.
-		if err := waitAttached(waits, fw, attachBudget(workers, spec.Firmware.Emulated())); err != nil {
+		if err := waitAttached(waits, fw, attachBudget(workers)); err != nil {
 			_ = fw.Close()
 			fail(fmt.Errorf("%s: %w", spec.Name, e.whyNotStarted(err)))
 			return
