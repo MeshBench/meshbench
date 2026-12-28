@@ -27,7 +27,13 @@ export function hillsOn(style: string): maplibregl.LayerSpecification {
 const was = localStorage.getItem('mb3.basemap') ?? '';
 // The style is this machine's, remembered across networks. asked is bumped to
 // ask for it again when it could not be reached.
-export const BM = $state({ style: STYLES[was] ? was : 'dark', asked: 0, away: false });
+export const BM = $state({ style: STYLES[was] ? was : 'dark', asked: 0, away: '' as '' | 'all' | 'part' });
+// AWAY is what is said while the background is missing: the few words on the
+// strip, then the whole of it.
+export const AWAY = {
+  all: ['No background map', 'The background map cannot be reached. Nodes, links and results do not need it.'],
+  part: ['Map squares missing', 'Some squares of the map did not arrive, and show a coarser picture or none. Nodes, links and results do not need them.'],
+};
 export function pickStyle(k: string) { if (k !== BM.style && STYLES[k]) { BM.style = k; localStorage.setItem('mb3.basemap', k); BM.asked++; } }
 
 export const LAYER_TIPS: Record<string, string> = {

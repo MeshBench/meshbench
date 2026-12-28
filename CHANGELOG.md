@@ -345,6 +345,13 @@ Espressif's QEMU fork at -35.
 
 ### Fixed
 
+- Hills were sometimes drawn over the sea, in squares on the map. WebKit, which
+  draws the page on Linux and macOS, now and then gives one map tile another's
+  picture. Tiles are read another way, which it gets right.
+- A map tile that did not arrive left a square at another zoom until the map was
+  moved. It is asked for again, up to four times. **Map squares missing** says
+  when some are given up on, where **No background map** was shown over a map
+  that was there. **Try again** asks for only those.
 - The map no longer turns grey once its hills load. They are shaded from terrain
   heights, on all three map styles.
 - The **Coverage** button under the map hides coverage. It did nothing.

@@ -13,7 +13,8 @@
   import MapStrip from './MapStrip.svelte';
   import { focusOn } from './focus.svelte';
   import { duplicate } from './edits.svelte';
-  import { HEIGHTS, hillsOn, BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
+  import { Retries } from './maptiles';
+  import { AWAY, HEIGHTS, hillsOn, BM, STYLES, LAYER_TIPS, flip, pickStyle } from './basemap.svelte';
   import { PLACE, adds, place } from './placenode.svelte';
   import { drawNetwork } from './coverage.svelte';
   import { ASKED, MT, setMap, seen, dimmed, hearers, addPoint, startMove, boxStart, bounds, fitAll } from './maptool.svelte';
@@ -36,10 +37,23 @@
   // one of any kind they could not be drawn either.
   const BARE: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'bare', type: 'background', paint: { 'background-color': '#161616' } }] };
   const OURS = ['shade', 'cov', 'area'];
-  function askAgain() { BM.away = false; ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
+  function askAgain() { BM.away = ''; tiles.clear(); ready = false; map.setStyle(STYLES[BM.style][1], { diff: false }); }
+  const tiles = new Retries(lost => { if (BM.away !== 'all') BM.away = lost ? 'part' : ''; });
+  type Tile = { state: string; uses: number; tileID: { key: string } };
+  type Managers = { style?: { tileManagers: Record<string, { _reloadTile(id: string, state: string): Promise<void> } | undefined> } };
+  // retry asks for one tile again if it is still on the map without its
+  // picture. Left as loading meanwhile, so the map keeps what it has there.
+  function retry(sourceId: string, tile: Tile) {
+    tiles.failed(`${sourceId}/${tile.tileID.key}`, () => {
+      const from = (map as unknown as Managers).style?.tileManagers[sourceId];
+      if (!mounted || !from || tile.uses < 1 || tile.state !== 'errored') return false;
+      void from._reloadTile(tile.tileID.key, 'loading');
+      return true;
+    }, () => tile.uses > 0);
+  }
   // A style picked here, in the View menu or in another part of the window.
-  let asked = 0;
-  $effect(() => { if (BM.asked !== asked && map) { asked = BM.asked; askAgain(); } });
+  let asked = 0, drawn = '';
+  $effect(() => { if (BM.asked !== asked && map) { asked = BM.asked; if (untrack(() => BM.away) === 'part' && BM.style === drawn) tiles.now(); else askAgain(); } });
   let lastCov: null | { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } = null;
 
   // P projects through the live map; reading rev makes every caller redraw on pan and zoom.
@@ -68,6 +82,9 @@
     map = new maplibregl.Map({
       container: el, style: STYLES[BM.style][1], boxZoom: false, attributionControl: { compact: true },
       bounds: bounds(), fitBoundsOptions: { padding: 50 }, dragRotate: false, pitchWithRotate: false,
+      // Tiles are then read as plain pictures. Read the other way, WebKit now and
+      // then gives one tile another's picture: hills drawn over the sea.
+      refreshExpiredTiles: false,
     });
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -79,15 +96,17 @@
       const first = map.getStyle().layers.find(l => l.type === 'line' || l.type === 'symbol')?.id;
       map.addLayer(hillsOn(BM.style), first);
       if (lastCov) { map.addSource('cov', { type: 'image', ...lastCov }); map.addLayer({ id: 'cov', type: 'raster', source: 'cov', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }); }
-      ready = true;
+      ready = true; drawn = BM.style;
     });
     map.on('error', e => {
-      const { sourceId, error } = e as unknown as { sourceId?: string; error?: { status?: number } };
-      if (ready ? !sourceId || OURS.includes(sourceId) || error?.status === 404 : BM.away) return;
-      BM.away = true;
-      if (!ready) setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
+      const { sourceId, tile } = e as unknown as { sourceId?: string; tile?: Tile };
+      if (ready) { if (sourceId && tile) retry(sourceId, tile); return; }
+      if (BM.away) return;
+      BM.away = 'all';
+      setTimeout(() => mounted && map.setStyle(BARE, { diff: false }));
     });
-    map.on('sourcedata', e => { if (BM.away && e.tile && !OURS.includes(e.sourceId) && (e.tile as { state?: string }).state === 'loaded') BM.away = false; });
+    map.on('sourcedata', e => { const t = e.tile as Tile | undefined; if (t?.state === 'loaded') tiles.arrived(`${e.sourceId}/${t.tileID.key}`); });
+    map.on('moveend', () => tiles.moved());
     map.on('mousedown', boxStart);
     const bump = () => { rev++; zoom = map.getZoom(); seen(); };
     map.on('move', bump); map.on('resize', bump); map.on('load', bump);
@@ -309,7 +328,7 @@
     </span>
   </div>
   <div class="foot" bind:clientHeight={footH}>
-  {#if BM.away}<div class="hint key away" role="status">The background map cannot be reached. Nodes, links and results do not need it.<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
+  {#if BM.away}<div class="hint key away" role="status">{AWAY[BM.away][1]}<button type="button" onclick={() => BM.asked++}>Try again</button></div>{/if}
   {#if MT.coverage}
     <div class="hint key"><span title="{MT.coverage}. Best case: {bestCase(D.view)}.">{MT.coverage}. Best case: {bestCase(D.view)}.</span><GetHills small /><button type="button" title="{layers.Coverage ? 'Hides the coverage and keeps it, so it can be shown again' : 'Puts the coverage back on the map'}" onclick={() => flip('Coverage')}>{layers.Coverage ? 'Hide' : 'Show'}</button><button type="button" onclick={clearCoverage} aria-label="Clear the coverage" title="Clear the coverage">× Clear</button></div>
   {:else}
