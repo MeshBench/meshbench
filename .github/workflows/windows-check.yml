@@ -30,6 +30,11 @@ name: windows-check
 # account, and the minutes are better spent on the checks that gate a merge.
 on:
   workflow_dispatch:
+    inputs:
+      package_run:
+        description: 'A package run whose Windows installer to install and drive (blank skips it)'
+        type: string
+        default: ''
 
 jobs:
   check:
@@ -51,7 +56,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version: '1.27', cache: true }
+        # 1.27.5 refuses the graphics library's Windows archive; package.yml
+        # builds the release with this one.
+        with: { go-version: '1.27.3', cache: true }
 
       - name: What GPU the runner offers
         shell: bash
@@ -112,3 +119,28 @@ jobs:
           fi
           echo "still up at 25s, which is the good case"
           ./meshbench.exe workbench -version
+
+  # The package itself: installed over the latest stable release, opened, and
+  # driven the way a first evening with it would go.
+  install:
+    if: inputs.package_run != ''
+    timeout-minutes: 30
+    runs-on: windows-latest
+    permissions: { contents: read, actions: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The installers
+        shell: pwsh
+        run: |
+          gh run download ${{ inputs.package_run }} -n meshbench-windows-msi -D new
+          gh release download -p meshbench-windows-x86_64-bundled.msi -D old
+          Get-ChildItem new, old | Format-Table Name, Length
+      - name: Install the stable release, then this one over it, and use it
+        shell: pwsh
+        run: tools/installcheck/windows.ps1 -Old old/meshbench-windows-x86_64-bundled.msi -New new/meshbench-windows-x86_64-bundled.msi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-install, path: shots, retention-days: 3 }

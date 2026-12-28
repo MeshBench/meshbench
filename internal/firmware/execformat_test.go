@@ -55,7 +55,7 @@ func TestTheMessageQuotesWhatArrivedInstead(t *testing.T) {
 // A real build for this machine passes, so the guard does not reject the thing
 // it exists to protect.
 func TestThisPlatformsOwnHeaderIsAccepted(t *testing.T) {
-	body := make([]byte, 64)
+	body := make([]byte, 128)
 	switch runtime.GOOS {
 	case "linux":
 		copy(body, "\x7fELF")
