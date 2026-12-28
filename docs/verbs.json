@@ -3088,6 +3088,11 @@
           "what": "a few words on what is different about it"
         },
         {
+          "name": "matches",
+          "type": "object",
+          "what": "which board each name the source publishes is, taking the place of the whole list: [{name, device, role, variant}]. device is a board's profile name, or none for a name that is no board MeshBench has; role and variant are for a file whose name does not say what program it is. [] goes back to what MeshBench takes the names for; refused for a board there is none of and for one name given twice"
+        },
+        {
           "name": "pre",
           "type": "bool",
           "what": "include its pre-releases"
@@ -3104,7 +3109,7 @@
         "kind",
         "changed"
       ],
-      "answers": "What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came.",
+      "answers": "What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came. firmware.source.names lists the names there are to match.",
       "example": {
         "params": {
           "pre": true,
@@ -3153,6 +3158,87 @@
     "firmware.source.fetched": {
       "what": "put a fetched build into the library once its download has landed",
       "answers": "Handed the build and the file by the fetch itself, and anything else is refused. It answers nothing; where the build went, or why it did not, goes to the status line."
+    },
+    "firmware.source.names": {
+      "what": "list every name a source publishes its builds under, and the board each is taken for",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the source's id"
+        }
+      ],
+      "returns": [
+        "source",
+        "names",
+        "count"
+      ],
+      "answers": "Each name has `device`, the board it is now, `usual`, the one MeshBench takes it for by itself, both empty where there is none, and `set`, whether somebody chose it. `unread` marks a file whose name does not say what program it is: it is offered as a build once firmware.source.edit gives it a device and a role. `files` is how many builds carry the name and `example` one of them. Those somebody chose come first, then those that are no board yet. Read from what the source last answered, so it costs no network.",
+      "example": {
+        "params": "mesh-rs",
+        "what": "see which of mesh-rs's boards MeshBench knows"
+      }
+    },
+    "firmware.source.needs": {
+      "what": "say what one of a source's programs needs on a board, for every build of it fetched from now on",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "primary": true,
+          "what": "the source's id"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "what": "the board as the source publishes it, `board` in firmware.builds"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "what": "the program, such as simple_repeater"
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "what": "what its name adds, such as ble"
+        },
+        {
+          "name": "device",
+          "type": "string",
+          "what": "the board that name is, for every program published under it, or none; absent leaves it"
+        },
+        {
+          "name": "bootloader",
+          "type": "string",
+          "what": "the file its builds start behind: a .zip or .hex for an nRF52, a bootloader.bin for an ESP32. Empty goes back to the usual one; absent leaves it. Refused where there is no such file or it is the wrong kind for the board"
+        },
+        {
+          "name": "card_required",
+          "type": "bool",
+          "what": "whether a node running it is always given a memory card; absent leaves it"
+        }
+      ],
+      "returns": [
+        "source",
+        "name",
+        "bootloader",
+        "card_required"
+      ],
+      "answers": "Builds already in the library stay as they are: change one of those with firmware.update. The bootloader is checked against each build as it is fetched, and one that does not go with it is left off and said so on the status line.",
+      "example": {
+        "params": {
+          "bootloader": "~/esp/bootloader.bin",
+          "name": "Heltec_v3",
+          "role": "simple_repeater",
+          "source": "jhuebert"
+        },
+        "what": "start every jhuebert repeater for a Heltec V3 behind a bootloader of your own"
+      }
     },
     "firmware.source.remove": {
       "what": "take an added firmware source off the list",

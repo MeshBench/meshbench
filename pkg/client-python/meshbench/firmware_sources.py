@@ -31,6 +31,23 @@ class FirmwareSources:
         What is left out stays. reset=True puts a listed one back."""
         self._wb.call("firmware.source.edit", {"source": source, **changes})
 
+    def source_names(self, source: str) -> list[dict]:
+        """Every name a source publishes under, and the board each is."""
+        got = self._wb.call("firmware.source.names", {"source": source}) or {}
+        return list(got.get("names") or [])
+
+    def match_boards(self, source: str, matches: list[dict]) -> None:
+        """Say which board each name is: [{"name": "t-deck", "device":
+        "LilyGo_TDeck"}]. Takes the place of the whole list."""
+        self._wb.call("firmware.source.edit", {"source": source, "matches": matches})
+
+    def source_needs(self, source: str, name: str, **needs: str | bool) -> None:
+        """Say what a source's builds for a board need: role and variant
+        pick the program, then device, bootloader or card_required."""
+        self._wb.call(
+            "firmware.source.needs", {"source": source, "name": name, **needs}
+        )
+
     def remove_source(self, source: str) -> None:
         """Take away a source that was added. A listed one stays."""
         self._wb.call("firmware.source.remove", {"source": source})

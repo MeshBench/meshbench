@@ -2,6 +2,7 @@ package sources
 
 import (
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -22,16 +23,16 @@ func TestAnySourceCanBeChangedAndAListedOnePutBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) != len(Listed) || all[2] != got {
+	if len(all) != len(Listed) || !reflect.DeepEqual(all[2], got) {
 		t.Errorf("read back as %+v", all)
 	}
 	if err := st.Remove("jhuebert"); err == nil {
 		t.Error("a changed listed source was removed")
 	}
-	if back, err := st.Reset("jhuebert"); err != nil || back != was {
+	if back, err := st.Reset("jhuebert"); err != nil || !reflect.DeepEqual(back, was) {
 		t.Errorf("put back as %+v, %v", back, err)
 	}
-	if all, _ := st.List(); all[2] != was {
+	if all, _ := st.List(); !reflect.DeepEqual(all[2], was) {
 		t.Errorf("after putting it back: %+v", all[2])
 	}
 }
@@ -64,7 +65,7 @@ func TestAnAddedSourceIsReadFromWhatItsAddressIs(t *testing.T) {
 		"https://example.org/firmware.html": {ID: "page-example-org", Name: "example.org", Kind: KindPage, Page: "https://example.org/firmware.html"},
 		"https://example.com/firmware":      {ID: "page-example-com", Name: "example.com", Kind: KindPage, Page: "https://example.com/firmware"},
 	} {
-		if got, err := st.Add(where, ""); err != nil || got != want {
+		if got, err := st.Add(where, ""); err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: %+v, %v", where, got, err)
 		}
 	}

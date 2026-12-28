@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords, usualBuild, fits } from './fwwords.ts';
+import { matches, nodesWord, plainVersion, shownFirst, variantWord, type Build, type Line, boardWords, listArrived, hostBuilds, comparable, buildWords, usualBuild, fits, matchesOf, NO_BOARD } from './fwwords.ts';
 
 const b = (version: string, o: Partial<Build> = {}): Build => ({ version, label: version, role: 'simple_repeater', board: 'Heltec_v3', released: '', pre: false, newest: false, bytes: 0, on_disk: false, in_use: 0, path: '', url: '', file: '', sha256: '', runs: 'emulated', why: '', ...o });
 const line = (builds: Build[], o: Partial<Line> = {}): Line => ({ source: 'meshcore', source_name: 'MeshCore', role: 'simple_repeater', variant: '', device: 'Heltec_v3', builds, ...o });
@@ -75,4 +75,18 @@ describe('a build found for a node', () => {
   it('is one that can be had', () => {
     assert.ok(!fits(deck, { role: 'companion_radio', device: 'LilyGo_TDeck' }, { on_disk: false }));
   });
+});
+
+it('only a name somebody changed is kept as a match', () => {
+  const row = (name: string, device: string, usual: string, more = {}) => ({ name, device, usual, set: false, unread: false, files: 1, example: '', ...more });
+  assert.deepEqual(matchesOf([
+    row('t-deck', 'LilyGo_TDeck', 'LilyGo_TDeck'), row('t-deck-max', '', ''),
+    row('mine', 'Heltec_v3', ''), row('heltec-v4', NO_BOARD, 'heltec_v4'),
+    row('gadget', 'RAK_4631', '', { unread: true, role: 'companion_radio', variant: 'ble' }),
+  ]), [{ name: 'mine', device: 'Heltec_v3' }, { name: 'heltec-v4', device: 'none' }, { name: 'gadget', device: 'RAK_4631', role: 'companion_radio', variant: 'ble' }]);
+});
+
+it('a build matched to a board by hand is not folded away behind the board\'s own', () => {
+  const l = line([b('2', { newest: true }), b('2', { called: 'pro' }), b('1'), b('1', { called: 'pro' })]);
+  assert.deepEqual(shownFirst(l).top, l.builds.slice(0, 2));
 });

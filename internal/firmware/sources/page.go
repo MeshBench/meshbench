@@ -54,7 +54,7 @@ func FetchPage(ctx context.Context, h firmware.Doer, page string) ([]Release, er
 	}
 	rs := readPage(page, string(body))
 	if len(rs) == 0 {
-		return nil, fmt.Errorf("%s lists no builds MeshBench can read; the page may have changed", page)
+		return nil, fmt.Errorf("%s links to no .bin, .uf2 or .zip on its own site", page)
 	}
 	return rs, nil
 }
@@ -99,7 +99,32 @@ func readPage(page, html string) []Release {
 			}
 		}
 	}
+	if len(out) == 0 {
+		return pageLinks(home, html)
+	}
 	return out
+}
+
+// firmwareLink is a link to a file that could be firmware.
+var firmwareLink = regexp.MustCompile(`(?i)<a\s[^>]*href\s*=\s*["']?([^"'\s>]+\.(?:bin|uf2|zip)(?:\?[^"'\s>]*)?)["'\s>]`)
+
+// pageLinks is every such link on a page that lays its downloads out its own
+// way, as one release without a version: each file's name has to say it.
+func pageLinks(home *url.URL, html string) []Release {
+	var r Release
+	seen := map[string]bool{}
+	for _, m := range firmwareLink.FindAllStringSubmatch(html, -1) {
+		u, err := home.Parse(strings.ReplaceAll(m[1], "&amp;", "&"))
+		if err != nil || u.Host != home.Host || u.Scheme != home.Scheme || seen[u.Path] {
+			continue
+		}
+		seen[u.Path] = true
+		r.Assets = append(r.Assets, Asset{Name: path.Base(u.Path), URL: u.String()})
+	}
+	if len(r.Assets) == 0 {
+		return nil
+	}
+	return []Release{r}
 }
 
 // pageBoard is the board an address names. Some carry the program the board
@@ -126,10 +151,7 @@ func pageRole(dir, file, said string) string {
 // whole flash, bootloader and partition table included.
 func readListed(a Asset, tag string) Build {
 	format := strings.TrimPrefix(path.Ext(a.Name), ".")
-	b := Build{Board: a.Board, Role: a.Role, Version: tag, File: a.Name, Format: format, Merged: format == "bin", Bootloader: a.Bootloader}
+	b := Build{Board: a.Board, Role: a.Role, Version: tag, File: a.Name, Format: format, Merged: format == "bin", Bootloader: a.Bootloader, ownBoot: format == "zip"}
 	judge(&b)
-	if b.Runs == RunsEmulated && format == "zip" && a.Bootloader == nil {
-		b.Runs, b.Why = RunsFlashOnly, "it needs its publisher's own bootloader, which the page does not list"
-	}
 	return b
 }

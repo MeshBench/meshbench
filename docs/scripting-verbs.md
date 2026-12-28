@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**310**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **364**<!--verbdoc:total-->
+**312**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **366**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **310**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **364**<!--verbdoc:total--> registered in
+- **312**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **366**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -270,9 +270,11 @@ Two verbs are **not** in this table:
 | `firmware.set` | *a bare string*, `version` string, `node` string, `nodes` array, `role` string, `board` string, `apply` bool | `version`, `nodes`, `considered`, `mismatched`, `board`, `running_unchanged`, `restarted`, `note` | `wb.firmware.use(version, role=\|node=)` |
 | `firmware.shelf` | `device` string, `source` string, `role` string, `variant` string, `on_disk` bool | `device`, `lines`, `count` | `wb.firmware.shelf(device, source=\|role=\|variant=\|on_disk=)` |
 | `firmware.source.add` | *a bare string*, `where` string, `name` string | `id`, `name`, `kind` | `wb.firmware.add_source(where, name)` |
-| `firmware.source.edit` | *a bare string*, `source` string, `where` string, `name` string, `note` string, `pre` bool, `reset` bool | `id`, `name`, `kind`, `changed` | `wb.firmware.edit_source(source, **changes)` |
+| `firmware.source.edit` | *a bare string*, `source` string, `where` string, `name` string, `note` string, `matches` object, `pre` bool, `reset` bool | `id`, `name`, `kind`, `changed` | `wb.firmware.edit_source(source, **changes)` |
 | `firmware.source.fetch` | `source` string, `file` string, `version` string | `fetching`, `label`, `role`, `device`, `job` | `wb.firmware.fetch(source, file, version=)` |
 | `firmware.source.fetched` | — | — | *none* — a source fetch reporting back to the store |
+| `firmware.source.names` | *a bare string*, `source` string | `source`, `names`, `count` | `wb.firmware.source_names(source)` |
+| `firmware.source.needs` | *a bare string*, `source` string, `name` string, `role` string, `variant` string, `device` string, `bootloader` string, `card_required` bool | `source`, `name`, `bootloader`, `card_required` | `wb.firmware.source_needs(source, name, **needs)` |
 | `firmware.source.remove` | *a bare string*, `source` string | `removed` | `wb.firmware.remove_source(source)` |
 | `firmware.sources` | — | `sources`, `count` | `wb.firmware.sources()` |
 | `firmware.sources.check` | `source` string | `checking` | `wb.firmware.check_sources(source)` |

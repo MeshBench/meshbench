@@ -1,6 +1,7 @@
 package firmwarelib
 
 import (
+	"encoding/json"
 	"os"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -58,6 +59,14 @@ func changeSource(id string, p any) (was, now sources.Source, err error) {
 	}
 	if on, ok := session.BoolOf(p, "pre"); ok {
 		e.Pre = &on
+	}
+	if m, _ := p.(map[string]any); m["matches"] != nil {
+		var ms []sources.Match
+		b, _ := json.Marshal(m["matches"])
+		if json.Unmarshal(b, &ms) != nil {
+			return was, now, session.BadParams("matches is a list of {name, device}, with role and variant for a file that does not say")
+		}
+		e.Matches = &ms
 	}
 	now, err = store.Edit(id, e)
 	return was, now, err

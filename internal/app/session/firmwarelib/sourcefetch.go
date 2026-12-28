@@ -151,15 +151,16 @@ func registerSourceFetch(st *state.Store, s *session.Sim) {
 			return nil, err
 		}
 		defer done()
+		if board != "" && strings.EqualFold(filepath.Ext(path), ".bin") && !emulated.InspectImage(path).Bootable {
+			return nil, fmt.Errorf("%s is not a whole flash image, so a board cannot start from it: it may be the application alone", f.b.File)
+		}
 		cat := &firmware.Catalogue{CacheDir: firmware.DefaultCacheDir()}
 		img, err := cat.Import(path, board, f.b.LibraryRole(), f.b.Label())
 		if err != nil {
 			return nil, fmt.Errorf("it could not go in the library: %s", plain.Why(err))
 		}
-		if f.boot != "" {
-			set := firmware.LoadBuildSettings(img.URL)
-			set.Bootloader = f.boot
-			if err := firmware.SaveBuildSettings(img.URL, set); err != nil {
+		if f.boot != "" || f.b.Needs != (sources.Need{}) {
+			if err := putNeeds(w, f.b, f.boot, img.URL); err != nil {
 				return nil, err
 			}
 		}

@@ -86,7 +86,13 @@ var nativeName = regexp.MustCompile(`^meshcore-([a-z_]+)-([a-z0-9]+)-([a-z0-9]+)
 // Builds turns one source's releases into builds, each judged for how it runs
 // here. Pre-releases are left out unless the source includes them.
 func Builds(src Source, rs []Release) []Build {
-	var out []Build
+	out, _ := Read(src, rs)
+	return out
+}
+
+// Read is Builds, and beside them the files that look like firmware whose
+// names do not say what they are, for somebody to match.
+func Read(src Source, rs []Release) (out, unread []Build) {
 	for _, r := range rs {
 		if r.Pre && !src.Pre {
 			continue
@@ -100,8 +106,11 @@ func Builds(src Source, rs []Release) []Build {
 		for _, a := range r.Assets {
 			b, ok := read(a, r.Tag, devices)
 			if !ok {
-				continue
+				if b, ok = unreadBuild(a.Name, r.Tag); !ok || nativeName.MatchString(a.Name) {
+					continue
+				}
 			}
+			src.settle(&b)
 			// A tag that ends in the publisher's own name says it twice once
 			// the label puts the source in front.
 			b.Version = strings.TrimSuffix(b.Version, "-"+src.ID)
@@ -110,10 +119,14 @@ func Builds(src Source, rs []Release) []Build {
 			if len(r.Published) >= 10 {
 				b.Released = r.Published[:10]
 			}
+			if b.Role == "" {
+				unread = append(unread, b)
+				continue
+			}
 			out = append(out, b)
 		}
 	}
-	return out
+	return out, unread
 }
 
 // read is one asset as a build, by what its page said or by whichever of the four

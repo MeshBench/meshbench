@@ -3,12 +3,30 @@
 // releases carry in front of it. Words only; which build is newest, here or
 // in use is the session's answer.
 export type Fetch = { verb: string; params: Record<string, string> };
-export type Build = { version: string; label: string; role: string; board: string; released: string; pre: boolean; newest: boolean; bytes: number; on_disk: boolean; in_use: number; path: string; url: string; file: string; sha256: string; runs: string; why: string; bootloader?: string; fetch?: Fetch };
+export type Build = { version: string; label: string; role: string; board: string; released: string; pre: boolean; newest: boolean; bytes: number; on_disk: boolean; in_use: number; path: string; url: string; file: string; sha256: string; runs: string; why: string; bootloader?: string; fetch?: Fetch; published?: string; called?: string; needs_bootloader?: string; needs_card?: boolean; brings_bootloader?: boolean };
 export type Line = { source: string; source_name: string; role: string; variant: string; device: string; builds: Build[] };
 export type Device = { device: string; runs_here: boolean; builds: number; on_disk: number; in_use: number };
 export type Group = { role: string; app: string; variant: string; board: string; version: string; nodes: string[]; on_disk: boolean; source?: string; checked?: boolean; fetch?: Fetch; newer?: { version: string; role: string; released: string; bytes: number; on_disk: boolean; fetch?: Fetch } };
 
 export const HOST = 'this computer';
+
+// What a published name is matched to when it is none of MeshBench's boards.
+export const NO_BOARD = 'none';
+export type Named = { name: string; device: string; usual: string; set: boolean; role?: string; variant?: string; unread: boolean; files: number; example: string };
+// The programs a file that does not say can be.
+export const PROGRAMS = [
+  ['simple_repeater', '', 'Repeater'], ['companion_radio', 'usb', 'Companion, USB'], ['companion_radio', 'ble', 'Companion, Bluetooth'],
+  ['companion_radio', 'wifi', 'Companion, Wi-Fi'], ['simple_room_server', '', 'Room server'], ['sensor', '', 'Sensor'],
+].map(([role, variant, said]) => ({ key: `${role}|${variant}`, role, variant, said }));
+export const programKey = (r: { role?: string; variant?: string }) => (r.role ? `${r.role}|${r.variant ?? ''}` : '');
+
+// matchesOf is what somebody said about a source's names: only those that
+// differ from what MeshBench takes the name for.
+export const matchesOf = (rows: Named[]) => rows.filter(r => r.device && (r.device !== r.usual || r.role))
+  .map(r => ({ name: r.name, device: r.device, ...(r.role ? { role: r.role, variant: r.variant ?? '' } : {}) }));
+
+// sourceNeeds names one of a source's programs to firmware.source.needs.
+export const sourceNeeds = (l: Line, b: Build) => ({ source: l.source, name: b.published ?? '', role: l.role, variant: l.variant });
 
 const ROLE: Record<string, string> = { simple_repeater: 'Repeater', companion_radio: 'Companion', simple_room_server: 'Room server', sensor: 'Sensor', observer: 'Observer', forwarder: 'Forwarder', kiss_modem: 'KISS modem' };
 // boardWords is a board's build name as its maker writes it.
@@ -55,7 +73,9 @@ export const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(unde
 // shownFirst splits a line into the builds always in view - the newest, and
 // any here or in use - and the rest, folded away.
 export function shownFirst(l: Line): { top: Build[]; older: Build[] } {
-  const keep = (b: Build, i: number) => b.newest || b.on_disk || b.in_use > 0 || (i === 0 && !l.builds.some(x => x.newest));
+  // A name matched to this board by hand is a build of its own: its first is shown.
+  const first = (b: Build, i: number) => !!b.called && l.builds.findIndex(x => x.called === b.called) === i;
+  const keep = (b: Build, i: number) => b.newest || first(b, i) || b.on_disk || b.in_use > 0 || (i === 0 && !l.builds.some(x => x.newest));
   return { top: l.builds.filter(keep), older: l.builds.filter((b, i) => !keep(b, i)) };
 }
 

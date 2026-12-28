@@ -6,6 +6,8 @@
   import { B } from './api';
   import { toast } from './store.svelte';
   import { pickOpen } from './parts.svelte';
+  import BoardMatches from './BoardMatches.svelte';
+  import { matchesOf, type Named } from './fwwords';
 
   type Src = { id: string; name: string; kind: string; repo: string; path: string; page?: string; note: string; listed: boolean; changed: boolean; pre: boolean; builds: number; runs_here: number; latest: string; read_at?: string; reading: boolean; failed: string };
   let { adding = $bindable(false), onchange, onsee }: { adding?: boolean; onchange: () => void; onsee: (id: string) => void } = $props();
@@ -34,11 +36,11 @@
   }
   // One source open for changing, those that come with MeshBench as well: what
   // is in its boxes is also how one is written.
-  let edit = $state(''), draft = $state({ where: '', name: '', note: '', pre: false }), refused = $state('');
+  let edit = $state(''), draft = $state({ where: '', name: '', note: '', pre: false }), refused = $state(''), names = $state<Named[] | null>(null);
   const address = (s: Src) => s.repo || s.page || s.path;
   // MeshCore's own two are filed under MeshCore's name, wherever they are read from.
   const fixed = (s: Src) => s.id === 'meshcore' || s.id === 'meshbench';
-  function open(s: Src) { refused = ''; edit = edit === s.id ? '' : s.id; draft = { where: address(s), name: s.name, note: s.note, pre: s.pre }; }
+  function open(s: Src) { refused = ''; names = null; edit = edit === s.id ? '' : s.id; draft = { where: address(s), name: s.name, note: s.note, pre: s.pre }; }
   async function change(id: string, p: Record<string, unknown>) {
     const r = await B.Ask('firmware.source.edit', { source: id, ...p });
     refused = r.ok ? '' : r.said;
@@ -58,12 +60,13 @@
       <div class="a"><button type="button" class="btn ghost" aria-expanded={edit === s.id} onclick={() => open(s)}>Edit</button>{#if !s.listed}<button type="button" class="btn ghost" class:danger={sure === s.id} onclick={() => remove(s.id)}>{sure === s.id ? 'Remove it' : 'Remove'}</button>{/if}{#if s.builds}<button type="button" class="btn" onclick={() => onsee(s.id)}>See builds</button>{/if}{#if s.kind !== 'folder'}<button type="button" class="btn" disabled={s.reading} onclick={() => check(s.id)}>Check</button>{/if}</div>
     </div>
     {#if edit === s.id}
-      <form class="add" aria-label="Edit {s.name}" onsubmit={e => { e.preventDefault(); change(s.id, draft); }}>
+      <form class="add" aria-label="Edit {s.name}" onsubmit={e => { e.preventDefault(); change(s.id, { ...draft, ...(names ? { matches: matchesOf(names) } : {}) }); }}>
         <div class="two"><label>GitHub owner/name, a web page, or a folder<span class="in"><input bind:value={draft.where} disabled={fixed(s)} />{#if !fixed(s)}<button type="button" class="btn" onclick={draftFolder}>Choose a folder…</button>{/if}</span></label>
           <label>Call it<input bind:value={draft.name} /></label></div>
         <label>What is different about it<input bind:value={draft.note} placeholder="optional" /></label>
         {#if s.kind === 'github'}<label class="tick"><input type="checkbox" bind:checked={draft.pre} /> Include pre-releases</label>{/if}
         {#if fixed(s)}<small>Its address stays: its builds are filed as MeshCore's own. Add another address as a source of its own.</small>{/if}
+        {#if s.id !== 'meshbench'}<BoardMatches source={s.id} bind:rows={names} />{/if}
         {#if refused}<p class="err" role="alert">{refused}</p>{/if}
         <div class="btns"><button type="submit" class="btn pri" disabled={!draft.where.trim()}>Save</button><button type="button" class="btn ghost" onclick={() => (edit = '')}>Cancel</button>{#if s.changed}<button type="button" class="btn" onclick={() => change(s.id, { reset: true })}>Put back as it came</button>{/if}</div>
       </form>

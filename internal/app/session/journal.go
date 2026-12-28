@@ -44,7 +44,7 @@ var journalReads = []string{
 	"coverage.resolution", "gpu.state", "emu.lockstep",
 	"terrain.cache", "terrain.ground", "terrain.allow",
 	"firmware.needed", "firmware.library", "firmware.installed",
-	"firmware.published", "firmware.devices",
+	"firmware.published", "firmware.devices", "firmware.source.names",
 	"firmware.fleet", "board.profiles", "board.matrix",
 	"project.list", "update.status", "resource.list", "setup.check",
 	"emu.esp32_half_speed", "node.linux", "node.card",

@@ -42,6 +42,23 @@ func (f Firmware) EditSource(ctx context.Context, id string, changes map[string]
 	return f.w.Do(ctx, "firmware.source.edit", p)
 }
 
+// SourceNames is every name a source publishes under, and the board each is.
+func (f Firmware) SourceNames(ctx context.Context, id string) ([]map[string]any, error) {
+	var out struct {
+		Names []map[string]any `json:"names"`
+	}
+	err := f.w.CallInto(ctx, "firmware.source.names", map[string]any{"source": id}, &out)
+	return out.Names, err
+}
+
+// SourceNeeds says what a source's builds for a board need: role and variant
+// pick the program, then device, bootloader or card_required.
+func (f Firmware) SourceNeeds(ctx context.Context, id, name string, needs map[string]any) error {
+	p := map[string]any{"source": id, "name": name}
+	maps.Copy(p, needs)
+	return f.w.Do(ctx, "firmware.source.needs", p)
+}
+
 // RemoveSource takes away a source that was added. A listed one stays.
 func (f Firmware) RemoveSource(ctx context.Context, id string) error {
 	return f.w.Do(ctx, "firmware.source.remove", map[string]any{"source": id})

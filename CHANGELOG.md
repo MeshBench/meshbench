@@ -28,6 +28,14 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Edit on every firmware build**, downloaded or not, and from a node's
+  **More firmware** too: its board, type, bootloader and whether it needs a
+  card, in one place. What is set goes with later releases of the same program.
+- **Boards, on every firmware source**: the names it publishes under and the
+  board each one is, any of them changeable, with room to add more. A file whose
+  name does not say what it is can be given a board and a type there.
+- **Any web page that links to firmware can be a source**, not only one laid out
+  as mesh-rs's is.
 - **Coverage detail in the Coverage panel**, from 240 to 3840 squares, with the
   size of a square on the ground, and **Area** to draw only what is on screen.
   **Stop** ends a coverage being worked out.

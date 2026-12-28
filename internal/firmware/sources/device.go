@@ -56,8 +56,11 @@ func Device(published string) string {
 }
 
 // judge fills in a build's device and whether, and how, it runs here.
-func judge(b *Build) {
-	b.Device = Device(b.Board)
+func judge(b *Build) { judgeFor(b, Device(b.Board)) }
+
+// judgeFor is judge for a build known to be for a device.
+func judgeFor(b *Build, device string) {
+	b.Device = device
 	b.Runs, b.Why = RunsFlashOnly, ""
 	if b.Device == "" {
 		b.Why = fmt.Sprintf("MeshBench has no profile for %s", b.Board)
@@ -75,6 +78,8 @@ func judge(b *Build) {
 		b.Why = "an over-the-air update package, not a whole image"
 	case nrf && b.Format != "uf2" && b.Format != "zip":
 		b.Why = "an nRF52 board runs its .uf2 image here, and this is a ." + b.Format
+	case nrf && b.ownBoot && b.Bootloader == nil && b.Needs.Bootloader == "":
+		b.Why = "it needs its publisher's own bootloader, which the page does not list"
 	case !nrf && !b.Merged:
 		b.Why = "the application alone, without the bootloader it needs to start"
 	default:

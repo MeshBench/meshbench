@@ -52,6 +52,10 @@ type Source struct {
 	Changed bool `json:"-"`
 	// Pre includes pre-releases.
 	Pre bool `json:"pre,omitempty"`
+	// Matches and Needs are what somebody said its boards are, and what its
+	// programs have to have.
+	Matches []Match `json:"matches,omitempty"`
+	Needs   []Need  `json:"needs,omitempty"`
 }
 
 // Fetch asks the publisher what it has now. A folder is read where it is and

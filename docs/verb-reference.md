@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 364 verbs: 310 a script may call and
+The store registers 366 verbs: 312 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-364 say what they are for and 0 do not yet; the ones that
+366 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -3086,10 +3086,11 @@ Change a firmware source, one that comes with MeshBench included, or put one of 
 | `where` | string | optional | its new address: a GitHub owner/name, a web page or a folder; refused when another source has it, and for MeshCore's own two, whose builds are filed as MeshCore's |
 | `name` | string | optional | what to call it; empty, the repository, the page's site or the folder's name |
 | `note` | string | optional | a few words on what is different about it |
+| `matches` | object | optional | which board each name the source publishes is, taking the place of the whole list: [{name, device, role, variant}]. device is a board's profile name, or none for a name that is no board MeshBench has; role and variant are for a file whose name does not say what program it is. [] goes back to what MeshBench takes the names for; refused for a board there is none of and for one name given twice |
 | `pre` | bool | optional | include its pre-releases |
 | `reset` | bool | optional | put a source that comes with MeshBench back as it came, and ignore the rest; refused for an added one |
 
-**Answers** `id`, `name`, `kind`, `changed`. What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came.
+**Answers** `id`, `name`, `kind`, `changed`. What is left out stays as it is. The id stays too, because the builds fetched from the source are filed under it. A new address is checked at once and what was read from the old one is forgotten; builds already fetched stay in the library. `changed` is whether a source that comes with MeshBench now differs from how it came. firmware.source.names lists the names there are to match.
 
 **Example** - offer jhuebert's pre-releases as well
 
@@ -3136,6 +3137,56 @@ Put a fetched build into the library once its download has landed.
 **Answers** Handed the build and the file by the fetch itself, and anything else is refused. It answers nothing; where the build went, or why it did not, goes to the status line.
 
 **Client** none: a source fetch reporting back to the store
+
+### `firmware.source.names`
+
+List every name a source publishes its builds under, and the board each is taken for.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+
+**Answers** `source`, `names`, `count`. Each name has `device`, the board it is now, `usual`, the one MeshBench takes it for by itself, both empty where there is none, and `set`, whether somebody chose it. `unread` marks a file whose name does not say what program it is: it is offered as a build once firmware.source.edit gives it a device and a role. `files` is how many builds carry the name and `example` one of them. Those somebody chose come first, then those that are no board yet. Read from what the source last answered, so it costs no network.
+
+**Example** - see which of mesh-rs's boards MeshBench knows
+
+```json
+{"id":1,"method":"firmware.source.names","params":"mesh-rs"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.source_names(source)`
+
+### `firmware.source.needs`
+
+Say what one of a source's programs needs on a board, for every build of it fetched from now on.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `source` | string | required, primary | the source's id |
+| `name` | string | required | the board as the source publishes it, `board` in firmware.builds |
+| `role` | string | optional | the program, such as simple_repeater |
+| `variant` | string | optional | what its name adds, such as ble |
+| `device` | string | optional | the board that name is, for every program published under it, or none; absent leaves it |
+| `bootloader` | string | optional | the file its builds start behind: a .zip or .hex for an nRF52, a bootloader.bin for an ESP32. Empty goes back to the usual one; absent leaves it. Refused where there is no such file or it is the wrong kind for the board |
+| `card_required` | bool | optional | whether a node running it is always given a memory card; absent leaves it |
+
+**Answers** `source`, `name`, `bootloader`, `card_required`. Builds already in the library stay as they are: change one of those with firmware.update. The bootloader is checked against each build as it is fetched, and one that does not go with it is left off and said so on the status line.
+
+**Example** - start every jhuebert repeater for a Heltec V3 behind a bootloader of your own
+
+```json
+{"id":1,"method":"firmware.source.needs","params":{"bootloader":"~/esp/bootloader.bin","name":"Heltec_v3","role":"simple_repeater","source":"jhuebert"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.firmware.source_needs(source, name, **needs)`
 
 ### `firmware.source.remove`
 

@@ -3,6 +3,7 @@ package sources
 import (
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,19 +13,17 @@ import (
 type Edit struct {
 	Where, Name, Note *string
 	Pre               *bool
+	// Matches takes the place of the whole list.
+	Matches *[]Match
 }
 
 // Edit changes a source, one that comes with MeshBench included, and answers
 // it as it is now. Its id stays, because the builds fetched from it are filed
 // under that.
 func (s Store) Edit(id string, e Edit) (Source, error) {
-	all, err := s.List()
+	all, i, err := s.find(id)
 	if err != nil {
 		return Source{}, err
-	}
-	i := slices.IndexFunc(all, func(x Source) bool { return x.ID == id })
-	if i < 0 {
-		return Source{}, fmt.Errorf("no source called %s", id)
 	}
 	src := all[i]
 	if e.Where != nil && strings.TrimSpace(*e.Where) != src.Where() {
@@ -53,9 +52,41 @@ func (s Store) Edit(id string, e Edit) (Source, error) {
 	if e.Pre != nil {
 		src.Pre = *e.Pre
 	}
-	src.Changed = src.Listed && src != listedAs(id)
+	if e.Matches != nil {
+		if src.Matches, err = checkMatches(*e.Matches); err != nil {
+			return Source{}, err
+		}
+	}
+	return s.keep(all, i, src)
+}
+
+// find is every source, and which of them has an id.
+func (s Store) find(id string) ([]Source, int, error) {
+	all, err := s.List()
+	if err != nil {
+		return nil, 0, err
+	}
+	i := slices.IndexFunc(all, func(x Source) bool { return x.ID == id })
+	if i < 0 {
+		return nil, 0, fmt.Errorf("no source called %s", id)
+	}
+	return all, i, nil
+}
+
+// keep saves one source as it is now.
+func (s Store) keep(all []Source, i int, src Source) (Source, error) {
+	if len(src.Needs) == 0 {
+		src.Needs = nil
+	}
+	src.Changed = src.Listed && !src.same(listedAs(src.ID))
 	all[i] = src
 	return src, s.save(all)
+}
+
+// same is whether two sources say the same, whether or not one was changed.
+func (s Source) same(o Source) bool {
+	s.Changed, o.Changed = false, false
+	return reflect.DeepEqual(s, o)
 }
 
 // Reset puts a source that comes with MeshBench back as it came.
@@ -94,7 +125,7 @@ func withChanges(listed, kept []Source) []Source {
 			continue
 		}
 		k.Listed = true
-		k.Changed = k != listed[i]
+		k.Changed = !k.same(listed[i])
 		listed[i] = k
 	}
 	return listed

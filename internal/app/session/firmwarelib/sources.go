@@ -59,15 +59,23 @@ func loadRead(id string) (readCache, bool) {
 // buildsOf is one source's builds: a folder read now, any other as it
 // was last read.
 func buildsOf(src sources.Source) ([]sources.Build, time.Time, error) {
+	bs, _, at, err := readBuilds(src)
+	return bs, at, err
+}
+
+// readBuilds is buildsOf, and beside them the files whose names do not say
+// what they are.
+func readBuilds(src sources.Source) (bs, unread []sources.Build, at time.Time, err error) {
 	if src.Kind == sources.KindFolder {
-		bs, err := sources.Folder(src)
-		return bs, time.Now(), err
+		bs, unread, err = sources.ReadFolder(src)
+		return bs, unread, time.Now(), err
 	}
 	c, ok := loadRead(src.ID)
 	if !ok {
-		return nil, time.Time{}, nil
+		return nil, nil, time.Time{}, nil
 	}
-	return sources.Builds(src, c.Releases), c.ReadAt, nil
+	bs, unread = sources.Read(src, c.Releases)
+	return bs, unread, c.ReadAt, nil
 }
 
 // onDisk is where a build lands in the library once fetched, and whether it
@@ -152,6 +160,7 @@ func registerFirmwareSources(st *state.Store, s *session.Sim) {
 	})
 
 	registerSourceEdit(st, s)
+	registerSourceMatch(st)
 
 	st.Handle("firmware.builds", func(w *state.World, p any) (any, error) {
 		device, _ := session.StringField(p, "device")

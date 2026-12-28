@@ -7,21 +7,21 @@
   import { F } from './files.svelte';
   import DownloadBar from './DownloadBar.svelte';
   import FirmwareBuild from './FirmwareBuild.svelte';
-  import BuildBootloader from './BuildBootloader.svelte';
+  import BuildNeeds from './BuildNeeds.svelte';
   import type { Place } from './places.svelte';
   import UseBuild from './UseBuild.svelte';
   import { DL, dlKey, fetchFor } from './downloads.svelte';
   import { boardLabel } from './emu.svelte';
-  import { HOST, day, fits, plainVersion, shownFirst, size, variantWord, type Build, type Group, type Line } from './fwwords';
+  import { HOST, day, fits, plainVersion, shownFirst, size, sourceNeeds, variantWord, type Build, type Group, type Line } from './fwwords';
 
   let { line, groups, place, named = false, onchange }: { place?: Place; line: Line; groups: Group[]; named?: boolean; onchange: () => Promise<void> | void } = $props();
-  let older = $state(false), open = $state(''), what = $state<'use' | 'more' | 'boot'>('use');
+  let older = $state(false), open = $state(''), what = $state<'use' | 'edit'>('use');
   const split = $derived(shownFirst(line));
   const rows = $derived(older ? line.builds : split.top);
   const id = (b: Build) => `${b.label}|${b.file}`;
   const k = (b: Build) => dlKey(b.role, b.label, b.board);
   const going = (b: Build) => { const d = DL[k(b)]; return !!d && !d.finished; };
-  function show(b: Build, w: 'use' | 'more' | 'boot') { if (open === id(b) && what === w) open = ''; else { open = id(b); what = w; } }
+  function show(b: Build, w: 'use' | 'edit') { if (open === id(b) && what === w) open = ''; else { open = id(b); what = w; } }
   async function get(b: Build) {
     if (!b.fetch) return;
     const r = await fetchFor(B, b.fetch.verb, b.fetch.params, k(b));
@@ -54,23 +54,22 @@
     {#each rows as b (id(b))}
       <div class="b">
         <span class="v" class:quiet={!b.newest && !b.on_disk}>{plainVersion(b.version)}</span>
-        <span class="m">{[b.newest ? 'newest' : b.pre ? 'pre-release' : '', day(b.released), size(b.bytes)].filter(Boolean).join(', ')}</span>
+        <span class="m">{[b.called ?? '', b.newest ? 'newest' : b.pre ? 'pre-release' : '', day(b.released), size(b.bytes)].filter(Boolean).join(', ')}</span>
         <span class="s">{#if b.in_use}<em>{b.in_use} {b.in_use === 1 ? 'node runs' : 'nodes run'} it</em>{:else if b.on_disk && !own}{local(b) ? 'Added' : 'Downloaded'}{/if}</span>
         <span class="a">
+          {#if b.on_disk || b.published}<button type="button" class="btn ghost" aria-expanded={open === id(b) && what === 'edit'} title="Its board, bootloader and what else it needs" onclick={() => show(b, 'edit')}>Edit</button>{/if}
           {#if forNode(b)}<button type="button" class="btn" disabled={going(b)} title={b.on_disk ? undefined : `Downloads ${size(b.bytes) || 'it'} first`} onclick={() => useIt(b)}>{going(b) ? 'Downloading…' : `Use on ${F.choose?.who}`}</button>
           {:else if b.on_disk}
-            {#if b.board}<button type="button" class="btn ghost" aria-expanded={open === id(b) && what === 'boot'} title={b.bootloader ? `Its own: ${b.bootloader}` : 'What the board starts this build behind'} onclick={() => show(b, 'boot')}>Bootloader</button>{/if}
-            <button type="button" class="btn ghost" aria-expanded={open === id(b) && what === 'more'} onclick={() => show(b, 'more')}>Details</button>
             <button type="button" class="btn" aria-expanded={open === id(b) && what === 'use'} onclick={() => show(b, 'use')}>Use on…</button>
           {:else if b.fetch}<button type="button" class="btn" disabled={going(b)} title={b.sha256 ? 'Checked against the published checksum' : undefined} onclick={() => get(b)}>{local(b) ? 'Add' : going(b) ? 'Downloading…' : 'Download'}</button>
           {:else}<span class="why" title={b.why}>Real hardware only</span>{/if}
         </span>
       </div>
       {#if DL[k(b)] && !b.on_disk}<DownloadBar k={k(b)} retry={() => (forNode(b) ? useIt(b) : get(b))} />{/if}
-      {#if open === id(b) && b.on_disk}
-        {#if what === 'use'}<UseBuild build={b} role={line.role} {groups} {place} onclose={async () => { open = ''; await onchange(); }} />
-        {:else if what === 'boot'}<BuildBootloader head version={b.label} role={b.role} board={b.board} chosen={b.bootloader ?? ''} {onchange} />
-        {:else}<FirmwareBuild row={{ role: b.role, version: b.label, board: b.board, in_use: b.in_use, path: b.path }} ondone={onchange} />{/if}
+      {#if open === id(b)}
+        {#if what === 'use' && b.on_disk}<UseBuild build={b} role={line.role} {groups} {place} onclose={async () => { open = ''; await onchange(); }} />
+        {:else if what === 'edit' && b.on_disk}<FirmwareBuild row={{ role: b.role, version: b.label, board: b.board, in_use: b.in_use, path: b.path }} needs={b.published ? sourceNeeds(line, b) : undefined} from={line.source_name} ondone={onchange} />
+        {:else if what === 'edit'}<BuildNeeds {line} build={b} {onchange} />{/if}
       {/if}
     {/each}
     {#if split.older.length}<button type="button" class="more" aria-expanded={older} onclick={() => (older = !older)}>{older ? 'Hide older releases' : `${split.older.length} more ${split.older.length === 1 ? 'release' : 'releases'}`}</button>{/if}
