@@ -1008,6 +1008,8 @@ Espressif's QEMU fork at -35.
   finished, and counted none as sent.
 - **The Mac download opens on macOS 13 and 14.** It said it did, and its
   command-line half needed macOS 15.
+- An emulated board has two minutes to start, up from 30 seconds. The first
+  nRF52 board on a slow Windows computer could run out of time.
 
 ## [0.5.0] - 2026-12-11
 

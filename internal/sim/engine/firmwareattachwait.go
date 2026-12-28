@@ -48,22 +48,15 @@ func (e *Engine) whyNotStarted(err error) error {
 	return err
 }
 
-// attachBudget is how long a firmware process gets to connect back, scaled by
-// how many are being brought up at once.
-//
-// The connect itself is a socket handshake - milliseconds when a node has a
-// core to itself. But up to workers processes start together, and each one
-// brings MeshCore's loop, RadioLib and a virtual chip up before it answers; on
-// a busy machine the last of a full dozen is scheduled late enough to miss a
-// flat ten seconds, which is a loaded runner rather than a hung node. So the
-// budget grows with the contention, for the same reason bootAdvanceTimeout
-// does. Generous on purpose: this deadline exists to turn a process that will
-// never connect into an error, not to police startup latency.
-func attachBudget(workers int) time.Duration {
-	if d := time.Duration(workers) * 5 * time.Second; d > 30*time.Second {
-		return d
+// attachBudget is how long a node gets to connect back. It grows with how many
+// start at once, and an emulated board gets longer: a first Renode start on
+// Windows took over 30 s. A process that dies is reported without waiting.
+func attachBudget(workers int, emulated bool) time.Duration {
+	least := 30 * time.Second
+	if emulated {
+		least = 2 * time.Minute
 	}
-	return 30 * time.Second
+	return max(least, time.Duration(workers)*5*time.Second)
 }
 
 // bootAdvanceTimeout is how long a node gets to simulate its boot offset.
