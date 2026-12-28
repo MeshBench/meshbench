@@ -324,6 +324,8 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- With only a Breadboard open, downloading a firmware or a resource, building a
+  branch and stopping a download said "nothing is open on this bench"
 - A bundled Mac download no longer says it is a compact one with emulators to fetch
 - A node moved just as its links finished measuring could keep the links of the
   place it left, until something else changed: the older result arrived last
