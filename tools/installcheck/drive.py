@@ -78,9 +78,9 @@ for b in BOARDS:
         r = ask(v, **p)
         if r.get("error"): err.append(f"{v}: {r['error']}")
         return r
-    here = lambda: any(x.get("board") == b and x.get("version") == BV for x in ask("firmware.library").get("builds") or [])
+    here = lambda: any(x.get("board") == b and x.get("version") == BV and x.get("on_disk") for x in ask("firmware.library").get("builds") or [])
     if not here():
-        step("firmware.download", role="repeater", version="repeater-" + BV, board=b)
+        step("firmware.download", role="simple_repeater", version=BV, board=b)
         check(f"{b} build downloads", bool(until(here, 60)), next((j["what"] for j in ask("job.list", all=True).get("jobs") or [] if j.get("failed")), ""))
     if b.startswith("RAK"):
         got = lambda: any(x.get("kind") == "softdevice" and x.get("version") == "6.1.1" and x.get("path") for x in ask("resource.list").get("resources") or [])
