@@ -30,6 +30,15 @@ name: windows-check
 # account, and the minutes are better spent on the checks that gate a merge.
 on:
   workflow_dispatch:
+    inputs:
+      package_run:
+        description: 'A package run whose Windows download to open and drive (blank skips it)'
+        type: string
+        default: ''
+      portable:
+        description: 'Drive the portable zip rather than the installer'
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -51,7 +60,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version: '1.27', cache: true }
+        # 1.27.5 refuses the graphics library's Windows archive; package.yml
+        # builds the release with this one.
+        with: { go-version: '1.27.3', cache: true }
 
       - name: What GPU the runner offers
         shell: bash
@@ -65,12 +76,10 @@ jobs:
       - name: The GPU kernels against their CPU twins
         shell: bash
         # No tail: the failing test is the one that gets cut off, every time.
-        continue-on-error: true
         run: go test ./internal/rf/gpu/ -count=1 -v -timeout 15m
 
       - name: The platform layer
         shell: bash
-        continue-on-error: true
         run: go test ./cmd/meshbench/ ./internal/firmware/ ./internal/mesh/companion/ ./internal/sim/engine/ -short -count=1 2>&1 | tail -20
 
       # The cheapest question there is, and one that went a week unasked:
@@ -112,3 +121,32 @@ jobs:
           fi
           echo "still up at 25s, which is the good case"
           ./meshbench.exe workbench -version
+
+  # The package itself: installed over the latest stable release, opened, and
+  # driven the way a first evening with it would go.
+  install:
+    if: inputs.package_run != ''
+    timeout-minutes: 30
+    runs-on: windows-latest
+    permissions: { contents: read, actions: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unpack the portable zip and use it
+        if: inputs.portable
+        shell: pwsh
+        run: |
+          gh run download ${{ inputs.package_run }} -n meshbench-windows -D new
+          tools/installcheck/windows.ps1 -Zip new/meshbench-windows-x86_64-bundled.zip
+      - name: Install over the stable release, and use it
+        if: ${{ !inputs.portable }}
+        shell: pwsh
+        run: |
+          gh run download ${{ inputs.package_run }} -n meshbench-windows-msi -D new
+          gh release download -p meshbench-windows-x86_64-bundled.msi -D old
+          tools/installcheck/windows.ps1 -Old old/meshbench-windows-x86_64-bundled.msi -New new/meshbench-windows-x86_64-bundled.msi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-install, path: shots, retention-days: 3 }

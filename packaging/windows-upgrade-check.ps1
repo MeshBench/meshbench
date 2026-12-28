@@ -41,6 +41,13 @@ function Install([string] $What, [string] $File, [string] $Code) {
   Write-Output "ok  ${What}: one MeshBench, version $($now[0].DisplayVersion)"
 }
 
+# An unnumbered test build is 0.0.0, which Windows rightly refuses to put over
+# a release.
+if ((Get-Content (Join-Path $Extra 'msi.env')) -match '^MSIVERSION=0\.0\.0') {
+  Write-Output 'skipped: this build has no version number to upgrade to'
+  exit 0
+}
+
 if (@(Get-Installed).Count) { throw 'MeshBench is already installed here, and this check would replace it' }
 $work = Join-Path ([System.IO.Path]::GetTempPath()) 'meshbench-upgrade'
 New-Item -ItemType Directory -Force $work | Out-Null

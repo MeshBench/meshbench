@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
@@ -31,7 +32,7 @@ func TestABoardsPartsAreWiredWhicheverEmulatorRunsIt(t *testing.T) {
 	spec := scenario.Node{Name: "wired-both-ways"}
 	for _, emu := range []emulated.Emulator{emulated.Renode, emulated.QEMU} {
 		node := &emulated.EmulatedNode{Emulator: emu, NodeName: spec.Name,
-			Dir: t.TempDir()}
+			Dir: shortDir(t)}
 		got, err := withParts(node, board, spec, firmware.BuildSettings{})
 		if err != nil {
 			t.Fatalf("%v: %v", emu, err)
@@ -65,7 +66,7 @@ func TestEachEmulatorGetsTheInputChannelItCanReach(t *testing.T) {
 			{Kind: hw.Button, Name: "user", Pin: 42},
 		}},
 	}
-	node := &emulated.EmulatedNode{Emulator: emulated.Renode, Dir: t.TempDir()}
+	node := &emulated.EmulatedNode{Emulator: emulated.Renode, Dir: shortDir(t)}
 	got, err := withParts(node, board, scenario.Node{Name: "renode"},
 		firmware.BuildSettings{})
 	if err != nil {
@@ -79,7 +80,7 @@ func TestEachEmulatorGetsTheInputChannelItCanReach(t *testing.T) {
 
 	board.Renode = nil
 	board.QEMU = &hw.QEMUWiring{Machine: "x"}
-	qnode := &emulated.EmulatedNode{Emulator: emulated.QEMU, Dir: t.TempDir()}
+	qnode := &emulated.EmulatedNode{Emulator: emulated.QEMU, Dir: shortDir(t)}
 	qgot, err := withParts(qnode, board, scenario.Node{Name: "qemu"},
 		firmware.BuildSettings{})
 	if err != nil {
@@ -89,4 +90,16 @@ func TestEachEmulatorGetsTheInputChannelItCanReach(t *testing.T) {
 	if qgot.ButtonPath == "" {
 		t.Error("a QEMU board's inputs have no socket file")
 	}
+}
+
+// shortDir is a directory whose name leaves room for a socket file in it. On
+// Windows, t.TempDir plus a descriptive test name is over the path limit.
+func shortDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "mb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return dir
 }
