@@ -32,9 +32,13 @@ on:
   workflow_dispatch:
     inputs:
       package_run:
-        description: 'A package run whose Windows installer to install and drive (blank skips it)'
+        description: 'A package run whose Windows download to open and drive (blank skips it)'
         type: string
         default: ''
+      portable:
+        description: 'Drive the portable zip rather than the installer'
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -130,15 +134,19 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - name: The installers
+      - name: Unpack the portable zip and use it
+        if: inputs.portable
+        shell: pwsh
+        run: |
+          gh run download ${{ inputs.package_run }} -n meshbench-windows -D new
+          tools/installcheck/windows.ps1 -Zip new/meshbench-windows-x86_64-bundled.zip
+      - name: Install over the stable release, and use it
+        if: ${{ !inputs.portable }}
         shell: pwsh
         run: |
           gh run download ${{ inputs.package_run }} -n meshbench-windows-msi -D new
           gh release download -p meshbench-windows-x86_64-bundled.msi -D old
-          Get-ChildItem new, old | Format-Table Name, Length
-      - name: Install the stable release, then this one over it, and use it
-        shell: pwsh
-        run: tools/installcheck/windows.ps1 -Old old/meshbench-windows-x86_64-bundled.msi -New new/meshbench-windows-x86_64-bundled.msi
+          tools/installcheck/windows.ps1 -Old old/meshbench-windows-x86_64-bundled.msi -New new/meshbench-windows-x86_64-bundled.msi
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: windows-install, path: shots, retention-days: 3 }

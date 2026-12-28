@@ -1,9 +1,11 @@
 # Install the stable release, put this build over it, then open it and drive it.
 #
 #   tools/installcheck/windows.ps1 -Old stable.msi -New candidate.msi
+#   tools/installcheck/windows.ps1 -Zip portable.zip
 #
+# The second form unpacks the portable download instead of installing.
 # For a build machine: it leaves MeshBench installed. Pictures go in shots/.
-param([Parameter(Mandatory)] [string] $Old, [Parameter(Mandatory)] [string] $New)
+param([string] $Old, [string] $New, [string] $Zip)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force shots | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -25,9 +27,14 @@ function Install([string] $File) {
   Write-Output "ok    installed $File, version $($row[0].DisplayVersion)"
 }
 
-Install $Old
-Install $New
-$dir = Join-Path $env:ProgramFiles 'MeshBench'
+if ($Zip) {
+  Expand-Archive $Zip -DestinationPath portable
+  $dir = (Get-ChildItem portable -Recurse -Filter meshbench3.exe | Select-Object -First 1).DirectoryName
+} else {
+  Install $Old
+  Install $New
+  $dir = Join-Path $env:ProgramFiles 'MeshBench'
+}
 $app = Join-Path $dir 'meshbench3.exe'
 $v = & (Join-Path $dir 'meshbench.exe') -version 2>&1 | Out-String
 Write-Output "version: $($v.Trim())"
