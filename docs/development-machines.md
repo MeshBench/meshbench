@@ -79,7 +79,7 @@ and for pull requests from this repository; **a fork's pull request falls back
 to `ubuntu-latest`**, deliberately, because the lab runners sit on a home LAN
 with a NAS mounted and a stranger's code must never land on one.
 
-`package.yml` also uses a self-hosted `macos-m4` runner for the macOS bundle.
+`package.yml` builds the macOS bundle on the M4, by its `m4` label.
 
 ## What runs where
 

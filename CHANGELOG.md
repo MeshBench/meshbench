@@ -1006,6 +1006,8 @@ Espressif's QEMU fork at -35.
   settings while the engine timed its transmissions by the node's, so a node
   set apart from the run gave up on each send before the engine said it had
   finished, and counted none as sent.
+- **The Mac download opens on macOS 13 and 14.** It said it did, and its
+  command-line half needed macOS 15.
 
 ## [0.5.0] - 2026-12-11
 
