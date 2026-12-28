@@ -48,7 +48,11 @@ $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db,
 $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null) | Out-Null
 $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null) | Out-Null
 $db.GetType().InvokeMember('Commit', 'InvokeMethod', $null, $db, $null) | Out-Null
-[System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null
+# Every one of them, or the file stays open here until PowerShell tidies up.
+foreach ($o in $view, $db, $installer) {
+  [System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($o) | Out-Null
+}
+[GC]::Collect(); [GC]::WaitForPendingFinalizers()
 
 # How many files WiX harvested from, for verify-msi.sh to hold the package to.
 # Counted here rather than where the tree was staged: it reached this runner as

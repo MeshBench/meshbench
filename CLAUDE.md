@@ -235,6 +235,7 @@ pkg/                the public surface, for a fork or an app to import
 tools/              what builds, generates and drives it, none of it shipped
   clientgen/          the closed enum sets all three clients need, from the one
                       place that defines them
+  installcheck/         installs a package over the stable one and drives it
   verbdoc/            docs/scripting-verbs.md and the verb counts in the prose,
                       regenerated from the verbs the tree registers
   flagdoc/            docs/cli-reference.md, built from the binary's own help,
