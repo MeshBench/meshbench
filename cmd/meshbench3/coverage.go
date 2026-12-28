@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"image/png"
+	"math"
 )
 
 // Raster is a coverage or shade image ready for the map: a PNG and the box
@@ -22,6 +23,8 @@ type Raster struct {
 	East   float64     `json:"east"`
 	NoData int         `json:"noData"`
 	Cells  int         `json:"cells"`
+	// SquareM is how wide one square of the picture is on the ground.
+	SquareM int `json:"squareM"`
 }
 
 // RasterKey is one colour of a raster, as CSS has it, and what it says.
@@ -46,5 +49,6 @@ func (b *Bridge) Coverage() Raster {
 		key = append(key, RasterKey{Colour: fmt.Sprintf("rgb(%d %d %d)", k.Colour.R, k.Colour.G, k.Colour.B), Says: k.Says})
 	}
 	return Raster{Key: key, Node: c.Node, Title: c.Title, URL: "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes()),
-		South: c.South, North: c.North, West: c.West, East: c.East, NoData: c.NoDataCells, Cells: c.Cells}
+		South: c.South, North: c.North, West: c.West, East: c.East, NoData: c.NoDataCells, Cells: c.Cells,
+		SquareM: int(math.Round((c.North - c.South) * 111320 / float64(max(1, c.Image.Bounds().Dy()))))}
 }

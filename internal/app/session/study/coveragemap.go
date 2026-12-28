@@ -36,6 +36,20 @@ func infrastructure(nodes []scenario.Node) []scenario.Node {
 	return out
 }
 
+// untilStopped is ground that has nothing more to say once its raster is not
+// wanted, which empties the sampling loop in a moment instead of a minute.
+type untilStopped struct {
+	propagation.Terrain
+	stopped func() bool
+}
+
+func (g untilStopped) ElevationM(lat, lon float64) (float64, bool) {
+	if g.stopped() {
+		return 0, false
+	}
+	return g.Terrain.ElevationM(lat, lon)
+}
+
 func registerCoverageMap(st *state.Store, s *session.Sim) {
 	registerCoverageResolution(st, s)
 
@@ -85,8 +99,8 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		return nil, fmt.Errorf("no repeaters or room servers to cover the map with")
 	}
 	// An explicit box wins - the raster-this-view button sends the
-	// borders somebody is actually looking at. Then the study boundary,
-	// then the network's own box.
+	// borders somebody is actually looking at. Then the study boundary
+	// or the network's own box, and the ground round every station.
 	south, north, west, east := asked.south, asked.north, asked.west, asked.east
 	if !asked.boxed {
 		var ok bool
@@ -97,6 +111,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 				return nil, err
 			}
 		}
+		south, north, west, east = roundStations(south, north, west, east, infra)
 	}
 	// The ground before the raster, not after it: a cell painted over free
 	// space is a cell that says a ridge is not there, and this raster is read
@@ -138,8 +153,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 		hw, hh = 4096, int(4096*float64(gh)/float64(gw))
 	}
 	total := hh + gh
+	study, stop := context.WithCancel(context.Background())
 	w.StartJob(state.Job{
-		ID: id, What: "coverage: " + painted, Total: total})
+		ID: id, What: "coverage: " + painted, Total: total, Cancel: stop})
 	with := "no buildings"
 	if env != nil {
 		with = "buildings priced"
@@ -151,7 +167,10 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 	}
 	newest := newestRaster(s)
 	mine := newest.Add(1)
+	// Stopped by hand, or left behind by a later raster.
+	stopped := func() bool { return study.Err() != nil || newest.Load() != mine }
 	go func() {
+		defer stop()
 		ctx := context.Background()
 		// However it ends, the bar comes down: a finished job that
 		// keeps owning the status line reads as a hang after the fact.
@@ -160,12 +179,15 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 				_, _ = st.Do(ctx, "job.done", id)
 			}
 		}()
-		grid, frac := propagation.RasteriseHeightsProgress(ground,
+		grid, frac := propagation.RasteriseHeightsProgress(untilStopped{ground, stopped},
 			south, north, west, east, hw, hh, func(row, _ int) {
 				_, _ = st.Do(ctx, "job.progress", state.Job{
 					ID: id, What: "coverage: sampling terrain",
 					Done: row, Total: total})
 			})
+		if stopped() {
+			return
+		}
 		if frac < 0.05 {
 			_, _ = st.Do(ctx, "coverage.failed",
 				"the terrain tiles for this area are not downloaded")
@@ -220,7 +242,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 			RemoteHeightAGLm: 1.5, RemoteTxPowerDBm: 20,
 			// The person at the cell carries a radio set as the network's is.
 			RemoteSensitivityDBm: linkbudget.SensitivityDBm(infra[0]), ProfileStepM: stepM,
-			ExcessLossDB: excess,
+			ExcessLossDB: excess, Stopped: stopped,
 		}
 		var combined *coverage.Combined
 		if s.GPUWarm() {
@@ -236,6 +258,9 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 						ID: id, What: what,
 						Done: hh + done*gh/totalWork, Total: total})
 				}); ok {
+				if stopped() {
+					return
+				}
 				combined = c
 				_, _ = st.Do(ctx, "ui.said", "coverage priced on "+name)
 			}
@@ -253,7 +278,7 @@ func startCoverageMap(s *session.Sim, st *state.Store, w *state.World, p any) (a
 			}
 			combined = c
 		}
-		if newest.Load() != mine {
+		if stopped() {
 			return
 		}
 		cov := paintCoverage(r, painted)

@@ -2,6 +2,7 @@
   // One screen for everything about the session and the machine rather than
   // the bench: settings, what is installed, help and history. Every control
   // changes at once and says what it does underneath. Esc goes back.
+  import { detailFor } from './coverage.svelte';
   import { B } from './api';
   import { D, S, toast, UI, setScale, resetLayout } from './store.svelte';
   import { F } from './files.svelte';
@@ -99,7 +100,7 @@
       <div class="set"><div><b>Buildings</b><small class="tell">Footprints for this network from OpenStreetMap, kept for good and switched on.</small></div>
         <button type="button" class="btn" onclick={() => set('environ.fetch', {})}>Fetch buildings</button></div>
       <div class="set"><div><b>Coverage detail</b><small class="tell">Cells across a coverage map. Twice the detail takes four times as long.</small></div>
-        <select aria-label="Coverage detail" value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each [120, 240, 480, 960] as c}<option value={String(c)}>{c} cells</option>{/each}</select></div>
+        <select aria-label="Coverage detail" value={String(v.cells ?? '')} onchange={e => set('coverage.resolution', { cells: Number(e.currentTarget.value) })}>{#each detailFor(false, v.cells ?? 0) as [c, l]}<option value={String(c)}>{l} · {c}</option>{/each}</select></div>
       <div class="set"><div><b>Measure links on</b><small class={v.gpu?.present ? 'tell' : 'live'}>{v.gpu?.present ? `${v.gpu.device}. Both give the same answer; the GPU is quicker.` : 'No usable GPU here, so the processor measures links. Same answer, more slowly.'}</small></div>
         <div class="seg" role="group"><button type="button" disabled={!v.gpu?.present} aria-pressed={v.gpu?.enabled === true} onclick={() => set('gpu.set', { on: true })}>GPU</button><button type="button" aria-pressed={v.gpu?.enabled === false} onclick={() => set('gpu.set', { on: false })}>Processor</button></div></div>
     {:else if F.system === 'ui'}

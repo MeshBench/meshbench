@@ -21,17 +21,25 @@ export const MT = $state({
   measured: null as null | { km: number; bearing: number },
   coverage: '', // what the coverage drawn is of, empty when there is none
   covKey: [] as { colour: string; says: string }[], // what its colours mean
+  covSquare: 0, // how wide one square of it is on the ground, in metres
   put: 0, // bumped as a node is added, so the view is left where it is
   centre: 0, // bumped to ease the map onto the selected node
   // What the map draws, by the names its buttons show.
-  layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false } as Record<string, boolean>,
+  layers: { Links: true, Labels: true, Traffic: true, Coverage: false, Terrain: true, Buildings: false, Regions: false, 'Study area': false } as Record<string, boolean>,
 });
 
 let map: maplibregl.Map | null = null;
 export function setMap(m: maplibregl.Map | null) { map = m; MT.up = !!m; }
 
-// showArea brings the whole study area into view.
+// viewBox is the ground on screen, as the coverage verbs take it.
+export function viewBox(): Record<string, number> {
+  const b = map?.getBounds();
+  return b ? { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() } : {};
+}
+
+// showArea brings the whole study area into view, with its outline.
 export function showArea() {
+  MT.layers['Study area'] = true;
   const a = D.view?.area;
   if (map && a?.length) map.fitBounds([[a[0], a[1]], [a[2], a[3]]], { padding: 40, duration: 600 });
 }
@@ -59,6 +67,10 @@ export const HANDS: [Exclude<Tool, ''>, string, string, string][] = [
   ['box', 'Select by box', 'S', 'Drag a box around nodes to select them. Shift-drag does the same with any tool.'], ['move', 'Move nodes', 'M', 'Drag a node to move it. Links are measured again when you choose.'], ['measure', 'Measure a distance', 'D', 'Click two points for the distance and bearing between them.'],
 ];
 
+// ASKED marks a move somebody chose with a button or a script. A map that was
+// put somewhere stays there when its panel changes size; one that was not is
+// fitted again.
+export const ASKED = { asked: true };
 export function fitAll() { map?.fitBounds(bounds(), { ...WHOLE, duration: 600 }); }
 
 // camera is a script's request for the map: a place, a zoom by a factor, or
@@ -66,8 +78,8 @@ export function fitAll() { map?.fitBounds(bounds(), { ...WHOLE, duration: 600 })
 export function camera(p: { lat?: number; lon?: number; zoom?: number; factor?: number; fit?: boolean }): boolean {
   if (!map) return false;
   if (p.fit) fitAll();
-  else if (p.factor) map.easeTo({ zoom: map.getZoom() + Math.log2(p.factor) });
-  else if (p.lat != null && p.lon != null) map.easeTo({ center: [p.lon, p.lat], ...(p.zoom ? { zoom: p.zoom } : {}) });
+  else if (p.factor) map.easeTo({ zoom: map.getZoom() + Math.log2(p.factor) }, ASKED);
+  else if (p.lat != null && p.lon != null) map.easeTo({ center: [p.lon, p.lat], ...(p.zoom ? { zoom: p.zoom } : {}) }, ASKED);
   return true;
 }
 

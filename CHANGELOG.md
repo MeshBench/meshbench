@@ -28,6 +28,11 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Coverage detail in the Coverage panel**, from 240 to 3840 squares, with the
+  size of a square on the ground, and **Area** to draw only what is on screen.
+  **Stop** ends a coverage being worked out.
+- **Hide and Show** for coverage, in the panel and under the map.
+- **Study area** is a layer of the map: its dashed outline starts off.
 - **More firmware**, beside a node's build, opens the Firmware page on every
   build there is for its board and role, whoever publishes it. **Use on** the
   node downloads it where it has to and puts it on. **Change build** has it too.
@@ -331,6 +336,14 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+
+- The map no longer turns grey once its hills load. They are shaded from terrain
+  heights, on all three map styles.
+- The **Coverage** button under the map hides coverage. It did nothing.
+- Coverage of a whole network reaches 60 km round every station. It stopped in a
+  straight line at the study area's border.
+- **Coverage of this view** covers the view, not the whole network.
+- A map zoomed with the buttons stays where it was put when a panel changes size.
 - With only a Breadboard open, downloading a firmware or a resource, building a
   branch and stopping a download said "nothing is open on this bench"
 - A bundled Mac download no longer says it is a compact one with emulators to fetch

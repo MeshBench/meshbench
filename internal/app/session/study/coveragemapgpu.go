@@ -123,6 +123,10 @@ func coverageMapGPU(s *session.Sim, grid propagation.HeightGrid, stations []cove
 			return nil, "", false
 		}
 		for _, pr := range reach {
+			if o.Stopped != nil && o.Stopped() {
+				fold.Release()
+				return c, "", true
+			}
 			p.StLat, p.StLon, p.StAltM = pr.st.Lat, pr.st.Lon, pr.txAslM
 			if err := fold.Station(p, pr.budget, pr.gains); err != nil {
 				// A device that dies mid-job is a job the CPU finishes.
@@ -203,6 +207,9 @@ func foldBandCPU(s *session.Sim, c *coverage.Combined, grid propagation.HeightGr
 		go func() {
 			defer wg.Done()
 			for y := range rows {
+				if o.Stopped != nil && o.Stopped() {
+					continue
+				}
 				for x := 0; x < gw; x++ {
 					gi := y*gw + x
 					bi := (y-y0)*gw + x

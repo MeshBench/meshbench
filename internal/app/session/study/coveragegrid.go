@@ -204,6 +204,23 @@ func areasBox(areas []state.Area) (south, north, west, east float64, ok bool) {
 	return south - dLat, north + dLat, west - dLon, east + dLon, true
 }
 
+// reachKm is how far round every station a raster looks, the same 60 km one
+// node's own coverage does.
+const reachKm = 60
+
+// roundStations grows a box until it holds the ground round every station.
+// Drawn to the study area alone, the picture stopped in a straight line at its
+// border with the signal still strong, and a repeater outside it drew nothing.
+func roundStations(south, north, west, east float64, stations []scenario.Node) (s, n, w, e float64) {
+	for _, st := range stations {
+		dLat := reachKm / 111.32
+		dLon := reachKm / (111.32 * math.Max(0.05, math.Cos(st.Position.Lat*math.Pi/180)))
+		south, north = math.Min(south, st.Position.Lat-dLat), math.Max(north, st.Position.Lat+dLat)
+		west, east = math.Min(west, st.Position.Lon-dLon), math.Max(east, st.Position.Lon+dLon)
+	}
+	return math.Max(south, -85), math.Min(north, 85), math.Max(west, -180), math.Min(east, 180)
+}
+
 // gridFor matches the pixel grid to the box's aspect on the ground.
 func gridFor(south, north, west, east float64, maxEdge int) (w, h int) {
 	midLat := (south + north) / 2

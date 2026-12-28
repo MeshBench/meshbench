@@ -59,10 +59,12 @@ func registerPlanningVerbs(st *state.Store, s *session.Sim) {
 		// One shared grid for every node: rasters over per-node boxes do not
 		// share ground, and Combine rightly refuses them - which is why this
 		// job could never finish on a spread-out network before.
-		south, north, west, east, gw, gh, boxErr := mapBox(s.Nodes(), coverageCells(s))
+		south, north, west, east, _, _, boxErr := mapBox(s.Nodes(), coverageCells(s))
 		if boxErr != nil {
 			return nil, boxErr
 		}
+		south, north, west, east = roundStations(south, north, west, east, infra)
+		gw, gh := gridFor(south, north, west, east, coverageCells(s))
 		*lastRasterOf(s) = lastRaster{verb: "coverage.start", asked: p, box: [4]float64{south, north, west, east}, made: true}
 		// Its own copy of the network: minutes later this one may have been
 		// edited, or another opened in its place.
