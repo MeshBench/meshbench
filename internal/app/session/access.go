@@ -384,3 +384,22 @@ func NamesOf(verb string, p any) ([]string, error) { return namesOf(verb, p) }
 func RequiredNum(verb, name string, p any, lo, hi float64) (float64, error) {
 	return requiredNum(verb, name, p, lo, hi)
 }
+
+// NodeStat is what one node is doing now, read off the engine rather than out
+// of the snapshot, and NetworkRadio the modulation and transmit power the
+// network gives a node, with the model's own defaults where it gives none. The
+// two halves of asking whether a node is what it was meant to be.
+func (s *Sim) NodeStat(name string) (state.NodeStat, bool) {
+	for _, x := range s.nodeStats(nil) {
+		if x.Name == name {
+			return x, true
+		}
+	}
+	return state.NodeStat{}, false
+}
+
+func NetworkRadio(n scenario.Node) (radio scenario.RadioConfig, txDBm float64) {
+	r := radioOf(n)
+	return scenario.RadioConfig{CentreHz: r.FreqMHz * 1e6, BandwidthHz: r.BwHz,
+		SpreadFactor: r.SF, CodingRate: r.CR}, r.TxDBm
+}

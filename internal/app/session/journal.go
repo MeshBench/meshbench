@@ -30,7 +30,7 @@ var journalPolls = []string{
 	"session.checkpoints", "session.list", "ui.state", "boundary.list", "environ.list",
 	"replay.observers", "view.list", "ui.said", "nodes.scores", "firmware.shelf",
 	"firmware.watching", "firmware.inspect", "firmware.pick", "firmware.build_result",
-	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning",
+	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning", "board.check",
 	"panels.list", "replay.source", "replay.status", "session.describe",
 }
 

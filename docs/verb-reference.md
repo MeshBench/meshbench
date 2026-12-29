@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 366 verbs: 312 a script may call and
+The store registers 367 verbs: 313 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-366 say what they are for and 0 do not yet; the ones that
+367 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1690,6 +1690,28 @@ Update an nRF52 board over Bluetooth, as a phone's DFU app does: restart it into
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.device.update_over_bluetooth(path)`
+
+### `board.check`
+
+Compare what a node should be, from its board's profile and the network's radio settings, with what its firmware has really done, one row for each thing, with a verdict and the reason for it.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node to check; one that runs no firmware, such as an observer, is refused |
+
+**Answers** `node`, `board`, `running`, `settled`, `summary`, `counts`, `rows`. `rows` are objects of group (Radio, Wiring or Parts), name, where, expected, found, verdict, why and see, which names the verb that says more where there is one. `verdict` is `ok`; `fault`, which cannot work as it stands; `check`, allowed but worth a look; `waiting`, nothing to judge yet because the node is off, starting or has not done it; `unwatched`, nothing reads it back; or `unmodelled`, the emulator has no such part. `settled` is false until a node that has started has had 15 seconds of the run to take its settings, and until then nothing is called a `fault` or a `check`. `counts` has every verdict, zero included, and `summary` is the answer in a sentence. A node built for this computer has the radio rows alone, and `board` is empty. Nothing is asked of the firmware, so calling it does not disturb a run.
+
+**Example** - find out why a board hears everything and forwards nothing
+
+```json
+{"id":1,"method":"board.check","params":"West Lomond"}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.check()`
 
 ### `board.key`
 

@@ -41,6 +41,8 @@ type Node struct {
 	// spec's the moment somebody pins another one: the pin waits for the next
 	// start. Written and read under the engine's lock, as Firmware is.
 	startedWith scenario.FirmwareRef
+	// startedAt is the run's clock when Firmware was started, under the same lock.
+	startedAt uint32
 
 	// BootOffsetMs is how far ahead of the run clock this node's own clock runs,
 	// standing in for having been powered on earlier than the others: less the

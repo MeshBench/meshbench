@@ -39,6 +39,13 @@ export class Device {
     return (await this._wb.call("board.screenshot", { node: this.name })) || {};
   }
 
+  /** Compare what this node should be with what its firmware has done: `rows`,
+   *  each with `expected`, `found`, a `verdict` and `why`, and a `summary` in a
+   *  sentence. A `verdict` of "fault" cannot work as it is. */
+  async check() {
+    return (await this._wb.call("board.check", { node: this.name })) || {};
+  }
+
   // ---- prodding --------------------------------------------------------
 
   /** Hold a button pin down, or release it.

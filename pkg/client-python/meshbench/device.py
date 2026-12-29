@@ -47,6 +47,12 @@ class Device:
         exactly what the controller holds, at the size it holds it."""
         return Shot.parse(self._wb.call("board.screenshot", {"node": self.name}) or {})
 
+    def check(self) -> dict:
+        """Compare what this node should be with what its firmware has done:
+        `rows`, each with `expected`, `found`, a `verdict` and `why`, and a
+        `summary` in a sentence. A `verdict` of "fault" cannot work as it is."""
+        return self._wb.call("board.check", {"node": self.name}) or {}
+
     # ---- Bluetooth -------------------------------------------------------
 
     def connect_bluetooth(self, pin: str | None = None) -> dict:

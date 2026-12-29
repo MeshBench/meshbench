@@ -23,7 +23,7 @@ func (e *Engine) adopt(i int, fw *firmware.Node, bootOffsetMs uint32, with scena
 		return false
 	}
 	e.nodes[i].Firmware = fw
-	e.nodes[i].startedWith = with
+	e.nodes[i].startedWith, e.nodes[i].startedAt = with, e.firmwareAt
 	e.forgetModem(e.nodes[i])
 	setReceiver(fw.Backend, e.wallLocked())
 	// The node's own clock starts at its boot offset whenever it starts, and
@@ -66,6 +66,18 @@ func (e *Engine) StartedWith(n *Node) (scenario.FirmwareRef, bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return n.startedWith, n.Firmware != nil
+}
+
+// RunningForMs is how much of the run a node's running process has been there
+// for, and zero for a node running nothing. A node is given its settings after
+// it starts, so one that has only just come up is not yet what it will be.
+func (e *Engine) RunningForMs(n *Node) uint32 {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if n.Firmware == nil {
+		return 0
+	}
+	return e.firmwareAt - n.startedAt
 }
 
 // StoppedAnswering is why a node's firmware was dropped from the run, and false
