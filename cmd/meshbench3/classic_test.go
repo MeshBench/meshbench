@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/MeshBench/meshbench/pkg/client-go/meshbench"
 )
 
 // A classic panel that points at an item which has since been renamed would
@@ -35,6 +37,16 @@ func TestClassicPanelsLandSomewhere(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("view %s goes to a mode there is not: %s", v, m)
+		}
+	}
+}
+
+// The clients name a node window's tabs from a list of their own, and a name
+// this window does not know opens the wrong tab without saying so.
+func TestEveryTabTheClientsOfferIsKnown(t *testing.T) {
+	for _, tab := range meshbench.Tabs {
+		if classicTabs[strings.ToLower(string(tab))] == "" {
+			t.Errorf("the clients offer %q and this window does not say where it is", tab)
 		}
 	}
 }

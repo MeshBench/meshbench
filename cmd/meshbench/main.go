@@ -1,8 +1,7 @@
 // Command meshbench is the MeshCore network simulator.
 //
-// On its own it opens MeshBench 3, the window installed beside it. `workbench`
-// opens the older window, which the clients still launch; every other command is headless.
-// That split is deliberate and permanent: the headless path is what scripted
+// On its own, or as `workbench`, it opens the MeshBench window installed beside
+// it; every other command is headless. That split is deliberate and permanent: the headless path is what scripted
 // runs and regression suites are built on, not a stopgap for
 // the UI.
 //
@@ -48,12 +47,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if window := windowBeside(os.Executable); len(os.Args) < 2 && window != "" {
-		if err := openWindow(ctx, window); err != nil {
-			fatal(1, invoked()+": "+err.Error())
-		}
-		return
-	}
 	name, args := commandFor(os.Args)
 	if name == "-h" || name == "--help" || name == "help" {
 		usage()
@@ -91,17 +84,10 @@ func main() {
 // commandFor is the command to run and the flags for it, from the
 // argument vector.
 //
-// A bare invocation opens the workbench, where there is no MeshBench 3 window
-// beside this binary to open instead. Both launchers that have
-// somewhere to put an argument already say so - the .desktop file runs
-// "meshbench workbench %f" and the macOS wrapper execs the same word - but
-// the MSI's Start menu shortcut carries no arguments and a meshbench.exe
-// double-clicked out of the zip has nowhere to carry them. Those two used
-// to reach the usage text and exit 2, and on Windows a release is linked
-// -H windowsgui, so the text went to a stderr that was never opened: the
-// application started and vanished with nothing to go on. The README
-// beside the binary has always said "run meshbench.exe - it opens the
-// workbench"; this is that sentence being true.
+// A bare invocation opens the window. A meshbench.exe double-clicked out of
+// the zip has nowhere to carry an argument, and on Windows a release is linked
+// -H windowsgui, so usage text there goes to a stderr that was never opened:
+// the application would start and vanish with nothing to go on.
 func commandFor(argv []string) (string, []string) {
 	if len(argv) < 2 {
 		return "workbench", nil

@@ -13,13 +13,12 @@
 // deletion or a rename leaves behind.
 //
 // To the full depth of the tree, because the shallow version of this check
-// passed while internal/mesh/shim/repeater and internal/ui/workbench/licences
-// were both absent from the map: they sit three deep, and a check that stops at
-// two is a check that reports on the packages least likely to be new.
+// passed while internal/mesh/shim/repeater was
+// absent from the map: it sits three deep, and a check that stops at two is a check that reports on the packages least likely to be new.
 //
 // By path rather than by name, which is the correction that matters most. This
 // keyed on the last segment alone, so one row anywhere in the map satisfied a
-// directory of that name anywhere in the tree: internal/ui/workbench/packet was
+// directory of that name anywhere in the tree: a second package called packet was
 // added with no row of its own and passed, silently answered by the row for
 // internal/mesh/packet. A guard that passes for the wrong reason is worse than
 // no guard, because it is trusted. The map's indentation already says where a

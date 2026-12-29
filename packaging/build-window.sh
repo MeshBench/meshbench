@@ -40,7 +40,7 @@ echo "--- what is copied in"
 mkdir -p data frontend/public/fonts
 cp "$root/docs/verbs.json" data/
 for f in Inter.ttf SpaceGrotesk.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf; do
-  cp "$root/internal/ui/theme/brandfont/$f" frontend/public/fonts/
+  cp "$root/internal/ui/brandfont/$f" frontend/public/fonts/
 done
 
 echo "--- the bindings"

@@ -14,7 +14,7 @@
 //	sim       running it, and recording what happened
 //	study     the questions asked of a simulation
 //	app       orchestration, with no user-interface toolkit
-//	ui        Gio, and the only layer permitted one
+//	ui        what the window shows that is not the page: its faces and licences
 //
 // A package may import its own layer and everything beneath it. Nothing may
 // import upward, which is what makes "ui can reach the physics, the physics

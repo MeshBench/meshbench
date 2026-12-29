@@ -195,14 +195,12 @@ for whoever wrote it. Where something genuinely cannot be fetched, say so in
 
 ## If you touch the interface
 
-It is a native desktop application — Go and Gio. Not a web application. If a
-design starts describing endpoints or a front end, it has drifted.
+It is a native desktop application: Go, with a page in the system's own web view.
+Not a web application. If a design starts describing endpoints or a hosted
+service, it has drifted.
 
-- **Panels never mutate state.** Controls fire verbs through `do(verb, params)`;
-  the store owns the world; panels draw snapshots.
-- **In the redesigned interface (`cmd/meshbench3`), the page only presents.**
-  Every reading, calculation and decision is the session's, reached through a
-  verb; the Go bridge is window plumbing; the page lays out, draws and keeps
+- **The page only presents.** Every reading, calculation and decision is the
+  session's, reached through a verb; the Go bridge is window plumbing; the page lays out, draws and keeps
   what the person chose. If a script cannot get the same number through a
   verb, it is in the wrong place. `CLAUDE.md` has the table.
 - **Silence is a bug.** A verb that declines says why. A control that cannot be
@@ -210,14 +208,11 @@ design starts describing endpoints or a front end, it has drifted.
   dropped.
 - **"No data" is never drawn as zero**, and "did not apply" is a dash, not a
   cross.
-- **Every colour and size comes from `theme.Theme`.** Nothing outside that
-  package writes a literal colour or pixel count.
 - **Nothing is done until it is seen running.** Screenshot the window — not the
   desktop — including the states that are not the happy one: empty, absent,
   refused, mid-fetch. That is where the design language is actually tested.
-- A new panel joins `auditTargets`; a new state is reachable by flag
-  (`-panel`, `-config-section`, `-drop-menu`, `-layers`), because a state only
-  a click can reach is one nobody can capture.
+- A new panel or state is reachable by a verb, because one only a click can
+  reach is one nobody can capture.
 
 ## If you touch the boards
 

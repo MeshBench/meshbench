@@ -20,9 +20,8 @@ func TestTheSessionKnowsNothingAboutAnyToolkit(t *testing.T) {
 	banned := []string{
 		"gioui.org",
 		"github.com/AllenDang/cimgui-go",
-		"github.com/MeshBench/meshbench/internal/ui/comp",
-		"github.com/MeshBench/meshbench/internal/ui/shell",
-		"github.com/MeshBench/meshbench/internal/ui/theme",
+		"github.com/wailsapp/wails/v3",
+		"github.com/MeshBench/meshbench/internal/ui",
 	}
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -69,7 +68,7 @@ func TestTheSnapshotPackageIsNotAToolkit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cannot read the store: %v", err)
 	}
-	if strings.Contains(string(src), "gioui.org") {
-		t.Error("internal/app/state imports Gio, so the session depends on a toolkit through it")
+	if strings.Contains(string(src), "wailsapp/wails") {
+		t.Error("internal/app/state imports Wails, so the session depends on a toolkit through it")
 	}
 }

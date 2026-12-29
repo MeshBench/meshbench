@@ -12,8 +12,8 @@ meshbench <command> [flags]
 ```
 
 There are **16**<!--flagdoc:commands--> commands and
-**174**<!--flagdoc:flags--> flags between them, of which
-**39**<!--flagdoc:capture--> exist only so a panel, a menu or a view can be
+**137**<!--flagdoc:flags--> flags between them, of which
+**7**<!--flagdoc:capture--> exist only so a panel, a menu or a view can be
 reached without a click.
 
 Everything below the first heading is generated from the flag declarations
@@ -68,7 +68,7 @@ Every flag below carries one of these, because a flag that arranges a screenshot
 | `serve` | run a mesh and expose a companion to your app | 9 |
 | `test` | run a fixture on real firmware and check its assertions | 10 |
 | `headless` | run the verbs over the control socket, with no window | 7 |
-| `workbench` | open the desktop workbench: build a scenario on a map and run it | 44 |
+| `workbench` | open the MeshBench window: build a network and run it | 7 |
 
 ## `meshbench link`
 
@@ -403,7 +403,7 @@ The same session the window builds, with nothing attached to look at it. A clien
 
 ## `meshbench workbench`
 
-Open the desktop workbench: build a scenario on a map and run it.
+Open the MeshBench window: build a network and run it.
 
 ```console
 meshbench workbench -list-fixtures
@@ -412,56 +412,19 @@ meshbench workbench -list-fixtures
 The networks built into this binary, without opening a window.
 
 ```console
-meshbench workbench -fixture fife-strict -panel Nodes -filter Abernethy -look 56.34,-3.32,11 -quit-after 20s
+meshbench workbench -fixture fife-strict -view run -play
 ```
 
-One panel filling the window, filtered, over a fixed view, closing itself. That is the capture shape: every one of those flags exists so a screenshot does not need a hand on the mouse.
+The window on that network, in the Run area, with its firmware coming up. A client's launch runs this same command.
 
 | flag | default | for | meaning |
 |---|---|---|---|
-| `-board-decode` | `false` | capture | open the board view's console with its decode tick on, so what a companion's framed protocol says can be captured |
-| `-board-tab` | none | capture | which table the board view opens on: Radio or Wiring |
-| `-board-view` | none | capture | open this node's board view at startup |
-| `-capture` | none | capture | capture the waterfall at this node once the run has traffic |
-| `-companion-mode` | none | capture | which way in a companion's tab shows: Client, CLI, TCP |
-| `-config-section` | none | capture | open the Configuration page on this section |
-| `-control-socket` | none | capture | where the control socket answers: a path for a unix socket, or "tcp" for loopback with a token (the default on Windows, which has no unix socket a Python client can reach). MESHBENCH_CONTROL_SOCKET does the same, and two workbenches need two |
-| `-coverage` | none | capture | compute and show coverage from this node at startup |
-| `-cpuprofile` | none | diagnostic | write a CPU profile here |
-| `-drop-menu` | none | capture | open this menu's dropdown at startup, so it can be captured |
-| `-energy` | `false` | capture | run the site study for the selected node at startup |
-| `-filter` | none | capture | preset the node view's search box, so a filtered table can be captured |
-| `-fixture` | `scotland-ireland-strict` | result | network to load: a name (see -list-fixtures) or a path to a .json |
-| `-fps` | `false` | diagnostic | report frames per second to stderr and /tmp/wb2-fps.log |
-| `-import` | none | capture | describe an import from this CoreScope URL at startup |
-| `-inject` | none | capture | originate a packet at this node once running |
-| `-inject-every` | `0s` | capture | keep originating at that node this often; for looking at the traffic layer |
-| `-layers` | none | capture | switch these map layers on at startup, comma separated |
-| `-licence-section` | none | capture | scope the Licences panel to one section: forks, bundled, golibs, runtime, data |
-| `-list-fixtures` | `false` | output | list the built-in networks and exit |
-| `-look` | none | capture | start the camera at lat,lon,level - a slippy zoom level, 0 the world and the high teens a street; a capture cannot drag the map |
-| `-memprofile` | none | diagnostic | write a heap profile here on exit |
-| `-menu` | none | capture | fire this menu action at startup, so what it opens can be captured |
-| `-node-menu` | none | capture | open this node's context menu at startup |
-| `-node-tab` | none | capture | which tab a node window opens on, by name: Console, Companion, SDR, Settings, Radio, Antenna, Stats, Activity, Connect, Hardware, Output |
-| `-node-window` | none | capture | open this node's own window at startup |
-| `-open-firmware` | none | capture | open this node's firmware list at startup |
-| `-packet-tab` | `0` | capture | which tab the packet window opens on: 0 dissection, 1 journey (the propagation graph), 2 reception ledger, 3 where it went |
-| `-panel` | none | capture | draw only this panel, filling the window |
-| `-plan` | none | capture | plan between the selected node and this one at startup |
-| `-play` | `false` | capture | start the simulation immediately |
-| `-pop-out` | none | capture | open this panel in its own window at startup |
-| `-provisioning` | none | capture | show what this node is told at boot, at startup |
-| `-quit-after` | `0s` | capture | exit after this long; 0 runs until closed |
-| `-save-run` | none | capture | save a run record under this name, then keep running |
+| `-control-socket` | none | capture | also answer scripts here: a unix socket path, or "tcp"; "off" for none |
+| `-fixture` | `fixture-fife-strict.json` | result | open this fixture or project at startup: a name (see -list-fixtures) or a path; empty for a blank network |
+| `-list-fixtures` | `false` | output | list the built-in networks, and exit |
+| `-play` | `false` | capture | bring the firmware up and play once the network is open |
 | `-seed` | `0` | result | override the scenario's seed |
-| `-sweep` | `false` | capture | run the default sweep at startup |
-| `-terrain` | `false` | capture | shade the relief at startup |
-| `-theme` | `dark` | capture | dark or light |
-| `-unverified-wiring` | `false` | result | run boards whose emulation wiring nobody has watched boot yet |
-| `-update-check` | `false` | capture | ask whether a newer release exists shortly after startup, whatever the schedule says |
-| `-update-feed` | none | data | ask this URL whether a newer release exists instead of the published release feed |
-| `-version` | `false` | output | print the version and exit |
-| `-view` | `plan` | capture | which view to open |
+| `-version` | `false` | output | print which build this is, and exit |
+| `-view` | none | capture | open on guided, full, a Full area (build, run, explain, compare, connect, system) or breadboard; the view names MeshBench 2 used are taken too |
 
 <!-- END GENERATED CLI -->

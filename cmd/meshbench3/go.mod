@@ -31,5 +31,3 @@ require (
 )
 
 replace github.com/MeshBench/meshbench => ../..
-
-replace gioui.org => github.com/MeshBench/gio v0.10.3-0.20260902085926-ae831ef7121e

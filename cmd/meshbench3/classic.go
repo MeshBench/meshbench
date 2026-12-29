@@ -51,6 +51,7 @@ var classicTabs = map[string]string{
 	"hardware": "Device", "board": "Device", "antenna": "Radio", "output": "Console",
 	"companion": "Connect", "radio": "Radio", "console": "Console", "overview": "Overview",
 	"power": "Power", "connect": "Connect", "device": "Device",
+	"settings": "Overview", "stats": "Overview", "activity": "Overview", "sdr": "Overview",
 }
 
 // mapLayers are the layers the map draws, by the names its buttons show.

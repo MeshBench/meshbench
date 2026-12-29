@@ -31,8 +31,8 @@ or CI job written to be headless. With no display, say so and ask.
 
 For the window, start `meshbench3 -fixture ""` as a process of its own and use
 `Workbench.attach()` (`Attach`, `Workbench.attach` in Go and Node). The clients'
-`launch()` opens `meshbench workbench`, the older window without the Breadboard,
-and closes it when the script ends. `headless()` is the one with no window. The
+`launch()` opens the same window, through `meshbench workbench`, but owns it and
+closes it when the script ends. `headless()` is the one with no window. The
 Breadboard is reached through `breadboard.do`: see `meshbench-breadboard`.
 
 ## The one rule, in two shapes

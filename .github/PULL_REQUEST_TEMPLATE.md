@@ -33,7 +33,7 @@ For anything touching the RF model: the numbers, before and after.
 - [ ] A new package updates the layout map in `CLAUDE.md` **in this commit**.
 - [ ] A new dependency is justified here, in one line.
 - [ ] Files under 500 lines; new panels and widgets are one type per file.
-- [ ] A new panel joins `auditTargets`; a new state is reachable by flag.
+- [ ] A new panel or state is reachable by a verb.
 - [ ] `docs/shortcomings.md` still tells the truth after this change.
 - [ ] Every claim here is verified, not assumed — no invented verb, flag, path or result.
 - [ ] A behaviour change is covered by a test that fails without it.

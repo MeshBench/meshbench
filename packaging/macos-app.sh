@@ -53,8 +53,7 @@ echo "--- binary"
 # build had no default basemap key at all, so the one platform nobody checked
 # was the one shipping without the thing every other platform ships with.
 go build -trimpath \
-  -ldflags "-X gioui.org/app.ID=io.github.meshbench.meshbench \
-            -X github.com/MeshBench/meshbench/internal/world/basemap.defaultCartoKey=${CARTO_API_KEY} \
+  -ldflags "-X github.com/MeshBench/meshbench/internal/world/basemap.defaultCartoKey=${CARTO_API_KEY} \
             -X github.com/MeshBench/meshbench/internal/app/version.Version=v$VER" \
   -o "$APP/Contents/MacOS/meshbench-bin" ./cmd/meshbench
 
@@ -106,8 +105,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Double-clicking the bundle opens the window, meshbench3. meshbench-bin beside
-# it is the command line: headless runs, the clients' own launches, and the
-# older window under "workbench".
+# it is the command line: headless runs, and the clients' own launches, which
+# reach the same window through "workbench".
 cat > "$APP/Contents/MacOS/meshbench" <<'SH'
 #!/bin/sh
 here=$(dirname "$0")

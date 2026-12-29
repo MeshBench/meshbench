@@ -25,7 +25,7 @@ A fork nobody outside the organisation can fetch cannot satisfy that.
 | `MeshBench/tlib` | the CPU library, with the SEVONPEND fix | upstream's | yes |
 | `MeshBench/renode-infrastructure` | the C# half of that fix | upstream's | yes |
 | `MeshBench/renode` | ties them together and builds the package | upstream's | yes |
-| `MeshBench/gio` | Gio with Wayland layer-shell windows | upstream's | yes |
+| `MeshBench/gio` | Gio with Wayland layer-shell windows, for the MeshBench 2 window on the `meshbench-2` branch | upstream's | yes |
 
 `virtual-sx1262`'s licence is the one in that table chosen by arithmetic rather
 than by preference. Four things link that model: MeshCore built for this host,
@@ -95,6 +95,13 @@ the released version, so a reader following the CLI reference is given flags
 their binary has, and the shortcomings page describes a build they can
 actually download.
 
+## The branches of this repository that stay
+
+| branch | what it holds |
+|---|---|
+| `main` | MeshBench 3 and everything under it |
+| `meshbench-2` | the tree as it was with the MeshBench 2 window still in it. A fix to that window is made there |
+
 ## Forks, and what we changed in each
 
 Every one is a fork we carry a patch on, not a vendored copy. Upstream is listed
@@ -107,15 +114,10 @@ patch rather than upstream. It was `msim-210-layer-shell`, which meant `go.mod`
 pinned an unmerged feature branch and a reader landing on the repository saw
 stock Gio with no sign of why the fork exists.
 
-**Public, and checked rather than assumed.** It is the sharpest of these,
-because it is the only fork the Go build itself needs: a `replace` directive in
-`go.mod` points at it, so a recipient of the source archive cannot build
-MeshBench at all without fetching it. If it were private the archive would meet
-GPL-3.0 section 6 on paper and not in fact. It can be fetched with no
-credentials, no `GOPRIVATE` and no `insteadOf` anywhere in CI, and `go.sum`
-carries an entry verified against `sum.golang.org`, which a private module never
-gets. `docs/compatibility.md` states the same thing where a reader looking for
-the licence obligation will meet it.
+**Only the MeshBench 2 window needs it, and that lives on this repository's
+`meshbench-2` branch.** Nothing on `main` imports it. It stays public because
+the source of every 0.5 release points at it with a `replace` directive, so a
+recipient of one of those archives cannot build it without fetching this.
 
 Forked from `gioui/gio` (v0.10.2). Adds the `wlr-layer-shell` protocol to the
 Wayland backend: the `app.LayerShell` option gives a window the
@@ -123,14 +125,14 @@ Wayland backend: the `app.LayerShell` option gives a window the
 with anchors, margins, exclusive zone and keyboard interactivity. A surface on
 the overlay layer is stacked above every normal window by the compositor —
 under Wayland the only mechanism a client has for that, which is why every
-window that is not the main one asks for it (`internal/ui/float`). Compositors
+window of MeshBench 2 that is not the main one asks for it. Compositors
 without the protocol fall back to a normal window, which Gio reports in
 `ConfigEvent.LayerShell`. The protocol XML is vendored in the fork because
 `wlr-protocols` is not part of `wayland-protocols` and cannot be expected at a
 system path.
 
-Pinned in `go.mod` by a `replace` directive, the way a Go fork is carried: the
-branch is upstream-plus-one-feature so a rebase is a tag away.
+Pinned in that branch's `go.mod` by a `replace` directive, the way a Go fork is
+carried: the branch is upstream-plus-one-feature so a rebase is a tag away.
 
 ### `MeshBench/qemu` — branch `meshbench-main`
 

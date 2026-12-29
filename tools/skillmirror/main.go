@@ -4,9 +4,7 @@
 // The skills have to be installable into any agent and not only into one
 // working in this checkout, so they are published as an ordinary repository
 // that is both a Claude Code plugin marketplace and a tree somebody can copy a
-// directory out of, holding only the skills for using the tool: somebody
-// driving the workbench should not be handed the Gio design language. Keeping
-// a published copy in step used to be a rule people were asked to remember, and
+// directory out of, holding only the skills for using the tool. Keeping a published copy in step used to be a rule people were asked to remember, and
 // by the time anyone diffed the trees the three files were 502 lines apart.
 // That is the worst thing this repository can publish: an agent loads a skill
 // and acts on it with confidence rather than going and looking, so a stale one

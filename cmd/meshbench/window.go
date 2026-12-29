@@ -1,10 +1,7 @@
 package main
 
 import (
-	"context"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 )
@@ -29,15 +26,4 @@ func windowBeside(executable func() (string, error)) string {
 		return ""
 	}
 	return window
-}
-
-// openWindow runs the window until it is closed, so that Ctrl-C in the
-// terminal it was opened from still ends it.
-func openWindow(ctx context.Context, path string) error {
-	cmd := exec.CommandContext(ctx, path)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil && ctx.Err() == nil {
-		return fmt.Errorf("the MeshBench window: %w", err)
-	}
-	return nil
 }
