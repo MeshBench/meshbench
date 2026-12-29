@@ -261,7 +261,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         public override void Reset()
         {
             base.Reset();
-            if(booted)
+            if(poweringOn)
+            {
+                resetReason = 0;
+                gpregret[0] = gpregret[1] = 0;
+                poweringOn = false;
+            }
+            else if(booted)
             {
                 resetReason |= wokenBy != 0 ? wokenBy : SoftResetBit;
                 wokenBy = 0;
@@ -351,6 +357,25 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             wokenBy = reason;
             TurnedOff?.Invoke(false);
             this.Log(LogLevel.Info, "woken from System OFF, RESETREAS bit 0x{0:X}", reason);
+            StartAgain();
+        }
+
+        // PowerOn starts the chip as from no power at all: no reset reason, and
+        // nothing kept from before.
+        public void PowerOn()
+        {
+            poweringOn = true;
+            if(off)
+            {
+                off = false;
+                TurnedOff?.Invoke(false);
+            }
+            this.Log(LogLevel.Info, "powered on");
+            StartAgain();
+        }
+
+        private void StartAgain()
+        {
             // Between two steps of the machine's clock: asked from another
             // thread halfway through one, the core and the clock wait for each
             // other for ever.
@@ -426,6 +451,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             System.Environment.GetEnvironmentVariable("MESHBENCH_RENODE_LOCKSTEP") == "1";
         private const uint WokenByVbus = 1u << 20;
         private bool booted;
+        private bool poweringOn;
 
         private enum Registers : long
         {

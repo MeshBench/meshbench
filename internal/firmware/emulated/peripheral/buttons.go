@@ -76,6 +76,8 @@ const (
 	usbTouchTag = 'U'
 	// usbPowerTag says whether a USB cable is powering the board.
 	usbPowerTag = 'V'
+	// powerOnTag starts the board as from no power at all.
+	powerOnTag = 'O'
 	// offTag comes the other way: the firmware switched the chip off, or
 	// something woke it.
 	offTag = 'P'
@@ -222,6 +224,11 @@ func usbPowerMsg(on bool) [msgLen]byte {
 		return [msgLen]byte{usbPowerTag, 1}
 	}
 	return [msgLen]byte{usbPowerTag, 0}
+}
+
+// PowerOn starts the board as from no power at all.
+func (b *ButtonSender) PowerOn() error {
+	return b.send([msgLen]byte{powerOnTag})
 }
 
 // Off reports whether the firmware has switched the chip off.

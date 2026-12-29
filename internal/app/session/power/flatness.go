@@ -38,11 +38,8 @@ func flatness(s *session.Sim, wired map[string]*wiring) func(w *state.World) {
 			l, _, _ := measure(s, w, n, sp, wr)
 			feedBoard(s, n, sp, wr, l)
 			if wr.powerOn && w.Playing {
-				if s.StopFirmware(w, n.Name, "a battery was fitted") != nil ||
-					s.StartFirmware(w, n.Name, "it is on its battery") != nil {
-					continue
-				}
-				wr.powerOn = false
+				// Not yet connected, it is asked again a second on.
+				wr.powerOn = s.PowerOnBoard(n.Name) != nil
 			}
 			switch {
 			case l.Flat && !wr.offFlat && w.Playing:

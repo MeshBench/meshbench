@@ -37,3 +37,20 @@ func (e *Engine) SetBoardPower(name string, volts float64, usb bool) {
 		_ = b.SetMeter(m.channel, m.raw)
 	}
 }
+
+// PowerOnBoard starts a node's emulated board as from no power at all. A node
+// that is not one has nothing to start.
+func (e *Engine) PowerOnBoard(name string) error {
+	nd, ok := e.NodeByName(name)
+	if !ok {
+		return nil
+	}
+	fw := e.FirmwareOf(nd)
+	if fw == nil {
+		return nil
+	}
+	if b, ok := fw.Backend.(interface{ PowerOn() error }); ok {
+		return b.PowerOn()
+	}
+	return nil
+}

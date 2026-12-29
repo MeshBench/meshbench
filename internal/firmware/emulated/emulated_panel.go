@@ -143,6 +143,18 @@ func (e *EmulatedNode) SetUSBPower(on bool) error {
 	return e.Buttons.USBPower(on)
 }
 
+// PowerOn starts the board as from no power at all, without starting its
+// emulator again. Only an nRF52 under Renode can.
+func (e *EmulatedNode) PowerOn() error {
+	if e.Emulator != Renode {
+		return nil
+	}
+	if e.Buttons == nil {
+		return peripheral.ErrNoButtons()
+	}
+	return e.Buttons.PowerOn()
+}
+
 // SwitchedOff reports whether the firmware has switched the chip off.
 func (e *EmulatedNode) SwitchedOff() bool {
 	return e.Buttons != nil && e.Buttons.Off()

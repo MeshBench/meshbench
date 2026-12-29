@@ -53,6 +53,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         bool Vbus { get; set; }
         bool Off { get; }
         void Wake(uint reason);
+        void PowerOn();
         event Action<bool> TurnedOff;
     }
 
@@ -278,6 +279,9 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                     power.Vbus = message[1] != 0;
                     this.Log(LogLevel.Info, "inputs: USB power {0}", message[1] != 0 ? "on" : "off");
                 }
+                break;
+            case 'O':
+                power?.PowerOn();
                 break;
             case 'K':
             case 'T':

@@ -15,6 +15,11 @@ func (s *Sim) SetBoardPower(name string, volts float64, usb bool) {
 	}
 }
 
+// PowerOnBoard starts a node's emulated board as from no power at all.
+func (s *Sim) PowerOnBoard(name string) error {
+	return s.liveEngine().PowerOnBoard(name)
+}
+
 // SwitchedOff reports whether a node's firmware has switched its chip off,
 // which leaves the emulator running and the board doing nothing.
 func (s *Sim) SwitchedOff(name string) bool {
