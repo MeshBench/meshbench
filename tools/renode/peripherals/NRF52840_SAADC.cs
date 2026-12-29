@@ -45,6 +45,11 @@ namespace Antmicro.Renode.Peripherals.Analog
         public long Size => 0x1000;
         public GPIO IRQ { get; } = new GPIO();
 
+        // InputVolts is an input's level at the pin: full scale is the 3.0 V
+        // range every board here reads its cell in.
+        public double InputVolts(int input) => inputs[input] * 3.0 / 4096;
+        public event System.Action<int> InputChanged;
+
         // SetInput is what an analogue input reads, in 12-bit counts. The input
         // is AIN0 to AIN7, the number the channel's PSELP names less one.
         public void SetInput(int input, uint raw)
@@ -52,6 +57,7 @@ namespace Antmicro.Renode.Peripherals.Analog
             if(input >= 0 && input < inputs.Length)
             {
                 inputs[input] = raw;
+                InputChanged?.Invoke(input);
             }
         }
 

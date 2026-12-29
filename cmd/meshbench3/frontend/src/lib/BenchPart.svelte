@@ -3,6 +3,7 @@
   // map, so it has the same properties, with what powers it drawn from the
   // board.
   import { S, toast } from './store.svelte';
+  import BatteryState from './BatteryState.svelte';
   import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
@@ -51,6 +52,7 @@
               <label class="mah"><input type="number" min="100" step="100" bind:value={sp.batt.cfg.mah} aria-label="Capacity in mAh" /> mAh</label>
               <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(P.by[n.name].soc > 0.99 && P.by[n.name].soc < 1 ? 2 : 1)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
               <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
+              <BatteryState w={sp.batt} now={P.by[n.name]?.soc} />
             {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130, MB.sel)}>Add a battery</button>{/if}
           </div>
           {/if}

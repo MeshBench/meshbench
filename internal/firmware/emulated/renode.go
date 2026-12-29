@@ -103,6 +103,7 @@ i @%[1]s/peripherals/NRF52840_BluetoothRadio.cs
 i @%[1]s/peripherals/NRF52840_CCM.cs
 i @%[1]s/peripherals/MeshBenchBleAir.cs
 i @%[1]s/peripherals/NRF52840_SAADC.cs
+i @%[1]s/peripherals/NRF52840_LPCOMP.cs
 i @%[1]s/peripherals/MeshBenchSpiWires.cs
 i @%[1]s/peripherals/NRF52840_SerialBytes.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
@@ -137,6 +138,7 @@ sysbus Unregister sysbus.timer4
 sysbus Unregister sysbus.ppi
 machine LoadPlatformDescription @%[1]s/timekeeping.repl
 machine LoadPlatformDescription @%[1]s/saadc.repl
+machine LoadPlatformDescription @%[1]s/lpcomp.repl
 sysbus Unregister sysbus.twi0
 sysbus Unregister sysbus.twi1
 machine LoadPlatformDescription @%[1]s/twim.repl

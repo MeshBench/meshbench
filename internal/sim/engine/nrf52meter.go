@@ -12,7 +12,7 @@ import (
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 )
 
-// nrf52Meter is what this board's cell puts on its converter at a full charge.
+// nrf52Meter is what this board's cell puts on its converter at cellMV.
 //
 // FullScaleMV is declared as the cell voltage that fills the converter, so the
 // raw is a straight proportion of it - and that one rule covers all four boards
@@ -26,7 +26,7 @@ import (
 // The channel matters as much as the count: the converter model sets only
 // that input, and every other one reads as an idle pin pulled up to the
 // supply, which is what a second button read through the converter expects.
-func nrf52Meter(board hw.Board) (meterReading, bool) {
+func nrf52Meter(board hw.Board, cellMV float64) (meterReading, bool) {
 	p := board.Hardware
 	if p == nil {
 		return meterReading{}, false
@@ -39,7 +39,6 @@ func nrf52Meter(board hw.Board) (meterReading, bool) {
 		if !ok {
 			continue
 		}
-		cellMV := board.Battery.VoltageAt(1) * 1000
 		raw := cellMV * nrf52FullScaleCounts / float64(part.FullScaleMV)
 		if raw < 0 {
 			raw = 0

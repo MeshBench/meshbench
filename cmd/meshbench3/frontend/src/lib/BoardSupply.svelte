@@ -5,6 +5,7 @@
   // through one. The battery and panel are the same widgets the breadboard
   // draws, so a change here is a change there.
   import { CHEMS, supply, type BNode } from './bench.svelte';
+  import BatteryState from './BatteryState.svelte';
   import { P } from './power.svelte';
   import { EMU, fitCells, panelOn, type Profile } from './emu.svelte';
 
@@ -46,6 +47,7 @@
   </div>
   <div class="tot"><span>{count ? `${count} of ${sup.slots} × ${per} mAh` : 'No cells fitted'}</span><b>{total.toLocaleString('en-GB')} mAh · {(total * volts / 1000).toFixed(1)} Wh</b></div>
   {#if total && soc != null}<p class="dim">This run has used {((1 - soc) * total).toFixed(1)} mAh so far: {(soc * 100).toFixed(soc > 0.99 && soc < 1 ? 2 : 1)}% left, {P.by[n.name]?.volts?.toFixed(2)} V at the pack.</p>{/if}
+  {#if sp.batt}<BatteryState w={sp.batt} now={soc} />{/if}
 </section>
 
 <section class="bs">

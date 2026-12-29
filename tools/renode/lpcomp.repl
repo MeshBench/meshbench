@@ -1,0 +1,6 @@
+// LPCOMP, absent from Renode's nRF52840 platform: what turns a switched-off
+// board back on when its cell has charged.
+lpcomp: Analog.NRF52840_LPCOMP @ sysbus 0x40013000
+    converter: saadc
+    power: clock
+    IRQ -> nvic@19

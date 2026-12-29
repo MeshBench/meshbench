@@ -330,6 +330,12 @@ type Node struct {
 	// Off, the default, the board is reached from here and reaches nothing.
 	WiFiAccess bool `json:"wifi_access,omitempty"`
 
+	// CellV is the voltage an emulated board's battery reads as, or zero for
+	// its own pack full, and NoUSBCable a board with no USB cable in it. Both
+	// are the run's state, set by node.power, and not saved.
+	CellV      float64 `json:"-"`
+	NoUSBCable bool    `json:"-"`
+
 	// FEM is the front-end module this node's board carries, where it has one.
 	// Nil means the radio drives the antenna directly, and then whether the
 	// firmware drives a transmit-enable line is not a question worth asking.

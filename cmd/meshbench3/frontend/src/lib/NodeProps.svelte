@@ -18,6 +18,7 @@
   import NodeUnsaved from './NodeUnsaved.svelte';
   import Num from './Num.svelte';
   import PowerProps from './PowerProps.svelte';
+  import { P } from './power.svelte';
   import PowerYear from './PowerYear.svelte';
   import Prop from './Prop.svelte';
   import WhoRelayed from './WhoRelayed.svelte';
@@ -53,13 +54,15 @@
     toast(r.said);
   }
   async function again() { if (!(await canStart(bench, n.name))) return; await doit('node.stop', { node: n.name }); await doit('node.start', { node: n.name, wait: 'false' }); }
-  const word = $derived(n.state === 'stopped' ? 'Stopped' : n.state ? n.state[0].toUpperCase() + n.state.slice(1) : 'Not running');
+  const asleep = $derived(bench && on && !!P.by[n.name]?.switched_off);
+  const word = $derived(asleep ? 'Switched off' : n.state === 'stopped' ? 'Stopped' : n.state ? n.state[0].toUpperCase() + n.state.slice(1) : 'Not running');
   const keys = (e: KeyboardEvent & { currentTarget: HTMLInputElement }, was: string) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = was; e.stopPropagation(); e.currentTarget.blur(); } };
 </script>
 
 {#if !mute}
   <Group id="Firmware" says={word}>
-    {#if on}<Prop name="Status"><i class="on"></i>Running</Prop>
+    {#if asleep}<Prop name="Status"><span title="The firmware turned the board off. It starts again when what it is waiting for happens: its battery recovering, USB going in, or a button.">Switched off by its firmware</span></Prop>
+    {:else if on}<Prop name="Status"><i class="on"></i>Running</Prop>
     {:else if n.state === 'starting'}<Prop name="Status">Starting…</Prop>
     {:else}<Fix status={n.why ? 'Stopped by itself' : word} why={n.why ? `${n.name} stopped by itself: ${n.why}.` : `${n.name} is off, so it is not on the air.`} word="Start" verb="node.start" go={() => doit('node.start', { node: n.name, wait: 'false' })} />{/if}
     {#if n.flashed}<Prop name="On its flash">Written over USB</Prop>{/if}

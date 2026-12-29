@@ -46,6 +46,16 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         void Touch();
     }
 
+    // The chip's power, for what is done to it from outside: a USB cable put in
+    // or pulled out, and a pin that wakes it from System OFF.
+    public interface IMeshBenchPower : IPeripheral
+    {
+        bool Vbus { get; set; }
+        bool Off { get; }
+        void Wake(uint reason);
+        event Action<bool> TurnedOff;
+    }
+
     // On the bus at an address nothing on this chip uses, because that is how a
     // .repl registers a peripheral and there is no lighter way to declare one.
     // Nothing reads or writes it: the guest does not know it is there, which is
@@ -56,13 +66,19 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         // cell is read through. Ports are required: a board with no buttons
         // does not get one of these at all.
         public MeshBenchInputs(int port, IGPIOReceiver gpio0, IGPIOReceiver gpio1,
-                               IMeshBenchMeter meter = null, IMeshBenchUsbPort usb = null)
+                               IMeshBenchMeter meter = null, IMeshBenchUsbPort usb = null,
+                               IMeshBenchPower power = null)
         {
             this.port = port;
             this.gpio0 = gpio0;
             this.gpio1 = gpio1;
             this.meter = meter;
             this.usb = usb;
+            this.power = power;
+            if(power != null)
+            {
+                power.TurnedOff += off => Send('P', (byte)(off ? 1 : 0), 0);
+            }
             Start();
         }
 
@@ -93,15 +109,20 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
 
         private void SendLamp(int pin, bool level)
         {
+            Send('L', (byte)pin, (byte)(level ? 1 : 0));
+        }
+
+        private void Send(char tag, byte first, byte second)
+        {
             var c = client;
             if(c == null)
             {
                 return;
             }
             var message = new byte[MessageLength];
-            message[0] = (byte)'L';
-            message[1] = (byte)pin;
-            message[2] = (byte)(level ? 1 : 0);
+            message[0] = (byte)tag;
+            message[1] = first;
+            message[2] = second;
             lock(sendLock)
             {
                 try
@@ -251,6 +272,13 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 }
                 usb.Touch();
                 break;
+            case 'V':
+                if(power != null)
+                {
+                    power.Vbus = message[1] != 0;
+                    this.Log(LogLevel.Info, "inputs: USB power {0}", message[1] != 0 ? "on" : "off");
+                }
+                break;
             case 'K':
             case 'T':
                 // A keyboard and a touch panel, which no board this emulator
@@ -275,7 +303,21 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             // - "gpio1 OnGPIO 10 true" in a node's own script, running on
             // Renode's monitor thread and not on the emulation one.
             line.OnGPIO(pin % PinsPerPort, level);
+            if(power != null && power.Off && Senses(pin, level))
+            {
+                power.Wake(WokenByPin);
+            }
         }
+
+        // PIN_CNF's SENSE field: 2 wakes the chip on a high pin, 3 on a low one.
+        private bool Senses(int pin, bool level)
+        {
+            var port = 0x50000000ul + (pin < PinsPerPort ? 0ul : 0x300ul);
+            var config = power.GetMachine().SystemBus.ReadDoubleWord(port + 0x700 + 4 * (ulong)(pin % PinsPerPort));
+            return ((config >> 16) & 3) == (level ? 2u : 3u);
+        }
+
+        private const uint WokenByPin = 1u << 16;
 
         private readonly System.Collections.Generic.Dictionary<int, bool> lamps =
             new System.Collections.Generic.Dictionary<int, bool>();
@@ -291,6 +333,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private readonly IGPIOReceiver gpio1;
         private readonly IMeshBenchMeter meter;
         private readonly IMeshBenchUsbPort usb;
+        private readonly IMeshBenchPower power;
 
         private volatile bool running;
         private TcpClient client;

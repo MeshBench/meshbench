@@ -124,8 +124,28 @@ func (e *EmulatedNode) SetMeter(channel int, raw uint16) error {
 	if e.Buttons == nil {
 		return peripheral.ErrNoButtons()
 	}
+	if e.BatRaw == raw {
+		return nil
+	}
 	e.BatRaw = raw
 	return e.Buttons.Analog(channel, raw)
+}
+
+// SetUSBPower puts a USB cable in the board, or pulls it out. Only an nRF52
+// under Renode notices.
+func (e *EmulatedNode) SetUSBPower(on bool) error {
+	if e.Emulator != Renode {
+		return nil
+	}
+	if e.Buttons == nil {
+		return peripheral.ErrNoButtons()
+	}
+	return e.Buttons.USBPower(on)
+}
+
+// SwitchedOff reports whether the firmware has switched the chip off.
+func (e *EmulatedNode) SwitchedOff() bool {
+	return e.Buttons != nil && e.Buttons.Off()
 }
 
 // Lamps is each watched lamp pin's level and how many times it changed, or

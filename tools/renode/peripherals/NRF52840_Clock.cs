@@ -25,14 +25,16 @@
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Core.Structure.Registers;
+using Antmicro.Renode.Peripherals;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Time;
 using Antmicro.Renode.Peripherals.Timers;
 using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.Miscellaneous
 {
-    public class NRF52840_Clock : BasicDoubleWordPeripheral, IKnownSize
+    public class NRF52840_Clock : BasicDoubleWordPeripheral, IKnownSize, IMeshBenchPower
     {
         public NRF52840_Clock(IMachine machine) : base(machine)
         {
@@ -54,6 +56,12 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 calTimerTimeout.Value = true;
                 UpdateInterrupt();
             };
+
+            offPace = new LimitTimer(machine.ClockSource, OffPaceHz, this, "offpace",
+                                     limit: 1, eventEnabled: true,
+                                     direction: Direction.Ascending,
+                                     enabled: false, workMode: WorkMode.Periodic);
+            offPace.LimitReached += HoldToRealTime;
 
             DefineRegisters();
             Reset();
@@ -147,10 +155,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             // controller only if VBUS is there, then waits for power-ready
             // before it pulls D+ up.
             //
-            // Both are true from reset, because an emulated board is a board on
-            // a bench with a cable in it. Presenting a cable that is not there
-            // would be the wrong lie; presenting none at all is what left these
-            // boards with no console.
+            // Both are true from reset while the board has a cable in it, which
+            // it has unless the workbench says otherwise.
             Registers.UsbDetected.Define(this, 1)
                 .WithFlag(0, out usbDetected, name: "EVENTS_USBDETECTED")
                 .WithWriteCallback((_, __) => UpdateInterrupt());
@@ -162,7 +168,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                 .WithWriteCallback((_, __) => UpdateInterrupt());
             Registers.UsbRegStatus.Define(this)
                 .WithValueField(0, 32, FieldMode.Read,
-                                valueProviderCallback: _ => VBusDetected | OutputReady,
+                                valueProviderCallback: _ => vbus ? VBusDetected | OutputReady : 0,
                                 name: "USBREGSTATUS");
 
             Registers.InterruptEnableSet.Define(this)
@@ -223,6 +229,14 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
                                 writeCallback: (_, value) => resetReason &= ~(uint)value,
                                 valueProviderCallback: _ => resetReason,
                                 name: "RESETREAS");
+            Registers.SystemOff.Define(this)
+                .WithValueField(0, 1, FieldMode.Write, writeCallback: (_, value) =>
+                {
+                    if(value == 1)
+                    {
+                        TurnOff();
+                    }
+                }, name: "SYSTEMOFF");
             Registers.GpRegRet.Define(this)
                 .WithValueField(0, 8,
                                 writeCallback: (_, value) =>
@@ -249,12 +263,105 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             base.Reset();
             if(booted)
             {
-                resetReason |= SoftResetBit;
+                resetReason |= wokenBy != 0 ? wokenBy : SoftResetBit;
+                wokenBy = 0;
             }
             calTimer.Reset();
+            offPace.Enabled = false;
             hfclkRunning = lfclkRunning = false;
             interruptEnabled = lfclkSource = calTimerInterval = 0;
+            usbDetected.Value = usbPowerReady.Value = vbus;
+            off = false;
             IRQ.Unset();
+        }
+
+        // Vbus is whether a USB cable is powering the board. Putting one in
+        // wakes the chip from System OFF.
+        public bool Vbus
+        {
+            get => vbus;
+            set
+            {
+                if(vbus == value)
+                {
+                    return;
+                }
+                vbus = value;
+                if(off)
+                {
+                    if(value)
+                    {
+                        Wake(WokenByVbus);
+                    }
+                    return;
+                }
+                (value ? usbDetected : usbRemoved).Value = true;
+                usbPowerReady.Value |= value;
+                UpdateInterrupt();
+            }
+        }
+
+        public bool Off => off;
+        public event System.Action<bool> TurnedOff;
+
+        // System OFF: the core stops, and only a reset brings it back.
+        private void TurnOff()
+        {
+            off = true;
+            offTicks = 0;
+            offFor.Restart();
+            offPace.Enabled = !lockstep;
+            // Everything stops with the core. The watchdog has to be told, or
+            // it resets a board that is switched off.
+            if(machine.TryGetByName("sysbus.wdt", out IPeripheral watchdog))
+            {
+                watchdog.Reset();
+            }
+            TurnedOff?.Invoke(true);
+            this.Log(LogLevel.Info, "System OFF, GPREGRET2 = 0x{0:X2}", gpregret[1]);
+            if(machine.SystemBus.TryGetCurrentCPU(out var cpu))
+            {
+                core = cpu;
+                core.IsHalted = true;
+                // Stops at this very write: firmware follows it with a reset
+                // it never expects to reach.
+                (core as TranslationCPU)?.RequestTranslationBlockRestart();
+            }
+        }
+
+        // With no instructions to run, Renode's clock goes as fast as it can,
+        // and a board woken after that waits for the world to catch up.
+        private void HoldToRealTime()
+        {
+            var ahead = ++offTicks * 1000 / OffPaceHz - offFor.ElapsedMilliseconds;
+            if(ahead > 0)
+            {
+                System.Threading.Thread.Sleep((int)ahead);
+            }
+        }
+
+        // Wake resets the chip out of System OFF, with why in RESETREAS.
+        public void Wake(uint reason)
+        {
+            if(!off)
+            {
+                return;
+            }
+            off = false;
+            wokenBy = reason;
+            TurnedOff?.Invoke(false);
+            this.Log(LogLevel.Info, "woken from System OFF, RESETREAS bit 0x{0:X}", reason);
+            // Between two steps of the machine's clock: asked from another
+            // thread halfway through one, the core and the clock wait for each
+            // other for ever.
+            machine.LocalTimeSource.ExecuteInNearestSyncedState(_ =>
+            {
+                if(core != null)
+                {
+                    core.IsHalted = false;
+                }
+                machine.RequestReset();
+            });
         }
 
         // The USB regulator starts whenever the USB controller is switched on
@@ -306,6 +413,18 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private const uint SoftResetBit = 1u << 2;
         private readonly byte[] gpregret = new byte[2];
         private uint resetReason;
+        private uint wokenBy;
+        private bool vbus = true;
+        private bool off;
+        private ICPU core;
+        private readonly LimitTimer offPace;
+        private readonly System.Diagnostics.Stopwatch offFor = new System.Diagnostics.Stopwatch();
+        private long offTicks;
+        private const int OffPaceHz = 100;
+        // In lockstep the bench is the clock, and holds the machine itself.
+        private static readonly bool lockstep =
+            System.Environment.GetEnvironmentVariable("MESHBENCH_RENODE_LOCKSTEP") == "1";
+        private const uint WokenByVbus = 1u << 20;
         private bool booted;
 
         private enum Registers : long
@@ -337,6 +456,7 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
             UsbRegStatus = 0x438,
             LfClkSrc = 0x518,
             ResetReason = 0x400,
+            SystemOff = 0x500,
             GpRegRet = 0x51C,
             GpRegRet2 = 0x520,
             CalTimerInterval = 0x538,

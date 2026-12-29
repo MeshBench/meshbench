@@ -37,6 +37,10 @@ type ButtonSender struct {
 	// nobody chose - which on a Heltec is about eleven volts and still looks
 	// like a working battery meter.
 	atConnect *[msgLen]byte
+	// noCable is a board with no USB cable in it, told on connecting too.
+	noCable bool
+	// off is whether the firmware has switched the chip off.
+	off bool
 
 	// lamps is what each watched lamp pin was last driven to, and changes how
 	// many times it moved, so a flash between two looks is still seen.
@@ -70,6 +74,11 @@ const (
 	// usbTouchTag asks for the 1200-baud touch on the board's own USB port:
 	// no payload, because the touch is always the same two requests.
 	usbTouchTag = 'U'
+	// usbPowerTag says whether a USB cable is powering the board.
+	usbPowerTag = 'V'
+	// offTag comes the other way: the firmware switched the chip off, or
+	// something woke it.
+	offTag = 'P'
 )
 
 // ListenButtons starts accepting the emulator's connection at path.
@@ -189,6 +198,39 @@ func (b *ButtonSender) Preset(channel int, raw uint16) {
 	b.mu.Unlock()
 }
 
+// USBPower puts a USB cable in the board, or pulls it out.
+func (b *ButtonSender) USBPower(on bool) error {
+	b.mu.Lock()
+	same := b.noCable == !on
+	b.noCable = !on
+	b.mu.Unlock()
+	if same {
+		return nil
+	}
+	return b.send(usbPowerMsg(on))
+}
+
+// PresetUSBPower is USBPower for a board that has not started yet.
+func (b *ButtonSender) PresetUSBPower(on bool) {
+	b.mu.Lock()
+	b.noCable = !on
+	b.mu.Unlock()
+}
+
+func usbPowerMsg(on bool) [msgLen]byte {
+	if on {
+		return [msgLen]byte{usbPowerTag, 1}
+	}
+	return [msgLen]byte{usbPowerTag, 0}
+}
+
+// Off reports whether the firmware has switched the chip off.
+func (b *ButtonSender) Off() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.off
+}
+
 // send puts one message to every device listening, and reports whether any
 // heard it.
 //
@@ -260,12 +302,17 @@ func (b *ButtonSender) accept() {
 		// A board that restarts comes up with its buttons released, whatever
 		// they were before, so the record starts again with it.
 		b.held = map[int]bool{}
-		first := b.atConnect
+		first, noCable := b.atConnect, b.noCable
+		b.off = false
 		b.mu.Unlock()
 		if first != nil {
 			// Best effort, and outside the lock: a device that will not take
 			// its first reading is a device the next write will drop anyway.
 			_, _ = conn.Write(first[:])
+		}
+		if noCable {
+			msg := usbPowerMsg(false)
+			_, _ = conn.Write(msg[:])
 		}
 		go b.readBack(conn)
 	}
@@ -279,6 +326,12 @@ func (b *ButtonSender) readBack(conn net.Conn) {
 	for {
 		if _, err := io.ReadFull(conn, msg[:]); err != nil {
 			return
+		}
+		if msg[0] == offTag {
+			b.mu.Lock()
+			b.off = msg[1] != 0
+			b.mu.Unlock()
+			continue
 		}
 		if msg[0] != lampTag {
 			continue

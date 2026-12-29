@@ -114,7 +114,8 @@ func (l *ledger) hardware(d energy.Draw, sp session.Supply, wr *wiring, n scenar
 	l.Flat = flat(sp, wr, *l)
 }
 
-// run takes the pack from full at the start of the run to now, in ten-minute
+// run takes the pack from full at the start of the run, or from the charge it
+// was last set to, to now, in ten-minute
 // steps, keeping account of what went in and out, and says what the panel
 // gives at this moment.
 func run(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) flow {
@@ -141,7 +142,10 @@ func run(sp session.Supply, wr *wiring, n scenario.Node, nowMs, avgMA float64) f
 		usb = usbChargeMA
 	}
 	f.SoC = 1
-	for t := 0.0; t < nowMs; t += step {
+	if wr.startSoC != nil {
+		f.SoC = *wr.startSoC
+	}
+	for t := wr.startMs; t < nowMs; t += step {
 		dt := math.Min(step, nowMs-t)
 		pv := sun(t, f.SoC)
 		f.SolarDirectMAh += math.Min(pv, avgMA) * dt / 3.6e6
@@ -197,12 +201,19 @@ func answer(name string, sp session.Supply, wr *wiring, l ledger) map[string]any
 	return map[string]any{
 		"node":    name,
 		"battery": map[string]any{"chemistry": string(sp.Battery.Chemistry), "capacity_mah": sp.Battery.CapacityMAh, "cells": sp.Battery.Cells, "cutoff_v": sp.Battery.CutoffV},
-		"panel":   panel, "usb": usb, "bank_mah": wr.bankMAh,
+		"panel":   panel, "usb": usb, "bank_mah": wr.bankMAh, "console_cable": cableWord(wr),
 		"day": wr.sunAt(0).Format("2006-01-02"), "weather": wr.weather, "lat": sp.Lat, "lon": sp.Lon,
 		"tx_ms": l.TxMs, "rx_ms": l.RxMs, "listen_ms": l.ListenMs,
 		"avg_ma": l.AvgMA, "mah_per_day": l.MAhPerDay, "span_ms": l.SpanMs,
 		"soc": l.SoC, "harvest_w": l.HarvestW, "flat": l.Flat, "volts": volts(sp, l),
 	}
+}
+
+func cableWord(wr *wiring) string {
+	if wr.noCable {
+		return "out"
+	}
+	return "in"
 }
 
 // volts is the pack's terminal voltage at its charge now, which is what a
