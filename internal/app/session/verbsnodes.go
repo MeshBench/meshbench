@@ -19,6 +19,7 @@ func registerNodeFirmwareVerbs(st *state.Store, s *Sim) {
 	registerBoardInput(st, s)
 	registerBoardProfiles(st)
 	registerBoardReset(st, s)
+	registerCutPower(st, s)
 
 	st.Handle("firmware.start", func(w *state.World, _ any) (any, error) {
 		if s.eng == nil {

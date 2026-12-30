@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**318**<!--verbdoc:public--> public verbs a script can call and
-**57**<!--verbdoc:internal--> internal callbacks it cannot, **375**<!--verbdoc:total-->
+**319**<!--verbdoc:public--> public verbs a script can call and
+**58**<!--verbdoc:internal--> internal callbacks it cannot, **377**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **318**<!--verbdoc:public--> public verbs, plus **57**<!--verbdoc:internal-->
-  the workbench keeps to itself, **375**<!--verbdoc:total--> registered in
+- **319**<!--verbdoc:public--> public verbs, plus **58**<!--verbdoc:internal-->
+  the workbench keeps to itself, **377**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -138,6 +138,7 @@ Two verbs are **not** in this table:
 | `node.bootloader_use` | *a bare string*, `node` string, `path` string | `node`, `chosen` | `node.use_bootloader(path)` |
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
+| `node.cut_power` | *a bare string*, `node` string, `when` string | `node`, `during`, `waiting` | `node.cut_power(when="now")` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool, `show` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `native_debug`, `note` | `node.debug(wait=, port=, off=)` |
 | `node.emitter` | *a bare string*, `node` string, `on_pct` number, `burst_ms` number | `node`, `on_pct`, `burst_ms` | `wb.call("node.emitter", {"node": node, "on_pct": 1, "burst_ms": 47})` |
 | `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc`, `weather_year` | `node.energy()` |
@@ -148,6 +149,7 @@ Two verbs are **not** in this table:
 | `node.output_save` | *a bare string*, `node` string, `to` string, `source` string | `node`, `source`, `lines`, `path` | `wb.call("node.output_save", ...)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
 | `node.power` | *a bare string*, `node` string, `battery` string, `capacity_mah` number, `cells` number, `cutoff_v` number, `panel_w` number, `charge_efficiency` number, `tilt_deg` number, `facing_deg` number, `usb` string, `bank_mah` number, `charge_pct` number, `console_cable` string, `day` string, `start` string, `lat` number, `lon` number | `node`, `battery`, `panel`, `usb`, `bank_mah`, `console_cable`, `day`, `weather`, `tx_ms`, `rx_ms`, `listen_ms`, `avg_ma`, `mah_per_day`, `soc`, `volts`, `flat`, `harvest_w`, `lat`, `lon`, `measured_by`, `draw`, `off_flat`, `switched_off` | `node.power(**supply)` |
+| `node.power_gone` | — | — | *none* — a board reporting that the power cut it was waiting for has happened |
 | `node.previous_firmware` | *a bare string*, `node` string | `node`, `version`, `board`, `role` | `wb.call("node.previous_firmware", {"node": node})` |
 | `node.provisioning` | *a bare string*, `node` string | `node`, `commands` | `node.provisioning` |
 | `node.radio` | *a bare string*, `node` string | `node`, `assumed`, `reported`, `differences`, `note` | `node.radio` |

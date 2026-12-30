@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 375 verbs: 318 a script may call and
-57 the workbench calls on itself, which the socket refuses. Of those,
-375 say what they are for and 0 do not yet; the ones that
+The store registers 377 verbs: 319 a script may call and
+58 the workbench calls on itself, which the socket refuses. Of those,
+377 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -631,6 +631,29 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.channels()`
 
+### `node.cut_power`
+
+Take a board's power away without warning, now or in the middle of its next save, and leave it off.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated board; a node built for this computer is refused |
+| `when` | string | optional | `now`, the default; `erase` or `write`, half way through the next erase or write of its flash; `never` takes back one still waiting |
+
+**Answers** `node`, `during`, `waiting`. With `now`, `during` is the flash operation it landed in the middle of, empty when the board was not saving. With `erase` or `write` the answer comes at once with `waiting`, and the board goes off when it next does one; the log says where. An erase stopped part way leaves its page part old and part blank, bit by bit, and a write stopped part way leaves its second half unwritten, so what the firmware finds next time is what a real board finds. The board stays off until `node.start`. Refused for a node that is not running.
+
+**Example** - see how the firmware copes with losing power as it saves
+
+```json
+{"id":1,"method":"node.cut_power","params":{"node":"West Lomond","when":"erase"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.cut_power(when="now")`
+
 ### `node.debug`
 
 Make a running node debuggable and say how to attach: a native node is held rather than marked down while a breakpoint stops it, and an emulated board is restarted with its emulator's GDB stub.
@@ -879,6 +902,18 @@ Set and read what powers one node - its battery, its solar panel as mounted, a U
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.power(**supply)`
+
+### `node.power_gone`
+
+**The workbench's own callback. The socket refuses it.**
+
+Record that the power cut a board was waiting for has happened.
+
+**Takes** nothing.
+
+**Answers** Handed the node. It stops it and says which save the cut landed in.
+
+**Client** none: a board reporting that the power cut it was waiting for has happened
 
 ### `node.previous_firmware`
 

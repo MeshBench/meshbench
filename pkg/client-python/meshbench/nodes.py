@@ -225,6 +225,12 @@ class Node:
     def stop(self) -> None:
         self._wb.call("node.stop", self.name)
 
+    def cut_power(self, when: str = "now") -> dict:
+        """Take an emulated board's power away without warning. "erase" and
+        "write" wait for the middle of its next save, and "never" takes back
+        one still waiting. It stays off until start."""
+        return self._wb.call("node.cut_power", {"node": self.name, "when": when}) or {}
+
     def delete(self) -> None:
         self._wb.call("nodes.delete", {"node": self.name})
 

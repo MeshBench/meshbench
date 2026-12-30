@@ -275,6 +275,13 @@ export class Node {
 
   async stop() { await this._wb.call("node.stop", this.name); }
 
+  /** Take an emulated board's power away without warning. "erase" and "write"
+   *  wait for the middle of its next save, and "never" takes back one still
+   *  waiting. It stays off until start. */
+  async cutPower(when = "now") {
+    return (await this._wb.call("node.cut_power", { node: this.name, when })) || {};
+  }
+
   /** Remove it from the scenario, and re-measure what is left. */
   async delete() { await this._wb.call("nodes.delete", { node: this.name }); }
 

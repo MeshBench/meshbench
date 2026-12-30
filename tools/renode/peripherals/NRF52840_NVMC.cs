@@ -42,6 +42,7 @@ using Antmicro.Renode.Core;
 using Antmicro.Renode.Core.Structure.Registers;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.MTD;
 
 namespace Antmicro.Renode.Peripherals.MTD
 {
@@ -169,6 +170,10 @@ namespace Antmicro.Renode.Peripherals.MTD
         private bool IsReady()
         {
             var now = Micros();
+            if(PowerCut.Now(now, ref nextLook))
+            {
+                CutNow(now);
+            }
             if(busyUntil > now + Owed)
             {
                 return false;
@@ -178,6 +183,34 @@ namespace Antmicro.Renode.Peripherals.MTD
                 busyUntil = Math.Max(now, busyUntil) + WordMicros;
             }
             return true;
+        }
+
+        // Only a wait on flash gets here, so this is a cut that lands in one.
+        private void CutNow(double now)
+        {
+            if(open)
+            {
+                EndProgramming();
+                SaveAndCut("a write");
+            }
+            if(erasing != null && busyUntil > now)
+            {
+                CutErase(1 - Math.Min(1, (busyUntil - now) / EraseMicros));
+            }
+        }
+
+        private void CutErase(double share)
+        {
+            sysbus.WriteBytes(PowerCut.HalfErased(erasing, share, erasingAt), erasingAt);
+            Changed(erasingAt, PageSize);
+            SaveAndCut(string.Format("the erase of the page at 0x{0:X}", erasingAt));
+        }
+
+        private void SaveAndCut(string during)
+        {
+            Keep();
+            FlushWhole();
+            PowerCut.Off(during);
         }
 
         private double Micros()
@@ -197,7 +230,13 @@ namespace Antmicro.Renode.Peripherals.MTD
                 this.Log(LogLevel.Warning, "ERASEPAGE for 0x{0:X}, which is not in flash", address);
                 return;
             }
+            erasing = sysbus.ReadBytes(page, (int)PageSize);
+            erasingAt = page;
             Erase(page, PageSize);
+            if(PowerCut.At("erase"))
+            {
+                CutErase(0.5);
+            }
         }
 
         private void Erase(ulong start, ulong size)
@@ -271,7 +310,14 @@ namespace Antmicro.Renode.Peripherals.MTD
                     continue;
                 }
                 Changed((ulong)page, PageSize);
-                var fixedAny = false;
+                var cut = PowerCut.At("write");
+                if(cut)
+                {
+                    var half = new ReadOnlySpan<byte>(now, page, (int)PageSize).ToArray();
+                    PowerCut.HalfWritten(was.ToArray(), half);
+                    half.CopyTo(now, page);
+                }
+                var fixedAny = cut;
                 for(var i = page; i < page + (int)PageSize; i++)
                 {
                     var kept = (byte)(now[i] & before[i]);
@@ -281,6 +327,10 @@ namespace Antmicro.Renode.Peripherals.MTD
                 if(fixedAny)
                 {
                     sysbus.WriteBytes(now, FlashStart + (ulong)page, page, (int)PageSize);
+                }
+                if(cut)
+                {
+                    SaveAndCut(string.Format("a write to the page at 0x{0:X}", page));
                 }
             }
         }
@@ -380,6 +430,9 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly string wholeKeepPath;
         private readonly string boardKeepPath;
         private double busyUntil;
+        private double nextLook;
+        private byte[] erasing;
+        private ulong erasingAt;
         private const double EraseMicros = 85000;
         private const double WordMicros = 41;
         private const double Owed = 1000;

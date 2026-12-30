@@ -1,0 +1,36 @@
+{
+  "node.cut_power": {
+    "what": "take a board's power away without warning, now or in the middle of its next save, and leave it off",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the emulated board; a node built for this computer is refused"
+      },
+      {
+        "name": "when",
+        "type": "string",
+        "what": "`now`, the default; `erase` or `write`, half way through the next erase or write of its flash; `never` takes back one still waiting"
+      }
+    ],
+    "returns": [
+      "node",
+      "during",
+      "waiting"
+    ],
+    "answers": "With `now`, `during` is the flash operation it landed in the middle of, empty when the board was not saving. With `erase` or `write` the answer comes at once with `waiting`, and the board goes off when it next does one; the log says where. An erase stopped part way leaves its page part old and part blank, bit by bit, and a write stopped part way leaves its second half unwritten, so what the firmware finds next time is what a real board finds. The board stays off until `node.start`. Refused for a node that is not running.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "when": "erase"
+      },
+      "what": "see how the firmware copes with losing power as it saves"
+    }
+  },
+  "node.power_gone": {
+    "what": "record that the power cut a board was waiting for has happened",
+    "answers": "Handed the node. It stops it and says which save the cut landed in."
+  }
+}

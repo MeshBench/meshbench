@@ -425,7 +425,25 @@ namespace Antmicro.Renode.Peripherals.MTD
             }
         }
 
-        private byte StatusRegister => (byte)((wel ? 0x02 : 0x00) | (Micros() < busyUntil ? 0x01 : 0x00));
+        private byte StatusRegister
+        {
+            get
+            {
+                var busy = Micros() < busyUntil;
+                if(busy && erasing != null && PowerCut.Now(Micros(), ref nextLook))
+                {
+                    CutErase(1 - Math.Min(1, (busyUntil - Micros()) / erasingMicros));
+                }
+                return (byte)((wel ? 0x02 : 0x00) | (busy ? 0x01 : 0x00));
+            }
+        }
+
+        private void CutErase(double share)
+        {
+            PowerCut.HalfErased(erasing, share, (ulong)erasingAt).CopyTo(flash, erasingAt);
+            Keep(erasingAt, erasing.Length);
+            PowerCut.Off(string.Format("the erase of the external flash at 0x{0:X}", erasingAt));
+        }
 
         private double Micros()
         {
@@ -439,21 +457,35 @@ namespace Antmicro.Renode.Peripherals.MTD
 
         private void Program(int at, byte[] data)
         {
-            for(var i = 0; i < data.Length && at + i < flash.Length; i++)
+            erasing = null;
+            var cut = PowerCut.At("write");
+            for(var i = 0; i < (cut ? data.Length / 2 : data.Length) && at + i < flash.Length; i++)
             {
                 flash[at + i] &= data[i];
             }
             Keep(at, data.Length);
+            if(cut)
+            {
+                PowerCut.Off(string.Format("a write to the external flash at 0x{0:X}", at));
+            }
         }
 
         private void Erase(int at, int n)
         {
+            erasingAt = at;
+            erasing = new byte[Math.Min(n, flash.Length - at)];
+            Array.Copy(flash, at, erasing, 0, erasing.Length);
             for(var i = at; i < at + n && i < flash.Length; i++)
             {
                 flash[i] = 0xFF;
             }
-            Busy((double)eraseMicros * (n <= SectorSize ? 1 : n <= BlockSize ? 4 : n / BlockSize * 4));
+            erasingMicros = (double)eraseMicros * (n <= SectorSize ? 1 : n <= BlockSize ? 4 : n / BlockSize * 4);
+            Busy(erasingMicros);
             Keep(at, n);
+            if(PowerCut.At("erase"))
+            {
+                CutErase(0.5);
+            }
         }
 
         private bool InRange(int at, int n)
@@ -530,6 +562,10 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly int io1Pin;
         private readonly int jedecId;
         private readonly byte[] flash;
+        private double nextLook;
+        private byte[] erasing;
+        private int erasingAt;
+        private double erasingMicros;
         private readonly string keepPath;
 
         private readonly int eraseMicros, programMicros;

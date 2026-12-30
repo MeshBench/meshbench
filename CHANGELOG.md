@@ -1292,6 +1292,9 @@ hidden from them.
 
 ### Added
 
+- **Cut power** on an emulated board's Device page takes its power away without
+  warning. A page it was erasing is left half done, as a real chip leaves it. A
+  script can also time the cut to the next save, with `node.cut_power`.
 - **Serve a companion over Bluetooth.** `bench.serve` with `kind` `ble`, or
   **serve BLE** in the companion bench, advertises the node on this machine's
   adapter so a phone app finds it the way it finds a radio. Linux with BlueZ

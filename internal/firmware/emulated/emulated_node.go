@@ -347,7 +347,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	}
 	e.radioEnv = append(os.Environ(),
 		fmt.Sprintf("%s=%s", EnvRadioLib, radioLib),
-		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
+		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)),
+		"MESHBENCH_POWER_CUT="+e.cutPath())
+	e.forgetCut()
 
 	if e.Emulator == Renode {
 		e.radioEnv = append(e.radioEnv, e.renodeKeepEnv()...)
