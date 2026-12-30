@@ -92,6 +92,13 @@ func (b Device) Reset(ctx context.Context) error {
 	return err
 }
 
+// CutPower takes an emulated board's power away without warning, and leaves it
+// off until Start: "now", or half way through its next "erase" or "write" of
+// flash. "never" takes back one still waiting.
+func (n Node) CutPower(ctx context.Context, when string) error {
+	return n.w.Do(ctx, "node.cut_power", map[string]any{"node": n.name, "when": when})
+}
+
 // Press holds a button pin down, or releases it. Held rather than clicked
 // because the firmware cares: MeshCore wakes a sleeping display on a press and
 // powers the board off on a long one, so a caller times the release itself.

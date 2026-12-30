@@ -108,6 +108,7 @@ i @%[1]s/peripherals/MeshBenchSpiWires.cs
 i @%[1]s/peripherals/NRF52840_SerialBytes.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
 i @%[1]s/peripherals/FlashWear.cs
+i @%[1]s/peripherals/PowerCut.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
 i @%[1]s/peripherals/NRF52840_NoMemory.cs
 i @%[1]s/peripherals/NRF52840_QSPI.cs

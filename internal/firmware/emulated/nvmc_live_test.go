@@ -2,6 +2,8 @@ package emulated_test
 
 import (
 	"context"
+	"fmt"
+	"math/bits"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,6 +32,7 @@ func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
 	const at = "0xEB054" // a word in a journal page, at offset 84
 	script := strings.Join([]string{
 		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
+		"i @" + filepath.Join(sup, "peripherals", "PowerCut.cs"),
 		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
 		`mach create "nvmc"`,
 		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
@@ -71,6 +74,7 @@ func TestLiveFlashEraseTakesItsTime(t *testing.T) {
 	const ready = "sysbus ReadDoubleWord 0x4001E400"
 	out := runMonitor(t, bin, strings.Join([]string{
 		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
+		"i @" + filepath.Join(sup, "peripherals", "PowerCut.cs"),
 		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
 		`mach create "nvmc"`,
 		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
@@ -110,6 +114,56 @@ func runMonitor(t *testing.T, bin, script string) string {
 		t.Fatalf("renode did not finish: %v\n%s", err, out)
 	}
 	return string(out)
+}
+
+// Power that goes half way through an erase leaves the page neither as it was
+// nor blank, and says which page it was.
+func TestLiveAPowerCutLeavesAnEraseHalfDone(t *testing.T) {
+	if os.Getenv("MESHBENCH_LIVE") == "" {
+		t.Skip("set MESHBENCH_LIVE=1")
+	}
+	bin, err := emulated.FindTool("renode")
+	if err != nil {
+		t.Skipf("no emulator: %v", err)
+	}
+	dir := t.TempDir()
+	cut, kept := filepath.Join(dir, "power-cut"), filepath.Join(dir, "kept.bin")
+	if err := os.WriteFile(cut, []byte("now"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MESHBENCH_POWER_CUT", cut)
+	t.Setenv("MESHBENCH_FLASH_KEEP", kept)
+	t.Setenv("MESHBENCH_FLASH_KEEP_START", fmt.Sprint(0xED000))
+	sup := emulated.SupportDir()
+	out := runMonitor(t, bin, strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
+		"i @" + filepath.Join(sup, "peripherals", "PowerCut.cs"),
+		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
+		`mach create "nvmc"`,
+		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
+		"machine LoadPlatformDescription @" + filepath.Join(sup, "nvmc.repl"),
+		"cpu IsHalted true",
+		"sysbus WriteDoubleWord 0x4001E504 2",
+		"sysbus WriteDoubleWord 0x4001E508 0xED000",
+		`emulation RunFor "0.040"`,
+		"sysbus ReadDoubleWord 0x4001E400",
+		"quit",
+	}, "\n"))
+	during, err := os.ReadFile(cut + ".done")
+	if err != nil || !strings.Contains(string(during), "0xED000") {
+		t.Fatalf("the cut said %q (%v):\n%s", during, err, out)
+	}
+	left, err := os.ReadFile(kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	risen := 0
+	for _, b := range left[:4096] {
+		risen += bits.OnesCount8(b)
+	}
+	if share := float64(risen) / (4096 * 8); share < 0.4 || share > 0.55 {
+		t.Errorf("%.0f%% of the page's bits had risen 40 ms into an 85 ms erase, want about 47%%", share*100)
+	}
 }
 
 // An address between the chip's memories is a bus fault; the memories either

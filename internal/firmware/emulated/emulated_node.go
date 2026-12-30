@@ -79,9 +79,9 @@ type EmulatedNode struct {
 	// QSPI is the board's external flash, or nil on a board without one.
 	QSPI *QSPIFlash
 
+	faults busFaults
 	// wearAtStart is each chip's busiest count as the board was switched on.
 	wearAtStart map[string]uint32
-	faults      busFaults
 
 	NodeName string
 	// BoardName and Position join the name and the run's seed in deciding this
@@ -351,7 +351,9 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 	}
 	e.radioEnv = append(os.Environ(),
 		fmt.Sprintf("%s=%s", EnvRadioLib, radioLib),
-		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)))
+		fmt.Sprintf("%s=%d", EnvNoiseSeed, noiseSeedFor(e.RunSeed, e.NodeName, e.BoardName, e.Position)),
+		"MESHBENCH_POWER_CUT="+e.cutPath())
+	e.forgetCut()
 
 	e.wearAtStart = e.busiest()
 	if e.Emulator == Renode {

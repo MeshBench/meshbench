@@ -76,7 +76,7 @@ var modes = []Mode{
 				[]string{"radio.preset", "node.radio", "node.radio_adopt", "nodes.regions", "node.regions", "nodes.allow_flood", "companion.scope"},
 				[]string{"frequency", "preset", "spreading factor", "sf", "bandwidth", "scope", "region", "sco", "flood"}, nil, false},
 			{"fw", "Firmware and boot", "Which build each node runs, what it is told at boot, start, stop, wipe.",
-				[]string{"firmware.set", "node.set_firmware", "node.set_firmware_only", "firmware.needed", "firmware.start", "firmware.state", "firmware.wipe", "node.wipe", "node.start", "node.stop", "provisioning.get", "provisioning.set", "provisioning.apply", "node.provisioning"},
+				[]string{"firmware.set", "node.set_firmware", "node.set_firmware_only", "firmware.needed", "firmware.start", "firmware.state", "firmware.wipe", "node.wipe", "node.start", "node.stop", "node.cut_power", "provisioning.get", "provisioning.set", "provisioning.apply", "node.provisioning"},
 				[]string{"version", "build", "flash", "reflash", "meshtastic", "start-up script", "startup script", "boot script", "boot", "reset", "wipe", "erase", "start", "stop"}, nil, false},
 		}},
 		{"Ground and physics", []Item{
