@@ -220,8 +220,8 @@ func (a phy) sameChannel(b phy) bool {
 // frames. With different sync words they detect and disturb each other, and
 // receive nothing.
 func (a phy) sameNetwork(b phy) bool {
-	a1, a2 := dsp.SyncSymbols(a.sync())
-	b1, b2 := dsp.SyncSymbols(b.sync())
+	a1, a2 := dsp.SyncSymbols(a.sync(), a.sf)
+	b1, b2 := dsp.SyncSymbols(b.sync(), b.sf)
 	return a1 == b1 && a2 == b2
 }
 

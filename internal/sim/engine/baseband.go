@@ -129,7 +129,7 @@ func loraParams(p phy) lora.Params {
 // frameLayout is the on-air arrangement a transmitter's modem implies:
 // its own preamble length, its sync word, the SFD.
 func frameLayout(p phy) dsp.FrameLayout {
-	a, b := dsp.SyncSymbols(p.sync())
+	a, b := dsp.SyncSymbols(p.sync(), p.sf)
 	return dsp.FrameLayout{SF: p.sf, Preamble: p.preambleSymbols(), SyncA: a, SyncB: b}
 }
 
@@ -151,7 +151,7 @@ func mirror(iq []complex128, p phy) {
 func frameSamples(frame []byte, p phy) []complex128 {
 	data, err := lora.Encode(loraParams(p), frame)
 	if err != nil {
-		// An unencodable frame (SF outside 7..12, >255 bytes) still needs a
+		// An unencodable frame (over 255 bytes) still needs a
 		// waveform for the ledger to reason about; a bare preamble is honest
 		// about carrying nothing.
 		data = nil

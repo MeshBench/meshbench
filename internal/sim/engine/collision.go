@@ -23,6 +23,7 @@ import (
 	"math"
 
 	"github.com/MeshBench/meshbench/internal/firmware"
+	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
 // corruptedSymbols counts how many of a transmission's symbols were destroyed
@@ -78,7 +79,7 @@ func (e *Engine) corruptedSymbols(rx int, t transmission, wantedDBm float64,
 	if symbolMs <= 0 {
 		return 0, 0
 	}
-	hdrFrom, hdrTo := headerBlockMs(t.startMs, txPHY.preambleSymbols(), symbolMs)
+	hdrFrom, hdrTo := headerBlockMs(t.startMs, txPHY.preambleSymbols()+dsp.BlankSymbols(txPHY.sf), symbolMs)
 	var headerMs float64
 	for _, h := range hits {
 		from, to := math.Max(float64(h.from), hdrFrom), math.Min(float64(h.to), hdrTo)

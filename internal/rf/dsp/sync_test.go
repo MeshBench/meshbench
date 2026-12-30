@@ -38,7 +38,7 @@ func frameInNoise(t *testing.T, sf, offsetSamples int, cfoBins, snrDB float64) (
 // clean signal - and report where the data starts, to within a couple of
 // samples of the truth the test kept to itself.
 func TestDetectFindsAnUnalignedFrame(t *testing.T) {
-	for _, sf := range []int{7, 9, 11} {
+	for _, sf := range []int{5, 6, 7, 9, 11} {
 		for _, off := range []int{0, 1, 137, 1000, 2049} {
 			buf, layout, trueStart := frameInNoise(t, sf, off, 0, 20)
 			s, ok := dsp.Detect(buf, layout)
@@ -108,7 +108,13 @@ func TestCorrectCFORestoresTheSymbols(t *testing.T) {
 // CAD says busy over a preamble and quiet over noise - the chip's detector,
 // several dB below the decode floor.
 func TestCADBusy(t *testing.T) {
-	sf := 9
+	for _, sf := range []int{5, 6, 9} {
+		cadBusyAt(t, sf)
+	}
+}
+
+func cadBusyAt(t *testing.T, sf int) {
+	t.Helper()
 	n := dsp.SamplesPerSymbol(sf)
 	m := dsp.Modulator{SF: sf}
 
@@ -143,6 +149,24 @@ func TestAFractionOfABinIsTakenOut(t *testing.T) {
 		}
 		if got := float64(s.CFOBins) + s.CFOFraction; math.Abs(got-off) > 0.05 {
 			t.Errorf("%.2f bins out: measured %.2f", off, got)
+		}
+	}
+}
+
+// SF5 has 32 values, fewer than the sync word can ask for. Every word is still
+// found, and none runs off the end.
+func TestEverySyncWordFitsTheFastestFactors(t *testing.T) {
+	for _, sf := range []int{5, 6, 7} {
+		for hi := range uint16(16) {
+			for lo := range uint16(16) {
+				a, b := dsp.SyncSymbols(hi<<12|4<<8|lo<<4|4, sf)
+				layout := dsp.FrameLayout{SF: sf, Preamble: 16, SyncA: a, SyncB: b}
+				iq := layout.FrameSamples([]int{1, 2, 3, 4, 5, 6, 7, 8})
+				s, ok := dsp.Detect(iq, layout)
+				if !ok || s.DataStart != layout.DataStart() {
+					t.Fatalf("SF%d, sync word %x%x: found %v at %d, want %d", sf, hi, lo, ok, s.DataStart, layout.DataStart())
+				}
+			}
 		}
 	}
 }

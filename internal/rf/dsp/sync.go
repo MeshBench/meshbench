@@ -30,7 +30,7 @@ type FrameLayout struct {
 // each nibble times eight, independent of SF - measured off the air from a
 // real SX126x (goldencap capture, 2026-08-18), not taken from any document.
 func StandardSync(sf int) (int, int) {
-	return SyncSymbols(PrivateSyncWord)
+	return SyncSymbols(PrivateSyncWord, sf)
 }
 
 // PrivateSyncWord is the sync word a chip comes up on, as its two registers
@@ -41,9 +41,11 @@ const PrivateSyncWord = 0x1424
 const syncStep = 8
 
 // SyncSymbols is a sync word, as the chip's registers hold it, as the two
-// symbols sent on air. The low nibble of each register is not sent.
-func SyncSymbols(word uint16) (int, int) {
-	return int(word>>12) * syncStep, int(word>>4&0xF) * syncStep
+// symbols sent on air. The low nibble of each register is not sent, and SF5 and
+// SF6 have too few values for all of the other, so it wraps.
+func SyncSymbols(word uint16, sf int) (int, int) {
+	n := SamplesPerSymbol(sf)
+	return int(word>>12) * syncStep % n, int(word>>4&0xF) * syncStep % n
 }
 
 // sfdSamples is the SFD's length in samples: 2.25 downchirp symbols.
@@ -60,9 +62,18 @@ func sfdSamples(sf int) int { return SamplesPerSymbol(sf) * 9 / 4 }
 // mirrors the chain it stands in for rather than the paper.
 const PreambleDetectSymbols = 5
 
+// BlankSymbols is how many plain upchirps sit between the start of frame and the
+// data: two at SF5 and SF6, which is the 6.25 in RadioLib's airtime formula.
+func BlankSymbols(sf int) int {
+	if sf < 7 {
+		return 2
+	}
+	return 0
+}
+
 // DataStart is the sample index of the first data symbol.
 func (l FrameLayout) DataStart() int {
-	return (l.Preamble+2)*SamplesPerSymbol(l.SF) + sfdSamples(l.SF)
+	return (l.Preamble+2+BlankSymbols(l.SF))*SamplesPerSymbol(l.SF) + sfdSamples(l.SF)
 }
 
 // FrameSamples renders a whole frame: preamble, sync word, SFD, data.
@@ -82,6 +93,9 @@ func (l FrameLayout) FrameSamples(data []int) []complex128 {
 	out = append(out, down...)
 	out = append(out, down...)
 	out = append(out, down[:n/4]...)
+	for range BlankSymbols(l.SF) {
+		out = append(out, m.BaseUpchirp()...)
+	}
 	for _, s := range data {
 		out = append(out, m.ModulateSymbol(s)...)
 	}
@@ -255,7 +269,7 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	for _, c := range cands {
 		start, cfo := alignTo(iq, sf, c, cfo)
 		if syncMatches(iq, layout, start, cfo) {
-			return Sync{DataStart: start, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
+			return Sync{DataStart: start + BlankSymbols(sf)*n, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
 		}
 	}
 	return Sync{}, sfdStart + n, false
@@ -292,7 +306,7 @@ func alignTo(iq []complex128, sf, dataStart, cfo int) (start, cfoBins int) {
 }
 
 // syncMatches reads the two symbols before the SFD and reports whether they are
-// layout's sync word. Each is one of sixteen values, so the strongest of those
+// layout's sync word. Each is one of a few values, so the strongest of those
 // is taken rather than the strongest bin.
 func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bool {
 	n := SamplesPerSymbol(layout.SF)
@@ -307,8 +321,8 @@ func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bo
 		CorrectCFO(win, layout.SF, float64(cfoBins))
 		d.DemodulateSymbolInto(spectrum, win)
 		best, got := -1.0, 0
-		for v := 0; v < 16*syncStep; v += syncStep {
-			for _, bin := range [3]int{(v + n - 1) % n, v, v + 1} {
+		for v := 0; v < min(16*syncStep, n); v += syncStep {
+			for _, bin := range [3]int{(v + n - 1) % n, v, (v + 1) % n} {
 				c := spectrum[bin]
 				if p := real(c)*real(c) + imag(c)*imag(c); p > best {
 					best, got = p, v
@@ -411,5 +425,8 @@ func CADBusy(iq []complex128, sf int) bool {
 	// mean - about 5 to 8 across SF7..12 - while a chirp at the decode floor
 	// concentrates 20x or more. Twelve splits the two with margin on both
 	// sides, which is exactly the kind of threshold a real CAD block is.
+	if sf < 7 { // Fewer bins: noise peaks lower, and so does a chirp.
+		return peak > 8*mean
+	}
 	return peak > 12*mean
 }

@@ -22,8 +22,8 @@ import "fmt"
 
 // Params is one transmission's coding configuration.
 type Params struct {
-	// SF is the spreading factor, 7..12. SF5/6 use a different frame
-	// arrangement on the SX126x and are out of scope, as the plan states.
+	// SF is the spreading factor, 5..12. SF5 and SF6 are the SX126x's own
+	// arrangement, which an SX127x does not share.
 	SF int
 	// CR is the coding-rate offset, 1..4 for 4/5..4/8 - RadioLib's own unit.
 	CR int
@@ -36,8 +36,8 @@ type Params struct {
 }
 
 func (p Params) check() error {
-	if p.SF < 7 || p.SF > 12 {
-		return fmt.Errorf("lora: SF%d is outside 7..12", p.SF)
+	if p.SF < 5 || p.SF > 12 {
+		return fmt.Errorf("lora: SF%d is outside 5..12", p.SF)
 	}
 	if p.CR < 1 || p.CR > 4 {
 		return fmt.Errorf("lora: CR offset %d is outside 1..4", p.CR)
@@ -48,7 +48,13 @@ func (p Params) check() error {
 // headerPPM is the bits-per-symbol of the first block, always SF-2: the
 // header travels at reduced rate whatever LDRO says, which is why RadioLib's
 // airtime formula carries its lone +8 for the block and -4*SF+8 in the bits.
-func (p Params) headerPPM() int { return p.SF - 2 }
+// SF5 and SF6 send it at the full rate, as gr-lora_sdr found from a real SX126x.
+func (p Params) headerPPM() int {
+	if p.SF < 7 {
+		return p.SF
+	}
+	return p.SF - 2
+}
 
 // dataPPM is the bits-per-symbol of every later block.
 func (p Params) dataPPM() int {
@@ -88,7 +94,7 @@ func Encode(p Params, payload []byte) ([]int, error) {
 	}
 
 	var syms []int
-	// The header block: SF-2 nibbles at CR 4/8, always. Short payloads fit
+	// The header block, always at CR 4/8. Short payloads fit
 	// entirely inside it, which is why a 1-byte SF12 frame is 8 symbols.
 	hn := p.headerPPM()
 	block := padNibbles(nibbles, hn)
