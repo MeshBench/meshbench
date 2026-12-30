@@ -58,6 +58,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 keepStart = start;
             }
+            wear = new FlashWear(Environment.GetEnvironmentVariable("MESHBENCH_FLASH_WEAR"), (int)FlashSize);
             DefineRegisters();
         }
 
@@ -218,6 +219,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             }
             if(start < FlashStart + FlashSize)
             {
+                wear.Erased((long)start, (long)size);
                 Changed(start, size);
             }
         }
@@ -376,6 +378,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             }
         }
 
+        private readonly FlashWear wear;
         private readonly string keepPath;
         private readonly string wholeKeepPath;
         private readonly string boardKeepPath;

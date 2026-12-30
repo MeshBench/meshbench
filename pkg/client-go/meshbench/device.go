@@ -41,6 +41,30 @@ func (b Device) Screen(ctx context.Context) (Screen, error) {
 	return s, b.n.w.CallInto(ctx, "board.screen", map[string]any{"node": b.n.name}, &s)
 }
 
+// ChipWear is how worn one of a board's flash chips is, judged by its busiest
+// sector.
+type ChipWear struct {
+	Chip    string `json:"chip"`
+	Label   string `json:"label"`
+	Busiest int    `json:"busiest"`
+	At      int64  `json:"at"`
+	ThisRun int    `json:"this_run"`
+	Total   int64  `json:"total"`
+	Sectors int    `json:"sectors"`
+	Rated   int    `json:"rated"`
+	// DaysLeft is nil until the run is long enough to say.
+	DaysLeft *float64 `json:"days_left"`
+}
+
+// Wear reads how many erases this board's flash has had.
+func (b Device) Wear(ctx context.Context) ([]ChipWear, error) {
+	var v struct {
+		Chips []ChipWear `json:"chips"`
+	}
+	err := b.n.w.CallInto(ctx, "board.wear", map[string]any{"node": b.n.name}, &v)
+	return v.Chips, err
+}
+
 // Shot is a captured display: a PNG written under the node's own work
 // directory, with the frame's dimensions.
 type Shot struct {

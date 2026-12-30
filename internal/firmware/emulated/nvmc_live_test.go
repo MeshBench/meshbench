@@ -29,6 +29,7 @@ func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
 	sup := emulated.SupportDir()
 	const at = "0xEB054" // a word in a journal page, at offset 84
 	script := strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
 		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
 		`mach create "nvmc"`,
 		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
@@ -69,6 +70,7 @@ func TestLiveFlashEraseTakesItsTime(t *testing.T) {
 	sup := emulated.SupportDir()
 	const ready = "sysbus ReadDoubleWord 0x4001E400"
 	out := runMonitor(t, bin, strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
 		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
 		`mach create "nvmc"`,
 		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",

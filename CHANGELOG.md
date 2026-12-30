@@ -28,6 +28,9 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.9.0 and
 Espressif's QEMU fork at -36.
 
 ### Added
+- **Flash wear**, on an emulated board's Device page: how much of each chip's rated
+  life is used and how long it would last at this pace. Also a chart reading and
+  `board.wear`
 - **Spread of starts**, in Boot settings: the time node starts are spread over
   (`stagger_ms`). It was kept and never used
 - **Links that work**, in Against the real network: how many links that really work

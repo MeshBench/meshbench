@@ -75,5 +75,11 @@ func storageChannels(s *session.Sim, n scenario.Node) []session.Reading {
 			mk("store_"+st.Key, st.Label+" used", "kB", st.Note, float64(st.Used)/1024, true),
 			mk("store_"+st.Key+"_pct", st.Label+" full", "%", fmt.Sprintf("The same, as a share of the %.0f kB it has", float64(st.Size)/1024), float64(st.Used)/float64(max(1, st.Size))*100, st.Size > 0))
 	}
+	worn, _ := s.BoardWear(n.Name)
+	for _, c := range worn {
+		out = append(out, session.Reading{ID: n.Name + "|wear_" + c.Key, Thing: n.Name + " board", Label: c.Label + " wear", Unit: "%",
+			Note:  fmt.Sprintf("Erases of its busiest sector, as a share of the %d it is rated for", c.Rated),
+			Value: float64(c.Busiest) / float64(c.Rated) * 100, Has: true})
+	}
 	return out
 }

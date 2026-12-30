@@ -47,6 +47,12 @@ class Device:
         exactly what the controller holds, at the size it holds it."""
         return Shot.parse(self._wb.call("board.screenshot", {"node": self.name}) or {})
 
+    def wear(self) -> dict:
+        """How worn the board's flash is: for each chip in "chips", the erases
+        its busiest sector has had, how many it is rated for, and the days
+        left at this run's pace once there is enough of a run to say."""
+        return self._wb.call("board.wear", {"node": self.name}) or {}
+
     # ---- Bluetooth -------------------------------------------------------
 
     def connect_bluetooth(self, pin: str | None = None) -> dict:
