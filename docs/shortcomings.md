@@ -314,6 +314,18 @@ measured on a real part. The calculated path does not model it.
 
 ---
 
+### 1.10 An imported network is quieter than the real one
+
+An import brings the nodes and not the people using them. Its nodes send their
+own adverts and nothing else until they are told to, with a message sent by hand
+or `schedule.add`. A real network is busy with other people's messages, and on a
+large one that matters more than most of the physics here. Over 92 repeaters in
+north-west Italy, 18 of 20 messages crossed on a silent network, and 6 of 20
+with somebody else's message sent within five seconds on either side of each.
+
+**Direction of error: optimistic.** Schedule about as much traffic as the real
+network carries before comparing the two.
+
 ## 2. Measured error we already know about
 
 ### 2.1 The receive chain is held to the published sensitivity
