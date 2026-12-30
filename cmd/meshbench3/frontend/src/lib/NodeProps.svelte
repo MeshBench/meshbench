@@ -6,6 +6,7 @@
   import { B } from './api';
   import Act from './Act.svelte';
   import AntennaProps from './AntennaProps.svelte';
+  import EmitterProps from './EmitterProps.svelte';
   import ChangeBuild from './ChangeBuild.svelte';
   import CrashNote from './CrashNote.svelte';
   import Fix from './Fix.svelte';
@@ -108,7 +109,7 @@
   <Prop name="Preset"><select aria-label="Preset" data-verb="radio.preset" title="The modem settings a community agrees on: frequency, bandwidth, spreading factor and coding rate together." value="" onchange={e => { const el = e.currentTarget; if (el.value) void doit('radio.preset', { node: n.name, preset: el.value }); el.value = ''; }}><option value="">Change to…</option>{#each presets as p}<option value={p}>{p}</option>{/each}</select></Prop>
   <NodeRadioPage {n} {bench} />
 </Group>
-{#if !bench}<AntennaProps node={n.name} />{/if}
+{#if !bench}{#if n.k === 'e'}<EmitterProps node={n.name} />{/if}<AntennaProps node={n.name} />{/if}
 {#if !mute}<Group id="Console"><NodeConsole {n} {bench} {onstartup} /></Group>{/if}
 <Group id="Power">{@render power?.()}{#if !bench}<PowerProps node={n.name} bind:changed={powered} /><PowerYear node={n.name} changed={powered} />{/if}</Group>
 {#if !mute}<Group id="Connect"><NodeConnect {n} {bench} /></Group>

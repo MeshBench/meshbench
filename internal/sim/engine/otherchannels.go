@@ -145,12 +145,3 @@ func neededFromMs(t transmission, p phy) uint32 {
 	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
 	return t.startMs + uint32(float64(max(p.preambleSymbols()-8, 0))*symbolMs)
 }
-
-// spoils reports whether a hit over that stretch of a frame is more than its
-// coding can repair.
-func spoils(t transmission, hit span, p phy) bool {
-	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
-	lostMs := float64(hit.to) - float64(max(hit.from, neededFromMs(t, p)))
-	_, survives := survivesCorruption(lostMs/symbolMs, p.codingRate)
-	return !survives
-}

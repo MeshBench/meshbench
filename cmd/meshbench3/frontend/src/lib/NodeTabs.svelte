@@ -9,6 +9,7 @@
   import ChangeBuild from './ChangeBuild.svelte';
   import PowerYear from './PowerYear.svelte';
   import NodeShape from './NodeShape.svelte';
+  import EmitterProps from './EmitterProps.svelte';
   import CrashNote from './CrashNote.svelte';
   import NodeUnsaved from './NodeUnsaved.svelte';
   import NodeMessages from './NodeMessages.svelte';
@@ -68,7 +69,7 @@
 <div class="pad">
   {#if S.ntab === 'Overview'}
     {@render children?.()}
-    {#if !bench}<NodeShape node={n.name} />{/if}
+    {#if !bench}<NodeShape node={n.name} />{#if n.k === 'e'}<EmitterProps node={n.name} />{/if}{/if}
     <NodeUnsaved {n} {bench} {onstartup} />
     {#if n.crash}<CrashNote node={n.name} build={`${n.version}${n.board ? ` for ${n.board}` : ''}`} crash={n.crash} {api} />{/if}
     <p class="plain">Hears {n.hears} {n.hears === 1 ? 'node' : 'nodes'}{n.hears ? `, ${n.strong} of them strongly` : ''}. {mute ? 'It runs no firmware of its own.' : n.state ? `Firmware ${n.state}.` : 'No firmware running yet: press Play.'}</p>

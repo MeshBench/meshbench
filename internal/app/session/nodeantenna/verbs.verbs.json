@@ -65,6 +65,42 @@
       "runnable": true
     }
   },
+  "node.emitter": {
+    "what": "read or set when an interference source is on",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the interference source"
+      },
+      {
+        "name": "on_pct",
+        "type": "number",
+        "what": "how much of the time it is on, 0.1 to 100; 100 is always"
+      },
+      {
+        "name": "burst_ms",
+        "type": "number",
+        "what": "how long it stays on each time, 1 to 60000 milliseconds"
+      }
+    ],
+    "returns": [
+      "node",
+      "on_pct",
+      "burst_ms"
+    ],
+    "answers": "With only a node it changes nothing and says how the source is set. A source that is on part of the time comes in bursts of one length, at moments the run's seed picks, and each spoils the part of a packet it lands on. One that is always on raises the noise around it instead, and `burst_ms` is then not used. Until it is set a burst is 10 ms: transmissions measured in homes at 868 MHz mostly last 0.5 to 60 ms. Refused for a node that is not an interference source.",
+    "example": {
+      "params": {
+        "node": "Smart meter",
+        "on_pct": 1,
+        "burst_ms": 47
+      },
+      "what": "a meter that sends 47 ms at a time, for 1% of the time"
+    }
+  },
   "nodes.antenna": {
     "what": "choose and aim the antenna on one node, on a kind, or on every node",
     "params": [

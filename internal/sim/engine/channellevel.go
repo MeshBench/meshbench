@@ -18,6 +18,9 @@ func (e *Engine) channelLevels(now uint32, targets []ticked) map[int]float64 {
 	levels := make(map[int]float64, len(targets))
 	for _, t := range targets {
 		levels[t.i] = e.channelLevel(t.i, nodes, air)
+		for _, b := range e.burstsAt(t.i, now, now+1) {
+			levels[t.i] = addDBm(levels[t.i], b.dBm)
+		}
 	}
 	return levels
 }

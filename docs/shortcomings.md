@@ -208,15 +208,16 @@ charger sees a noise floor well above thermal, and its *shape* — impulsive,
 periodic — is not the Gaussian modelled here. MSIM-20 adds deliberate external
 emitters; ambient non-thermal noise is not modelled.
 
-An interference source that is on part of the time (`EmitterDutyPct`, in a
-project file) is averaged into steady noise: one on for 10% of the time counts
-as one 10 dB weaker that never stops. A real one spoils what it lands on and
-leaves the rest alone. The project does not say how long its bursts are, so
-there is nothing to time them by. For a strong source this loses too many
-packets, and for a weak one too few.
+An interference source that is on part of the time comes in bursts of one
+length, at moments the seed picks, and each spoils the part of a packet it lands
+on. A real one varies, and often sends several bursts close together. A burst is
+10 ms until it is set: transmissions measured at 868 MHz in homes mostly last
+0.5 to 60 ms (Kozłowski and Kurek, *Sensors* 2021, 21, 7805). The noise floor a
+link shows counts such a source by its average. Beside a strong source,
+calculated mode reads up to about 10 packets in 100 more than waveform mode does
+(`TestBurstsCostBothModesTheSame`).
 
-**Direction of error: optimistic**, but for the part-time source, which goes
-either way.
+**Direction of error: optimistic.**
 
 ### 1.6 The SDR observer sees one channel, not a band
 
@@ -396,11 +397,11 @@ The rules around it are grounded. The reported-SNR ceiling of
 +15 dB is measured from 1,992 real ScotMesh receptions, which have a median of
 +5.0 dB, a 90th percentile of +13.0 dB and nothing above the wall; reported
 RSSI is bounded to the register that reports it (0 to −127.5 dBm), which the
-same 2,000 packets span exactly. The repair rule — one destroyed symbol is
-recoverable at CR 4/7 and 4/8 and fatal below them, two are fatal everywhere —
-falls straight out of the diagonal interleaver and the Hamming layer in
-`internal/rf/lora`, whose parity equations were solved from a real captured
-frame rather than taken from a paper. And the demodulator lock's contest
+same 2,000 packets span exactly. Which destroyed symbols a frame survives is
+decided by the frame's own interleaver and Hamming code in `internal/rf/lora`,
+whose parity equations were solved from a real captured frame rather than taken
+from a paper: one in each block of symbols is repaired at CR 4/7 and 4/8, and
+one that held only parity or padding costs nothing. And the demodulator lock's contest
 window is paced by our own detector's commitment — `dsp.PreambleDetectSymbols`,
 five stable dechirped windows — with measurement literature on real chips
 putting the same commit at about four symbols; inside that window the dominant

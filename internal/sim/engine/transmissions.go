@@ -230,7 +230,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// Another channel's energy counts for what gets into this one.
 			otherPHY := e.phyAt(nodes[other.from])
 			less, _ := asInterference(otherPHY, txPHY)
-			if !spoils(t, span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}, txPHY) {
+			if !e.damageOf(i, t, []hit{{span: span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}}}, txPHY).fatal {
 				continue
 			}
 			ol, ok := e.pathLoss(other.from, i)
@@ -269,10 +269,14 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 
 		// What a collision destroyed on the way through, for a packet that
 		// won the demodulator in the first place.
-		damaged, headerDamaged, repaired, survives := 0.0, 0.0, 0, true
+		dmg, burst := damage{}, ""
 		if !deaf && held == "" {
-			damaged, headerDamaged = e.corruptedSymbols(i, t, rxDBm, concurrent, nodes, txPHY)
-			repaired, survives = survivesCorruption(damaged, txPHY.codingRate)
+			collided := e.uncapturedSpans(i, t, rxDBm, concurrent, nodes, txPHY)
+			bursts, by := e.burstHits(i, t, txPHY.sf, rxDBm, noiseDBm)
+			dmg = e.damageOf(i, t, append(bursts, collided...), txPHY)
+			if dmg.fatal && by != "" && !e.damageOf(i, t, collided, txPHY).fatal {
+				burst = by
+			}
 		}
 
 		// What the modem would have said, as against what the arithmetic
@@ -326,26 +330,17 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
 				SNRdB: reported, Frame: t.frame, Class: ClassReceiverBusy,
 				Detail: busyDemodulatorDetail(held)})
-		case held == "" && effective >= required && !survives:
+		case held == "" && effective >= required && dmg.fatal:
 			// It locked, it led every interferer on average, and something
 			// still landed on its symbols. Waveform mode reaches this verdict
 			// through the demodulator; here it is the interleaver's own
 			// guarantee applied to the overlap the timing actually produced.
 			rec.Outcome = capture.NotDemodulated
-			rec.Demod = headerSurvives(headerDamaged)
-			why := fmt.Sprintf(
-				"decoded its header, then %.0f symbol(s) were destroyed by a collision "+
-					"it could not capture over; beyond what CR 4/%d can repair",
-				damaged, txPHY.codingRate+4)
-			if !rec.Demod {
-				why = fmt.Sprintf(
-					"locked on, then %.0f of its 8 header symbols were destroyed by a collision "+
-						"it could not capture over; beyond what the header's CR 4/8 can repair",
-					headerDamaged)
-			}
+			rec.Demod = !dmg.headerLost
+			why, class := damageDetail(dmg, txPHY.codingRate, burst)
 			e.record(Event{AtMs: t.endMs, Kind: "miss", From: src.specRef().Name, To: dst.specRef().Name,
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
-				SNRdB: reported, Frame: t.frame, Class: ClassCollision, Detail: why})
+				SNRdB: reported, Frame: t.frame, Class: class, Detail: why})
 			if dst.Firmware != nil {
 				how := txPHY.failureOf(rec.Demod)
 				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, how), how); err != nil {
@@ -370,7 +365,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if dst.Firmware != nil && held == "" {
 				why := firmware.FailedNoLock
 				if snr >= lockable {
-					why = e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, headerDamaged)
+					why = e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, dmg)
 				}
 				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, why), why); err != nil {
 					e.Ledger.Record(rec)
@@ -413,7 +408,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if !first {
 				detail = "already had this message; the relay cost airtime and reached nobody new"
 			}
-			if repaired > 0 {
+			if repaired := dmg.repaired(); repaired > 0 {
 				detail = fmt.Sprintf("%d symbol(s) lost to a collision and repaired by FEC; ",
 					repaired) + detail
 			}

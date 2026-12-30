@@ -359,7 +359,7 @@ func (e *Engine) WarmLinks(ctx context.Context, progress func(done, total int)) 
 func (e *Engine) InvalidateLinks() {
 	e.mu.Lock()
 	e.linkCache = map[[2]int]float64{}
-	e.emitterNoise = map[int]float64{}
+	e.emitterNoise = map[int]emitterView{}
 	e.mu.Unlock()
 	// Whatever moved took its look angles with it, and this cache cannot know
 	// which node it was either.
@@ -432,5 +432,5 @@ func (e *Engine) SetPinnedLinks(pins []scenario.PinnedLink) {
 	for i, n := range e.nodes {
 		e.resolvePins(i, n.specRef().Name)
 	}
-	e.emitterNoise = map[int]float64{}
+	e.emitterNoise = map[int]emitterView{}
 }
