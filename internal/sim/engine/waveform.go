@@ -14,11 +14,13 @@
 package engine
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"runtime"
 	"sync"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/rf/channel"
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 	"github.com/MeshBench/meshbench/internal/rf/lora"
@@ -361,7 +363,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		got, _ := d.DemodulateSymbolInto(scratch, observed[at:at+n])
 		shifts = append(shifts, got)
 	}
-	res.payload, res.decoded, res.stats = lora.Decode(loraParams(txPHY), shifts)
+	res.payload, res.decoded, res.stats = lora.Decode(rxPHY.loraParams(len(t.frame)), shifts)
 	return res
 }
 
@@ -398,7 +400,11 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 	// frame whose CRC matched but whose FEC flagged a codeword was recorded as
 	// a miss whose detail then read "CRC true", which is a reception called a
 	// loss. MeshCore accepts on the CRC, and so does this.
-	if !r.stats.CRCOK {
+	// With no CRC the chip takes the bytes as they are, and only the simulator
+	// knows they are not the ones that were sent.
+	unseen := r.stats.CRCOK && !bytes.Equal(r.payload, t.frame)
+	if !r.stats.CRCOK || unseen {
+		rec.CRCOK = false
 		rec.Outcome = capture.NotDemodulated
 		// Both SNRs, named, because they are two different numbers and only
 		// the estimate decides the class. The measured figure saturates at the
@@ -427,6 +433,9 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 		// what it saw, and this says what beat it where that is isolable.
 		half, _ := dsp.DecodeSNRdB(txPHY.sf, txPHY.codingRate, len(t.frame))
 		class, cause := waveformMissClass(c, r, half)
+		if misread, _ := e.misread(dst, txPHY); misread != "" {
+			class, cause = ClassUnclassified, misread
+		}
 		if cause != "" {
 			why += "; " + cause
 		}
@@ -436,7 +445,11 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 			Detail: why})
 		// A lock the chip reports as such; no lock withdraws its header guess.
 		if dst.Firmware != nil {
-			_ = dst.Firmware.Bridge.DeliverFailed(r.payload, lockFailure(r.synced, r.stats.HeaderOK))
+			how := txPHY.lockFailure(r.synced, r.stats.HeaderOK)
+			if unseen {
+				how = firmware.FailedNoCRC
+			}
+			_ = dst.Firmware.Bridge.DeliverFailed(r.payload, how)
 		}
 		e.Ledger.Record(rec)
 		e.captureWrite(t, src, dst, txPHY, rec)

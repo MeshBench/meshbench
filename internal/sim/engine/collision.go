@@ -140,7 +140,7 @@ func (e *Engine) weakFailure(rx int, t transmission, wantedDBm float64,
 			return firmware.FailedNoLock
 		}
 	}
-	return failureOf(headerSurvives(headerDamaged))
+	return txPHY.failureOf(headerSurvives(headerDamaged))
 }
 
 // headerBlockMs is where a transmission's explicit header sits on the air: the
@@ -162,9 +162,9 @@ func headerSurvives(damagedSymbols float64) bool {
 // header it could not read is HeaderErr and nothing more; a header that read
 // and a payload that did not is RxDone beside CrcErr, with the bytes the
 // receive chain produced left in the buffer.
-func failureOf(headerOK bool) firmware.FrameFailure {
-	if headerOK {
-		return firmware.FailedCRC
+func (a phy) failureOf(headerOK bool) firmware.FrameFailure {
+	if headerOK || a.framing.implicit {
+		return a.payloadFailure()
 	}
 	return firmware.FailedHeader
 }
@@ -172,11 +172,11 @@ func failureOf(headerOK bool) firmware.FrameFailure {
 // lockFailure is failureOf for a receiver that may never have locked at all,
 // which the chip has to hear about too: it guessed at a header from how long
 // the carrier lasted, and for a frame it never locked onto the guess was wrong.
-func lockFailure(synced, headerOK bool) firmware.FrameFailure {
+func (a phy) lockFailure(synced, headerOK bool) firmware.FrameFailure {
 	if !synced {
 		return firmware.FailedNoLock
 	}
-	return failureOf(headerOK)
+	return a.failureOf(headerOK)
 }
 
 // survivesCorruption reports whether forward error correction can put a packet

@@ -36,6 +36,18 @@ func AirtimeMillis(sf int, bandwidthHz float64, cr int, n int, crc, explicitHead
 // AirtimeWithPreambleMillis is AirtimeMillis for a radio whose preamble is not
 // the one MeshCore sets, as Meshtastic's is.
 func AirtimeWithPreambleMillis(sf int, bandwidthHz float64, cr, preamble, n int, crc, explicitHeader bool) float64 {
+	return AirtimeAtRateMillis(sf, bandwidthHz, cr, preamble, n, crc, explicitHeader, LowDataRate(sf, bandwidthHz))
+}
+
+// LowDataRate is whether RadioLib turns low data rate optimisation on for these
+// settings: once a symbol lasts 16 ms, as SF11 and SF12 do at 125 kHz.
+func LowDataRate(sf int, bandwidthHz float64) bool {
+	return float64(uint64(1)<<uint(sf))/(bandwidthHz/1000.0) >= 16.0
+}
+
+// AirtimeAtRateMillis is AirtimeWithPreambleMillis for a radio that sets low
+// data rate optimisation for itself.
+func AirtimeAtRateMillis(sf int, bandwidthHz float64, cr, preamble, n int, crc, explicitHeader, lowDataRate bool) float64 {
 	// Symbol length in milliseconds — the unit RadioLib works in, and the unit
 	// the low-data-rate threshold below is expressed in.
 	symbolMs := float64(uint64(1)<<uint(sf)) / (bandwidthHz / 1000.0)
@@ -46,10 +58,9 @@ func AirtimeWithPreambleMillis(sf int, bandwidthHz float64, cr, preamble, n int,
 		sfCoeff1, sfCoeff2 = 6.25, 0.0
 	}
 
-	// Low data rate optimisation, which the chip enables itself once a symbol
-	// reaches 16 ms — SF11 and SF12 at 125 kHz. It costs two bits per symbol.
+	// Low data rate optimisation costs two bits per symbol.
 	sfDivisor := 4 * sf
-	if symbolMs >= 16.0 {
+	if lowDataRate {
 		sfDivisor = 4 * (sf - 2)
 	}
 

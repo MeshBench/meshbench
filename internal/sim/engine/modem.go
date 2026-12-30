@@ -30,7 +30,8 @@ func (a phy) preambleSymbols() int {
 
 // airtimeMs is how long this radio holds the air for a frame of n bytes.
 func (a phy) airtimeMs(n int) float64 {
-	return dsp.AirtimeWithPreambleMillis(a.sf, a.bandwidthHz, a.codingRate, a.preambleSymbols(), n, true, true)
+	return dsp.AirtimeAtRateMillis(a.sf, a.bandwidthHz, a.codingRate, a.preambleSymbols(), n,
+		!a.framing.noCRC, !a.framing.implicit, a.lowDataRate())
 }
 
 // phyAt is the modem a node is really using: what its firmware programmed into
@@ -55,6 +56,7 @@ func reportedModem(plan phy, st firmware.RadioStats) (phy, bool) {
 		freqMHz: float64(st.FreqHz) / 1e6, bandwidthHz: float64(st.BandwidthHz),
 		sf: int(st.SF), codingRate: plan.codingRate, preamble: int(st.PreambleSyms),
 		syncWord: st.SyncWord, invertIQ: st.InvertIQ,
+		framing: reportedFraming(st.Framing, int(st.SF), float64(st.BandwidthHz)),
 	}
 	// The chip gives the denominator, 5 to 8; the engine counts 1 to 4.
 	if st.CR >= 5 && st.CR <= 8 {

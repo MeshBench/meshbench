@@ -200,6 +200,7 @@ type phy struct {
 	syncWord uint16
 	// invertIQ is a radio sending, and listening for, mirrored chirps.
 	invertIQ bool
+	framing  framing
 }
 
 // sameChannel reports whether two radios are set alike, as far as the air goes.
