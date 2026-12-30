@@ -737,14 +737,24 @@ long runs of a busy network are limited by memory first.**
 | Capture and spreading factors against each other | published measurements on Semtech receivers |
 | Reported signal ranges | 1,992 receptions on ScotMesh |
 | Excess loss | receptions on ScotMesh, and 67 links in Italy (§1.11) |
+| Which links work | ScotMesh, 30 December 2026: 33 of 5,471 worked, and the model had 22 of them. It had 36 more that were never heard |
 | Whether messages arrive | one network, and it did not match (§1.11) |
 | Power | one published nRF52 measurement (§3.2a) |
 
-**The gap that matters most to a planner is the last but one**: whether a link the
-model says will work, works. Only packets that were heard can be compared, so a
-link predicted and never heard leaves no trace. A network with observers can be
-compared any time with `validate.fetch`, which gives the bias and the spread for
-that network.
+**The gap that matters most to a planner is which links work.** Against a
+CoreScope that lists every copy each observer heard, `validate.fetch` counts what
+was missed as well as what was heard, and says how many links the model has right
+and wrong. Fitting only to what was heard flatters every link: on the night above
+it asked for 13 dB of excess loss, and counting what was missed asked for 33.6.
+
+A land cover map does not close that gap. On 30 December, charging links for the
+trees and buildings around each end and along the path (ESA WorldCover, 10 m)
+got 31 links wrong where one flat figure got 34, on links it had not been fitted
+to. Trees made no difference at all. So one flat figure is still what is used.
+
+A link never heard is not always a weak one. The receiver may be noisy, or
+sending its own copy each time. Only links into an observer can be checked, and
+only from repeaters whose path hash is two bytes or more.
 
 ---
 

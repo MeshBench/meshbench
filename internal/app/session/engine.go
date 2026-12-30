@@ -19,7 +19,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/environ"
 	"github.com/MeshBench/meshbench/internal/rf/propagation"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
-	"github.com/MeshBench/meshbench/internal/study/linkbudget"
+	"github.com/MeshBench/meshbench/internal/study/validate"
 	"github.com/MeshBench/meshbench/internal/world/boundary"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -27,6 +27,9 @@ import (
 // Sim holds the engine and the scenario it was built from.
 type Sim struct {
 	clock benchClock
+	// listened is how much of what each node sent each observer heard on the
+	// real network, as last fetched; store goroutine only.
+	listened []validate.Listened
 	// supplies is what powers each node where it is not the stated
 	// hilltop, keyed by name; touched only on the store's goroutine.
 	supplies map[string]Supply
@@ -450,48 +453,4 @@ func (s *Sim) EngineConfig(seed uint64) engine.Config {
 		UnverifiedWiring: s.unverifiedWiring,
 		Realism:          engineRealism(s.realism),
 	}
-}
-
-// linksOf is every pair that can hear each other, with the weaker direction's
-// margin, from the engine's own path loss.
-//
-// n squared, and on the 311 node fixture that is 48,000 path losses - which is
-// why it is measured once, off the store's goroutine, and lands in the
-// snapshot, rather than being something the map does while drawing.
-//
-// The engine and its nodes are arguments rather than the session's own fields
-// because the only caller is a warm, which runs on its own goroutine and
-// outlives the network it was started for. Reading the live pair meant
-// measuring whichever network had been opened since - and during a rebuild
-// those two disagree by construction, the node list being replaced in one
-// assignment while the new engine is filled a node at a time after it. An
-// index off the list was then out of range in the engine, which is a bounds
-// panic on a worker and the whole process with it. Handed both, this can only
-// index the slice it was given the length of.
-func linksOf(eng *engine.Engine, nodes []scenario.Node) []state.Link {
-	if eng == nil {
-		return nil
-	}
-	var out []state.Link
-	for i := range nodes {
-		for j := i + 1; j < len(nodes); j++ {
-			loss, ok := eng.PathLossForTest(i, j)
-			if !ok {
-				continue
-			}
-			m := linkbudget.MarginDB(nodes[i], nodes[j], loss)
-			// A link that does not close in the weaker direction by a wide
-			// margin is not a link anybody wants drawn: below -20 dB the pair
-			// is a different part of the country.
-			if m < -20 {
-				continue
-			}
-			out = append(out, state.Link{
-				A: i, B: j, MarginDB: m, Known: true,
-				AtoB: linkbudget.OneWayDB(nodes[i], nodes[j], loss),
-				BtoA: linkbudget.OneWayDB(nodes[j], nodes[i], loss),
-			})
-		}
-	}
-	return out
 }

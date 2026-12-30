@@ -55,7 +55,7 @@
       "fetching",
       "hours"
     ],
-    "answers": "It answers the moment the fetch starts, not with anything fetched. The comparison lands later through the internal `validate.compare`, and every way it can come to nothing - neither endpoint answering, observations carrying keys from another network, no SNR in the window - through `validate.failed` on the status line. This is the one verb here that goes to the network.",
+    "answers": "It answers the moment the fetch starts, not with anything fetched. The comparison lands later through the internal `validate.compare`, and every way it can come to nothing - neither endpoint answering, observations carrying keys from another network, no SNR in the window - through `validate.failed` on the status line. Where the source lists every copy each observer heard, it also checks which links work: `ui.state` then carries `link_check`, and validate.calibrate with its `even_loss_db` gets as many links wrong each way. This is the one verb here that goes to the network.",
     "example": {
       "params": {
         "hours": 24,
@@ -63,6 +63,10 @@
       },
       "what": "fetch a day of real receptions to compare against"
     }
+  },
+  "validate.listened": {
+    "what": "keep how much of what each node sent each observer heard, for the comparison that follows it",
+    "answers": "Answers nothing."
   },
   "validate.uncalibrate": {
     "what": "put the excess path loss back to the default, which is a stated guess rather than a measurement, and rebuild every link on it",

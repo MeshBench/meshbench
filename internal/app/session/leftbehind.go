@@ -24,4 +24,5 @@ func (s *Sim) leaveResults(w *state.World) {
 	w.Budgets, w.LinkProfile = nil, nil
 	w.Routes, w.RouteSearch = nil, state.RouteSearch{}
 	w.Residuals, w.Energy, w.Results = nil, nil, nil
+	s.listened = nil
 }

@@ -8,13 +8,14 @@
   import { poll } from './parts.svelte';
   import HeardTable from './HeardTable.svelte';
   import Act from './Act.svelte';
+  import LinkCheck from './LinkCheck.svelte';
   import Fix from './Fix.svelte';
   import Prop from './Prop.svelte';
 
   // Opened to watch the hourly pull, it starts at that part of the panel.
   let { feed: toHourly = false }: { feed?: boolean } = $props();
 
-  type Res = { Matched: number; Unmatched: number; OffScenario: number; NoLink: number; Censored: number; MedianDB: number; IQRdB: number };
+  type Res = { Matched: number; Unmatched: number; OffScenario: number; NoLink: number; Censored: number; MedianDB: number; IQRdB: number; Check?: any };
   type Job = { id: string; done: number; total: number; finished: boolean; failed: boolean };
   let url = $state('');
   let hours = $state('24');
@@ -94,6 +95,7 @@
   {#if calibrated}<Act icon="undo" word="Default" tip="Back to the extra loss the model starts with." verb="validate.uncalibrate" onclick={undo} />{/if}
 </div>
 {#if res && !worth}<p class="n" role="status">{whyNot}</p>{/if}
+{#if res?.Check}<LinkCheck check={res.Check} {excess} />{/if}
 
 <section class="feed" bind:this={here}>
   <div class="head"><b>Every hour</b>

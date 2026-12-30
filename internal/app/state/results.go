@@ -285,6 +285,33 @@ type Residuals struct {
 	Censored int
 	MedianDB float64
 	IQRdB    float64
+	// Check is which links work, for real and here. Nil when the source does
+	// not say who missed what.
+	Check *LinkCheck
+}
+
+// LinkCheck is the model's yes or no on each link beside the real one, from
+// how much of what a node sent each observer heard and missed.
+type LinkCheck struct {
+	// Works, Never and Marginal count the real links by how much was heard.
+	// Right is how many that work the model says work.
+	Works, Never, Marginal, Right int
+	// MissedCount work and the model says not; InventedCount do not and it
+	// says so. The lists are the worst few of each.
+	MissedCount, InventedCount int
+	Missed, Invented           []CheckedLink
+	// EvenLossDB is the excess loss that would get as many wrong each way.
+	EvenLossDB float64
+	HasEven    bool
+}
+
+// CheckedLink is one direction of one link. Listed is false where the model
+// has it too weak to list, and MarginDB then means nothing.
+type CheckedLink struct {
+	From, To    string
+	Sent, Heard int
+	MarginDB    float64
+	Listed      bool
 }
 
 // BudgetTerm is one line of a link budget: a named quantity in decibels and

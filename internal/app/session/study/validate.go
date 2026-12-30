@@ -15,6 +15,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/diag/plain"
+	"github.com/MeshBench/meshbench/internal/study/validate"
 	"github.com/MeshBench/meshbench/internal/world/provider"
 )
 
@@ -59,6 +60,13 @@ func registerValidate(st *state.Store, s *session.Sim) {
 				_, _ = st.Do(context.Background(), "validate.failed", plain.Why(err))
 				return
 			}
+			// Who missed what is extra: a source that cannot say still has
+			// its receptions compared.
+			listened, err := session.FetchListened(context.Background(), url, since, nodes)
+			if err != nil {
+				listened = nil
+			}
+			_, _ = st.Do(context.Background(), "validate.listened", listened)
 			// Reported, not discarded: an error returned to a goroutine
 			// nobody reads is a step that silently did not happen, and the
 			// next thing to run then calibrates against nothing.
@@ -73,6 +81,15 @@ func registerValidate(st *state.Store, s *session.Sim) {
 		msg := session.SoleString(p)
 		w.Jobs = session.FinishJob(w.Jobs, "validate")
 		w.WarnOfNetwork("could not compare with the real network: " + msg)
+		return nil, nil
+	})
+
+	st.HandleInternal("validate.listened", func(_ *state.World, p any) (any, error) {
+		l, ok := p.([]validate.Listened)
+		if !ok {
+			return nil, session.WrongCallback("validate.listened")
+		}
+		s.SetListened(l)
 		return nil, nil
 	})
 

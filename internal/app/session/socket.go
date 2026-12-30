@@ -194,6 +194,13 @@ func snapshotSummary(s *state.Snapshot) map[string]any {
 			"matched": s.Residuals.Matched, "unmatched": s.Residuals.Unmatched,
 			"median_db": s.Residuals.MedianDB, "iqr_db": s.Residuals.IQRdB,
 		}
+		if c := s.Residuals.Check; c != nil {
+			out["link_check"] = map[string]any{
+				"works": c.Works, "right": c.Right, "never": c.Never,
+				"invented": c.InventedCount, "marginal": c.Marginal,
+				"even_loss_db": c.EvenLossDB, "has_even": c.HasEven,
+			}
+		}
 	}
 	if len(s.Builds) > 0 {
 		out["builds"] = len(s.Builds)
