@@ -43,10 +43,19 @@ import (
 // demodulatorHeldBy names the transmission actually holding this receiver's
 // demodulator when t needed it, or "" if the receiver locked t itself.
 //
-// Deliberately stateless: the timeline is re-derived from the concurrency set
-// on every ask, so the answer does not depend on the order a batch settles
-// in, which is what keeps a seeded run reproducible.
+// The timeline is re-derived from the concurrency set on every ask, so the
+// answer does not depend on the order a batch settles in. What it cannot see
+// is a packet that has left the set, so one that lost to it says so itself.
 func (e *Engine) demodulatorHeldBy(rx int, t transmission,
+	concurrent []transmission, nodes []*Node, txPHY phy) string {
+	holder := e.lockHolder(rx, t, concurrent, nodes, txPHY)
+	if holder != "" {
+		t.lost.add(rx)
+	}
+	return holder
+}
+
+func (e *Engine) lockHolder(rx int, t transmission,
 	concurrent []transmission, nodes []*Node, txPHY phy) string {
 
 	symbolMs := 1000 * math.Pow(2, float64(txPHY.sf)) / txPHY.bandwidthHz
@@ -89,15 +98,18 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 			continue
 		}
 		dBm, detectable := e.detectableAt(rx, other, nodes, otherPHY)
-		if !detectable {
+		if !detectable || other.lost.has(rx) {
 			continue
 		}
-		end := other.endMs
+		start, end, listening := listenedTo(rx, other, concurrent, otherPHY)
+		if !listening {
+			continue
+		}
 		if e.refuses(nodes[rx], otherPHY) {
 			// Another network's frame is dropped once its sync word is read.
 			end = min(end, syncReadMs(other.startMs, otherPHY))
 		}
-		cands = append(cands, cand{other.startMs, end, dBm,
+		cands = append(cands, cand{start, end, dBm,
 			other.packetID, nodes[other.from].specRef().Name, false})
 	}
 	if len(cands) == 0 {

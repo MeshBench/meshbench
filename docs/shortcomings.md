@@ -371,7 +371,7 @@ oscillator error and no quantisation. A hit on the start of a long preamble
 costs nothing, as long as the last eight symbols are clear.
 
 With five of thirty nodes sending within 1.5 seconds, over twelve layouts,
-waveform mode delivers 175 packets and calculated mode 176, 166 of them the
+waveform mode delivers 192 packets and calculated mode 196, 184 of them the
 same (`TestABusyMeshIsAsBusyInBothModes`).
 
 **Direction of error: unknown.** One published measurement, on an older chip of
