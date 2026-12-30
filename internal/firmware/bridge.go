@@ -17,7 +17,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -57,6 +56,10 @@ const (
 	// The input to MeshCore's listen-before-talk. The node's radio cannot know
 	// it - only the engine has every waveform in flight and how strongly each
 	// one arrives at a given antenna.
+	//
+	// [busy][level int16], the level being the power in the node's channel in
+	// quarter-dBm, for the chip's instantaneous RSSI. A node from before the
+	// level reads the first byte alone.
 	kindChannelBusy = 0x08
 
 	// kindFrameFailed is host → node: a frame this receiver locked onto and
@@ -422,14 +425,9 @@ func (b *Bridge) TakesSignal() bool {
 // signalPayload is [rssi][snr], int16 big-endian quarter-dBs, clamped to what
 // the field can hold.
 func signalPayload(rssiDBm, snrDB float64) []byte {
-	q := func(v float64) uint16 {
-		x := math.Round(v * 4)
-		x = math.Max(math.MinInt16, math.Min(math.MaxInt16, x))
-		return uint16(int16(x))
-	}
 	p := make([]byte, 4)
-	binary.BigEndian.PutUint16(p[0:], q(rssiDBm))
-	binary.BigEndian.PutUint16(p[2:], q(snrDB))
+	binary.BigEndian.PutUint16(p[0:], quarterDB(rssiDBm))
+	binary.BigEndian.PutUint16(p[2:], quarterDB(snrDB))
 	return p
 }
 

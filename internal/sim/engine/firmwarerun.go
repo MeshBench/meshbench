@@ -69,6 +69,7 @@ func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 	// instead of the sum — the difference between a 300-node scenario stepping
 	// and a 300-node scenario saturating the machine.
 	busy := e.channelBusy(now)
+	levels := e.channelLevels(now, targets)
 	e.mu.Lock()
 	since := e.firmwareAt
 	e.firmwareAt = now
@@ -87,7 +88,7 @@ func (e *Engine) runFirmware(ctx context.Context, now uint32) error {
 		// talk. MeshCore asks its radio this in Dispatcher::checkSend, and the
 		// answer has to arrive before the tick it applies to - a node told after
 		// the fact would be deciding on a channel that has already changed.
-		if err := t.fw.Bridge.SetChannelBusy(busy[t.i]); err != nil {
+		if err := t.fw.Bridge.SetChannel(busy[t.i], levels[t.i]); err != nil {
 			e.markFirmwareDown(t.name, t.fw, whyDown("its radio would not take the channel state", err))
 			continue
 		}

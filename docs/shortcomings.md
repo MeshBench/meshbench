@@ -1028,10 +1028,11 @@ hardware answers it with RadioLib's `getTimeOnAir()`, so we answer it with the
 same calculation, checked against the Go one (MSIM-42). An estimate the firmware
 makes about itself, faithfully reproduced.
 
-The rest of the timing chain is weaker. CAD timing,
-the AGC reset interval and the noise-floor calibration interval are still the
-firmware's own numbers running against a channel that does not model what those
-mechanisms are for.
+The rest of the timing chain is weaker. CAD timing
+and the AGC reset interval are still the firmware's own numbers running against
+a channel that does not model what those mechanisms are for. The noise floor it
+calibrates is the power in its channel, from chip model 1.11; an older one gives
+a quiet channel's noise whatever is around it.
 
 Time on air follows the modem settings a node's chip reports. Until the chip has
 reported, the network's settings stand in. A node on another frequency is given
