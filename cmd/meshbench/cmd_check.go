@@ -13,7 +13,6 @@ import (
 	"github.com/MeshBench/meshbench/internal/app/session"
 	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
-	"github.com/MeshBench/meshbench/internal/ui/comp"
 )
 
 // runTest is the regression harness: load a fixture, run it on real firmware,
@@ -142,13 +141,13 @@ func runTest(ctx context.Context, args []string) error {
 	}
 	if failed > 0 {
 		// An error, so main exits 1: a pipeline reads the code, not the prose.
-		return fmt.Errorf("%d of %s failed", failed, comp.Count(len(results), "assertion"))
+		return fmt.Errorf("%d of %s failed", failed, assertions(len(results)))
 	}
 	if len(results) == 0 {
 		fmt.Printf("NOTHING CHECKED: the network has no checks in it, %v\n", time.Since(started).Round(time.Second))
 		return nil
 	}
-	fmt.Printf("PASS: %s, %v\n", comp.Count(len(results), "assertion"),
+	fmt.Printf("PASS: %s, %v\n", assertions(len(results)),
 		time.Since(started).Round(time.Second))
 	return nil
 }
@@ -331,4 +330,12 @@ func excessOf(fx *fixture.Fixture) float64 {
 		return *fx.ExcessLossDB
 	}
 	return session.DefaultExcessLossDB
+}
+
+// assertions is how many there were, in words.
+func assertions(n int) string {
+	if n == 1 {
+		return "1 assertion"
+	}
+	return fmt.Sprintf("%d assertions", n)
 }

@@ -135,10 +135,8 @@ func main() {
 	dest := filepath.Join(root, inventoryPath)
 	// The directory must already exist: this file is compiled into the
 	// workbench, so writing it somewhere new would produce an inventory
-	// nothing embeds while reporting success. The seven-layer move renamed
-	// internal/workbench to internal/ui/workbench and this path did not
-	// follow, which broke the release pipeline silently for two days -
-	// licgen runs only on a tag, so nothing else ever executed it.
+	// nothing embeds while reporting success. A rename this path did not
+	// follow once broke the release pipeline silently for two days.
 	if _, err := os.Stat(filepath.Dir(dest)); err != nil {
 		fatal(fmt.Errorf("licgen: %s is not where the inventory lives: %w", dest, err))
 	}
@@ -442,4 +440,4 @@ func fatal(err error) {
 // inventoryPath is where the generated inventory lives, relative to the repo
 // root. Named here rather than spelled inline so the package that embeds it
 // and the tool that writes it can be checked against each other.
-const inventoryPath = "internal/ui/workbench/licences/licences.json"
+const inventoryPath = "internal/ui/licences/licences.json"

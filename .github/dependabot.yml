@@ -15,8 +15,6 @@ updates:
     groups:
       golang-x:
         patterns: ["golang.org/x/*"]
-      gio:
-        patterns: ["gioui.org", "gioui.org/*", "github.com/go-text/*"]
     commit-message:
       prefix: "deps"
 

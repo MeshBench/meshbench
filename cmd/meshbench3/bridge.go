@@ -1,8 +1,7 @@
 package main
 
-// Bridge is the whole of MeshBench 3's back end: the same session the Gio
-// workbench and headless mode build, through session.Boot, with a web view
-// attached instead of a Gio window. It adds no verbs of its own. What it adds
+// Bridge is the whole of MeshBench 3's back end: the same session
+// headless mode builds, through session.Boot, with a web view attached. It adds no verbs of its own. What it adds
 // is the helping hand around them - a form filled from the selection, search
 // in people's words, suggestions for a field - and a view of the snapshot
 // trimmed to what the interface draws.

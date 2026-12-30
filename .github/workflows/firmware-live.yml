@@ -86,15 +86,11 @@ jobs:
           # uplink has stalled a run before.
           cache: false
 
-      # cgo, through Gio. The session and cmd packages compile the UI, so the
-      # headers are needed even though nothing opens a window.
-      - name: Headers cgo needs
+      # cgo, through wgpu.
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       # MeshCore, built for this host, from the public release the simulator
       # downloads at runtime anyway (ADR-0020: those binaries link MeshCore and

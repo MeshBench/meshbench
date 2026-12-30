@@ -72,7 +72,7 @@ func TestTheSetupPageFollowsTheSwitchMovedAnywhere(t *testing.T) {
 		on   any
 		off  any
 	}{
-		// What internal/ui/workbench's Configuration switch sends.
+		// What the window's settings switch sends.
 		{"the Configuration switch", map[string]any{"on": true}, map[string]any{"on": false}},
 		// What a script sends: the verb exists to switch on, so bare means on.
 		{"a scripted terrain.allow", nil, map[string]any{"on": false}},

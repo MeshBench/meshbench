@@ -93,9 +93,8 @@ var kinds = []set{
 //
 // Value is a typed constant wherever the tree has one, so the compiler checks
 // every entry here against the thing it is generated from. Two of these have no
-// Go constant to point at - the tabs live behind the toolkit, and a codegen
-// tool that imported Gio would be a codegen tool nobody could run headless -
-// so those are literals with a guard test where the real list lives.
+// Go constant to point at - the tabs live in the window's own module, which
+// needs a web view to build - so those are literals with a guard test there.
 type set struct {
 	Go, Py, Value, Doc string
 }
@@ -140,9 +139,9 @@ var classes = []set{
 
 // tabs is the panes a node window can be opened on.
 //
-// Literal, and internal/ui/workbench has a test that fails when this and the
-// window's own list disagree. The alternative is importing the toolkit into a
-// code generator.
+// The names scripts have always used, each of which cmd/meshbench3 translates
+// to the tab it became. Literal, and a test there fails on one it does not
+// know.
 var tabs = []set{
 	{"TabConsole", "CONSOLE", "Console", "the firmware's text console, which only a repeater has"},
 	{"TabCompanion", "COMPANION", "Companion", "channels, contacts and the companion command line"},

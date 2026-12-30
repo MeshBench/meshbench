@@ -24,7 +24,7 @@ It is a **native desktop app**, not a CLI or a service, so the socket needs one
 already running. If `session.list` names one, attach to it. Otherwise start
 `meshbench3`, the window, as a process of its own (`setsid nohup meshbench3
 -fixture "" &`) and attach, so that it is still there when your script ends.
-`meshbench workbench` is the older window, and `meshbench headless` is the
+`meshbench workbench` opens the same window, and `meshbench headless` is the
 session with none. For a few nodes on a bench rather than a network on a map,
 load `meshbench-breadboard`.
 
@@ -463,11 +463,11 @@ strictly, so `signalRssiPkt` read zero on every native run.
 
 ## Working on the desktop app
 
-**Never launch it with `go run`.** It relinks the cgo in Gio and wgpu every
+**Never launch it with `go run`.** It relinks the cgo in wgpu every
 time, which costs far more per restart than a prebuilt binary, and that gap
 decides whether a layout gets checked or guessed at:
 
-    go build -o msim ./cmd/meshbench && ./msim workbench
+    packaging/build-window.sh bin/meshbench3 0.0.0-dev && bin/meshbench3
 
 **Screenshots need a grabber the compositor supports.** Under Wayland the app
 does not render on Xwayland, so an X11 grab captures a solid black screen that

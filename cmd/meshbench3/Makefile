@@ -2,7 +2,7 @@
 WAILS ?= $(shell command -v wails3 || echo $(HOME)/go/bin/wails3)
 
 # MeshBench 3. Its own module, so none of this runs in the main build or CI.
-BRANDFONT := ../../internal/ui/theme/brandfont
+BRANDFONT := ../../internal/ui/brandfont
 FONTS := Inter.ttf SpaceGrotesk.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf
 
 .PHONY: all assets bindings frontend app server test

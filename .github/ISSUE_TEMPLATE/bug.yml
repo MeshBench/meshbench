@@ -22,11 +22,10 @@ body:
     attributes:
       label: How to reproduce it
       description: >
-        The flags you launched with, the fixture loaded, and the steps. Most
-        states are reachable by flag (`-panel`, `-config-section`, `-layers`),
-        which makes a report far easier to act on.
+        The flags you launched with, the network that was open, and the steps.
       placeholder: |
-        meshbench workbench -fixture "" -panel Resources
+        meshbench3 -fixture fife-strict -view run
+        1. Press Play
     validations: {required: true}
   - type: input
     id: version

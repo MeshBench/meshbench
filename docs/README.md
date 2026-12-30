@@ -12,9 +12,9 @@ These cannot move. The build reads them, or the application prints their path.
 
 | file | why |
 |---|---|
-| `licence.md` | named by `tools/licgen`, `world/scenario/boards.go` and `ui/workbench/licences_test.go` |
+| `licence.md` | named by `tools/licgen`, `world/scenario/boards.go` and `ui/licences/licences_test.go` |
 | `licences.json`, `licences/` | `tools/licgen` reads them and fails the build if a linked module's licence cannot be named |
-| `repositories.md` | the fork table is pinned by `ui/workbench/licences_test.go` |
+| `repositories.md` | the fork table is pinned by `ui/licences/licences_test.go` |
 | `shortcomings.md` | the application prints this path to users; the docs site generates its *What it does not do* page from it |
 | `verb-reference.md` | written by `tools/verbdoc/verbdoc.py`; the docs site's control socket page is a copy of it, and its build refuses when the copy has fallen behind |
 | `ux/` | written by `go run ./tools/mockup` |
@@ -72,7 +72,7 @@ with "read this before writing code" while eleven of the twelve package paths it
 named no longer existed, which is worse than having no architecture document.
 
 `architecture.md`, `rf-chain.md`, `firmware-integration.md`, `fixtures.md`,
-`experiments.md`, `driving-the-workbench.md`, `gio-workbench.md`,
+`experiments.md`, `driving-the-workbench.md`,
 `emulated-published-firmware.md`, `packaging-emulation.md`,
 `lower-radio-shim.md`, `radio-state-from-firmware.md`, `mini-companion.md`,
 `study-protocol-ideas.md`, `adr-0019-headless.md`

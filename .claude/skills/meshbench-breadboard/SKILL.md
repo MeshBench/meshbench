@@ -54,9 +54,9 @@ wb = Workbench.attach()      # does not own the window, so it outlives the scrip
 ```
 
 `-fixture ""` matters: without it the window opens a shipped example network
-over whatever they expected. **Do not use the client's `launch()` for this.** It runs
-`meshbench workbench`, the older window, which has no Breadboard, and it owns the
-process, so the window vanishes when your script ends.
+over whatever they expected. **Do not use the client's `launch()` for this.** It
+opens the same window but owns the process, so the window vanishes when your
+script ends.
 
 **No `meshbench3` on the machine means MeshBench 0.x**, which has no Breadboard.
 Say that and point at <https://meshbench.github.io/>; do not imitate a bench in

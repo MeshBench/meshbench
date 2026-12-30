@@ -6,7 +6,7 @@ MeshBench is **GPL-3.0-or-later** — see [`LICENSE`](LICENSE), and
 This file is a pointer, not the inventory. **The inventory is generated**, so
 that it cannot fall behind the build:
 
-- `go run ./tools/licgen` walks the build graph of `./cmd/meshbench`, reads
+- `go run ./tools/licgen` walks the build graphs of `cmd/meshbench` and `cmd/meshbench3`, reads
   every linked module's licence out of the module cache, classifies it, and
   **fails** on a module whose licence it cannot name. A dependency arriving
   without a licence breaks the build, not somebody's review.
@@ -14,8 +14,8 @@ that it cannot fall behind the build:
   at runtime and the data attributions — lives in
   [`docs/licences.json`](docs/licences.json) with its texts checked in under
   `docs/licences/`, so generation needs no network.
-- The result is written to `internal/ui/workbench/licences/licences.json`,
-  embedded in the application as its **Licences** window, and unpacked into a
+- The result is written to `internal/ui/licences/licences.json`,
+  embedded in the application as its **Licences** page, and unpacked into a
   `LICENCES` directory inside every release bundle.
 - CI regenerates it on every pull request and fails if the checked-in copy has
   drifted. The release pipeline additionally runs
@@ -30,7 +30,7 @@ Six sections, 27 entries besides MeshBench itself, as of this writing:
 |---|--:|---|
 | Modified forks | 5 | `MeshBench/qemu` (GPL-2.0), `MeshBench/tlib` (LGPL), `MeshBench/renode` and `renode-infrastructure` (MIT, MIT + LGPL), `MeshBench/meshcore-native` (MIT) |
 | Bundled third parties | 4 | .NET runtime (MIT), wgpu-native (MIT or Apache-2.0), Noto Color Emoji (OFL-1.1), the Wireshark dissector (GPL-2.0-only) |
-| Go libraries | 11 | Discovered from the build graph: Gio and its shader package, cogentcore/webgpu, go-text/typesetting, zenity, ulikunitz/xz, and five `golang.org/x` modules |
+| Go libraries | 13 | Discovered from the build graphs of the command line and the window: Wails, cogentcore/webgpu, tinygo bluetooth and what it needs, klauspost/compress, ulikunitz/xz, and three `golang.org/x` modules |
 | Downloaded at runtime | 4 | MeshCore (MIT), the published board firmware images, the Nordic SoftDevice under Nordic's own agreement, Zig (MIT, with LLVM and the libraries it builds for) |
 | Map and terrain data | 4 | OpenStreetMap (ODbL 1.0), CARTO basemaps, Esri World Imagery, Terrain Tiles on AWS |
 

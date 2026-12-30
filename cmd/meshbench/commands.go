@@ -167,14 +167,14 @@ meshbench traffic -nodes fife.json -from "Perth Hill" -for 20000 -offline`,
 		},
 		{
 			name:    "workbench",
-			summary: "open the desktop workbench: build a scenario on a map and run it",
+			summary: "open the MeshBench window: build a network and run it",
 			run:     runWorkbench,
 			examples: []example{{
 				shell: `meshbench workbench -list-fixtures`,
 				note:  `The networks built into this binary, without opening a window.`,
 			}, {
-				shell: `meshbench workbench -fixture fife-strict -panel Nodes -filter Abernethy -look 56.34,-3.32,11 -quit-after 20s`,
-				note:  `One panel filling the window, filtered, over a fixed view, closing itself. That is the capture shape: every one of those flags exists so a screenshot does not need a hand on the mouse.`,
+				shell: `meshbench workbench -fixture fife-strict -view run -play`,
+				note:  `The window on that network, in the Run area, with its firmware coming up. A client's launch runs this same command.`,
 			}},
 		},
 	}

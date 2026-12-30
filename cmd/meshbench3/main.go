@@ -1,5 +1,5 @@
-// Command meshbench3 is MeshBench's third interface: the same session as the
-// workbench and headless mode, drawn in a web view by Wails.
+// Command meshbench3 is MeshBench's third interface: the same session as
+// headless mode, drawn in a web view by Wails.
 //
 // It is its own module so that the main build, and CI, need neither Wails nor
 // WebKit. See README.md for how to build it.
@@ -21,6 +21,7 @@ import (
 	_ "github.com/MeshBench/meshbench/internal/app/session/domains"
 	"github.com/MeshBench/meshbench/internal/app/state"
 	"github.com/MeshBench/meshbench/internal/app/version"
+	"github.com/MeshBench/meshbench/internal/app/windowflags"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -46,21 +47,14 @@ func main() {
 	// nothing in a terminal and a crash from the Start menu left no trace.
 	console.Adopt()
 	console.RecordCrashes()
-	view := flag.String("view", "", "open on guided, full, a Full area (build, run, explain, compare, connect, system) or breadboard; the old workbench's view names are taken too")
-	play := flag.Bool("play", false, "bring the firmware up and play once the network is open")
-	fixture := flag.String("fixture", "fixture-fife-strict.json", "open this fixture or project at startup; empty for a blank network")
-	socket := flag.String("control-socket", "", "also answer scripts here: a unix socket path, or \"tcp\"; \"off\" for none")
-	showVersion := flag.Bool("version", false, "print which build this is, and exit")
+	asked := windowflags.Register(flag.CommandLine)
 	flag.Parse()
-	if *showVersion {
-		// Before anything touches a display: a release is smoke-tested by
-		// asking this on a machine that has none.
-		fmt.Println(version.Detail())
+	if asked.Answered(os.Stdout) {
 		return
 	}
 	// First in whatever log is kept, so one sent to somebody says what it is of.
 	fmt.Fprintln(os.Stderr, "MeshBench "+version.Detail())
-	*fixture, *socket = fixtureFrom(*fixture), socketFrom(*socket)
+	fixture, socket := fixtureFrom(asked.Fixture), socketFrom(asked.ControlSocket)
 	lockstepByDefault()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -70,7 +64,7 @@ func main() {
 		//nolint:contextcheck // a warm's lifetime is the session's, not a request's
 		return session.Boot(session.Options{})
 	}
-	b := NewField(ctx, boot, *socket)
+	b := NewField(ctx, boot, socket)
 	bb := NewBreadboard(ctx, b, boot)
 	b.shell.bench = bb
 	b.spare = bb.cur
@@ -84,7 +78,7 @@ func main() {
 	})
 	b.setApp(app)
 	bb.setApp(app)
-	b.start = Startup{View: *view, Play: *play}
+	b.start = Startup{View: asked.View, Play: asked.Play}
 	// Closing the window quits, unless that would lose something: then the
 	// window asks first, and Quit(true) is the answer that closes it anyway.
 	b.unsaved = func() []string { return unsavedOf(b) }
@@ -119,15 +113,21 @@ func main() {
 		defer close(b.settled)
 		// Behind the window rather than before it: a national fixture takes a
 		// moment, and an application that has not appeared looks crashed.
-		if *fixture != "" {
-			if r := b.Open(*fixture); !r.OK {
+		if fixture != "" {
+			if r := b.Open(fixture); !r.OK {
 				b.New()
-				b.warn("Could not open " + *fixture + ": " + r.Said + " This is an empty network instead: File, then Open, has the others.")
+				b.warn("Could not open " + fixture + ": " + r.Said + " This is an empty network instead: File, then Open, has the others.")
 			}
 		} else {
 			b.New()
 		}
-		if *play {
+		// After the network, because a seed rebuilds the one that is open.
+		if asked.Seed != 0 {
+			if r := b.call("sim.seed", map[string]any{"seed": float64(asked.Seed)}); !r.OK {
+				b.warn("Could not set the seed: " + r.Said)
+			}
+		}
+		if asked.Play {
 			b.Do("sim.play", nil)
 		}
 	}()

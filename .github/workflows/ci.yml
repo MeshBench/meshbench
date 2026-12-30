@@ -52,20 +52,12 @@ jobs:
           # cheap next to the stall.
           cache: false
 
-      # cgo, through cimgui-go. Every step below that compiles a package -
-      # vet, lint, test - compiles the UI package too, and without these it
-      # stops at "GL/gl.h: No such file or directory". The binary still runs
-      # headless; it is the *build* that needs the headers.
-      - name: Headers cgo needs
+      # cgo, through wgpu, which carries its own headers and library. The
+      # window's toolkit is another module's, built by the window job below.
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          # Gio links against Wayland, xkbcommon, EGL and Vulkan as well as
-          # GL and X11 - vet and test both compile the GUI packages, so the
-          # headers are needed here even though nothing opens a window.
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       # Learned on hamreach: a botched merge once staged conflict markers into
       # a source file and 42 of 52 tests went red for that one reason.
@@ -115,7 +107,7 @@ jobs:
       - name: Licence inventory is generatable, and fresh
         run: |
           go run ./tools/licgen
-          git diff --exit-code -- internal/ui/workbench/licences/licences.json
+          git diff --exit-code -- internal/ui/licences/licences.json
 
       # The boards, radio presets and node kinds all three clients offer,
       # generated from internal/world/scenario. A hand-copied list is a list
@@ -226,8 +218,6 @@ jobs:
         include:
           - name: session
             packages: ./internal/app/session/...
-          - name: workbench
-            packages: ./internal/ui/workbench/...
           - name: dsp
             packages: ./internal/rf/dsp/...
           - name: rest
@@ -247,18 +237,14 @@ jobs:
           # cheap next to the stall.
           cache: false
 
-      - name: Headers cgo needs
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       # This exercises the CPU reference path only, which is exactly why
       # ADR-0004 requires one. Note what that does and does not rest on: the
-      # runners have no GPU, but they do have Mesa, installed by the step
-      # above, and wgpu will open llvmpipe as an OpenGL adapter given the
+      # runners have no GPU, but they can have Mesa, and wgpu will open llvmpipe as an OpenGL adapter given the
       # chance. "No GPU here" is therefore not the same claim as "gpu.Open
       # fails here", and it was the second one this comment was read as
       # making. It did not hold: the self-check ran on a runner and panicked
@@ -277,7 +263,7 @@ jobs:
           if [ -n "${{ matrix.packages }}" ]; then
             pkgs="${{ matrix.packages }}"
           else
-            pkgs=$(go list ./... | grep -vE '/internal/(app/session|ui/workbench|rf/dsp)(/|$)')
+            pkgs=$(go list ./... | grep -vE '/internal/(app/session|rf/dsp)(/|$)')
           fi
           echo "$pkgs" | tr ' ' '\n'
           go test -count=1 -timeout 20m $pkgs
@@ -326,15 +312,11 @@ jobs:
           # killed by its own timeout with every assertion already passed.
           cache: false
 
-      # cgo, through Gio: cmd/meshbench links the workbench, so the binary does
-      # not build without these even though this job opens no window.
-      - name: Headers cgo needs
+      # cgo, through wgpu.
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       - name: Build the simulator
         run: go build -o /tmp/meshbench ./cmd/meshbench
@@ -384,15 +366,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      # cgo, through Gio: cmd/meshbench links the workbench, so the binary does
-      # not build without these even though this job opens no window.
-      - name: Headers cgo needs
+      # cgo, through wgpu.
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       # Built once and handed to the tests, rather than left for each of them
       # to build: the suite starts a process per test and `go build` is not
@@ -538,24 +516,13 @@ jobs:
           # cheap next to the stall.
           cache: false
 
-      - name: Headers cgo needs
+      - name: The compiler cgo needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc pkg-config libgl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-xcb-dev libegl1-mesa-dev libvulkan-dev libffi-dev
+          sudo apt-get install -y --no-install-recommends gcc
 
       # -timeout, because the default is ten minutes per package and the
-      # workbench's own package spends most of that rendering frames for the
-      # control audit. It takes ~85s on a developer machine and blows the
-      # default on a two-core runner under -race, which reads as a hang and
-      # is a budget.
-      #
-      # 30 minutes was that budget until the audit was measured under -race on
-      # a fast machine: 1589 seconds for the workbench package alone, which is
-      # 26 of the 30 with the slower runner still to pay for. This job runs on
-      # the release tag, so the failure it was heading for was one nobody sees
-      # until the release is already going out.
+      # session package alone has taken 38 under the detector. Cut off at the
+      # default it reads as a hang.
       - name: test -race
         run: go test -race -count=1 -timeout 50m ./...

@@ -1,6 +1,6 @@
 // A node's console, kept where anything can read it.
 //
-// This lived in internal/ui, so the only way to see what a repeater printed
+// This lived with the interface, so the only way to see what a repeater printed
 // was to open the imgui workbench. The buffer never needed a window: it is an
 // io.Writer the firmware bridge writes into and a slice of lines somebody
 // reads back.

@@ -48,7 +48,7 @@ window has, so a script does not need to know which one it is driving:
 | `panel.open`, `panel.dock` | the item the panel became (Waterfall is `wf`, Budget is `linkb`, Planning is `coverage`), or a Dock tab for Events, Nodes and the timelines; an item's own id works too |
 | `panel.pop_out`, `window.open` | the panel, Dock tab or map in a window of its own; a System section opens in place and says so |
 | `panel.close`, `window.close` | close the open item, or a window by the name of what it shows |
-| `node.window`, `node.boardview`, `node.output_window` | a node's own window, on the tab asked for (Hardware is Device, Antenna is Radio, Output is Console) |
+| `node.window`, `node.boardview`, `node.output_window` | a node's own window, on the tab asked for (Hardware is Device, Antenna is Radio, Output is Console; Settings, Stats, Activity and SDR open on Overview) |
 | `layout.reset` | the Dock and the panel back as they start |
 | `view.save`, `view.load`, `view.list`, `view.delete` | arrangements: mode, item, Dock tab, Guided or Full, text size, panel sizes, and the windows open with their size and place |
 | `ui.scale`, `ui.state` | the text size, and what the window shows |

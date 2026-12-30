@@ -71,7 +71,7 @@ linters:
       - path: _test\.go
         linters: [gosec, forcetypeassert, dupl, noctx]
       # Generated: the licence inventory's Go file is written by tools/licgen.
-      - path: internal/ui/workbench/licences/
+      - path: internal/ui/licences/
         linters: [dupl, misspell]
 
 issues:

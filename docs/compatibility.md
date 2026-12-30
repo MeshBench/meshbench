@@ -217,13 +217,10 @@ MeshBench is GPL-3.0-or-later and the repository is still private, so every
 release carries a `meshbench-source.tar.gz` beside the binaries. That
 is section 6's obligation met directly rather than by an offer.
 
-An archive is only worth what a recipient can build from it, and this tree
-carries a `replace` directive pointing at **`MeshBench/gio`**, our Gio fork with
-Wayland layer-shell windows. **That fork is public.** A rebuilder can fetch it
-with no credentials, no `GOPRIVATE` and no `insteadOf`, which is what makes the
-archive a real remedy rather than a gesture. Every other fork this project
-carries is public too, and `docs/repositories.md` states each one's status in a
-table for exactly this reason.
+An archive is only worth what a recipient can build from it. This tree needs
+nothing that is not public: its Go modules come from the module proxy, and every
+fork a release ships a build of is public, with its status in the table in
+`docs/repositories.md`.
 
 MeshCore itself is not linked into the binary. It is built separately in
 `MeshBench/meshcore-native` and downloaded at runtime, which is what freed the

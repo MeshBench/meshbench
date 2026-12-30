@@ -10,7 +10,6 @@ agent invokes and a `name` that says something else is a label nobody sees.
 | `meshbench-scripting` | writing and debugging scripts that drive the workbench |
 | `meshcoresim` | driving the simulator to answer an RF or mesh question |
 | `meshbench-breadboard` | a small bench in the window: nodes, links, real boards, a phone |
-| `wb2-design-language` | building or changing the Gio interface |
 
 ## Published for installing elsewhere
 
@@ -40,11 +39,9 @@ The marketplace is called `meshbench-skills` rather than after the repository,
 because marketplace names share one namespace with every other marketplace a
 user has added and `agent-skills` there says nothing about whose they are.
 
-`wb2-design-language` is deliberately not published. It is for changing
-MeshBench's own interface, and the only place that happens is a checkout of
-this repository, so a standalone copy would be a second thing to keep current
-for an audience that does not exist. `tools/skillmirror` records that reason
-beside the mapping rather than leaving the absence to be read as an oversight.
+A skill that is only for working in this checkout is not published.
+`tools/skillmirror` records which and why beside the mapping, rather than
+leaving the absence to be read as an oversight.
 
 **The copies here are canonical, and a mirror is an output.**
 `tools/skillmirror` renders that tree from this directory, performs that

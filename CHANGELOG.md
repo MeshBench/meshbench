@@ -303,6 +303,14 @@ Espressif's QEMU fork at -35.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **`meshbench workbench` and the clients' `launch` open MeshBench 3**, with its
+  flags: `-view`, `-play`, `-fixture`, `-seed` and `-control-socket`. The flags
+  that only the MeshBench 2 window had are refused, and `-seed` and
+  `-list-fixtures` are new to `meshbench3`. The network opened when none is
+  named is `fife-strict`
+- **The MeshBench 2 window is no longer built or shipped.** Its source is on the
+  `meshbench-2` branch. Its board view, which compared a board's declared wiring
+  with what the firmware left in the chip, has no equivalent in MeshBench 3
 - **MeshCore nodes are told the network's radio settings when they start.** They
   ran on whatever their build came with, so a preset changed the sums and not the
   radios. **Tell it the network's radio settings**, in Boot settings, turns it

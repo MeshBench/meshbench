@@ -130,8 +130,4 @@ var mirrors = []mirror{
 // Kept as a list rather than as silence, so the test can still insist that a
 // new skill is a decision: one that is neither published nor named here fails
 // the build, and adding a skill nobody thought about cannot quietly do nothing.
-var unpublished = map[string]string{
-	"wb2-design-language": "it is for changing MeshBench's own interface, and the " +
-		"only place that happens is a checkout of this repository, so a standalone " +
-		"copy would be a second thing to keep current for an audience that does not exist",
-}
+var unpublished = map[string]string{}

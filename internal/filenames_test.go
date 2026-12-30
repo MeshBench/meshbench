@@ -5,7 +5,7 @@
 // maintainer can tell which file contains something, and small enough that it
 // will be easy to find once there". The first half is the one a rule can check.
 //
-// It was failing quietly. internal/ui/workbench carried logpanel.go and
+// It was failing quietly. The MeshBench 2 window carried logpanel.go and
 // logspanel.go - two different panels, one letter apart, one showing what has
 // happened this session and the other every status line it has said. Beside
 // them sat nodewindow.go and nodewindows.go, firmwarewindow.go and

@@ -1,5 +1,5 @@
 /* The brand faces are the workbench's own, copied in at build time from
-   internal/ui/theme/brandfont so there is one copy of each in the tree. */
+   internal/ui/brandfont so there is one copy of each in the tree. */
 @font-face{font-family:Inter;font-weight:100 900;src:url(/fonts/Inter.ttf) format("truetype")}
 @font-face{font-family:"Space Grotesk";font-weight:300 700;src:url(/fonts/SpaceGrotesk.ttf) format("truetype")}
 @font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/fonts/JetBrainsMono-Regular.ttf) format("truetype")}

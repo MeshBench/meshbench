@@ -40,12 +40,6 @@ var paired = map[string]string{
 	"XDG_CONFIG_HOME": "APPDATA",
 }
 
-// readsXDGItself are the packages whose code under test reads the XDG variable
-// directly rather than through os.UserCacheDir, so the Windows equivalent
-// would mean nothing to them. internal/ui/desktop looks up a cursor theme the
-// way the freedesktop specification says to.
-var readsXDGItself = []string{"ui/desktop"}
-
 func TestTestsIsolateThePerUserDirectories(t *testing.T) {
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -57,11 +51,6 @@ func TestTestsIsolateThePerUserDirectories(t *testing.T) {
 		rel := filepath.ToSlash(path)
 		if rel == "cachehome_test.go" {
 			return nil // the file that states the rule names both sides of it
-		}
-		for _, skip := range readsXDGItself {
-			if strings.HasPrefix(rel, skip+"/") {
-				return nil
-			}
 		}
 		b, rerr := os.ReadFile(path)
 		if rerr != nil {

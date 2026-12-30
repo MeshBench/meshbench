@@ -180,8 +180,8 @@
 
       Both shortcuts open the window, meshbench3.exe, as the .desktop file and
       the macOS wrapper do. meshbench.exe beside it is the command line:
-      headless runs, the clients' own launches, and the older window under
-      "workbench".
+      headless runs, and the clients' own launches, which reach the same
+      window through "workbench".
     -->
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="b41d6e02-3a55-4f18-9c27-7e4a0b6d9155" Bitness="always64">
