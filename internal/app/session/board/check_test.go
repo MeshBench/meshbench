@@ -173,17 +173,17 @@ func TestABoardItsFirmwareSwitchedOffIsNotJudged(t *testing.T) {
 // A battery that drains is what the board reads, so the row has to follow it.
 func TestTheBatteryMeterReadsTheBatteryItWasGiven(t *testing.T) {
 	s := working(t, "RAK_4631")
-	for _, part := range s.board.Hardware.PartsOfKind(hw.Meter) {
-		if r := partRow(s, part); r.Found != "reads a full battery" {
-			t.Errorf("given no battery, found %q", r.Found)
-		}
-		s.spec.CellV = 3.42
-		if r := partRow(s, part); r.Found != "reads 3.42 V" {
-			t.Errorf("at 3.42 V, found %q", r.Found)
-		}
-		return
+	meters := s.board.Hardware.PartsOfKind(hw.Meter)
+	if len(meters) == 0 {
+		t.Fatal("the board has no battery meter to test with")
 	}
-	t.Fatal("the board has no battery meter to test with")
+	if r := partRow(s, meters[0]); r.Found != "reads a full battery" {
+		t.Errorf("given no battery, found %q", r.Found)
+	}
+	s.spec.CellV = 3.42
+	if r := partRow(s, meters[0]); r.Found != "reads 3.42 V" {
+		t.Errorf("at 3.42 V, found %q", r.Found)
+	}
 }
 
 func TestEveryRowOfEveryBoardExplainsItself(t *testing.T) {
