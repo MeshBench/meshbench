@@ -42,7 +42,12 @@ type NodeRecord struct {
 
 	HeightAGLm float64
 	Kind       string
-	LastSeen   time.Time
+
+	// NoiseFloorDBm is what the node's own receiver measures where it stands,
+	// over NoiseBandwidthHz. Both are zero where the source does not say.
+	NoiseFloorDBm, NoiseBandwidthHz float64
+
+	LastSeen time.Time
 
 	// DefaultScope is the transport region the node scopes its own traffic
 	// to, where the source publishes it. CoreScope does, on every node - it

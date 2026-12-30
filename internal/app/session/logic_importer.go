@@ -48,5 +48,6 @@ func ImportFrom(ctx context.Context, url string, region *scenario.Region) (*stat
 		SkippedNoPosition: res.SkippedNoPosition,
 		SkippedOutside:    res.SkippedOutside,
 		Uncertain:         res.Uncertain, Participants: res.Participants,
+		NoiseReported: res.NoiseReported, TypicalNoiseDB: res.TypicalNoiseDB,
 	}, nil
 }

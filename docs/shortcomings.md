@@ -332,6 +332,13 @@ with somebody else's message sent within five seconds on either side of each.
 **Direction of error: optimistic.** Schedule about as much traffic as the real
 network carries before comparing the two.
 
+Nor does it say how noisy each place is, except where the source does. A
+CoreScope's observers report their own noise floor and are given it, and with
+five or more of them the rest are given the middle one. That is a guess for each
+of those nodes, and the real spread is wide: across 396 Italian stations at
+62.5 kHz the middle one was −109 dBm, a tenth were at −117 or quieter, and a
+tenth at −92 or louder. Put in the measured figure wherever you have it.
+
 ## 2. Measured error we already know about
 
 ### 2.1 The receive chain is held to the published sensitivity

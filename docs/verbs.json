@@ -3677,9 +3677,11 @@
         "records",
         "nodes",
         "skipped_no_position",
-        "uncertain"
+        "uncertain",
+        "noise_reported",
+        "typical_noise_db"
       ],
-      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.",
+      "answers": "`records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. `noise_reported` counts the ones that report their own noise floor, as a CoreScope's observers do, and each is given it. With five or more, every other node is given the middle one of those, `typical_noise_db` over a quiet place; `node.noise` changes any of them. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.",
       "example": {
         "params": {
           "url": "https://map.example.net"
@@ -3702,7 +3704,9 @@
         "records",
         "nodes",
         "skipped_no_position",
-        "uncertain"
+        "uncertain",
+        "noise_reported",
+        "typical_noise_db"
       ],
       "answers": "As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.",
       "example": {

@@ -13,7 +13,7 @@
   import Prop from './Prop.svelte';
   import Split from './Split.svelte';
 
-  type Imp = { URL: string; Kind: string; Records: number; Nodes: number; SkippedNoPosition: number; SkippedOutside: number; Uncertain: number };
+  type Imp = { URL: string; Kind: string; Records: number; Nodes: number; SkippedNoPosition: number; SkippedOutside: number; Uncertain: number; NoiseReported: number; TypicalNoiseDB: number };
   type Job = { id: string; what: string; done: number; total: number; finished: boolean; failed: boolean };
   type From = 'corescope' | 'beacon' | 'file';
   const FROM: [From, string, string][] = [['corescope', 'CoreScope', 'A CoreScope site: its nodes, and the traffic it heard.'], ['beacon', 'Beacon', 'A Beacon server: its nodes and their default scopes.'], ['file', 'A file', 'A list of places: CSV, KML or KMZ from a map, or GPX from a GPS.']];
@@ -61,6 +61,7 @@
       <tr title="They gave no position, so there is nowhere to put them."><td>No position</td><td>{shown.SkippedNoPosition}</td></tr>
       <tr title="They stand outside the study area and its margin."><td>Outside the area</td><td>{shown.SkippedOutside}</td></tr>
       <tr title="Brought in and marked, and their results say so."><td>Rough position</td><td>{shown.Uncertain}</td></tr>
+      {#if shown.NoiseReported}<tr title="These report how noisy it is where they stand, and are given that.{shown.TypicalNoiseDB ? ` The rest are given the middle one of them, ${shown.TypicalNoiseDB} dB above a quiet place.` : ''} Noise floor, on a node's radio, changes it."><td>Noise floor known</td><td>{shown.NoiseReported}</td></tr>{/if}
       <tr><td>{from === 'file' ? 'In the file' : 'On the site'}</td><td>{shown.Records}</td></tr>
     </tbody>
   </table>

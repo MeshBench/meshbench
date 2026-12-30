@@ -244,6 +244,9 @@ type Import struct {
 	SkippedOutside    int
 	Uncertain         int
 	Participants      int
+	// NoiseReported is how many report the noise where they stand.
+	NoiseReported  int
+	TypicalNoiseDB float64
 }
 
 // Observed is one reception on the real network.
