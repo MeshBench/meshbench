@@ -188,6 +188,21 @@ func TestDuplicateNamesAreMadeUnique(t *testing.T) {
 	}
 }
 
+// Names that differ only in what a folder cannot spell would share one folder,
+// and the second node would never start.
+func TestNamesThatShareAFolderAreMadeUnique(t *testing.T) {
+	res, err := scenario.Import([]provider.NodeRecord{
+		{Name: "Hill 1", PublicKey: "aaaaaaaabbbb", HasPosition: true, Lat: 56.7, Lon: -3.9},
+		{Name: "Hill/1", PublicKey: "ccccccccdddd", HasPosition: true, Lat: 56.8, Lon: -3.8},
+	}, importOpts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, b := res.Nodes[0].Node.Name, res.Nodes[1].Node.Name; a != "Hill 1" || b != "Hill/1-cccccccc" {
+		t.Errorf("imported as %q and %q", a, b)
+	}
+}
+
 // An unknown role becomes a repeater rather than stopping the import: it
 // transmits, so it is accounted for in everyone else's interference rather than
 // being silently absent from it.

@@ -387,6 +387,10 @@ Espressif's QEMU fork at -35.
 ### Fixed
 - **The comparison with the real network used the weaker direction of a link for both.**
   Each reception is now compared with its own direction
+- **One node that would not start left every other node untold.** The rest ran
+  with no name, clock or regions, so they dropped every scoped message
+- **Two imported nodes whose names differ only in punctuation both start.** They
+  shared one folder, and the second was refused
 - **A repeater somewhere loud measures its noise floor right.** It started up
   before it was told the level of its channel, and stuck near -120 dBm
 - **Both RF modes lose the same packets to damage before the data.** Waveform

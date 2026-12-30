@@ -101,7 +101,7 @@ func Merge(existing, incoming []Node, s MergeStrategy) []Node {
 	// from — two nodes sharing a name are indistinguishable in every ledger.
 	names := map[string]bool{}
 	for _, n := range out {
-		names[strings.ToLower(n.Name)] = true
+		names[nameKey(n.Name)] = true
 	}
 	for _, n := range incoming {
 		if at, ok := byKey[mergeKey(n)]; ok {
@@ -110,10 +110,10 @@ func Merge(existing, incoming []Node, s MergeStrategy) []Node {
 			}
 			continue
 		}
-		if names[strings.ToLower(n.Name)] {
+		if names[nameKey(n.Name)] {
 			n.Name = uniqueName(n.Name, n.PublicKey, names)
 		}
-		names[strings.ToLower(n.Name)] = true
+		names[nameKey(n.Name)] = true
 		byKey[mergeKey(n)] = len(out)
 		out = append(out, n)
 	}
