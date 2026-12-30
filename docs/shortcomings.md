@@ -635,7 +635,7 @@ computer's own name. One node is on the computer's Bluetooth at a time.
 
 ## 4. Things that are right but narrowly
 
-### 4.1 Some of what the firmware reads needs a newer chip model
+### 4.1 A build downloaded before 30 December 2026 reads less
 
 MeshBench decides time on air from the settings a node's chip reports, its
 header, CRC and low data rate settings included. Two radios that set those
@@ -643,10 +643,12 @@ differently cannot read each other. A receiver expecting no header is taken to
 have been told the right length.
 
 The firmware's noise floor is the power in its channel, from version 1.11 of the
-chip model's interface. **The emulators in v3.0.0-alpha.2 carry 1.10.** With that,
-or a native build from before it, a node reads a quiet channel's noise whatever is
-around it, and does not say when its header, CRC or low data rate settings change.
-An ESP32 is also not told how strong a packet was, or that one failed.
+chip model's interface. The emulators carry it, and so do the native builds of
+MeshCore 1.19.0. **A native build of an older MeshCore, or one downloaded before
+30 December 2026, does not.** It reads a quiet channel's noise whatever is around
+it, and does not say when its header, CRC or low data rate settings change.
+Delete a 1.19.0 build on the Firmware page and download it again to get the
+newer one.
 
 A node on another frequency is given the difference in free-space loss, and not a
 new path over the ground.
