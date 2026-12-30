@@ -5,7 +5,7 @@
   import { B } from './api';
   import { D, toast } from './store.svelte';
 
-  type Boot = { set_name: boolean; set_position: boolean; set_clock: boolean; set_radio: boolean; region_from_area: boolean; default_scope: boolean; advert_minutes: number; flood_max_advert: number; path_hash_mode: number; comp_path_hash_mode: number; loop_detect: string; cad: string; extra: string };
+  type Boot = { set_name: boolean; set_position: boolean; set_clock: boolean; set_radio: boolean; region_from_area: boolean; default_scope: boolean; advert_minutes: number; stagger_ms: number; flood_max_advert: number; path_hash_mode: number; comp_path_hash_mode: number; loop_detect: string; cad: string; extra: string };
   let v = $state<Boot | null>(null), said = $state(''), sending = $state(false);
   let area = $state('');
   const running = $derived(D.nodes.filter(n => n.state === 'running').length);
@@ -51,6 +51,8 @@
     <span class="num"><input type="number" min="0" max="64" aria-label="How far adverts are passed on, in hops" value={v.flood_max_advert} onchange={e => set({ flood_max_advert: Number(e.currentTarget.value) })} /> hops</span></div>
   <div class="set"><div><b>How often a node adverts</b><small class="tell">MeshCore takes 60 to 240 minutes. Never is its own default.</small></div>
     <select aria-label="How often a node adverts" value={String(v.advert_minutes)} onchange={e => set({ advert_minutes: Number(e.currentTarget.value) })}>{#each [...new Set([0, 60, 90, 120, 180, 240, v.advert_minutes])].sort((a, b) => a - b) as m}<option value={String(m)}>{m ? `Every ${m} minutes` : 'Never'}</option>{/each}</select></div>
+  <div class="set"><div><b>Spread of starts</b><small class="tell">Each node starts at its own moment within this time, so they do not all send together. 0 starts them at once.</small></div>
+    <span class="num"><input type="number" min="0" max="120" step="1" aria-label="Spread of starts, in seconds" value={v.stagger_ms / 1000} onchange={e => set({ stagger_ms: Math.round(Number(e.currentTarget.value) * 1000) })} /> s</span></div>
   <div class="set"><div><b>Path hash, repeaters</b><small class="tell">How much of each repeater's key a path carries. Longer tells repeaters apart, and takes more air.</small></div>
     <select aria-label="Path hash, repeaters" value={String(v.path_hash_mode)} onchange={e => set({ path_hash_mode: Number(e.currentTarget.value) })}>{#each HASH as [m, l]}<option value={String(m)}>{l}</option>{/each}</select></div>
   <div class="set"><div><b>Path hash, companions</b><small class="tell">What messages use: whoever sends one decides for every hop.</small></div>

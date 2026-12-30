@@ -35,6 +35,7 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 	// the network that was asked for; if that one has gone, so has the reason
 	// to attach to anything.
 	eng, nodes := s.eng, s.nodes
+	eng.BootSpreadMs = uint32(s.provisioning().StaggerMs)
 	s.startedFor = weak.Make(eng)
 	go func() {
 		ctx := context.Background()

@@ -140,7 +140,7 @@ the runner already rebuilds the scenario per arm.
 |---|---|---|
 | Antenna height | any node set | the largest single factor after terrain |
 | Nodes enabled | any node set | resilience: what does this mesh do with Ben Vrackie switched off? |
-| Boot stagger | engine | whether every node's advert timer fires on the same millisecond |
+| Boot stagger (`stagger_ms`) | engine | whether every node's advert timer fires on the same millisecond |
 
 ### The schedule
 

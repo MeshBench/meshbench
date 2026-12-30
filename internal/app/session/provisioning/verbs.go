@@ -20,6 +20,14 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 
 	st.Handle("provisioning.set", func(w *state.World, p any) (any, error) {
 		pr := s.Provisioning()
+		if _, asked := session.NamedNum(p, "advert_hops"); asked {
+			return nil, session.BadParams("MeshCore has no advert.hops setting: flood_max_advert is the limit it has")
+		}
+		stagger, err := session.NamedNumInRange("provisioning.set", "stagger_ms", p,
+			float64(pr.StaggerMs), 0, session.MaxStaggerMs)
+		if err != nil {
+			return nil, err
+		}
 		for name, set := range map[string]func(bool){
 			"set_name":         func(v bool) { pr.SetName = v },
 			"set_position":     func(v bool) { pr.SetPosition = v },
@@ -32,15 +40,10 @@ func registerProvisioningSettings(st *state.Store, s *session.Sim) {
 				set(v)
 			}
 		}
-		if v, ok := session.NamedNum(p, "advert_hops"); ok {
-			pr.AdvertHops = int(v)
-		}
 		if v, ok := session.NamedNum(p, "advert_minutes"); ok {
 			pr.AdvertMinutes = int(v)
 		}
-		if v, ok := session.NamedNum(p, "stagger_ms"); ok {
-			pr.StaggerMs = int(v)
-		}
+		pr.StaggerMs = int(stagger)
 		if v, ok := session.NamedNum(p, "flood_max_advert"); ok {
 			pr.FloodMaxAdvert = int(v)
 		}

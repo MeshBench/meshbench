@@ -249,7 +249,7 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// the pile-up.
 		off := uint32(0)
 		if e.StaggerBoot && only == "" {
-			off = bootOffsetMs(seed, i)
+			off = bootOffsetMs(seed, i, e.BootSpreadMs)
 		}
 		// Bounded, like the attach before it. This wait is why a Scotland-sized
 		// run froze the application outright: the node's process had gone, so

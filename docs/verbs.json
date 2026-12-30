@@ -6340,7 +6340,6 @@
         "set_radio",
         "region_from_area",
         "default_scope",
-        "advert_hops",
         "advert_minutes",
         "stagger_ms",
         "flood_max_advert",
@@ -6391,11 +6390,6 @@
           "what": "with region_from_area, make that region the one nodes originate under, over the scenario's own; absent leaves it alone"
         },
         {
-          "name": "advert_hops",
-          "type": "number",
-          "what": "kept and read back, and sent as `set advert.hops`, which no MeshCore release takes; flood_max_advert is the limit the firmware has"
-        },
-        {
           "name": "advert_minutes",
           "type": "number",
           "what": "how often a node says it is there; absent leaves it alone, zero means never, and anything outside 60 to 240 is clamped into that range because the firmware refuses the rest"
@@ -6403,7 +6397,7 @@
         {
           "name": "stagger_ms",
           "type": "number",
-          "what": "kept and read back; nodes start together whatever it says, because nothing staggers a start yet"
+          "what": "the milliseconds node starts are spread over, 0 to 120000, each node's place in it drawn from the seed; absent leaves it alone and zero starts every node together"
         },
         {
           "name": "flood_max_advert",
@@ -6443,7 +6437,6 @@
         "set_radio",
         "region_from_area",
         "default_scope",
-        "advert_hops",
         "advert_minutes",
         "stagger_ms",
         "flood_max_advert",

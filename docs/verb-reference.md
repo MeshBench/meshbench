@@ -6192,7 +6192,7 @@ Read the switches every node is told at boot, which is what decides whether a me
 
 **Takes** nothing.
 
-**Answers** `set_name`, `set_position`, `set_clock`, `set_radio`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra`. The settings themselves, unwrapped. A zero or an empty string is not a value sent to the firmware but a firmware default left alone, and `path_hash_mode` and `comp_path_hash_mode` say the same thing with -1.
+**Answers** `set_name`, `set_position`, `set_clock`, `set_radio`, `region_from_area`, `default_scope`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra`. The settings themselves, unwrapped. A zero or an empty string is not a value sent to the firmware but a firmware default left alone, and `path_hash_mode` and `comp_path_hash_mode` say the same thing with -1.
 
 **Example** - read what the next start will send
 
@@ -6218,9 +6218,8 @@ Change what a future run tells its nodes, a switch at a time, leaving every sett
 | `set_radio` | bool | optional | put each node on the network's radio settings; absent leaves it alone, and off leaves whatever its firmware has |
 | `region_from_area` | bool | optional | define a transport region named after the first study area, in one lower-case word, on every node that transmits; absent leaves it alone, and with no study area nothing is sent |
 | `default_scope` | bool | optional | with region_from_area, make that region the one nodes originate under, over the scenario's own; absent leaves it alone |
-| `advert_hops` | number | optional | kept and read back, and sent as `set advert.hops`, which no MeshCore release takes; flood_max_advert is the limit the firmware has |
 | `advert_minutes` | number | optional | how often a node says it is there; absent leaves it alone, zero means never, and anything outside 60 to 240 is clamped into that range because the firmware refuses the rest |
-| `stagger_ms` | number | optional | kept and read back; nodes start together whatever it says, because nothing staggers a start yet |
+| `stagger_ms` | number | optional | the milliseconds node starts are spread over, 0 to 120000, each node's place in it drawn from the seed; absent leaves it alone and zero starts every node together |
 | `flood_max_advert` | number | optional | how far an advert is relayed; absent leaves it alone and zero leaves the firmware's own limit |
 | `path_hash_mode` | number | optional | the repeaters' path-hash mode; absent leaves it alone and negative says nothing to the firmware |
 | `comp_path_hash_mode` | number | optional | the companions' own, which is a different question from the repeaters'; absent leaves it alone and negative falls back to path_hash_mode |
@@ -6228,7 +6227,7 @@ Change what a future run tells its nodes, a switch at a time, leaving every sett
 | `cad` | string | optional | the firmware's CAD mode, `on` or `off`, sent only to nodes that transmit; absent leaves it alone and empty goes back to the firmware's own |
 | `extra` | string | optional | further console lines, one per line, sent after the rest and unchecked; absent leaves it alone and empty sends none |
 
-**Answers** `set_name`, `set_position`, `set_clock`, `set_radio`, `region_from_area`, `default_scope`, `advert_hops`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra`. Every setting comes back, the same shape as `provisioning.get`, so one call both changes and reads. Nothing reaches a node that is already running: this is what the next start sends, and `provisioning.apply` is what changes a mesh that is up.
+**Answers** `set_name`, `set_position`, `set_clock`, `set_radio`, `region_from_area`, `default_scope`, `advert_minutes`, `stagger_ms`, `flood_max_advert`, `path_hash_mode`, `comp_path_hash_mode`, `loop_detect`, `cad`, `extra`. Every setting comes back, the same shape as `provisioning.get`, so one call both changes and reads. Nothing reaches a node that is already running: this is what the next start sends, and `provisioning.apply` is what changes a mesh that is up.
 
 **Example** - make the mesh advertise, and let adverts cross a country
 
