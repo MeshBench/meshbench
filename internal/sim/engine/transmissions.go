@@ -46,9 +46,17 @@ func (e *Engine) completeTransmissions(now uint32) error {
 				minStart = s.startMs
 			}
 		}
-		kept := e.recent[:0]
+		reach := minStart
+		// And whatever overlapped one of those: it may have had a receiver
+		// one of them wanted.
 		for _, r := range e.recent {
 			if r.endMs > minStart {
+				reach = min(reach, r.startMs)
+			}
+		}
+		kept := e.recent[:0]
+		for _, r := range e.recent {
+			if r.endMs > reach {
 				kept = append(kept, r)
 			}
 		}
@@ -174,12 +182,12 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		// able to watch a channel your own nodes are not on is the point of
 		// having one.
 		rxPHY := e.phyAt(dst)
-		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
+		if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, src) {
 			e.notOffered(t, src, dst, fmt.Sprintf(
 				"tuned elsewhere: it is on %.3f MHz SF%d BW%.0f CR4/%d and this is "+
-					"%.3f MHz SF%d BW%.0f CR4/%d",
+					"%.3f MHz SF%d BW%.0f CR4/%d, %.1f kHz apart",
 				rxPHY.freqMHz, rxPHY.sf, rxPHY.bandwidthHz, rxPHY.codingRate+4,
-				txPHY.freqMHz, txPHY.sf, txPHY.bandwidthHz, txPHY.codingRate+4))
+				txPHY.freqMHz, txPHY.sf, txPHY.bandwidthHz, txPHY.codingRate+4, math.Abs(e.offsetHz(src, dst))/1000))
 			continue
 		}
 		// The hybrid: a receiver flagged TrueRF gets the waveform judge even
@@ -190,14 +198,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				continue
 			}
 		}
-		noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-		// The emitter fleet's contribution, through the same terrain. This is
-		// the per-receiver floor: a node beside a paging mast lives on a
-		// different noise floor from one on a quiet hill.
-		if extra := e.emitterNoiseAt(i); !math.IsInf(extra, -1) {
-			noiseDBm = addDBm(noiseDBm, extra)
-		}
-		required := requiredSNRdB(txPHY.sf)
+		noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, txPHY.bandwidthHz))
 
 		loss, ok := e.pathLoss(t.from, i)
 		if !ok {
@@ -208,18 +209,10 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			continue
 		}
 
-		rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-		// The noise floor fluctuates run to run, so a link within a couple of
-		// dB of threshold decodes one seed and misses the next - which is the
-		// whole reason a sweep repeats an arm over several seeds and reads the
-		// spread. Without a draw here the calculated path was a pure function
-		// of geometry: every seed produced the identical run, rx_spread was
-		// structurally zero, and the number every experiment delta is measured
-		// against could never be observed (#671). The waveform path already
-		// draws its receiver noise per packet-receiver pair; this gives the
-		// calculated path the same stochasticity at the decision, no waveform.
-		noiseDBm += thermalNoiseSigmaDB *
-			dsp.Philox{Seed: e.Config.Seed}.NormalAt(t.packetID*0x9E3779B97F4A7C15+uint64(i))
+		rxDBm := e.arrivesDBm(nodes, t, i, loss)
+		// Seeded per packet and receiver, so runs repeat and seeds differ.
+		required, lockable := neededSNRdB(txPHY, len(t.frame),
+			dsp.Philox{Seed: e.Config.Seed}.NormalAt(t.packetID*0x9E3779B97F4A7C15+uint64(i)))
 		snr := rxDBm - noiseDBm
 
 		// Interference from anything else that was on the air during this
@@ -234,17 +227,18 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if other.endMs <= t.startMs || other.startMs >= t.endMs {
 				continue
 			}
-			// Energy on another channel is not interference. Adding it would
-			// make a mesh on a second preset degrade the first one, which is
-			// the opposite of why an operator splits them.
-			if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
+			// Another channel's energy counts for what gets into this one.
+			otherPHY := e.phyAt(nodes[other.from])
+			less, _ := asInterference(otherPHY, txPHY)
+			if !e.damageOf(i, t, []hit{{span: span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}}}, txPHY).fatal {
 				continue
 			}
 			ol, ok := e.pathLoss(other.from, i)
 			if !ok {
 				continue
 			}
-			p := e.rxPowerDBm(nodes, other.from, i, ol)
+			p := e.arrivesDBm(nodes, other, i, ol)
+			p += e.clippedByDB(p-lossIntoChannel(otherPHY, txPHY)) - less
 			interferenceDBm = addDBm(interferenceDBm, p)
 		}
 
@@ -275,10 +269,14 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 
 		// What a collision destroyed on the way through, for a packet that
 		// won the demodulator in the first place.
-		damaged, headerDamaged, repaired, survives := 0.0, 0.0, 0, true
+		dmg, burst := damage{}, ""
 		if !deaf && held == "" {
-			damaged, headerDamaged = e.corruptedSymbols(i, t, rxDBm, concurrent, nodes, txPHY)
-			repaired, survives = survivesCorruption(damaged, txPHY.codingRate)
+			collided := e.uncapturedSpans(i, t, rxDBm, concurrent, nodes, txPHY)
+			bursts, by := e.burstHits(i, t, txPHY.sf, rxDBm, noiseDBm)
+			dmg = e.damageOf(i, t, append(bursts, collided...), txPHY)
+			if dmg.fatal && by != "" && !e.damageOf(i, t, collided, txPHY).fatal {
+				burst = by
+			}
 		}
 
 		// What the modem would have said, as against what the arithmetic
@@ -289,12 +287,13 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		rec := capture.Reception{
 			PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
 			RSSIdBm: dsp.ReportRSSIdBm(rxDBm), SNRdB: reported,
-			Offered: rxDBm > noiseDBm-10,
+			Offered: snr > dsp.TraceSNRdB(txPHY.sf),
 		}
 		if e.refuses(dst, txPHY) {
 			e.refuse(t, src, dst, txPHY, rec.Offered && !deaf && held == "")
 			continue
 		}
+		misread, misreadAs := e.misread(dst, txPHY)
 		switch {
 		case !rec.Offered:
 			rec.Outcome = capture.OutOfRange
@@ -331,28 +330,20 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
 				SNRdB: reported, Frame: t.frame, Class: ClassReceiverBusy,
 				Detail: busyDemodulatorDetail(held)})
-		case held == "" && effective >= required && !survives:
+		case held == "" && effective >= required && dmg.fatal:
 			// It locked, it led every interferer on average, and something
 			// still landed on its symbols. Waveform mode reaches this verdict
 			// through the demodulator; here it is the interleaver's own
 			// guarantee applied to the overlap the timing actually produced.
 			rec.Outcome = capture.NotDemodulated
-			rec.Demod = headerSurvives(headerDamaged)
-			why := fmt.Sprintf(
-				"decoded its header, then %.0f symbol(s) were destroyed by a collision "+
-					"it could not capture over; beyond what CR 4/%d can repair",
-				damaged, txPHY.codingRate+4)
-			if !rec.Demod {
-				why = fmt.Sprintf(
-					"locked on, then %.0f of its 8 header symbols were destroyed by a collision "+
-						"it could not capture over; beyond what the header's CR 4/8 can repair",
-					headerDamaged)
-			}
+			rec.Demod = !dmg.headerLost
+			why, class := damageDetail(dmg, txPHY.codingRate, burst)
 			e.record(Event{AtMs: t.endMs, Kind: "miss", From: src.specRef().Name, To: dst.specRef().Name,
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
-				SNRdB: reported, Frame: t.frame, Class: ClassCollision, Detail: why})
+				SNRdB: reported, Frame: t.frame, Class: class, Detail: why})
 			if dst.Firmware != nil {
-				if err := dst.Firmware.Bridge.DeliverFailed(t.frame, failureOf(rec.Demod)); err != nil {
+				how := txPHY.failureOf(rec.Demod)
+				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, how), how); err != nil {
 					e.Ledger.Record(rec)
 					e.captureWrite(t, src, dst, txPHY, rec)
 					return fmt.Errorf("engine: deliver failed frame to %s: %w", dst.specRef().Name, err)
@@ -365,19 +356,27 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// and counting it as nearly-decoded would overstate what sensitivity
 			// buys on exactly the crowded mesh where the question is asked.
 			e.sens.note(effective-required, false)
-			why, class := weakMissCause(snr, effective, required, interferenceDBm, e.Config.SF)
+			why, class := weakMissCause(snr, effective, required, interferenceDBm, txPHY.sf)
 			e.record(Event{AtMs: t.endMs, Kind: "miss", From: src.specRef().Name, To: dst.specRef().Name,
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
 				SNRdB: reported, Frame: t.frame, Class: class, Detail: why})
 			// Only while the demodulator is free: one following another frame
 			// has that frame's flags up, and that frame says how it ended.
 			if dst.Firmware != nil && held == "" {
-				why := e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, headerDamaged)
-				if err := dst.Firmware.Bridge.DeliverFailed(t.frame, why); err != nil {
+				why := firmware.FailedNoLock
+				if snr >= lockable {
+					why = e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, dmg)
+				}
+				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, why), why); err != nil {
 					e.Ledger.Record(rec)
 					e.captureWrite(t, src, dst, txPHY, rec)
 					return fmt.Errorf("engine: deliver failed frame to %s: %w", dst.specRef().Name, err)
 				}
+			}
+		case misread != "":
+			rec.Outcome, rec.Demod = capture.NotDemodulated, misreadAs != firmware.FailedHeader
+			if err := e.missMisread(t, src, dst, rec, misread, misreadAs); err != nil {
+				return err
 			}
 		default:
 			rec.Demod, rec.CRCOK, rec.FirmwareSaw = true, true, true
@@ -409,7 +408,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if !first {
 				detail = "already had this message; the relay cost airtime and reached nobody new"
 			}
-			if repaired > 0 {
+			if repaired := dmg.repaired(); repaired > 0 {
 				detail = fmt.Sprintf("%d symbol(s) lost to a collision and repaired by FEC; ",
 					repaired) + detail
 			}
@@ -478,6 +477,7 @@ func (e *Engine) startTransmission(from int, frame []byte, now uint32) {
 	e.packet++
 	id := e.packet
 	t := transmission{
+		lost: &lostLocks{},
 		from: from, packetID: id, frame: frame, payload: payloadID(frame),
 		startMs: now, endMs: now + uint32(airtime),
 	}

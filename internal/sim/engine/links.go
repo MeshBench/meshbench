@@ -100,9 +100,10 @@ func (e *Engine) pathLoss(a, b int) (float64, bool) {
 	bestRx := bestTx + bestGainDBi(from) + bestGainDBi(to) - fspl - bulge
 	// The quieter of the two receivers. This is a cull, so the question is
 	// whether *either* end could hear the other: taking the worse figure would
-	// discard a pair the better receiver can close.
+	// discard a pair the better receiver can close. A noisy site is left out, so
+	// that changing one keeps every loss already measured.
 	noise := dsp.NoiseFloorDBm(e.phyOf(&from).bandwidthHz,
-		math.Min(e.noiseFigOf(&from), e.noiseFigOf(&to)))
+		math.Min(e.ownNoiseFigOf(&from), e.ownNoiseFigOf(&to)))
 	if bestRx < noise-30 {
 		e.mu.Lock()
 		excess := e.Config.ExcessPathLossDB
@@ -359,7 +360,7 @@ func (e *Engine) WarmLinks(ctx context.Context, progress func(done, total int)) 
 func (e *Engine) InvalidateLinks() {
 	e.mu.Lock()
 	e.linkCache = map[[2]int]float64{}
-	e.emitterNoise = map[int]float64{}
+	e.emitterNoise = map[int]emitterView{}
 	e.mu.Unlock()
 	// Whatever moved took its look angles with it, and this cache cannot know
 	// which node it was either.
@@ -432,5 +433,5 @@ func (e *Engine) SetPinnedLinks(pins []scenario.PinnedLink) {
 	for i, n := range e.nodes {
 		e.resolvePins(i, n.specRef().Name)
 	}
-	e.emitterNoise = map[int]float64{}
+	e.emitterNoise = map[int]emitterView{}
 }

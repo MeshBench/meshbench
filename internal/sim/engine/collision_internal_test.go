@@ -12,32 +12,40 @@ import (
 // pinning to the guarantee's own wording: one destroyed symbol costs every
 // codeword in its block exactly one bit, and Hamming corrects one bit at CR
 // 4/7 and 4/8, detects at 4/6 and does nothing at 4/5.
-func TestSurvivesCorruptionFollowsTheInterleaver(t *testing.T) {
+func TestDamageFollowsTheInterleaver(t *testing.T) {
+	const all = ^uint64(0)
+	at := func(cr int) phy { return phy{sf: 8, bandwidthHz: 62_500, codingRate: cr} }
 	for _, c := range []struct {
-		name    string
-		damaged float64
-		cr      int
-		want    bool
+		name       string
+		cr         int
+		lost       map[int]uint64
+		fatal, hdr bool
 	}{
-		{"undamaged survives at 4/5", 0, 1, true},
-		{"undamaged survives at 4/8", 0, 4, true},
-		{"one symbol is one bit per codeword, repairable at 4/7", 1, 3, true},
-		{"one symbol is one bit per codeword, repairable at 4/8", 1, 4, true},
-		{"4/6 only detects, so one symbol is fatal", 1, 2, false},
-		{"4/5 is a bare checksum, so one symbol is fatal", 1, 1, false},
-		{"two symbols put two bits in a codeword: nothing repairs that", 2, 4, false},
-		{"a long burst is hopeless however good the code", 40, 4, false},
+		{"nothing lost", 1, nil, false, false},
+		{"one symbol, repaired at 4/7", 3, map[int]uint64{20: all}, false, false},
+		{"one symbol, repaired at 4/8", 4, map[int]uint64{20: all}, false, false},
+		{"one symbol, not repaired at 4/6", 2, map[int]uint64{20: all}, true, false},
+		{"one symbol, not repaired at 4/5", 1, map[int]uint64{20: all}, true, false},
+		{"the parity symbol at 4/5", 1, map[int]uint64{22: all}, false, false},
+		{"all four parity symbols at 4/8", 4, map[int]uint64{20: all, 21: all, 22: all, 23: all}, false, false},
+		{"two symbols of one block", 4, map[int]uint64{16: all, 17: all}, true, false},
+		{"two symbols either side of a block's end", 4, map[int]uint64{15: all, 16: all}, false, false},
+		{"one in each of six blocks", 4, map[int]uint64{3: all, 9: all, 17: all, 25: all, 33: all, 41: all}, false, false},
+		{"two in one block with different bits wrong", 4, map[int]uint64{16: 0x0f, 17: 0x70}, false, false},
+		{"the header, which is always at 4/8", 1, map[int]uint64{2: all}, false, false},
+		{"two of the header's", 1, map[int]uint64{2: all, 3: all}, true, true},
+		{"two of the header's block, past the header", 4, map[int]uint64{2: 1 << 3, 3: 1 << 2}, true, false},
+		{"a needed symbol of the preamble", 1, map[int]uint64{-6: all}, true, false},
+		{"a symbol of the sync word", 4, map[int]uint64{syncB: all}, true, false},
+		{"one of the two downchirps", 1, map[int]uint64{downchirp1: all}, false, false},
+		{"both downchirps", 4, map[int]uint64{downchirp1: all, downchirp2: all}, true, false},
+		{"two in the padding of the last block", 4, map[int]uint64{88: 1 << 7, 89: 1 << 7}, false, false},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			repaired, ok := survivesCorruption(c.damaged, c.cr)
-			if ok != c.want {
-				t.Fatalf("survivesCorruption(%v, CR 4/%d) = %v, want %v",
-					c.damaged, c.cr+4, ok, c.want)
-			}
-			if ok && c.damaged > 0 && repaired == 0 {
-				t.Fatal("a repaired packet should report the repair; silence is a bug")
-			}
-		})
+		// 40 bytes and a CRC: 83 codewords after the first block, 3 in the last.
+		d := damageFrom(c.lost, 40, at(c.cr))
+		if d.fatal != c.fatal || d.headerLost != c.hdr {
+			t.Errorf("%s: fatal %v, header lost %v", c.name, d.fatal, d.headerLost)
+		}
 	}
 }
 
@@ -58,7 +66,7 @@ func TestCaptureThresholdMatchesTheDemodulator(t *testing.T) {
 		seed = 4417
 	)
 	p := phy{sf: sf, bandwidthHz: bw, codingRate: cr}
-	params := loraParams(p)
+	params := p.loraParams(0)
 
 	frame := make([]byte, 24)
 	for i := range frame {
@@ -99,18 +107,9 @@ func TestCaptureThresholdMatchesTheDemodulator(t *testing.T) {
 		"the calculated path requires %d dB, as real hardware does",
 		measured, len(offsets), captureThresholdDB)
 
-	// Our chain captures from far less of a lead than a real radio needs, and
-	// that is the expected answer rather than a failure: it has no oscillator
-	// error, no AGC transient and no quantisation, so two clean tones in an FFT
-	// are separated by whichever is larger. Six decibels is the hardware
-	// figure, and the calculated path deliberately uses the hardware one - a
-	// simulator that captured as easily as its own idealised DSP would let a
-	// packet survive collisions that kill it on the bench.
-	//
-	// So the guard is the relationship, not the value. The constant must stay
-	// conservative: if the receive chain ever needs *more* lead than real
-	// hardware, the calculated path is the optimistic one and this stops being
-	// a safe assumption.
+	// Our chain has no oscillator error and no quantisation, so it needs less
+	// of a lead than a real radio. The constant is the radio's, and has to stay
+	// above ours.
 	if measured > float64(captureThresholdDB) {
 		t.Fatalf("our receive chain needs %.1f dB of lead to capture but the "+
 			"calculated path assumes %d dB is enough: the fast twin is now more "+
@@ -147,9 +146,7 @@ func decodesThrough(t *testing.T, want, interferer []byte, p phy,
 	if !locked {
 		return false
 	}
-	if sync.CFOBins != 0 {
-		dsp.CorrectCFO(sum, p.sf, sync.CFOBins)
-	}
+	sync.Correct(sum, p.sf)
 	d := dsp.Demodulator{SF: p.sf}
 	n := dsp.SamplesPerSymbol(p.sf)
 	scratch := make([]complex128, n)

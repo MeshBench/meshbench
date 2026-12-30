@@ -7,7 +7,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
-func frameInNoise(t *testing.T, sf, offsetSamples, cfoBins int, snrDB float64) ([]complex128, dsp.FrameLayout, int) {
+func frameInNoise(t *testing.T, sf, offsetSamples int, cfoBins, snrDB float64) ([]complex128, dsp.FrameLayout, int) {
 	t.Helper()
 	a, b := dsp.StandardSync(sf)
 	layout := dsp.FrameLayout{SF: sf, Preamble: 16, SyncA: a, SyncB: b}
@@ -19,7 +19,7 @@ func frameInNoise(t *testing.T, sf, offsetSamples, cfoBins int, snrDB float64) (
 
 	if cfoBins != 0 {
 		n := dsp.SamplesPerSymbol(sf)
-		step := 2 * math.Pi * float64(cfoBins) / float64(n)
+		step := 2 * math.Pi * cfoBins / float64(n)
 		for i := range frame {
 			s, c := math.Sincos(step * float64(i))
 			frame[i] *= complex(c, s)
@@ -38,7 +38,7 @@ func frameInNoise(t *testing.T, sf, offsetSamples, cfoBins int, snrDB float64) (
 // clean signal - and report where the data starts, to within a couple of
 // samples of the truth the test kept to itself.
 func TestDetectFindsAnUnalignedFrame(t *testing.T) {
-	for _, sf := range []int{7, 9, 11} {
+	for _, sf := range []int{5, 6, 7, 9, 11} {
 		for _, off := range []int{0, 1, 137, 1000, 2049} {
 			buf, layout, trueStart := frameInNoise(t, sf, off, 0, 20)
 			s, ok := dsp.Detect(buf, layout)
@@ -59,7 +59,7 @@ func TestDetectFindsAnUnalignedFrame(t *testing.T) {
 // downchirps are the second equation that separates the two.
 func TestDetectSeparatesCFOFromTiming(t *testing.T) {
 	for _, cfo := range []int{-3, -1, 1, 4} {
-		buf, layout, trueStart := frameInNoise(t, 9, 300, cfo, 20)
+		buf, layout, trueStart := frameInNoise(t, 9, 300, float64(cfo), 20)
 		s, ok := dsp.Detect(buf, layout)
 		if !ok {
 			t.Fatalf("cfo %d: no frame found", cfo)
@@ -87,12 +87,12 @@ func TestDetectRefusesPureNoise(t *testing.T) {
 // enough to hand to the demodulator, not merely to report.
 func TestCorrectCFORestoresTheSymbols(t *testing.T) {
 	sf, cfo := 8, 3
-	buf, layout, _ := frameInNoise(t, sf, 512, cfo, 25)
+	buf, layout, _ := frameInNoise(t, sf, 512, float64(cfo), 25)
 	s, ok := dsp.Detect(buf, layout)
 	if !ok {
 		t.Fatal("no lock")
 	}
-	dsp.CorrectCFO(buf, sf, s.CFOBins)
+	s.Correct(buf, sf)
 	d := dsp.Demodulator{SF: sf}
 	n := dsp.SamplesPerSymbol(sf)
 	for i := 0; i < 24; i++ {
@@ -108,7 +108,13 @@ func TestCorrectCFORestoresTheSymbols(t *testing.T) {
 // CAD says busy over a preamble and quiet over noise - the chip's detector,
 // several dB below the decode floor.
 func TestCADBusy(t *testing.T) {
-	sf := 9
+	for _, sf := range []int{5, 6, 9} {
+		cadBusyAt(t, sf)
+	}
+}
+
+func cadBusyAt(t *testing.T, sf int) {
+	t.Helper()
 	n := dsp.SamplesPerSymbol(sf)
 	m := dsp.Modulator{SF: sf}
 
@@ -124,5 +130,43 @@ func TestCADBusy(t *testing.T) {
 	dsp.Philox{Seed: 78}.AddAWGN(chirp, noise, 0)
 	if !dsp.CADBusy(chirp, sf) {
 		t.Fatal("CAD missed a preamble at the demodulation floor")
+	}
+}
+
+// A crystal is never out by a whole number of bins. What is left over spreads
+// every symbol across two of them unless it is measured and taken out too.
+func TestAFractionOfABinIsTakenOut(t *testing.T) {
+	const sf = 10
+	for _, off := range []float64{0, 0.25, 0.48, 20.48, -20.5, 102.4} {
+		buf, layout, trueStart := frameInNoise(t, sf, 300, off, -11)
+		s, ok := dsp.Detect(buf, layout)
+		if !ok {
+			t.Errorf("%.2f bins out: no lock", off)
+			continue
+		}
+		if s.DataStart != trueStart {
+			t.Errorf("%.2f bins out: data start off by %d samples", off, s.DataStart-trueStart)
+		}
+		if got := float64(s.CFOBins) + s.CFOFraction; math.Abs(got-off) > 0.05 {
+			t.Errorf("%.2f bins out: measured %.2f", off, got)
+		}
+	}
+}
+
+// SF5 has 32 values, fewer than the sync word can ask for. Every word is still
+// found, and none runs off the end.
+func TestEverySyncWordFitsTheFastestFactors(t *testing.T) {
+	for _, sf := range []int{5, 6, 7} {
+		for hi := range uint16(16) {
+			for lo := range uint16(16) {
+				a, b := dsp.SyncSymbols(hi<<12|4<<8|lo<<4|4, sf)
+				layout := dsp.FrameLayout{SF: sf, Preamble: 16, SyncA: a, SyncB: b}
+				iq := layout.FrameSamples([]int{1, 2, 3, 4, 5, 6, 7, 8})
+				s, ok := dsp.Detect(iq, layout)
+				if !ok || s.DataStart != layout.DataStart() {
+					t.Fatalf("SF%d, sync word %x%x: found %v at %d, want %d", sf, hi, lo, ok, s.DataStart, layout.DataStart())
+				}
+			}
+		}
 	}
 }

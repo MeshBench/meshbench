@@ -200,9 +200,11 @@ type phy struct {
 	syncWord uint16
 	// invertIQ is a radio sending, and listening for, mirrored chirps.
 	invertIQ bool
+	framing  framing
 }
 
-// sameChannel reports whether two radios can hear each other at all.
+// sameChannel reports whether two radios are set alike, as far as the air goes.
+// Whether one hears the other is Engine.hears, which allows for being a little off.
 //
 // Frequency and bandwidth must match; spreading factor too, because LoRa's
 // orthogonality across SFs is the property the whole modulation is sold on — a
@@ -219,8 +221,8 @@ func (a phy) sameChannel(b phy) bool {
 // frames. With different sync words they detect and disturb each other, and
 // receive nothing.
 func (a phy) sameNetwork(b phy) bool {
-	a1, a2 := dsp.SyncSymbols(a.sync())
-	b1, b2 := dsp.SyncSymbols(b.sync())
+	a1, a2 := dsp.SyncSymbols(a.sync(), a.sf)
+	b1, b2 := dsp.SyncSymbols(b.sync(), b.sf)
 	return a1 == b1 && a2 == b2
 }
 
@@ -248,10 +250,21 @@ func (e *Engine) refuses(dst *Node, txPHY phy) bool {
 // every result so far has been given the run-wide figure regardless of what its
 // board profile said.
 func (e *Engine) noiseFigOf(n *scenario.Node) float64 {
+	return e.ownNoiseFigOf(n) + n.SiteNoiseDB
+}
+
+// ownNoiseFigOf is noiseFigOf at a place with no noise of its own.
+func (e *Engine) ownNoiseFigOf(n *scenario.Node) float64 {
 	if n.NoiseFigureDB > 0 {
 		return n.NoiseFigureDB
 	}
 	return e.Config.NoiseFigDB
+}
+
+// noiseAt is the noise in node i's receiver over a bandwidth: its own, and what
+// the interference sources around it add.
+func (e *Engine) noiseAt(i int, n *Node, bandwidthHz float64) float64 {
+	return addDBm(dsp.NoiseFloorDBm(bandwidthHz, e.noiseFigOf(n.specRef())), e.emitterNoiseAt(i))
 }
 
 // phyOf is the modem the network gives a node, falling back to the scenario's defaults for
@@ -278,13 +291,12 @@ func (e *Engine) phyOf(n *scenario.Node) phy {
 	return p
 }
 
-// requiredSNRdB is Semtech's published demodulator floor, which the modem has
-// been measured against to within 1.6 dB (docs/shortcomings.md).
-func requiredSNRdB(sf int) float64 {
-	if v, ok := dsp.RequiredSNRdB[sf]; ok {
-		return v
-	}
-	return -20
+// neededSNRdB is what one receiver needs to decode one frame, and to lock on to
+// it, in the calculated path. luck is a standard normal draw: the same link
+// near its limit decodes one frame and loses the next.
+func neededSNRdB(p phy, frameBytes int, luck float64) (decode, lock float64) {
+	half, spread := dsp.DecodeSNRdB(p.sf, p.codingRate, frameBytes)
+	return half + spread*luck, dsp.PreambleSNRdB(p.sf) + spread*luck
 }
 
 // payloadID identifies a message by its content, across every hop it takes.

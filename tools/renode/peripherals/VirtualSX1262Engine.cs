@@ -18,6 +18,7 @@
 // by both.
 //
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
@@ -47,6 +48,12 @@ namespace Antmicro.Renode.Peripherals.Radio
             this.settle = settle;
             this.femLevel = femLevel;
             this.log = log;
+            // One clock for the firmware and the engine, so a receiver that was
+            // not listening for the whole of a frame has missed it.
+            if(Lockstep && lib.SetStrictReceive != null)
+            {
+                lib.SetStrictReceive(chip, 1);
+            }
         }
 
         // Returns false when there is no engine to join, which is a node that
@@ -124,6 +131,29 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 break;
 
+            case FrameFailed:
+                // One the receiver locked onto and lost: why, then its bytes.
+                if(payload.Length > 1 && lib.DeliverFrameFailed != null)
+                {
+                    var lost = Tail(payload, 1);
+                    lock(chipLock)
+                    {
+                        lib.DeliverFrameFailed(chip, lost, (UIntPtr)lost.Length, payload[0]);
+                    }
+                }
+                break;
+
+            case FrameStarted:
+                // The millisecond a frame's carrier begins, then the frame.
+                if(payload.Length > 4 && TakesStarts)
+                {
+                    lock(chipLock)
+                    {
+                        starts.Enqueue(new KeyValuePair<uint, byte[]>(Get32(payload), Tail(payload, 4)));
+                    }
+                }
+                break;
+
             case TxDone:
                 lock(chipLock)
                 {
@@ -146,24 +176,15 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 break;
 
-            case FrameFailed:
-                // Why it failed, as the chip numbers it, then the frame.
-                if(payload.Length > 1 && lib.DeliverFrameFailed != null)
-                {
-                    var failed = new byte[payload.Length - 1];
-                    Array.Copy(payload, 1, failed, 0, failed.Length);
-                    lock(chipLock)
-                    {
-                        lib.DeliverFrameFailed(chip, failed, (UIntPtr)failed.Length, payload[0]);
-                    }
-                }
-                break;
-
             case ChannelBusy:
                 if(payload.Length >= 1)
                 {
                     lock(chipLock)
                     {
+                        if(payload.Length >= 3 && lib.SetChannelLevel != null)
+                        {
+                            lib.SetChannelLevel(chip, (short)(payload[1] << 8 | payload[2]) / 4f);
+                        }
                         lib.SetChannelBusy(chip, payload[0] != 0 ? 1 : 0);
                     }
                 }
@@ -172,8 +193,7 @@ namespace Antmicro.Renode.Peripherals.Radio
             case Tick:
                 if(payload.Length == 4)
                 {
-                    Advance(((uint)payload[0] << 24) | ((uint)payload[1] << 16) |
-                            ((uint)payload[2] << 8) | payload[3]);
+                    Advance(Get32(payload));
                 }
                 break;
 
@@ -255,6 +275,11 @@ namespace Antmicro.Renode.Peripherals.Radio
             {
                 simMs++;
                 lib.Tick(chip, simMs);
+                while(starts.Count > 0 && starts.Peek().Key <= simMs)
+                {
+                    var frame = starts.Dequeue().Value;
+                    lib.FrameStarted(chip, frame, (UIntPtr)frame.Length);
+                }
                 DrainTx();
             }
             settle();
@@ -364,12 +389,14 @@ namespace Antmicro.Renode.Peripherals.Radio
             if(lib.Minor >= VirtualSX1262Lib.AbiIrqSuppressed)
             {
                 Put32(sb, 43, counters.IrqSuppressed);
-                // What this host takes: the signal before each frame, and the
-                // frames that failed. Then the two clocks. Running free, the chip is ticked on the engine's
+                // What this host takes: the signal before each frame, the
+                // frames that failed, and in lockstep each frame's start. Then
+                // the two clocks. Running free, the chip is ticked on the engine's
                 // time and the CPU on the machine's, which a busy host holds
                 // back: the firmware's timers then stretch against the channel
                 // by however far the second falls behind the first.
-                sb[47] = (byte)(CapSignal | (lib.DeliverFrameFailed != null ? CapFailed : 0));
+                sb[47] = (byte)(CapSignal | (lib.DeliverFrameFailed != null ? CapFailed : 0) |
+                                (TakesStarts ? CapFrameStarted : 0));
                 Put32(sb, 48, (uint)Math.Min(cpuMs(), uint.MaxValue));
                 Put32(sb, 52, simMs);
                 sb[56] = (byte)(Lockstep ? 1 : 0);
@@ -383,7 +410,10 @@ namespace Antmicro.Renode.Peripherals.Radio
                 {
                     sb[47] |= CapNetwork;
                     Put16(sb, length, state.SyncWord);
-                    sb[length + 2] = (byte)(state.InvertIq != 0 ? 1 : 0);
+                    sb[length + 2] = (byte)((state.InvertIq != 0 ? 0x01 : 0) | FramingReported |
+                                            (state.HeaderImplicit != 0 ? 0x04 : 0) |
+                                            (state.CrcOn == 0 ? 0x08 : 0) |
+                                            (state.LowDataRateOptimize != 0 ? 0x10 : 0));
                     length += NetworkTailLength;
                 }
             }
@@ -440,6 +470,18 @@ namespace Antmicro.Renode.Peripherals.Radio
             }
         }
 
+        private static uint Get32(byte[] b)
+        {
+            return ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3];
+        }
+
+        private static byte[] Tail(byte[] b, int from)
+        {
+            var rest = new byte[b.Length - from];
+            Array.Copy(b, from, rest, 0, rest.Length);
+            return rest;
+        }
+
         private static void Put32(byte[] b, int at, uint v)
         {
             b[at] = (byte)(v >> 24);
@@ -472,6 +514,17 @@ namespace Antmicro.Renode.Peripherals.Radio
         public static readonly bool Lockstep =
             Environment.GetEnvironmentVariable("MESHBENCH_RENODE_LOCKSTEP") == "1";
 
+        // Running free, the firmware is not where the engine is when a frame
+        // begins, so only lockstep takes starts.
+        private bool TakesStarts
+        {
+            get { return Lockstep && lib.FrameStarted != null; }
+        }
+
+        // Frames whose carrier begins at a millisecond not reached yet.
+        private readonly Queue<KeyValuePair<uint, byte[]>> starts =
+            new Queue<KeyValuePair<uint, byte[]>>();
+
         private const byte Frame = 0x01;
         private const byte Tick = 0x02;
         private const byte Ack = 0x03;
@@ -479,13 +532,17 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte ChannelBusy = 0x08;
         private const byte RadioStats = 0x09;
         private const byte FrameFailed = 0x0A;
+        private const byte FrameStarted = 0x0B;
         private const byte Signal = 0x0C;
         // Byte 47 of the stats record: this host takes Signal.
         private const byte CapSignal = 0x10;
-        // And FrameFailed, with every reason since ABI 1.8.
+        // FrameFailed, with every reason numbered to ABI 1.8, and FrameStarted.
         private const byte CapFailed = 0x07;
+        private const byte CapFrameStarted = 0x08;
         // And this record ends with the network tail: the sync word, then a
-        // byte whose lowest bit is inverted IQ.
+        // byte of flags. From the lowest: inverted IQ, the rest are filled in,
+        // no header, no CRC, low data rate optimisation.
+        private const byte FramingReported = 0x02;
         private const byte CapNetwork = 0x20;
         private const int NetworkTailLength = 3;
 

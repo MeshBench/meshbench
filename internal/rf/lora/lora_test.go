@@ -12,7 +12,7 @@ import (
 
 func params() []lora.Params {
 	var out []lora.Params
-	for sf := 7; sf <= 12; sf++ {
+	for sf := 5; sf <= 12; sf++ {
 		for cr := 1; cr <= 4; cr++ {
 			for _, ldro := range []bool{false, true} {
 				for _, crc := range []bool{false, true} {
@@ -85,6 +85,9 @@ func TestSymbolCountMatchesRadioLib(t *testing.T) {
 				crcBits = 16
 			}
 			bits := 8*n + crcBits - 4*p.SF + 8 + 20
+			if p.SF < 7 {
+				bits -= 8
+			}
 			if bits < 0 {
 				bits = 0
 			}
@@ -231,6 +234,32 @@ func TestGray(t *testing.T) {
 			diff := lora.Gray(v) ^ lora.Gray(v-1)
 			if diff&(diff-1) != 0 {
 				t.Fatalf("gray adjacency broken between %d and %d", v-1, v)
+			}
+		}
+	}
+}
+
+// A frame with no header is shorter by the header's nibbles, and reads back only
+// where the receiver already knows its length.
+func TestAFrameWithNoHeader(t *testing.T) {
+	msg := []byte("no header in front of this one")
+	for sf := 5; sf <= 12; sf++ {
+		for cr := 1; cr <= 4; cr++ {
+			p := lora.Params{SF: sf, CR: cr, CRC: true, Implicit: true, Length: len(msg)}
+			syms, err := lora.Encode(p, msg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n, _ := lora.SymbolCount(p, len(msg)); n != len(syms) {
+				t.Errorf("SF%d CR%d: %d symbols, counted %d", sf, cr, len(syms), n)
+			}
+			if got, ok, _ := lora.Decode(p, syms); !ok || string(got) != string(msg) {
+				t.Errorf("SF%d CR%d: %q, %v", sf, cr, got, ok)
+			}
+			q := p
+			q.Length--
+			if _, ok, _ := lora.Decode(q, syms); ok {
+				t.Errorf("SF%d CR%d: read with the wrong length", sf, cr)
 			}
 		}
 	}

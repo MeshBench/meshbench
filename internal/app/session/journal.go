@@ -50,7 +50,7 @@ var journalReads = []string{
 	"emu.esp32_half_speed", "node.linux", "node.card",
 	"study.margin", "ui.scale", "ui.keep_above",
 	"job.list", "node.radio", "node.channels", "node.power",
-	"radio.preset",
+	"radio.preset", "node.emitter", "node.noise",
 }
 
 // registerJournal tells the store what not to journal, then registers the verb

@@ -3,6 +3,8 @@ package engine
 import (
 	"math"
 	"testing"
+
+	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
 // Two different SNRs travel with a waveform miss and only one of them decides
@@ -14,13 +16,13 @@ import (
 // the top of the scale sends somebody to check an antenna that is fine.
 func TestTheClassIsDecidedOnTheEstimate(t *testing.T) {
 	const sf = 10
-	need := requiredSNRdB(sf)
+	need := dsp.LimitSNRdB(sf)
 
 	// Well under the floor on the estimate: floor, whatever the demodulator
 	// went on to measure.
 	quiet := wfCandidate{rxDBm: -130, noiseDBm: -130 - (need - 4)}
 	clear := wfResult{interfererDBm: math.Inf(-1)}
-	if got, _ := waveformMissClass(quiet, clear, sf); got != ClassFloor {
+	if got, _ := waveformMissClass(quiet, clear, need); got != ClassFloor {
 		t.Errorf("an estimate %0.1f dB under the floor classed as %v, want %v",
 			need-estimatedSNRdB(quiet), got, ClassFloor)
 	}
@@ -31,7 +33,7 @@ func TestTheClassIsDecidedOnTheEstimate(t *testing.T) {
 	// Loud enough on the estimate, and the channel was clear: not a floor
 	// miss, and with nothing else in the air the cause is not isolated.
 	loud := wfCandidate{rxDBm: -100, noiseDBm: -130}
-	if got, _ := waveformMissClass(loud, clear, sf); got != ClassUnclassified {
+	if got, _ := waveformMissClass(loud, clear, need); got != ClassUnclassified {
 		t.Errorf("a clear-channel miss above the floor classed as %v, want unclassified", got)
 	}
 
@@ -39,7 +41,7 @@ func TestTheClassIsDecidedOnTheEstimate(t *testing.T) {
 	// margin was in the window: interference, the one thing the summed window
 	// isolates. Waveform mode never named this before, so scenario 4's
 	// expected collision verdict could not appear.
-	col, cause := waveformMissClass(loud, wfResult{interfererDBm: -101}, sf)
+	col, cause := waveformMissClass(loud, wfResult{interfererDBm: -101}, need)
 	if col != ClassInterference {
 		t.Errorf("a miss beside a %v-dBm interferer classed as %v, want interference", -101.0, col)
 	}
@@ -49,7 +51,7 @@ func TestTheClassIsDecidedOnTheEstimate(t *testing.T) {
 
 	// A concurrent signal far below the wanted does not take it: still
 	// unclassified, because the wanted was not lost to it.
-	weakInt, _ := waveformMissClass(loud, wfResult{interfererDBm: -120}, sf)
+	weakInt, _ := waveformMissClass(loud, wfResult{interfererDBm: -120}, need)
 	if weakInt != ClassUnclassified {
 		t.Errorf("a miss beside a signal 20 dB down classed as %v, want unclassified", weakInt)
 	}

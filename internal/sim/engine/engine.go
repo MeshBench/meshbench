@@ -182,7 +182,7 @@ type Engine struct {
 	// emitterNoise caches each receiver's extra floor from the emitter fleet,
 	// invalidated with the link cache — emitters move exactly as often as
 	// nodes do.
-	emitterNoise map[int]float64
+	emitterNoise map[int]emitterView
 
 	// profCache holds terrain profiles between node pairs - the DEM walk
 	// that dominates a cold pathLoss. Kept apart from linkCache because
@@ -278,6 +278,8 @@ type transmission struct {
 	payload uint64
 	startMs uint32
 	endMs   uint32
+	// lost is which receivers were busy with something else when it came.
+	lost *lostLocks
 }
 
 // New prepares an engine.
@@ -308,7 +310,7 @@ func New(t propagation.Terrain, c Config) *Engine {
 		linkCache:    map[[2]int]float64{},
 		culled:       map[[2]int]bool{},
 		profCache:    map[[2]int][]terrain.Point{},
-		emitterNoise: map[int]float64{},
+		emitterNoise: map[int]emitterView{},
 		StaggerBoot:  true,
 		seen:         map[string]map[uint64]bool{},
 		closing:      make(chan struct{}),
@@ -332,7 +334,7 @@ func (e *Engine) Add(spec scenario.Node, fw *firmware.Node) *Node {
 	// same ground.
 	e.linkCache = map[[2]int]float64{}
 	e.culled = map[[2]int]bool{}
-	e.emitterNoise = map[int]float64{}
+	e.emitterNoise = map[int]emitterView{}
 	return n
 }
 

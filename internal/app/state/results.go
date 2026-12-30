@@ -244,6 +244,12 @@ type Import struct {
 	SkippedOutside    int
 	Uncertain         int
 	Participants      int
+	// NoiseReported is how many report the noise where they stand.
+	NoiseReported  int
+	TypicalNoiseDB float64
+	// UnnamedRegions is how many messages in the traffic read carry a region
+	// that nobody has named.
+	UnnamedRegions int
 }
 
 // Observed is one reception on the real network.

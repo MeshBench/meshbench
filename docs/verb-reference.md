@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 366 verbs: 312 a script may call and
+The store registers 368 verbs: 314 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-366 say what they are for and 0 do not yet; the ones that
+368 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -657,6 +657,30 @@ Not made by the test suite: this call needs more than the two-node headless sess
 
 **Client** `node.debug(wait=, port=, off=)`
 
+### `node.emitter`
+
+Read or set when an interference source is on.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the interference source |
+| `on_pct` | number | optional | how much of the time it is on, 0.1 to 100; 100 is always |
+| `burst_ms` | number | optional | how long it stays on each time, 1 to 60000 milliseconds |
+
+**Answers** `node`, `on_pct`, `burst_ms`. With only a node it changes nothing and says how the source is set. A source that is on part of the time comes in bursts of one length, at moments the run's seed picks, and each spoils the part of a packet it lands on. One that is always on raises the noise around it instead, and `burst_ms` is then not used. Until it is set a burst is 10 ms: transmissions measured in homes at 868 MHz mostly last 0.5 to 60 ms. Refused for a node that is not an interference source.
+
+**Example** - a meter that sends 47 ms at a time, for 1% of the time
+
+```json
+{"id":1,"method":"node.emitter","params":{"burst_ms":47,"node":"Smart meter","on_pct":1}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.emitter", {"node": node, "on_pct": 1, "burst_ms": 47})`
+
 ### `node.energy`
 
 Run a year of sun and battery at one named node, at the duty cycle the run measured for it rather than one typed into a form, for the node window that has a name and no selection to work from.
@@ -723,6 +747,29 @@ Give one node its own command line and wiring for its Linux build, or read which
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.linux(launch=)`
+
+### `node.noise`
+
+Read or set how noisy the place a node stands in is.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `floor_dbm` | number | optional | its noise floor in dBm, as the node reports it; up to 80 dB above a quiet place |
+
+**Answers** `node`, `floor_dbm`, `quiet_dbm`. With only a node it changes nothing and says what the floor is, and in `quiet_dbm` what it would be with no noise but the receiver's own, which is how every node starts. Setting `floor_dbm` to `quiet_dbm` puts it back. A MeshCore repeater gives its noise floor in dBm to `stats-radio` on its console, and in its status over the air. A noisier place hears less and is heard as well as before, so two ends of a link with different floors work better one way than the other. Refused for an interference source, which hears nothing.
+
+**Example** - a hill shared with broadcast transmitters
+
+```json
+{"id":1,"method":"node.noise","params":{"floor_dbm":-98,"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.noise", {"node": node, "floor_dbm": -98})`
 
 ### `node.output`
 
@@ -5325,7 +5372,7 @@ Read a deployment's nodes and say what committing them would change, before anyt
 | `kind` | string | optional | what the site is: corescope, which it is taken for when absent, or beacon |
 | `token` | string | optional | the key a private Beacon asks for; not kept |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. `noise_reported` counts the ones that report their own noise floor, as a CoreScope's observers do, and each is given it. With five or more, every other node is given the middle one of those, `typical_noise_db` over a quiet place; `node.noise` changes any of them. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
 
 **Example** - see what a deployment holds before taking it
 
@@ -5349,7 +5396,7 @@ Read node positions from a CSV, KML, KMZ or GPX file and say what committing the
 |---|---|---|---|
 | `path` | string | required, primary | the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
 
 **Example** - bring in a list of sites from a spreadsheet
 
@@ -5448,8 +5495,9 @@ Read a window of the deployment's own traffic and work out which regions each no
 | parameter | type | | what |
 |---|---|---|---|
 | `hours` | number | optional, primary | how far back to read, in hours; anything not positive leaves it at 168, a week |
+| `regions` | string | optional | region names to look for as well as the ones the site lists, with commas between them; a site that lists none names no region without this |
 
-**Answers** `reading`, `hours`. It returns as soon as the read is started, not when it finishes: the packets come back later through the reader's own callback, which ends the `infer` job and reports how many nodes were seen, and a failed read ends the same job. It is refused when no import source has been set. Nothing reaches the nodes until infer.apply.
+**Answers** `reading`, `hours`. It returns as soon as the read is started, not when it finishes: the packets come back later through the reader's own callback, which ends the `infer` job and reports how many nodes were seen, and a failed read ends the same job. It is refused when no import source has been set. The status line says how many messages carry a region nobody has named: a region can only be checked against a name, not read from a message. Nothing reaches the nodes until infer.apply.
 
 **Example** - read a week of traffic to see what each node relays
 

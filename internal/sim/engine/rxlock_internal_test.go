@@ -186,3 +186,19 @@ func TestTheSoaksOwnDoubleDecode(t *testing.T) {
 			"simultaneous relays cannot both have the demodulator", heldA, heldB)
 	}
 }
+
+// A packet that came while the receiver was sending holds nothing once it stops.
+func TestAPacketMissedWhileSendingHoldsNothing(t *testing.T) {
+	e, p := lockBench(t)
+	own := transmission{from: 0, packetID: 1, startMs: 0, endMs: 500}
+	missed := transmission{from: 1, packetID: 2, startMs: 200, endMs: 1000}
+	next := transmission{from: 3, packetID: 3, startMs: 800, endMs: 1350}
+	if held := e.demodulatorHeldBy(0, next, []transmission{own, missed, next}, e.nodes, p); held != "" {
+		t.Errorf("held by %q, whose preamble went by while the receiver was sending", held)
+	}
+	// Enough of the preamble was left to lock: 200 to 331 ms, free at 220.
+	own.endMs = 220
+	if held := e.demodulatorHeldBy(0, next, []transmission{own, missed, next}, e.nodes, p); held != "near" {
+		t.Errorf("held by %q; the receiver was back in time for near", held)
+	}
+}

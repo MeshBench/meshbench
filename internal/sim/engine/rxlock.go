@@ -38,15 +38,25 @@ import (
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // demodulatorHeldBy names the transmission actually holding this receiver's
 // demodulator when t needed it, or "" if the receiver locked t itself.
 //
-// Deliberately stateless: the timeline is re-derived from the concurrency set
-// on every ask, so the answer does not depend on the order a batch settles
-// in, which is what keeps a seeded run reproducible.
+// The timeline is re-derived from the concurrency set on every ask, so the
+// answer does not depend on the order a batch settles in. What it cannot see
+// is a packet that has left the set, so one that lost to it says so itself.
 func (e *Engine) demodulatorHeldBy(rx int, t transmission,
+	concurrent []transmission, nodes []*Node, txPHY phy) string {
+	holder := e.lockHolder(rx, t, concurrent, nodes, txPHY)
+	if holder != "" {
+		t.lost.add(rx)
+	}
+	return holder
+}
+
+func (e *Engine) lockHolder(rx int, t transmission,
 	concurrent []transmission, nodes []*Node, txPHY phy) string {
 
 	symbolMs := 1000 * math.Pow(2, float64(txPHY.sf)) / txPHY.bandwidthHz
@@ -68,12 +78,13 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 		isT        bool
 	}
 	var cands []cand
+	observer := nodes[rx].specRef().Kind == scenario.SDRObserver
 	for _, other := range concurrent {
 		if other.from == rx {
 			continue
 		}
 		if other.packetID == t.packetID {
-			tDBm, ok := e.rxPowerAt(t.from, rx, nodes)
+			tDBm, ok := e.rxPowerAt(t, rx, nodes)
 			if !ok {
 				return ""
 			}
@@ -82,22 +93,25 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 			continue
 		}
 		otherPHY := e.phyAt(nodes[other.from])
-		if !otherPHY.sameChannel(txPHY) {
+		if observer && !otherPHY.sameChannel(txPHY) || !observer && !e.hears(nodes[rx], nodes[other.from]) {
 			// A receiver is not locked by a packet it is not tuned to hear,
 			// which is the whole reason an operator splits a mesh across two
 			// presets.
 			continue
 		}
 		dBm, detectable := e.detectableAt(rx, other, nodes, otherPHY)
-		if !detectable {
+		if !detectable || other.lost.has(rx) {
 			continue
 		}
-		end := other.endMs
+		start, end, listening := listenedTo(rx, other, concurrent, otherPHY)
+		if !listening {
+			continue
+		}
 		if e.refuses(nodes[rx], otherPHY) {
 			// Another network's frame is dropped once its sync word is read.
 			end = min(end, syncReadMs(other.startMs, otherPHY))
 		}
-		cands = append(cands, cand{other.startMs, end, dBm,
+		cands = append(cands, cand{start, end, dBm,
 			other.packetID, nodes[other.from].specRef().Name, false})
 	}
 	if len(cands) == 0 {
@@ -202,12 +216,12 @@ func syncReadMs(startMs uint32, p phy) uint32 {
 
 // rxPowerAt is one transmitter's power at one receiver's antenna, through the
 // same terrain every other judgement uses.
-func (e *Engine) rxPowerAt(from, rx int, nodes []*Node) (float64, bool) {
-	loss, ok := e.pathLoss(from, rx)
+func (e *Engine) rxPowerAt(t transmission, rx int, nodes []*Node) (float64, bool) {
+	loss, ok := e.pathLoss(t.from, rx)
 	if !ok {
 		return 0, false
 	}
-	return e.rxPowerDBm(nodes, from, rx, loss), true
+	return e.arrivesDBm(nodes, t, rx, loss), true
 }
 
 // detectableAt reports whether a transmission arrived at this receiver loudly
@@ -218,15 +232,12 @@ func (e *Engine) rxPowerAt(from, rx int, nodes []*Node) (float64, bool) {
 // whether or not its payload would have survived. A packet that locks the
 // demodulator and then fails its CRC has still cost the receiver the airtime.
 func (e *Engine) detectableAt(rx int, t transmission, nodes []*Node, txPHY phy) (float64, bool) {
-	rxDBm, ok := e.rxPowerAt(t.from, rx, nodes)
+	rxDBm, ok := e.rxPowerAt(t, rx, nodes)
 	if !ok {
 		return 0, false
 	}
-	noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(nodes[rx].specRef()))
-	if extra := e.emitterNoiseAt(rx); !math.IsInf(extra, -1) {
-		noiseDBm = addDBm(noiseDBm, extra)
-	}
-	return rxDBm, rxDBm-noiseDBm >= requiredSNRdB(txPHY.sf)
+	noiseDBm := e.applyImplementationLoss(e.noiseAt(rx, nodes[rx], txPHY.bandwidthHz))
+	return rxDBm, rxDBm-noiseDBm >= dsp.PreambleSNRdB(txPHY.sf)
 }
 
 // busyDemodulatorDetail is the ledger's wording for the outcome, in one place

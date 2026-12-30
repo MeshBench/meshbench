@@ -137,21 +137,24 @@ namespace Antmicro.Renode.Peripherals.Radio
         // The newest minor the structs above are laid out for.
         // 1.8 added receive failures 4 to 6 and header registers, and nothing
         // to either struct, so its layouts are 1.7's. 1.9 added only
-        // vsx_frame_started, which this peripheral does not call yet, so the
-        // layouts are still 1.7's. 1.10 added vsx_get_power, with a struct of
-        // its own, and nothing to these two.
-        public const int AbiNewestMinor = 10;
+        // vsx_frame_started, so the layouts are still 1.7's. 1.10 added vsx_get_power, with a struct of
+        // its own, and nothing to these two. 1.11 added vsx_set_channel_level.
+        public const int AbiNewestMinor = 11;
         // The minor that added vsx_get_power. Bound only from it, so an older
         // chip still loads and simply reports no power.
         public const int AbiPower = 10;
         public const int PowerSize = 408;
+        // The minor that added vsx_set_channel_level.
+        public const int AbiChannelLevel = 11;
+        // The minors that numbered receive failures up to 6 and that added
+        // vsx_frame_started.
+        public const int AbiRxFaults = 8;
+        public const int AbiFrameStarted = 9;
         // The minor that appended irq_suppressed to vsx_counters.
         public const int AbiIrqSuppressed = 4;
 
         // The minor that added InvertIq to the state.
         public const int AbiInvertIq = 6;
-        // From here it knows every reason a frame can fail for.
-        public const int AbiRxFaults = 8;
         // sizeof(vsx_state) and sizeof(vsx_counters) at AbiNewestMinor, as a C
         // compiler lays them out. Checked on load, so a field mistyped here
         // fails loudly rather than shifting every field after it.
@@ -206,10 +209,18 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 lib.GetPower = (GetPowerFn)lib.Bind("vsx_get_power", typeof(GetPowerFn));
             }
+            if(minor >= AbiChannelLevel)
+            {
+                lib.SetChannelLevel = (SetChannelLevelFn)lib.Bind("vsx_set_channel_level", typeof(SetChannelLevelFn));
+            }
             if(minor >= AbiRxFaults)
             {
-                lib.DeliverFrameFailed = (DeliverFrameFailedFn)lib.Bind("vsx_deliver_frame_failed",
-                                                                        typeof(DeliverFrameFailedFn));
+                lib.DeliverFrameFailed = (DeliverFrameFailedFn)lib.Bind("vsx_deliver_frame_failed", typeof(DeliverFrameFailedFn));
+            }
+            if(minor >= AbiFrameStarted)
+            {
+                lib.FrameStarted = (DeliverFrameFn)lib.Bind("vsx_frame_started", typeof(DeliverFrameFn));
+                lib.SetStrictReceive = (SetStrictReceiveFn)lib.Bind("vsx_set_strict_receive", typeof(SetStrictReceiveFn));
             }
             lib.Minor = minor;
             return lib;
@@ -230,12 +241,16 @@ namespace Antmicro.Renode.Peripherals.Radio
         public BusyFn Busy;
         public TickFn Tick;
         public SetChannelBusyFn SetChannelBusy;
+        public SetChannelLevelFn SetChannelLevel;
         public DeliverFrameFn DeliverFrame;
+        // Null from a chip too old to have them.
+        public DeliverFrameFailedFn DeliverFrameFailed;
+        public DeliverFrameFn FrameStarted;
+        public SetStrictReceiveFn SetStrictReceive;
         public TransmitFinishedFn TransmitFinished;
         public TakeTxFn TakeTx;
         public SetFemEnabledFn SetFemEnabled;
         public SetLastSignalFn SetLastSignal;
-        public DeliverFrameFailedFn DeliverFrameFailed;
         public GetStateFn GetState;
         public GetCountersFn GetCounters;
         public GetPowerFn GetPower;
@@ -251,12 +266,14 @@ namespace Antmicro.Renode.Peripherals.Radio
         public delegate int BusyFn(IntPtr chip);
         public delegate void TickFn(IntPtr chip, ulong nowMs);
         public delegate void SetChannelBusyFn(IntPtr chip, int busy);
+        public delegate void SetChannelLevelFn(IntPtr chip, float dbm);
         public delegate void DeliverFrameFn(IntPtr chip, byte[] frame, UIntPtr len);
+        public delegate void DeliverFrameFailedFn(IntPtr chip, byte[] frame, UIntPtr len, byte failure);
+        public delegate void SetStrictReceiveFn(IntPtr chip, int on);
         public delegate void TransmitFinishedFn(IntPtr chip);
         public delegate UIntPtr TakeTxFn(IntPtr chip, byte[] dst, UIntPtr cap);
         public delegate void SetFemEnabledFn(IntPtr chip, int enabled);
         public delegate void SetLastSignalFn(IntPtr chip, float rssiDbm, float snrDb);
-        public delegate void DeliverFrameFailedFn(IntPtr chip, byte[] frame, UIntPtr len, byte failure);
         public delegate void GetStateFn(IntPtr chip, out VsxState state);
         public delegate void GetCountersFn(IntPtr chip, out VsxCounters counters);
         public delegate void GetPowerFn(IntPtr chip, out VsxPower power);

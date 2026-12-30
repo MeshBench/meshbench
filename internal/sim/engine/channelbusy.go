@@ -19,9 +19,7 @@ import (
 // view of the channel, and a node cannot hear itself.
 //
 // Detection, not decoding. A LoRa receiver locks onto a preamble several dB
-// below the level at which it could demodulate the payload, so the threshold is
-// the demodulator floor for the current spreading factor rather than anything
-// stricter - a carrier a node can detect but not decode is exactly the case
+// below the level at which it could demodulate the payload - a carrier a node can detect but not decode is exactly the case
 // listen-before-talk exists for.
 func (e *Engine) channelBusy(now uint32) []bool {
 	// Snapshot under the lock, compute outside it. pathLoss takes the same
@@ -50,7 +48,7 @@ func (e *Engine) channelBusy(now uint32) []bool {
 		return e.waveformBusy(now, nodes, air)
 	}
 	for i, dst := range nodes {
-		if dst.Firmware == nil {
+		if !dst.specRef().Kind.RunsFirmware() {
 			continue
 		}
 		for _, t := range air {
@@ -75,14 +73,14 @@ func (e *Engine) detects(nodes []*Node, t transmission, i int) bool {
 	// rule delivery already uses. Without it a node would defer to a mesh it is
 	// not part of.
 	txPHY := e.phyAt(src)
-	if !txPHY.sameChannel(e.phyAt(dst)) {
+	if !e.hears(dst, src) {
 		return false
 	}
 	loss, ok := e.pathLoss(t.from, i)
 	if !ok {
 		return false
 	}
-	rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-	noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-	return rxDBm-noiseDBm >= requiredSNRdB(txPHY.sf)
+	rxDBm := e.arrivesDBm(nodes, t, i, loss)
+	noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, txPHY.bandwidthHz))
+	return rxDBm-noiseDBm >= dsp.PreambleSNRdB(txPHY.sf)
 }

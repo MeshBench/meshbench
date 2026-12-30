@@ -2,10 +2,9 @@
 //
 // Every effect here defaults off, is switched in the RF Simulation section
 // of Configuration, and is stamped into results with the rest of the run's
-// physics. They apply to the waveform paths - synthesis and reception - so
-// switching one on changes IQ, and the receiver has to cope the way silicon
-// does: the front end's CFO estimator earns its keep the first time
-// oscillator error is real.
+// physics. Waveform mode puts them in the samples. The calculated path takes
+// echoes, fading, receiver loss and clipping as decibels; crystal error costs a
+// real receiver nothing until it is too far off to hear.
 package engine
 
 import (
@@ -54,53 +53,76 @@ func oscOffsetPPM(name string, worstPPM float64) float64 {
 	return (u*2 - 1) * worstPPM
 }
 
-// phaseStepFor is the baseband rotation per sample that a transmitter and
-// receiver pair's oscillator disagreement produces.
-func (e *Engine) phaseStepFor(txNode, rxNode *Node, txPHY phy) float64 {
+// crystalOffsetHz is how far apart a transmitter and a receiver are because
+// their crystals disagree.
+func (e *Engine) crystalOffsetHz(txNode, rxNode *Node) float64 {
 	ppm := e.Config.Realism.OscillatorPPM
 	if ppm == 0 {
 		return 0
 	}
 	dppm := oscOffsetPPM(txNode.specRef().Name, ppm) - oscOffsetPPM(rxNode.specRef().Name, ppm)
-	offsetHz := txPHY.freqMHz * 1e6 * dppm / 1e6
-	return 2 * math.Pi * offsetHz / txPHY.bandwidthHz
+	return e.phyAt(txNode).freqMHz * dppm
 }
 
-// echoFor is the one reflection multipath adds for a pair, or nothing.
+// echo is the one reflection multipath adds for a pair: how far behind the
+// direct ray it arrives, in seconds, and how far round, in turns.
 //
-// Excess path is deterministic in the pair - a few hundred metres to a
-// couple of kilometres, the scale of a hill or a building line - and the
-// phase it arrives with is the delay times the carrier, drifted by the
-// fading rate. This is not a channel sounder's tap model; it is the minimum
-// physics that makes flat fading emerge from the sum instead of a dice roll.
+// The extra path is deterministic in the pair, a few hundred metres to a couple
+// of kilometres, and the same both ways, as a real path is. The phase is the
+// carrier's over that distance, drifted by the fading rate.
+func (e *Engine) echo(oneEnd, otherEnd string, freqMHz float64, atMs uint32) (delaySec, turns float64) {
+	if otherEnd < oneEnd {
+		oneEnd, otherEnd = otherEnd, oneEnd
+	}
+	h := uint64(14695981039346656037)
+	for _, b := range []byte(oneEnd + "\x00" + otherEnd) {
+		h ^= uint64(b)
+		h *= 1099511628211
+	}
+	delaySec = (200 + float64(h%1800)) / 299792458.0
+	turns = delaySec*freqMHz*1e6 + e.Config.Realism.FadingHz*float64(atMs)/1000 + float64(h%997)/997
+	return delaySec, turns
+}
+
+// echoFor is a pair's echo as a transmission of its own, or nothing.
 func (e *Engine) echoFor(direct channel.Transmission, txName, rxName string,
 	txPHY phy, atMs uint32) (channel.Transmission, bool) {
 	echoDB := e.Config.Realism.MultipathEchoDB
 	if echoDB <= 0 {
 		return channel.Transmission{}, false
 	}
-	h := uint64(14695981039346656037)
-	for _, b := range []byte(txName + "\x00" + rxName) {
-		h ^= uint64(b)
-		h *= 1099511628211
-	}
-	excessM := 200 + float64(h%1800) // 200..2000 m of extra path
-	delaySec := excessM / 299792458.0
-	delaySamples := delaySec * txPHY.bandwidthHz
-	// Carrier phase across the excess path, plus the fading drift.
-	carrierCycles := delaySec * txPHY.freqMHz * 1e6
-	fade := e.Config.Realism.FadingHz * float64(atMs) / 1000
-	phase := 2 * math.Pi * (carrierCycles + fade + float64(h%997)/997)
-
+	delaySec, turns := e.echo(txName, rxName, txPHY.freqMHz, atMs)
+	whole, part := math.Modf(direct.DelaySamples)
 	echo := direct
 	echo.GainDB = direct.GainDB - echoDB
-	echo.DelaySamples = direct.DelaySamples + delaySamples
-	// The phase rides on DelaySamples' fractional part in channel.Observe; fold
-	// the carrier phase in by adjusting the fractional delay it derives
-	// from. One rotation is one sample's fraction there.
-	_, frac := math.Modf(phase / (2 * math.Pi))
-	echo.DelaySamples = math.Floor(echo.DelaySamples) + frac
+	// channel.Observe turns a transmission by the fraction of its delay.
+	_, frac := math.Modf(part + turns)
+	echo.DelaySamples = whole + math.Floor(delaySec*txPHY.bandwidthHz) + frac
 	return echo, true
+}
+
+// echoGainDB is what a pair's echo does to the power that arrives: up to 6 dB
+// more where the two add, and a fade where they cancel. An echo a whole sample
+// late falls in another bin of the receiver's and does neither.
+func (e *Engine) echoGainDB(from, to *Node, on phy, atMs uint32) float64 {
+	echoDB := e.Config.Realism.MultipathEchoDB
+	if echoDB <= 0 {
+		return 0
+	}
+	delaySec, turns := e.echo(from.specRef().Name, to.specRef().Name, on.freqMHz, atMs)
+	if delaySec*on.bandwidthHz >= 1 {
+		return 0
+	}
+	s, c := math.Sincos(2 * math.Pi * turns)
+	level := math.Pow(10, -echoDB/20)
+	return 20 * math.Log10(max(math.Hypot(1+level*c, level*s), 1e-3))
+}
+
+// arrivesDBm is the power of a transmission at a receiver, its echo included,
+// for the judgements that work in decibels.
+func (e *Engine) arrivesDBm(nodes []*Node, t transmission, to int, lossDB float64) float64 {
+	return e.rxPowerDBm(nodes, t.from, to, lossDB) +
+		e.echoGainDB(nodes[t.from], nodes[to], e.phyAt(nodes[t.from]), t.startMs)
 }
 
 // applyImplementationLoss raises a noise floor by the configured shortfall.
@@ -122,6 +144,18 @@ func (e *Engine) saturate(iq []complex128) {
 			iq[i] = complex(real(v)*scale, imag(v)*scale)
 		}
 	}
+}
+
+// clippedByDB is how much more a signal spoils a weaker one on other settings
+// when it is loud enough to clip the receiver, for the calculated path. Measured
+// on saturate: it starts 1.8 dB below the ceiling and stops at 6.4 dB. A signal
+// alone loses nothing, because a chirp's level never changes.
+func (e *Engine) clippedByDB(dBm float64) float64 {
+	ceiling := e.Config.Realism.SaturationDBm
+	if ceiling == 0 {
+		return 0
+	}
+	return min(max(2.4+1.3*(dBm-ceiling), 0), 6.4)
 }
 
 // SetRealism switches the imperfections live, on the same

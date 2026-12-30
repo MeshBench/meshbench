@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"math"
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
@@ -57,24 +56,24 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if !dst.specRef().Kind.RunsFirmware() && dst.specRef().Kind != scenario.SDRObserver {
 				continue
 			}
-			if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(e.phyAt(dst)) {
+			if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, src) {
 				continue
 			}
 			if e.refuses(dst, txPHY) {
+				continue
+			}
+			if why, _ := e.misread(dst, txPHY); why != "" {
 				continue
 			}
 			loss, ok := e.pathLoss(from, to)
 			if !ok {
 				continue
 			}
-			noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-			if extra := e.emitterNoiseAt(to); !math.IsInf(extra, -1) {
-				noiseDBm = addDBm(noiseDBm, extra)
-			}
+			noiseDBm := e.applyImplementationLoss(e.noiseAt(to, dst, txPHY.bandwidthHz))
 			rxDBm := e.rxPowerDBm(nodes, from, to, loss)
 			out = append(out, LinkMargin{
 				From: from, To: to,
-				MarginDB: rxDBm - noiseDBm - requiredSNRdB(txPHY.sf),
+				MarginDB: rxDBm - noiseDBm - dsp.LimitSNRdB(txPHY.sf),
 			})
 		}
 	}

@@ -3,7 +3,7 @@
 import { S } from './store.svelte';
 
 const KEY = 'mb3.groups';
-const FIRST = { Firmware: true, Overview: true, Antenna: true, Sight: true } as Record<string, boolean>;
+const FIRST = { Firmware: true, Overview: true, Antenna: true, Interference: true, Sight: true } as Record<string, boolean>;
 function read(): Record<string, boolean> { try { return { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...FIRST }; } }
 // What is in each, said while it is pointed at.
 export const ABOUT: Record<string, string> = {
@@ -12,6 +12,7 @@ export const ABOUT: Record<string, string> = {
   Messages: 'Send from it and read what it has been sent, as its phone app would.',
   Radio: 'Its preset, how much it can afford to lose, and what its receiver sees.',
   Antenna: 'What it transmits through, how strong that is, and which way it points.',
+  Interference: 'How much of the time it is on, and for how long at a time.',
   Sight: 'Whether each selected node can see the next, and the paths a message could take along them.',
   Console: 'Type commands at its firmware, and read what it prints.',
   Power: 'Its battery and solar panel, what it draws, and whether it lasts a year.',

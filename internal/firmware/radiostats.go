@@ -65,6 +65,8 @@ type RadioStats struct {
 	// zero from a node that does not say. InvertIQ is mirrored chirps.
 	SyncWord uint16
 	InvertIQ bool
+	// Framing is the header, CRC and low data rate settings.
+	Framing Framing
 
 	// IRQMask is what the firmware allowed into the chip's interrupt status
 	// register; IRQFlags is what is currently raised. The pair is how a node that

@@ -48,7 +48,7 @@ const txPowerUnset = -128
 // ok is false when the radio has not reported - a node that has not come up, or
 // one whose build predates the chip carrying its configuration - and the caller
 // then leaves the board's figures alone rather than replacing them with zeroes.
-func effectiveRF(n *Node, st firmware.RadioStats) (txDBm, nfDB float64, ok bool) {
+func (e *Engine) effectiveRF(n *Node, st firmware.RadioStats) (txDBm, nfDB float64, ok bool) {
 	if !st.Configured {
 		return 0, 0, false
 	}
@@ -57,7 +57,10 @@ func effectiveRF(n *Node, st firmware.RadioStats) (txDBm, nfDB float64, ok bool)
 	// gain register's reset default and what the chip holds until it is asked
 	// for anything else.
 	nfDB = n.baseNoiseFigDB
-	if nfDB > 0 && st.RxBoosted() {
+	if nfDB <= 0 {
+		nfDB = e.Config.NoiseFigDB
+	}
+	if st.RxBoosted() {
 		nfDB -= RxBoostedGainImprovementDB
 	}
 
@@ -96,7 +99,7 @@ func (e *Engine) ApplyRadioState(i int, st firmware.RadioStats) {
 	}
 	e.applyModem(i, st)
 	n := e.nodes[i]
-	txDBm, nfDB, ok := effectiveRF(n, st)
+	txDBm, nfDB, ok := e.effectiveRF(n, st)
 	if !ok || (n.specRef().TxPowerDBm == txDBm && n.specRef().NoiseFigureDB == nfDB) {
 		return
 	}

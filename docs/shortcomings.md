@@ -18,15 +18,12 @@ strength of a simulation.
 MeshBench has two reception models, chosen in Configuration under **RF Simulation** and stamped
 into every result:
 
-**Calculated** (the default): reception is a link-budget SNR against the
-demodulator floor, with concurrent transmissions summed into the noise in
-dBm. Fast, and the mode every large scenario should use. Two known biases:
-any overlap counts as full-length interference however briefly it clipped
-the packet (pessimistic under partial collisions), and there is no capture -
-a strong signal is destroyed by a weak overlap the real chip would ignore
-(measured against waveform mode: on a dense 60-node, 6-simultaneous-sender
-burst, roughly half the collision-affected pairs decode under the waveform
-that calculated calls lost).
+**Calculated** (the default): reception is a link-budget SNR against a curve
+measured from waveform mode (§2.2). Fast, and the mode every large scenario
+should use. Capture, partial overlap and what the coding can repair are rules
+here (§2.3). The optional effects reach it as decibels; a receiver clipping is a
+figure measured from waveform mode, where a signal loud enough to clip spoils a
+weaker one on other settings by up to 6.4 dB more.
 
 **Waveform**: the channel synthesises IQ, every concurrent transmission
 lands in the receiver's window at its true offset, and the verdict is the
@@ -34,9 +31,8 @@ full receive chain - demodulation, Gray, the diagonal deinterleaver, Hamming
 FEC, dewhitening, the explicit header and the payload CRC (internal/rf/lora).
 What reaches MeshCore is the decoded bytes. Capture, partial overlap and
 interference alignment are emergent; a grazing collision that FEC can repair
-is repaired, and the ledger says how many codewords it cost. One remaining
-caveat: the receiver front end models ideal sync (plan W3 grants exact
-timing inside the engine). The bit-level conventions - sync word, Hamming
+is repaired, and the ledger says how many codewords it cost. The receiver finds
+the preamble, the sync word and the timing from the samples too. The bit-level conventions - sync word, Hamming
 parity matrix, whitening, header checksum, payload CRC - have been verified
 against a real SX1262 over the air (tools/goldencap, 2026-08-18): the
 sync-word chirps, the chip's four-XOR parity equations and the CRC's
@@ -64,21 +60,23 @@ looks fine.
 **Direction of error: optimistic.** This is the one to say out loud to anyone
 planning from a result.
 
-Fixing it properly means a tapped-delay-line channel with a fading process per
-tap, which the sample-accurate architecture supports but nothing currently
-builds.
+Either mode can add one reflection to every path, and make it fade, from
+Configuration. It is off by default, and the same in both directions. Fixing
+it properly means a tapped-delay-line channel with a fading process per tap.
 
-### 1.2 No frequency error, no oscillator drift
+### 1.2 Crystals do not drift
 
-We demodulate against a perfect reference chirp. A real SX1262 runs on a crystal
-with a few ppm of error, which at 869 MHz is several kHz — a non-trivial
-fraction of a 125 kHz channel — plus drift with temperature over a day.
+A receiver takes a sender that is a little off its frequency, because it was set
+so or because their crystals disagree, and loses nothing by it. The SX1262
+datasheet allows a quarter of the bandwidth, 15.6 kHz at 62.5 kHz, and no more
+than 200, 100 and 50 ppm at SF10, SF11 and SF12. Both modes hold to that.
+Crystal error is off until it is set in Configuration.
 
-**Consequence.** Carrier frequency offset degrades real sensitivity, and it is
-part of why two overlapping transmissions behave the way they do. Our capture
-effect emerges from amplitude alone, so near-far cases are cleaner than reality.
+**Beyond the limit nothing is heard, which is our reading.** The datasheet says
+where a receiver starts to lose sensitivity, and not how fast. Neither mode has a
+crystal drifting during a packet, which matters for long frames at SF11 and SF12.
 
-**Direction of error: optimistic.**
+**Direction of error: optimistic**, and pessimistic just past the limit.
 
 ### 1.3 Bare-earth terrain only
 
@@ -198,35 +196,42 @@ a real path better than we predict.
 
 ### 1.5 Noise is thermal AWGN and nothing else
 
-`N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise, no elevated
-man-made noise floor, no adjacent-channel interference, no intermodulation.
+`N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise and no
+intermodulation, and a raised noise floor only where one is set. Other channels do interfere (§1.9).
 
-The floor is that mean plus a short-term fluctuation: the calculated path draws
-a Gaussian of **σ = 2 dB** per reception, seeded from the run, and adds it to
-the floor before the decode decision. It is what makes a link within a couple
-of dB of threshold decode on one seed and miss on the next, so a sweep's
-`rx_spread` is a measured noise floor rather than a structural zero — without
-it the calculated path is a pure function of geometry and every seed produces
-the identical run. The waveform path needs none of this: it draws real noise
-into the samples. The 2 dB is a deliberately conservative, tunable figure
-(`thermalNoiseSigmaDB` in the engine), the one number in the reception decision
-that is a claim about the air rather than arithmetic.
+A link near its limit still wins some frames and loses others. Waveform mode
+gets that from real noise in the samples; the calculated path draws it from the
+curve in §2.2, seeded from the run.
 
 **Consequence.** A node beside a switch-mode supply, a solar inverter or an EV
 charger sees a noise floor well above thermal, and its *shape* — impulsive,
 periodic — is not the Gaussian modelled here. MSIM-20 adds deliberate external
-emitters; ambient non-thermal noise is not modelled.
+emitters.
+
+Every node starts in a quiet place, because an import does not say how noisy a
+site is. With equal noise a link is about as good one way as the other, so a
+network that works one way and not back will not do so here until the noisy sites
+are set (`node.noise`, **Noise floor** on a node). A MeshCore repeater reports
+its own floor, and one here then reports the same to within about 2 dB.
+
+An interference source that is on part of the time comes in bursts of one
+length, at moments the seed picks, and each spoils the part of a packet it lands
+on. A real one varies, and often sends several bursts close together. A burst is
+10 ms until it is set: transmissions measured at 868 MHz in homes mostly last
+0.5 to 60 ms (Kozłowski and Kurek, *Sensors* 2021, 21, 7805). The noise floor a
+link shows counts such a source by its average. Beside a strong source
+the two modes read the same number of packets to within about 3 in 100, and 7
+when it is on for a tenth of the time (`TestBurstsCostBothModesTheSame`).
 
 **Direction of error: optimistic.**
 
 ### 1.6 The SDR observer sees one channel, not a band
 
-An observer captures the modelled channel and nothing else, so its
-`SampleRateHz` is the simulated bandwidth. A real SDR at 2 Msps sees several
-hundred kHz of neighbours; ours sees empty space, because the engine never
-generated anything there. Adjacent channels are **absent, not quiet** — the
-waterfall will never show a neighbouring network, an ISM-band doorbell or a
-harmonic, because none exists to show.
+An observer's `SampleRateHz` is its own bandwidth, and it sees whatever lands
+in that, on any network's settings. A real SDR at 2 Msps sees several hundred
+kHz around it; to see a neighbouring network whole here, give the observer that
+network's frequency and bandwidth. Nothing but nodes and emitters is on the
+air: no doorbells and no harmonics.
 
 The receive filter in `Listen` is also a brick wall in the frequency domain. No
 real receiver has one, so adjacent-signal rejection is better than any hardware
@@ -239,7 +244,7 @@ interpolation, which keeps a transmission exactly as wide as its bandwidth
 across the rest of the span is the server's own addition at the receiver's
 noise density - a real dongle's front end fills its span, and a silent
 shoulder looked synthetic - but only the in-band portion is what the
-verdicts hear; signals from adjacent channels still do not exist. A level
+verdicts hear; signals outside it are not drawn. A level
 control anchored to that floor keeps strong bursts from clipping into
 broadband splatter; a burst more than ~33 dB over the floor briefly
 presses the floor down instead, which is the trade a real front end makes
@@ -281,59 +286,111 @@ it - the coverage raster's remote end is a scalar gain with no polarisation at
 all, so a coverage map does not charge a mismatch the link budget beside it
 would.
 
-### 1.9 Two networks meet only on one channel
+### 1.9 Several networks on the air at once
 
-Networks on the same frequency, bandwidth and spreading factor are modelled:
-they fill each other's channel, collide, and are told apart by sync word and
-inverted IQ. Anything else is **absent, in both modes**:
+Networks on one channel are told apart by sync word and inverted IQ, and still
+fill the channel and collide. Networks on other settings reach each other as
+power: what lands in the receiver's channel, and what leaks past its filters
+from beside it. In waveform mode that is samples; the calculated path uses
+figures measured from it, and agrees within about 2 dB.
 
-- another spreading factor on the same frequency. Real rejection is good and
-  not complete, so a much louder one does block a weak wanted signal;
-- a channel that overlaps this one, or is wider. UK Meshtastic at 869.525 MHz
-  and 250 kHz covers MeshCore's 869.618 MHz at 62.5 kHz whole, and here neither
-  disturbs the other;
-- a loud signal beside the channel, which desensitises a real receiver.
+How much louder another transmitter can be before half of a MeshCore link's
+frames are lost (62.5 kHz, SF8, CR 4/8, 40 bytes, waveform mode):
+
+| on the air as well | louder by |
+|---|---|
+| UK Meshtastic, 869.525 MHz, 250 kHz, SF11 | 18 dB |
+| same channel, SF9 / SF10 | 14 / 15 dB |
+| same settings, half a channel along | 4 dB |
+| same settings, next channel | 40 dB |
+
+The 14 to 19 dB between spreading factors fits published measurements, which
+average 16 dB. The filters are the SX1262 datasheet's adjacent channel and
+blocking figures, which are for a steady tone. **Not from any source:** the
+straight line used within one channel's width of the edge. Transmitters are
+taken as perfectly clean outside their own bandwidth, which real ones are not.
+A receiver's gain dropping under a loud signal is not modelled.
 
 A receiver set to a shorter preamble than the sender's can miss a frame in
 waveform mode, because it gives up waiting and looks again. The datasheet says
 to set the two alike and not what happens otherwise, and this has not been
 measured on a real part. The calculated path does not model it.
 
-The calculated path also gives every coding rate the same reach. In waveform
-mode 4/5 needs about 0.9 dB more than 4/8 at SF7 and SF8, for half of 80-byte
-frames to arrive.
-
 **Direction of error: optimistic.**
 
 ---
 
+### 1.10 An imported network is quieter than the real one
+
+An import brings the nodes and not the people using them. Its nodes send their
+own adverts and nothing else until they are told to, with a message sent by hand
+or `schedule.add`. A real network is busy with other people's messages, and on a
+large one that matters more than most of the physics here. Over 92 repeaters in
+north-west Italy, 28 of 28 messages crossed on a silent network, and 14 of 20
+with somebody else's message about every 12 seconds, which is the rate seen
+there.
+
+**Direction of error: optimistic.** Schedule about as much traffic as the real
+network carries before comparing the two.
+
+Nor does it say how noisy each place is, except where the source does. A
+CoreScope's observers report their own noise floor and are given it, and with
+five or more of them the rest are given the middle one. That is a guess for each
+of those nodes, and the real spread is wide: across 396 Italian stations at
+62.5 kHz the middle one was −109 dBm, a tenth were at −117 or quieter, and a
+tenth at −92 or louder. Put in the measured figure wherever you have it.
+
+### 1.11 One measured network we do not match
+
+[#827](https://github.com/MeshBench/meshbench/issues/827) measured group messages
+between two stations 100 km apart: 96% arrived one way and 27% the other. Here
+the two directions come out alike, whatever is put in:
+
+| What was put in | One way | The other |
+|---|---|---|
+| the network as imported, silent | 14 of 14 | 14 of 14 |
+| the noise its stations report | 14 of 14 | 14 of 14 |
+| that noise, and a message about every 12 s | 15 of 20 | 18 of 20 |
+| all of that, and only the repeaters seen to carry the region | 7 of 12 | 8 of 12 |
+| the same, with the loss fitted to its links | 8 of 10 | 7 of 10 |
+
+The links themselves were compared too. Of 91 heard for real, 67 were weak
+enough for the radio to measure. With the default excess loss of 25.1 dB, the
+middle one came out 9.5 dB weaker here than measured, and half of them were
+between 23.6 dB weaker and 7.2 dB stronger. Only links that were heard can be
+compared, which leans the figure that way. One loss for a whole network cannot
+place any one link closely: calibrate against the network itself
+(`validate.fetch`, then `validate.calibrate`), and pin a link that matters.
+
+Two weeks after the test, the public analyser held six packets sent by the
+station whose messages went missing, and the other station had heard all six.
+A packet nobody heard would not be on it, so that is a hint and not proof. The
+cause is not known, and nothing here has been adjusted to give the measured
+figure.
+
 ## 2. Measured error we already know about
 
-### 2.1 The demodulator is up to 1.6 dB better than a real SX1262
+### 2.1 The receive chain is held to the published sensitivity
 
-Measured against Semtech's published sensitivity, at 1% packet error over
-40-symbol frames:
+Our demodulator is an ideal dechirp and FFT, and a real chip is not. Measured
+over the whole chain, 64 bytes at CR 4/5, against the level Semtech publishes:
 
-| SF | measured | Semtech | delta |
-|---|---|---|---|
-| SF7 | −7.45 | −7.50 | +0.05 |
-| SF8 | −9.76 | −10.00 | +0.24 |
-| SF9 | −13.07 | −12.50 | **−0.57** |
-| SF10 | −15.35 | −15.00 | **−0.35** |
-| SF11 | −18.62 | −17.50 | **−1.12** |
-| SF12 | −21.56 | −20.00 | **−1.56** |
+| SF | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| ours is better by | −1.03 dB | −0.66 dB | −0.35 dB | −0.14 dB | 0.17 dB | 0.40 dB | 0.61 dB | 1.06 dB |
 
-A negative delta means **we decode packets a real chip would not**. Our
-demodulator is an ideal coherent dechirp-and-FFT; a real chip has
-implementation loss that grows with spreading factor.
+Waveform mode adds that much noise to each receiver, so both modes lose half of
+those frames at the same level. The signal-to-noise ratio a node reports leaves
+it out.
 
-**Consequence.** Long-range SF11/SF12 links — exactly the ones people care
-about — are up to 1.6 dB more optimistic than the rest. That is real distance on
-a marginal path.
+SF5 and SF6 frames are laid out as the open-source receiver gr-lora_sdr found an
+SX126x sends them: a header at the full rate, and two blank symbols before the
+data. The length matches RadioLib's time on air. They have not been checked
+against a chip here, as SF7 and up have. How a sync word is sent when it needs
+more values than SF5 or SF6 has is our reading: it wraps.
 
-This is not calibrated out, deliberately: adding a fudge factor would hide the
-fact that the chain is idealised. It should be corrected with a measured
-implementation-loss curve (MSIM-28/29), not a constant.
+**Not checked:** a real SX1262 on a bench. The published figure is a typical one,
+and a board adds its own losses.
 
 ### 2.2 The coding chain exists in one RF mode and not the other
 
@@ -356,49 +413,51 @@ from a link-budget SNR against the demodulator floor. It never forms a symbol,
 so there is nothing for FEC to repair and no CRC to fail — a packet is received
 if the margin says so.
 
-**Consequence.** In calculated mode, symbol errors translate to packet errors
-differently from a real chip: FEC repairs scattered errors and interleaving
-spreads bursts, so a real receiver survives some noise realisations that mode
-calls lost and fails some it calls received. That is the price of the speed, and
-it is why every large scenario should run calculated and every claim about
-marginal reception should be re-checked under waveform.
+**What it uses instead** is a curve measured from waveform mode, set at the
+level Semtech publishes: at the limit 1% of 64-byte frames at CR 4/5 are lost,
+half are lost 1.65 dB below it, and nearly all 3.5 dB below.
+
+- CR 4/7 and 4/8 reach 0.75 dB further than 4/5 and 4/6, because they can repair
+  a bit and the others only notice it.
+- A longer frame needs more: about 0.4 dB for each time the length grows 2.7
+  times, half that at 4/7 and 4/8.
+- Half of 8-symbol preambles are found 3 dB below the limit, so a receiver is
+  held, and a channel is busy, for frames it cannot read. Longer preambles are
+  found a little further down, which is not modelled.
+
+`TestBothModesLoseTheSameFrames` holds the two modes to within 25 points of each
+other. The curve is of our own demodulator and has not been measured on a real
+SX1262; only its level is Semtech's.
 
 Airtime *is* computed with the coding rate in both modes (§4.1), so timing is
 right either way.
 
-### 2.3 The capture threshold is a hardware figure, not one we measured
+### 2.3 Collisions in calculated mode are rules
 
-Collisions are decided by how far a wanted signal leads its interferer. The
-calculated path uses **6 dB**, the figure LoRa capture is usually quoted at for
-same-spreading-factor collisions.
+A packet survives another on the same settings when it is **1 dB** stronger, the
+figure Croce and others measured on Semtech receivers ("Impact of LoRa Imperfect
+Orthogonality", 2018). Our own receive chain needs 0.5 dB, because it has no
+oscillator error and no quantisation. Another packet over the start of a long
+preamble costs nothing, as long as the last five symbols are clear. Both symbols
+of the sync word have to be read, and one of the two downchirps after it. A real
+chip's own rules there are not published.
 
-Our own receive chain does not need anything like that much. Swept across eight
-symbol alignments, it recovers the stronger of two fully-overlapping frames from
-**0.5 dB** ahead — because it is an ideal coherent demodulator with no
-oscillator error, no AGC transient and no quantisation, so two clean tones in an
-FFT are separated by whichever is larger.
+With five of thirty nodes sending within 1.5 seconds, over twelve layouts,
+waveform mode delivers 192 packets and calculated mode 197, 185 of them the
+same (`TestABusyMeshIsAsBusyInBothModes`).
 
-**We deliberately use the hardware number rather than our own.** A simulator that
-captured as easily as its idealised DSP would let packets survive collisions
-that kill them on the bench. `TestCaptureThresholdMatchesTheDemodulator` guards
-the relationship rather than the value: it fails if the receive chain ever needs
-*more* lead than real hardware, which would make the fast path the optimistic
-one.
+**Direction of error: unknown.** One published measurement, on an older chip of
+the same family, and nothing from a bench here.
 
-**Direction of error: unknown, and that is the point.** 6 dB is defensible and
-widely cited, but it is not measured from ScotMesh or from a bench here. It is
-the least-grounded constant in the collision model, and the one to attack first
-with real captures.
-
-By contrast, the rules around it *are* grounded. The reported-SNR ceiling of
+The rules around it are grounded. The reported-SNR ceiling of
 +15 dB is measured from 1,992 real ScotMesh receptions, which have a median of
 +5.0 dB, a 90th percentile of +13.0 dB and nothing above the wall; reported
 RSSI is bounded to the register that reports it (0 to −127.5 dBm), which the
-same 2,000 packets span exactly. The repair rule — one destroyed symbol is
-recoverable at CR 4/7 and 4/8 and fatal below them, two are fatal everywhere —
-falls straight out of the diagonal interleaver and the Hamming layer in
-`internal/rf/lora`, whose parity equations were solved from a real captured
-frame rather than taken from a paper. And the demodulator lock's contest
+same 2,000 packets span exactly. Which destroyed symbols a frame survives is
+decided by the frame's own interleaver and Hamming code in `internal/rf/lora`,
+whose parity equations were solved from a real captured frame rather than taken
+from a paper: one in each block of symbols is repaired at CR 4/7 and 4/8, and
+one that held only parity or padding costs nothing. And the demodulator lock's contest
 window is paced by our own detector's commitment — `dsp.PreambleDetectSymbols`,
 five stable dechirped windows — with measurement literature on real chips
 putting the same commit at about four symbols; inside that window the dominant
@@ -591,7 +650,7 @@ the same pair and puts it in the status line, the sweep panel prints it beside
 the cost estimate before the run starts, and the results panel repeats it above
 the table. Use native for anything being compared.
 
-### 3.2b A failed frame reaches the chip from interference, and from nothing else
+### 3.2b How a failed frame reaches the chip
 
 A frame a receiver locked onto and lost reaches the firmware's chip as the part
 reports it: a header it could not read raises `HeaderErr` and nothing more, and
@@ -614,16 +673,12 @@ Native builds with strict receive keep the detection flags as the part does:
 and a frame the receiver was not listening for from its preamble to its end is
 not received, so a re-arm or a CAD scan part-way through a frame loses it.
 
-Only a node that says it takes each message is told: a native build whose
-bridge sets the capability bits in its radio stats record. Emulated boards, and
-native builds from before those bits, are told nothing, and their chip clears
-the detection flags when the carrier ends, as before.
+Only a node that says it takes each message is told. Native builds from before
+that are told nothing, and their chip clears the detection flags when the
+carrier ends.
 
-Four things are still kinder than the part:
+Three things are still kinder than the part:
 
-- **Only interference fails a frame.** A signal near the floor that the chip
-  would lock onto and then lose is, in calculated mode, simply not heard. Real
-  radios raise header and CRC errors on weak signals all the time.
 - **The failure arrives when the packet ends.** The calculated path judges a
   reception once the whole packet is on the air, so `HeaderErr` is raised at the
   end of the frame rather than the end of its header.
@@ -1036,20 +1091,31 @@ hardware answers it with RadioLib's `getTimeOnAir()`, so we answer it with the
 same calculation, checked against the Go one (MSIM-42). An estimate the firmware
 makes about itself, faithfully reproduced.
 
-The rest of the timing chain is weaker. CAD timing,
-the AGC reset interval and the noise-floor calibration interval are still the
-firmware's own numbers running against a channel that does not model what those
-mechanisms are for.
+The rest of the timing chain is weaker. CAD timing
+and the AGC reset interval are still the firmware's own numbers running against
+a channel that does not model what those mechanisms are for. The noise floor it
+calibrates is the power in its channel, from chip model 1.11; an older one gives
+a quiet channel's noise whatever is around it.
 
 Time on air follows the modem settings a node's chip reports. Until the chip has
 reported, the network's settings stand in. A node on another frequency is given
 the difference in free-space loss, and not a new path over the ground.
+
+A frame's header, CRC and low data rate optimisation follow what the chip
+reports too. Two radios that set them differently cannot read each other. A
+receiver expecting no header is taken to have been told the right length.
 
 ### 4.2 `isInRecvMode()` is what the node can observe, not what the channel knows
 
 The native node reports "listening whenever not transmitting". A real node is
 also deaf during calibration, during mode transitions, and briefly after an
 interrupt. Reachability is therefore slightly overstated.
+
+A radio finds each packet by its own preamble, so one that starts listening half
+way through a packet does not know it is there and may send over it, as a real
+one may. An emulated board left to run free of the simulation's clock is told
+only that the channel is busy. It hears a packet from any point, and so waits
+its turn more often than a real board would.
 
 ### 4.3 Position uncertainty is modelled at import, not propagated everywhere
 

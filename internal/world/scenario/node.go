@@ -269,6 +269,9 @@ type Node struct {
 	// Duty matters as much as power: a paging transmitter at 10% is a
 	// different neighbour from a broadcast carrier at 100%.
 	EmitterDutyPct float64
+	// EmitterBurstMs is how long an Emitter that is not always keyed stays keyed
+	// at a time, zero for DefaultBurstMs.
+	EmitterBurstMs float64 `json:",omitempty"`
 
 	// FloodMaxSeen is the largest hop count this node was observed relaying — a
 	// lower bound on its flood.max, never the value itself.
@@ -305,6 +308,11 @@ type Node struct {
 	// because a repeater with a masthead preamp and a handheld in a pocket do
 	// not have the same one.
 	NoiseFigureDB float64
+
+	// SiteNoiseDB is how much more noise there is at this place than the
+	// receiver makes by itself: a mast shared with transmitters, or a town. Two
+	// ends of a link with different amounts of it hear each other differently.
+	SiteNoiseDB float64 `json:",omitempty"`
 	// TrueRF asks for waveform verdicts at this receiver even when the run
 	// is in calculated mode - the hybrid the waveform plan describes: a big
 	// mesh priced fast, with full-fidelity reception where it matters.
@@ -382,6 +390,9 @@ func (n Node) Validate() error {
 		if n.EmitterDutyPct < 0 || n.EmitterDutyPct > 100 {
 			return fmt.Errorf("scenario: %s: duty cycle %.0f%% is not 0-100", n.Name, n.EmitterDutyPct)
 		}
+		if n.EmitterBurstMs != 0 && (n.EmitterBurstMs < 1 || n.EmitterBurstMs > MaxBurstMs) {
+			return fmt.Errorf("scenario: %s: a burst of %g ms is not 1 to %d", n.Name, n.EmitterBurstMs, MaxBurstMs)
+		}
 		return nil
 	}
 	if !n.Kind.Transmits() {
@@ -424,6 +435,22 @@ func (n Node) Observer() (sdr.Observer, error) {
 		// The observer sees exactly the modelled channel — see
 		// docs/shortcomings.md §1.6 on why that is narrower than a real dongle.
 		SampleRateHz:  n.Radio.BandwidthHz,
-		NoiseFigureDB: n.NoiseFigureDB,
+		NoiseFigureDB: n.NoiseFigureDB + n.SiteNoiseDB,
 	}, nil
+}
+
+// DefaultBurstMs is a burst's length where nobody has said. Transmissions
+// measured at 868 MHz in homes mostly last 0.5 to 60 ms (Kozłowski and Kurek,
+// Sensors 2021, 21, 7805).
+const (
+	DefaultBurstMs = 10
+	MaxBurstMs     = 60_000
+)
+
+// BurstMs is how long an Emitter stays keyed at a time.
+func (n Node) BurstMs() float64 {
+	if n.EmitterBurstMs > 0 {
+		return n.EmitterBurstMs
+	}
+	return DefaultBurstMs
 }

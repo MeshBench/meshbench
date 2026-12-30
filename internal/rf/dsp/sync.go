@@ -30,7 +30,7 @@ type FrameLayout struct {
 // each nibble times eight, independent of SF - measured off the air from a
 // real SX126x (goldencap capture, 2026-08-18), not taken from any document.
 func StandardSync(sf int) (int, int) {
-	return SyncSymbols(PrivateSyncWord)
+	return SyncSymbols(PrivateSyncWord, sf)
 }
 
 // PrivateSyncWord is the sync word a chip comes up on, as its two registers
@@ -41,9 +41,11 @@ const PrivateSyncWord = 0x1424
 const syncStep = 8
 
 // SyncSymbols is a sync word, as the chip's registers hold it, as the two
-// symbols sent on air. The low nibble of each register is not sent.
-func SyncSymbols(word uint16) (int, int) {
-	return int(word>>12) * syncStep, int(word>>4&0xF) * syncStep
+// symbols sent on air. The low nibble of each register is not sent, and SF5 and
+// SF6 have too few values for all of the other, so it wraps.
+func SyncSymbols(word uint16, sf int) (int, int) {
+	n := SamplesPerSymbol(sf)
+	return int(word>>12) * syncStep % n, int(word>>4&0xF) * syncStep % n
 }
 
 // sfdSamples is the SFD's length in samples: 2.25 downchirp symbols.
@@ -60,9 +62,18 @@ func sfdSamples(sf int) int { return SamplesPerSymbol(sf) * 9 / 4 }
 // mirrors the chain it stands in for rather than the paper.
 const PreambleDetectSymbols = 5
 
+// BlankSymbols is how many plain upchirps sit between the start of frame and the
+// data: two at SF5 and SF6, which is the 6.25 in RadioLib's airtime formula.
+func BlankSymbols(sf int) int {
+	if sf < 7 {
+		return 2
+	}
+	return 0
+}
+
 // DataStart is the sample index of the first data symbol.
 func (l FrameLayout) DataStart() int {
-	return (l.Preamble+2)*SamplesPerSymbol(l.SF) + sfdSamples(l.SF)
+	return (l.Preamble+2+BlankSymbols(l.SF))*SamplesPerSymbol(l.SF) + sfdSamples(l.SF)
 }
 
 // FrameSamples renders a whole frame: preamble, sync word, SFD, data.
@@ -82,6 +93,9 @@ func (l FrameLayout) FrameSamples(data []int) []complex128 {
 	out = append(out, down...)
 	out = append(out, down...)
 	out = append(out, down[:n/4]...)
+	for range BlankSymbols(l.SF) {
+		out = append(out, m.BaseUpchirp()...)
+	}
 	for _, s := range data {
 		out = append(out, m.ModulateSymbol(s)...)
 	}
@@ -103,8 +117,10 @@ func downchirpFor(sf int) []complex128 {
 type Sync struct {
 	// DataStart is the sample index of the first data symbol.
 	DataStart int
-	// CFOBins is the integer carrier-frequency offset, in FFT bins.
-	CFOBins int
+	// CFOBins is the integer carrier-frequency offset, in FFT bins, and
+	// CFOFraction what is left over, from -0.5 to 0.5.
+	CFOBins     int
+	CFOFraction float64
 	// PreambleConfidence is the dechirped peak-to-second-peak ratio at lock -
 	// the demodulator's own confidence measure, kept as telemetry.
 	PreambleConfidence float64
@@ -163,13 +179,15 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 		return Sync{}, 0, false
 	}
 
+	fraction := cfoFraction(iq[foundAt:foundAt+need*n], sf)
+	iq = slices.Clone(iq)
+	CorrectCFO(iq, sf, fraction)
+
 	// The preamble's own bin is cfo+sto folded together; the SFD separates
 	// them. Search forward for the downchirps: dechirping a downchirp with
 	// the upchirp reference concentrates at the mirror bin.
 	up := baseFor(sf)
-	sfdStart := -1
-	binUp := runBin
-	var binDown int
+	next = 0
 	giveUp := foundAt + (layout.Preamble+6)*n
 	for at := foundAt + need*n; at+n <= len(iq) && at < giveUp; at += n {
 		// A window is a downchirp when conjugate-dechirping (multiplying by
@@ -192,15 +210,28 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 		FFT(scratch)
 		peak, mean := peakAndMean(scratch)
 		if peak > 6*mean && peak > 2.5*upPeak {
-			binDown = argmax(scratch)
-			sfdStart = at
-			break
+			// A burst of noise can pass for one, so a start that does not lead
+			// to the sync word leaves the search going.
+			if start, cfo, ok := startFrom(iq, layout, at, runBin, argmax(scratch)); ok {
+				return Sync{DataStart: start + BlankSymbols(sf)*n, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
+			}
+			if next == 0 {
+				next = at + n
+			}
 		}
 	}
-	if sfdStart < 0 {
-		return Sync{}, giveUp, false
+	if next == 0 {
+		next = giveUp
 	}
+	return Sync{}, next, false
+}
 
+// startFrom works out where the data starts from one downchirp and the
+// preamble's bin, and reports whether layout's sync word is before it.
+func startFrom(iq []complex128, layout FrameLayout, sfdStart, binUp, binDown int) (start, cfoBins int, ok bool) {
+	sf := layout.SF
+	n := SamplesPerSymbol(sf)
+	scratch := make([]complex128, n)
 	// Under this dechirp convention, calibrated by test rather than derived
 	// on paper: bin_up = cfo - sto and bin_down = cfo + sto. Two equations,
 	// two unknowns - the entire reason the SFD's downchirps exist.
@@ -225,7 +256,7 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 			// candidate the same concentration and decides nothing.
 			corrected := make([]complex128, n)
 			copy(corrected, win)
-			CorrectCFO(corrected, sf, cfo)
+			CorrectCFO(corrected, sf, float64(cfo))
 			win = corrected
 		}
 		_, conf := d2.DemodulateSymbolInto(scratch, win)
@@ -249,34 +280,51 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	for _, c := range cands {
 		start, cfo := alignTo(iq, sf, c, cfo)
 		if syncMatches(iq, layout, start, cfo) {
-			return Sync{DataStart: start, CFOBins: cfo, PreambleConfidence: confAtLock}, 0, true
+			return start, cfo, true
 		}
 	}
-	return Sync{}, sfdStart + n, false
+	return 0, 0, false
 }
 
 // alignTo finishes a coarse start to the sample, and the frequency offset with
 // it. A boundary off by one sample shifts every data bin by one and garbles the
-// whole decode. At each slip the aligned preamble upchirp measures cfo - sto
-// and the aligned SFD downchirp measures cfo + sto; the slip that zeroes the
-// residual sto is the boundary, and the half-sum there is the exact CFO.
+// whole decode. At each slip the aligned preamble upchirps measure cfo - sto
+// and the aligned SFD downchirps measure cfo + sto; the slip that zeroes the
+// residual sto is the boundary, and the half-sum there is the exact CFO. Four
+// upchirps and both downchirps are added up, each weighing the same, so losing
+// one to a burst costs nothing.
 func alignTo(iq []complex128, sf, dataStart, cfo int) (start, cfoBins int) {
 	n := SamplesPerSymbol(sf)
-	up, d, scratch := baseFor(sf), Demodulator{SF: sf}, make([]complex128, n)
+	up, down, scratch := baseFor(sf), downchirpFor(sf), make([]complex128, n)
+	power := make([]float64, n)
+	peakBin := func(at, symbols int, against []complex128) int {
+		clear(power)
+		for k := range symbols {
+			energy := 0.0
+			for i := range n {
+				v := iq[at+k*n+i]
+				energy += real(v)*real(v) + imag(v)*imag(v)
+				scratch[i] = v * against[i]
+			}
+			if energy == 0 {
+				continue
+			}
+			FFT(scratch)
+			for i, v := range scratch {
+				power[i] += (real(v)*real(v) + imag(v)*imag(v)) / energy
+			}
+		}
+		return slices.Index(power, slices.Max(power))
+	}
 	best := 1 << 30
 	start, cfoBins = dataStart, cfo
 	for delta := -2; delta <= 2; delta++ {
-		preAt := dataStart + delta - sfdSamples(sf) - 4*n
 		sfdAt := dataStart + delta - sfdSamples(sf)
-		if preAt < 0 || sfdAt+n > len(iq) {
+		preAt := sfdAt - 6*n
+		if preAt < 0 || sfdAt+2*n > len(iq) {
 			continue
 		}
-		binU, _ := d.DemodulateSymbolInto(scratch, iq[preAt:preAt+n])
-		for i := 0; i < n; i++ {
-			scratch[i] = iq[sfdAt+i] * up[i]
-		}
-		FFT(scratch)
-		suf, sdf := signedBin(binU, n), signedBin(argmax(scratch), n)
+		suf, sdf := signedBin(peakBin(preAt, 4, down), n), signedBin(peakBin(sfdAt, 2, up), n)
 		residual := max(sdf-suf, suf-sdf)
 		if residual < best {
 			best, start, cfoBins = residual, dataStart+delta, (suf+sdf)/2
@@ -286,7 +334,7 @@ func alignTo(iq []complex128, sf, dataStart, cfo int) (start, cfoBins int) {
 }
 
 // syncMatches reads the two symbols before the SFD and reports whether they are
-// layout's sync word. Each is one of sixteen values, so the strongest of those
+// layout's sync word. Each is one of a few values, so the strongest of those
 // is taken rather than the strongest bin.
 func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bool {
 	n := SamplesPerSymbol(layout.SF)
@@ -298,11 +346,11 @@ func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bo
 	win, spectrum := make([]complex128, n), make([]complex128, n)
 	for i, want := range [2]int{layout.SyncA, layout.SyncB} {
 		copy(win, iq[at+i*n:at+(i+1)*n])
-		CorrectCFO(win, layout.SF, cfoBins)
+		CorrectCFO(win, layout.SF, float64(cfoBins))
 		d.DemodulateSymbolInto(spectrum, win)
 		best, got := -1.0, 0
-		for v := 0; v < 16*syncStep; v += syncStep {
-			for _, bin := range [3]int{(v + n - 1) % n, v, v + 1} {
+		for v := 0; v < min(16*syncStep, n); v += syncStep {
+			for _, bin := range [3]int{(v + n - 1) % n, v, (v + 1) % n} {
 				c := spectrum[bin]
 				if p := real(c)*real(c) + imag(c)*imag(c); p > best {
 					best, got = p, v
@@ -316,17 +364,39 @@ func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bo
 	return true
 }
 
-// CorrectCFO removes an integer-bin frequency offset in place.
-func CorrectCFO(iq []complex128, sf, cfoBins int) {
-	if cfoBins == 0 {
+// Correct removes the frequency offset a detection measured, in place.
+func (s Sync) Correct(iq []complex128, sf int) {
+	CorrectCFO(iq, sf, float64(s.CFOBins)+s.CFOFraction)
+}
+
+// CorrectCFO removes a frequency offset, in FFT bins, in place.
+func CorrectCFO(iq []complex128, sf int, bins float64) {
+	if bins == 0 {
 		return
 	}
-	n := SamplesPerSymbol(sf)
-	step := -2 * math.Pi * float64(cfoBins) / float64(n)
+	step := -2 * math.Pi * bins / float64(SamplesPerSymbol(sf))
 	for i := range iq {
 		s, c := math.Sincos(step * float64(i))
 		iq[i] *= complex(c, s)
 	}
+}
+
+// cfoFraction measures the part of a frequency offset smaller than a bin. A
+// preamble repeats every symbol, so its peak turns by exactly that fraction of
+// a circle from one to the next, wherever the windows fall.
+func cfoFraction(preamble []complex128, sf int) float64 {
+	n := SamplesPerSymbol(sf)
+	d := Demodulator{SF: sf}
+	last, cur, sum := make([]complex128, n), make([]complex128, n), complex(0, 0)
+	d.DemodulateSymbolInto(last, preamble)
+	for at := n; at+n <= len(preamble); at += n {
+		peak, _ := d.DemodulateSymbolInto(cur, preamble[at:at+n])
+		for _, bin := range [3]int{(peak + n - 1) % n, peak, (peak + 1) % n} {
+			sum += cur[bin] * cmplx.Conj(last[bin])
+		}
+		last, cur = cur, last
+	}
+	return cmplx.Phase(sum) / (2 * math.Pi)
 }
 
 // signedBin folds a bin index into the signed range around zero.
@@ -383,5 +453,8 @@ func CADBusy(iq []complex128, sf int) bool {
 	// mean - about 5 to 8 across SF7..12 - while a chirp at the decode floor
 	// concentrates 20x or more. Twelve splits the two with margin on both
 	// sides, which is exactly the kind of threshold a real CAD block is.
+	if sf < 7 { // Fewer bins: noise peaks lower, and so does a chirp.
+		return peak > 8*mean
+	}
 	return peak > 12*mean
 }

@@ -14,11 +14,13 @@
 package engine
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"runtime"
 	"sync"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/rf/channel"
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 	"github.com/MeshBench/meshbench/internal/rf/lora"
@@ -79,20 +81,21 @@ func (e *Engine) SetTrueRF(name string, on bool) bool {
 	return false
 }
 
-// modCache is one delivery batch's modulated baseband, keyed by packet.
+// modCache is one delivery batch's modulated baseband, by packet and tuning.
 //
 // A transmission's unit-amplitude samples do not depend on who is listening,
 // so they are synthesised once per batch and shared by every receiver - the
 // difference between one modulation per packet and one per packet-receiver
 // pair, which on a flood is the difference between fast and quadratic.
-type modCache map[uint64][]complex128
+type modCache map[modKey][]complex128
 
 func (e *Engine) modulated(c modCache, t transmission, p phy) []complex128 {
-	if s, ok := c[t.packetID]; ok {
+	k := modKey{packetID: t.packetID}
+	if s, ok := c[k]; ok {
 		return s
 	}
 	s := frameSamples(t.frame, p)
-	c[t.packetID] = s
+	c[k] = s
 	return s
 }
 
@@ -149,12 +152,13 @@ func (e *Engine) prepareWaveform(t transmission, concurrent []transmission,
 		t: t, src: src, txPHY: txPHY,
 		txSamples: e.modulated(cache, t, txPHY),
 	}
-	for _, other := range concurrent {
-		if other.packetID != t.packetID {
-			e.modulated(cache, other, e.phyAt(nodes[other.from]))
+	e.fillCache(cache, concurrent, nodes, txPHY)
+	d.cands, d.deaf = e.waveformCandidates(t, concurrent, nodes, txPHY)
+	for _, c := range d.cands {
+		if on := txPHY.at(e.listensOn(nodes[c.i], txPHY).freqMHz); !on.sameTuning(txPHY) {
+			e.fillCache(cache, concurrent, nodes, on)
 		}
 	}
-	d.cands, d.deaf = e.waveformCandidates(t, concurrent, nodes, txPHY)
 	d.results = make(map[int]wfResult, len(d.cands))
 	return d
 }
@@ -239,8 +243,7 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 		if e.IsKeptDown(dst.specRef().Name) {
 			continue
 		}
-		rxPHY := e.phyAt(dst)
-		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
+		if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, nodes[t.from]) {
 			continue
 		}
 		loss, ok := e.pathLoss(t.from, i)
@@ -252,15 +255,9 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 			continue
 		}
 		rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-		noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-		if extra := e.emitterNoiseAt(i); !math.IsInf(extra, -1) {
-			noiseDBm = addDBm(noiseDBm, extra)
-		}
+		noiseDBm := e.noiseAt(i, dst, txPHY.bandwidthHz)
 		// 30 dB under the floor: SF12 decodes at -20 dB SNR, so the cull sits
-		// well below anything the demodulator could conceivably recover. The
-		// calculated path's -10 dB gate would silently discard decodable
-		// SF10+ signals here, which is exactly the class of decision this
-		// mode exists to stop making.
+		// well below anything the demodulator could conceivably recover.
 		if rxDBm <= noiseDBm-30 {
 			continue
 		}
@@ -289,17 +286,19 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 // judgeWaveform builds one receiver's window, observes it, and demodulates.
 //
 // The window is the wanted transmission's own airtime; every concurrent
-// same-channel transmission lands in it at its true offset, as a waveform -
-// never as a dBm sum. Alignment therefore matters, which is the acceptance
+// transmission lands in it at its true offset, as a waveform and through the
+// receiver's filters - never as a dBm sum. Alignment therefore matters, which is the acceptance
 // test for this whole mode.
 func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []transmission,
 	nodes []*Node, txPHY phy, txSamples []complex128,
 	cache modCache, seed uint64) wfResult {
 
 	window := len(txSamples)
+	rxPHY := e.listensOn(nodes[c.i], txPHY)
+	on := txPHY.at(rxPHY.freqMHz)
 	wanted := channel.Transmission{
 		Node: nodes[t.from].specRef().Name, Samples: txSamples, GainDB: c.rxDBm,
-		PhaseStepRad: e.phaseStepFor(nodes[t.from], nodes[c.i], txPHY),
+		PhaseStepRad: 2 * math.Pi * ((txPHY.freqMHz-on.freqMHz)*1e6 + e.crystalOffsetHz(nodes[t.from], nodes[c.i])) / on.bandwidthHz,
 	}
 	txs := []channel.Transmission{wanted}
 	if echo, has := e.echoFor(wanted, nodes[t.from].specRef().Name,
@@ -314,10 +313,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		if other.endMs <= t.startMs || other.startMs >= t.endMs {
 			continue
 		}
-		if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
-			continue
-		}
-		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, cache)
+		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, on, cache)
 		for _, in := range ints {
 			if in.GainDB > interfererDBm {
 				interfererDBm = in.GainDB
@@ -326,7 +322,12 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		txs = append(txs, ints...)
 	}
 
-	noiseLinear := math.Pow(10, e.applyImplementationLoss(c.noiseDBm)/10)
+	lead := dsp.ReceiveChainLeadDB(txPHY.sf)
+	for _, b := range e.burstSamples(c.i, t, on, lead) {
+		interfererDBm = math.Max(interfererDBm, b.GainDB-lead)
+		txs = append(txs, b)
+	}
+	noiseLinear := math.Pow(10, (e.applyImplementationLoss(c.noiseDBm)+lead)/10)
 	observed := channel.Observe(txs, channel.Receiver{
 		NoisePowerLinear: noiseLinear,
 		Seed:             seed,
@@ -340,7 +341,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	// front end saturates before the estimator does, so a window this strong
 	// reads as the ceiling on the chip too.
 	res := wfResult{
-		snrdB:         dsp.ReportSNRdB(channel.SNRdB(observed, noiseLinear)),
+		snrdB:         dsp.ReportSNRdB(channel.SNRdB(observed, noiseLinear) + lead),
 		interfererDBm: interfererDBm,
 	}
 	// The receiver front end is real: no lock, no packet. Detection, sync
@@ -350,10 +351,6 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	//
 	// It listens with its own preamble and sync word. A lock anywhere but on
 	// this frame is another frame's, which is judged in its own window.
-	rxPHY := txPHY
-	if nodes[c.i].specRef().Kind != scenario.SDRObserver {
-		rxPHY = e.phyAt(nodes[c.i])
-	}
 	mirror(observed, rxPHY)
 	sync, locked := dsp.Detect(observed, frameLayout(rxPHY))
 	off := sync.DataStart - frameLayout(txPHY).DataStart()
@@ -361,9 +358,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		return res
 	}
 	res.synced = true
-	if sync.CFOBins != 0 {
-		dsp.CorrectCFO(observed, txPHY.sf, sync.CFOBins)
-	}
+	sync.Correct(observed, txPHY.sf)
 	d := dsp.Demodulator{SF: txPHY.sf}
 	n := dsp.SamplesPerSymbol(txPHY.sf)
 	scratch := make([]complex128, n)
@@ -372,7 +367,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		got, _ := d.DemodulateSymbolInto(scratch, observed[at:at+n])
 		shifts = append(shifts, got)
 	}
-	res.payload, res.decoded, res.stats = lora.Decode(loraParams(txPHY), shifts)
+	res.payload, res.decoded, res.stats = lora.Decode(rxPHY.loraParams(len(t.frame)), shifts)
 	return res
 }
 
@@ -383,7 +378,7 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 	r wfResult, txPHY phy) {
 	rec := capture.Reception{
 		PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
-		RSSIdBm: dsp.ReportRSSIdBm(c.rxDBm), SNRdB: r.snrdB, Offered: true,
+		RSSIdBm: dsp.ReportRSSIdBm(c.rxDBm + e.echoGainDB(src, dst, txPHY, t.startMs)), SNRdB: r.snrdB, Offered: true,
 		Demod: r.stats.HeaderOK, CRCOK: r.stats.CRCOK,
 	}
 	if !r.stats.CRCOK && e.refuses(dst, txPHY) {
@@ -409,7 +404,11 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 	// frame whose CRC matched but whose FEC flagged a codeword was recorded as
 	// a miss whose detail then read "CRC true", which is a reception called a
 	// loss. MeshCore accepts on the CRC, and so does this.
-	if !r.stats.CRCOK {
+	// With no CRC the chip takes the bytes as they are, and only the simulator
+	// knows they are not the ones that were sent.
+	unseen := r.stats.CRCOK && !bytes.Equal(r.payload, t.frame)
+	if !r.stats.CRCOK || unseen {
+		rec.CRCOK = false
 		rec.Outcome = capture.NotDemodulated
 		// Both SNRs, named, because they are two different numbers and only
 		// the estimate decides the class. The measured figure saturates at the
@@ -436,7 +435,11 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 		// held one loud enough to have taken the receiver. Appended to the
 		// demodulator's own account rather than replacing it: the chain says
 		// what it saw, and this says what beat it where that is isolable.
-		class, cause := waveformMissClass(c, r, txPHY.sf)
+		half, _ := dsp.DecodeSNRdB(txPHY.sf, txPHY.codingRate, len(t.frame))
+		class, cause := waveformMissClass(c, r, half)
+		if misread, _ := e.misread(dst, txPHY); misread != "" {
+			class, cause = ClassUnclassified, misread
+		}
 		if cause != "" {
 			why += "; " + cause
 		}
@@ -446,7 +449,11 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 			Detail: why})
 		// A lock the chip reports as such; no lock withdraws its header guess.
 		if dst.Firmware != nil {
-			_ = dst.Firmware.Bridge.DeliverFailed(r.payload, lockFailure(r.synced, r.stats.HeaderOK))
+			how := txPHY.lockFailure(r.synced, r.stats.HeaderOK)
+			if unseen {
+				how = firmware.FailedNoCRC
+			}
+			_ = dst.Firmware.Bridge.DeliverFailed(r.payload, how)
 		}
 		e.Ledger.Record(rec)
 		e.captureWrite(t, src, dst, txPHY, rec)

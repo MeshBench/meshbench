@@ -28,6 +28,17 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
+  real node reports it. A noisy site hears less and is heard as well as before
+  (`node.noise`)
+- **An import from CoreScope brings the noise of its sites**, from the noise
+  floors its observers report. With five or more, the other nodes are given the
+  middle one.
+- **Region names**, in Import: regions to look for when a CoreScope site does not
+  list its own. Reading its traffic now says how many messages carry a region
+  nobody has named; before, it named none and said nothing
+- **Interference**, on an emitter's panel: how much of the time it is on, and how
+  long each burst lasts (`node.emitter`)
 - **An emulated nRF52 board can switch itself off and wake again**: when its
   battery recovers, when USB goes in, or on a button. The bench says when a
   board is switched off.
@@ -363,6 +374,69 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A repeater somewhere loud measures its noise floor right.** It started up
+  before it was told the level of its channel, and stuck near -120 dBm
+- **Both RF modes lose the same packets to damage before the data.** Waveform
+  mode refused a header whose checksum passed, and lost a packet to one bad
+  preamble symbol; calculated mode forgave a lost sync word
+- **Interference that comes and goes** spoils the packets it lands on, rather
+  than being averaged into a steady hum that harmed none
+- **Calculated mode counts collision damage as the coding does**: one lost symbol
+  in each block is repaired, not one in the whole packet
+- **Waveform mode carries SF5 and SF6.** Every frame at those settings was sent
+  as a bare preamble, and nobody received one
+- **Calculated mode has a receiver clipping.** The setting did nothing there. A
+  signal loud enough to clip the receiver now costs a weaker one as much as in
+  waveform mode
+- **Radios a little off frequency hear each other, and ones too far off do not.**
+  Two radios set 1 kHz apart were deaf to each other, and a crystal could be any
+  distance out for nothing. Both now follow the SX1262's limit, a quarter of the
+  bandwidth
+- **A receiver follows one packet at a time, and the right one.** On a busy mesh
+  it could forget what it had been receiving, and then decode two packets at
+  once or lose one to a packet it never had. A node that had just finished
+  sending was also held by packets it had been deaf to
+- **Waveform mode hears no further than the chip's data sheet says.** It was up
+  to 1.1 dB too good at SF10 to SF12, and 0.35 dB too deaf at SF7
+- **Crystal error costs nothing, as on a real radio.** With it switched on,
+  waveform mode lost up to 4 dB, and at some offsets SF10 could not lock onto a
+  strong signal
+- **An echo is the same in both directions.** A link with one switched on faded
+  differently each way
+- **Echo, fading and receiver loss work in calculated mode**, which ignored them
+- **Firmware measures the noise that is really there.** Its noise floor and its
+  interference threshold read the chip's idea of a quiet channel, or the last
+  packet's strength, whatever was around it. They now read the power in the
+  node's channel: its own noise, interference sources, and every network on the
+  air. Needs the next chip model, ESP32 emulator and native builds
+- **Calculated mode lost far too many packets on a busy mesh.** Two packets at
+  once destroyed each other unless one was 6 dB stronger; measured on real
+  receivers it is 1 dB. A collision with only the start of a packet's long
+  preamble was fatal too, and is harmless. In a test of relays talking over each
+  other it now delivers as many packets as waveform mode, where it managed a
+  little over half (#827)
+- **A node with no noise figure hears as well as the rest.** Turning on the
+  receiver's gain boost, as MeshCore does, did nothing for it, so it was 2 dB
+  deafer than every other node (#827)
+- **Local noise hides a busy channel.** Listen-before-talk ignored interference
+  sources, so a node beside a noisy mast still heard everything coming
+- **Coverage, link budgets and the waterfall use each board's own noise
+  figure** rather than 6 dB for all of them
+- **Networks on different settings now interfere with each other**, in both RF
+  modes. Another spreading factor, an overlapping channel or a loud signal
+  beside the channel did nothing at all before, so UK Meshtastic could sit right
+  on top of MeshCore for free. The waterfall and SDR observers show them too.
+  Interference sources outside the channel now count as well
+- **An SDR observer draws another network at its true width and place**, not
+  squeezed onto its own channel
+- **Calculated mode was too harsh on weak links.** It lost half the frames at
+  the level where a real radio loses one in a hundred, and hops add up. It now
+  follows the curve measured in waveform mode, so coding rate and packet length
+  change the reach too (#827)
+- **SF10, SF11 and SF12 reach as far as they should in calculated mode.** It
+  dropped everything more than 10 dB under the noise, where they still work
+- **A node finds the channel busy, or its receiver taken, by a frame too weak to
+  read**, as a real one does. The limits for SF5 and SF6 were wrong and are fixed
 - **Emulated boards know how well they heard a packet.** An nRF52 board is told
   about packets that arrived damaged, so its error count moves and its firmware
   can react. An ESP32 board is told that and the signal strength too, once its

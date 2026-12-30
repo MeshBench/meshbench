@@ -60,7 +60,7 @@ func TestWhatKillsACompanion(t *testing.T) {
 
 	// A tick first, with nothing said: does a companion advance at all before
 	// its app session exists?
-	if err := n.Bridge.SetChannelBusy(false); err != nil {
+	if err := n.Bridge.SetChannel(false, -120); err != nil {
 		t.Fatalf("channel state: %v\nstderr:\n%s", err, log)
 	}
 	if err := n.Bridge.Advance(ctx, 100); err != nil {
@@ -73,7 +73,7 @@ func TestWhatKillsACompanion(t *testing.T) {
 		t.Fatalf("AppStart: %v\nstderr:\n%s", err, log)
 	}
 	for i := 0; i < 5; i++ {
-		if err := n.Bridge.SetChannelBusy(false); err != nil {
+		if err := n.Bridge.SetChannel(false, -120); err != nil {
 			t.Fatalf("channel state after AppStart (tick %d): %v\nstderr:\n%s", i, err, log)
 		}
 		if err := n.Bridge.Advance(ctx, uint32(200*(i+1))); err != nil {

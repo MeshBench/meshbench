@@ -4,30 +4,25 @@ import (
 	"context"
 	"testing"
 
+	"github.com/MeshBench/meshbench/internal/rf/dsp"
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 )
 
-// A link within a couple of dB of threshold decodes on some seeds and misses
-// on others, because the noise floor fluctuates run to run. Without that draw
-// the calculated path was a pure function of geometry: every seed gave the
-// identical run, so a sweep's rx_spread was structurally zero and the number
-// every experiment delta must beat could never be observed (#671).
+// A link near the limit decodes on some seeds and misses on others. Without
+// that every seed gives the same run, and a sweep's rx_spread is always zero.
 func TestSeedsMoveAMarginalCalculatedLink(t *testing.T) {
-	// ~75 km on flat ground at 14 dBm SF10: right at the demodulator's edge.
-	const lon = 0.6757
+	half, _ := dsp.DecodeSNRdB(8, 4, 24)
 
 	deliver := func(seed uint64) bool {
-		e := engine.New(flat{100}, engine.Config{StepMs: 10, Seed: seed})
+		e := linkAt(engine.RFCalculated, 8, 4, half, seed)
 		defer func() { _ = e.Close() }()
-		e.Add(node("a", 56.7, -3.9, 14), nil)
-		e.Add(node("b", 56.7, -3.9+lon, 14), nil)
 		frame := make([]byte, 24)
 		for i := range frame {
 			frame[i] = byte(i)
 		}
 		_ = e.Run(context.Background(), 10)
 		e.InjectFrame(0, frame)
-		_ = e.Run(context.Background(), 400)
+		_ = e.Run(context.Background(), 1500)
 		for _, ev := range e.Events() {
 			if ev.Kind == "rx" && ev.To == "b" {
 				return true

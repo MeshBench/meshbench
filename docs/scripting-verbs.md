@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**312**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **366**<!--verbdoc:total-->
+**314**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **368**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **312**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **366**<!--verbdoc:total--> registered in
+- **314**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **368**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -139,9 +139,11 @@ Two verbs are **not** in this table:
 | `node.card` | *a bare string*, `node` string, `fitted` bool, `file` string, `wipe` bool | `node`, `slot`, `fitted`, `file`, `own_file`, `bytes`, `required_by_firmware`, `board_has_slot`, `wiped` | `node.card(fitted=\|file=\|wipe=)` |
 | `node.channels` | *a bare string*, `node` string | `node`, `at_ms`, `channels` | `node.channels()` |
 | `node.debug` | *a bare string*, `node` string, `wait` bool, `port` number, `off` bool, `show` bool | `node`, `debugging`, `backend`, `pid`, `binary`, `symbols`, `gdb_port`, `wait`, `debugger`, `image`, `attach`, `vscode`, `native_debug`, `note` | `node.debug(wait=, port=, off=)` |
+| `node.emitter` | *a bare string*, `node` string, `on_pct` number, `burst_ms` number | `node`, `on_pct`, `burst_ms` | `wb.call("node.emitter", {"node": node, "on_pct": 1, "burst_ms": 47})` |
 | `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc`, `weather_year` | `node.energy()` |
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.linux` | *a bare string*, `node` string, `linux` object | `node`, `build`, `build_linux`, `own`, `runs` | `node.linux(launch=)` |
+| `node.noise` | *a bare string*, `node` string, `floor_dbm` number | `node`, `floor_dbm`, `quiet_dbm` | `wb.call("node.noise", {"node": node, "floor_dbm": -98})` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_save` | *a bare string*, `node` string, `to` string, `source` string | `node`, `source`, `lines`, `path` | `wb.call("node.output_save", ...)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |
@@ -413,14 +415,14 @@ Two verbs are **not** in this table:
 | `import.commit` | *a bare string*, `strategy` string | `nodes`, `strategy` | `wb.import_.commit(strategy=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.describe` | *a bare string*, `url` string | `url` | `wb.import_.describe(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.failed` | — | — | *none* — the fetch reporting a failure |
-| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
-| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.call("import.file", ...)` |
+| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db` | `wb.call("import.file", ...)` |
 | `import.set` | — | — | *none* — the fetch publishing its preview |
 | `import.set_source` | *a bare string*, `url` string | `url` | `wb.import_.source = url` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.apply` | — | `applied`, `live` | `wb.import_.apply_inference()` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.progress` | — | — | *none* — the traffic reader saying how far it has got |
 | `infer.result` | — | `packets`, `nodes`, `regions` | *none* — the traffic reader handing its packets back; wb.import_.inference reads the answer |
-| `infer.run` | *a bare string*, `hours` number | `reading`, `hours` | `wb.import_.infer(hours=)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `infer.run` | *a bare string*, `hours` number, `regions` string | `reading`, `hours` | `wb.import_.infer(hours=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 
 ### Experiments and sweeps
 

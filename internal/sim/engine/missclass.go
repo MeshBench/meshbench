@@ -49,8 +49,8 @@ func weakMissCause(snr, effective, required, interferenceDBm float64, sf int) (s
 // which the calculated path names the same way. Above the floor with nothing
 // else on the channel the chain failed for a reason it does not separate, and
 // unclassified says so rather than naming the likeliest.
-func waveformMissClass(c wfCandidate, r wfResult, sf int) (Class, string) {
-	if estimatedSNRdB(c) < requiredSNRdB(sf) {
+func waveformMissClass(c wfCandidate, r wfResult, half float64) (Class, string) {
+	if estimatedSNRdB(c) < half {
 		return ClassFloor, ""
 	}
 	// A concurrent signal within the capture margin of the wanted - the same

@@ -31,7 +31,7 @@ func configured(gain uint8, txDBm int8, fem firmware.FemState) firmware.RadioSta
 // is a silent, extremely optimistic receiver.
 func TestAnUnreportedRadioLeavesTheBoardFiguresAlone(t *testing.T) {
 	n := board(6, 22, nil)
-	if _, _, ok := effectiveRF(n, firmware.RadioStats{}); ok {
+	if _, _, ok := new(Engine).effectiveRF(n, firmware.RadioStats{}); ok {
 		t.Fatal("an unconfigured radio was treated as having reported")
 	}
 }
@@ -41,12 +41,12 @@ func TestAnUnreportedRadioLeavesTheBoardFiguresAlone(t *testing.T) {
 func TestBoostedGainImprovesTheNoiseFigure(t *testing.T) {
 	n := board(6, 22, nil)
 
-	_, nf, ok := effectiveRF(n, configured(firmware.RxGainPowerSaving, 22, firmware.FemUnknown))
+	_, nf, ok := new(Engine).effectiveRF(n, configured(firmware.RxGainPowerSaving, 22, firmware.FemUnknown))
 	if !ok || nf != 6 {
 		t.Fatalf("power saving: noise figure = %v, want the board's 6", nf)
 	}
 
-	_, nf, ok = effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
+	_, nf, ok = new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
 	if !ok {
 		t.Fatal("boosted: not reported")
 	}
@@ -65,8 +65,8 @@ func TestBoostedGainImprovesTheNoiseFigure(t *testing.T) {
 func TestGainLostToAnAGCResetCostsSensitivity(t *testing.T) {
 	n := board(6, 22, nil)
 
-	_, before, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
-	_, after, _ := effectiveRF(n, configured(firmware.RxGainPowerSaving, 22, firmware.FemUnknown))
+	_, before, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
+	_, after, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainPowerSaving, 22, firmware.FemUnknown))
 
 	if after <= before {
 		t.Fatalf("losing boosted gain did not worsen the receiver: %v then %v",
@@ -81,8 +81,8 @@ func TestGainLostToAnAGCResetCostsSensitivity(t *testing.T) {
 // because it has no such line and whether it was asserted means nothing.
 func TestABoardWithNoModuleIgnoresTheEnableLine(t *testing.T) {
 	n := board(6, 22, nil)
-	in, _, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 14, firmware.FemIn))
-	out, _, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 14, firmware.FemOut))
+	in, _, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 14, firmware.FemIn))
+	out, _, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 14, firmware.FemOut))
 	if in != out || in != 14 {
 		t.Fatalf("no module: in %v, out %v, want 14 either way", in, out)
 	}
@@ -93,7 +93,7 @@ func TestABoardWithNoModuleIgnoresTheEnableLine(t *testing.T) {
 // level docked a node 25 dB for the ordinary state of listening.
 func TestANodeThatHasNotTransmittedIsNotChargedForIt(t *testing.T) {
 	n := board(6, 22, &hw.FEM{TxGainDB: 0, TxLossDB: 25})
-	tx, _, ok := effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
+	tx, _, ok := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemUnknown))
 	if !ok || tx != 22 {
 		t.Fatalf("never transmitted: %v dBm, want the board's 22 untouched", tx)
 	}
@@ -106,11 +106,11 @@ func TestANodeThatHasNotTransmittedIsNotChargedForIt(t *testing.T) {
 func TestAnUnswitchedFrontEndCostsItsGain(t *testing.T) {
 	n := board(6, 22, &hw.FEM{TxGainDB: 13, TxLossDB: 0})
 
-	in, _, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 9, firmware.FemIn))
+	in, _, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 9, firmware.FemIn))
 	if in != 22 {
 		t.Fatalf("module switched in: %v dBm, want 9 + 13", in)
 	}
-	out, _, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 9, firmware.FemOut))
+	out, _, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 9, firmware.FemOut))
 	if out != 9 {
 		t.Fatalf("module not switched in: %v dBm, want the chip's 9", out)
 	}
@@ -122,7 +122,7 @@ func TestAnUnswitchedFrontEndCostsItsGain(t *testing.T) {
 func TestAnUnswitchedAntennaPathLosesFarMoreThanGain(t *testing.T) {
 	n := board(6, 22, &hw.FEM{TxGainDB: 0, TxLossDB: 25})
 
-	out, _, _ := effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemOut))
+	out, _, _ := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 22, firmware.FemOut))
 	if out != -3 {
 		t.Fatalf("path not switched: %v dBm, want 22 - 25", out)
 	}
@@ -154,9 +154,9 @@ func TestApplyRadioStateOnlyInvalidatesThisNodesPairs(t *testing.T) {
 	e.linkCache[[2]int{0, 2}] = 222
 	e.culled[[2]int{0, 2}] = true
 	e.linkCache[[2]int{1, 2}] = 333
-	e.emitterNoise[0] = -50
-	e.emitterNoise[1] = -60
-	e.emitterNoise[2] = -70
+	e.emitterNoise[0] = emitterView{steadyDBm: -50}
+	e.emitterNoise[1] = emitterView{steadyDBm: -60}
+	e.emitterNoise[2] = emitterView{steadyDBm: -70}
 
 	// Boosted gain moves node 0's effective noise figure off its board value,
 	// which is what makes ApplyRadioState take the invalidating branch at all.
@@ -186,13 +186,28 @@ func TestApplyRadioStateOnlyInvalidatesThisNodesPairs(t *testing.T) {
 // A chip that has not been given SetTxParams yet must fall back to the board.
 func TestATransmitPowerNobodySetFallsBackToTheBoard(t *testing.T) {
 	n := board(6, 22, nil)
-	tx, _, ok := effectiveRF(n, configured(firmware.RxGainBoosted, txPowerUnset, firmware.FemUnknown))
+	tx, _, ok := new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, txPowerUnset, firmware.FemUnknown))
 	if !ok || tx != 22 {
 		t.Fatalf("unset transmit power gave %v dBm, want the board's 22", tx)
 	}
 
-	tx, _, _ = effectiveRF(n, configured(firmware.RxGainBoosted, 0, firmware.FemUnknown))
+	tx, _, _ = new(Engine).effectiveRF(n, configured(firmware.RxGainBoosted, 0, firmware.FemUnknown))
 	if tx != 0 {
 		t.Fatalf("a radio set to 0 dBm reported %v; 0 is a real setting", tx)
+	}
+}
+
+// A node nobody gave a noise figure has the network's, and boosted gain helps it
+// as much as any other.
+func TestBoostedGainReachesANodeWithNoNoiseFigure(t *testing.T) {
+	e := New(nil, Config{})
+	given, blank := &Node{baseNoiseFigDB: 6}, &Node{}
+	for _, n := range []*Node{given, blank} {
+		n.state.Store(&nodeState{})
+	}
+	boosted := configured(firmware.RxGainBoosted, 22, firmware.FemUnknown)
+	_, want, _ := e.effectiveRF(given, boosted)
+	if _, got, _ := e.effectiveRF(blank, boosted); got != want {
+		t.Fatalf("noise figure %v with none given, %v with the usual one", got, want)
 	}
 }

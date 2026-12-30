@@ -22,8 +22,8 @@ import "fmt"
 
 // Params is one transmission's coding configuration.
 type Params struct {
-	// SF is the spreading factor, 7..12. SF5/6 use a different frame
-	// arrangement on the SX126x and are out of scope, as the plan states.
+	// SF is the spreading factor, 5..12. SF5 and SF6 are the SX126x's own
+	// arrangement, which an SX127x does not share.
 	SF int
 	// CR is the coding-rate offset, 1..4 for 4/5..4/8 - RadioLib's own unit.
 	CR int
@@ -33,11 +33,15 @@ type Params struct {
 	LDRO bool
 	// CRC appends and checks the 16-bit payload CRC.
 	CRC bool
+	// Implicit sends no header, so a receiver has to know the length, the coding
+	// rate and whether there is a CRC. Length is what it expects, in bytes.
+	Implicit bool
+	Length   int
 }
 
 func (p Params) check() error {
-	if p.SF < 7 || p.SF > 12 {
-		return fmt.Errorf("lora: SF%d is outside 7..12", p.SF)
+	if p.SF < 5 || p.SF > 12 {
+		return fmt.Errorf("lora: SF%d is outside 5..12", p.SF)
 	}
 	if p.CR < 1 || p.CR > 4 {
 		return fmt.Errorf("lora: CR offset %d is outside 1..4", p.CR)
@@ -48,7 +52,13 @@ func (p Params) check() error {
 // headerPPM is the bits-per-symbol of the first block, always SF-2: the
 // header travels at reduced rate whatever LDRO says, which is why RadioLib's
 // airtime formula carries its lone +8 for the block and -4*SF+8 in the bits.
-func (p Params) headerPPM() int { return p.SF - 2 }
+// SF5 and SF6 send it at the full rate, as gr-lora_sdr found from a real SX126x.
+func (p Params) headerPPM() int {
+	if p.SF < 7 {
+		return p.SF
+	}
+	return p.SF - 2
+}
 
 // dataPPM is the bits-per-symbol of every later block.
 func (p Params) dataPPM() int {
@@ -79,7 +89,10 @@ func Encode(p Params, payload []byte) ([]int, error) {
 	copy(white, payload)
 	Whiten(white)
 
-	nibbles := headerNibbles(len(payload), p.CR, p.CRC)
+	var nibbles []byte
+	if !p.Implicit {
+		nibbles = headerNibbles(len(payload), p.CR, p.CRC)
+	}
 	nibbles = append(nibbles, bytesToNibbles(white)...)
 	if p.CRC {
 		crc := CRC16(payload)
@@ -88,7 +101,7 @@ func Encode(p Params, payload []byte) ([]int, error) {
 	}
 
 	var syms []int
-	// The header block: SF-2 nibbles at CR 4/8, always. Short payloads fit
+	// The header block, always at CR 4/8. Short payloads fit
 	// entirely inside it, which is why a 1-byte SF12 frame is 8 symbols.
 	hn := p.headerPPM()
 	block := padNibbles(nibbles, hn)
@@ -142,8 +155,14 @@ func Decode(p Params, shifts []int) (payload []byte, ok bool, stats DecodeStats)
 	hdrNibbles, corrected, failed := decodeBlock(hdrRaw, 4, hn)
 	stats.Corrected += corrected
 	stats.Failed += failed
-	length, cr, hasCRC, hdrOK := parseHeader(hdrNibbles)
-	stats.HeaderOK = hdrOK && failed == 0
+	length, cr, hasCRC, hdrOK := p.Length, p.CR, p.CRC, true
+	headed := 0
+	if !p.Implicit {
+		length, cr, hasCRC, hdrOK = parseHeader(hdrNibbles)
+		hdrOK = hdrOK && cr >= 1 && cr <= 4
+		headed = headerNibbleCount
+	}
+	stats.HeaderOK = hdrOK
 	if !stats.HeaderOK {
 		return nil, false, stats
 	}
@@ -164,7 +183,7 @@ func Decode(p Params, shifts []int) (payload []byte, ok bool, stats DecodeStats)
 	if hasCRC {
 		target += 4
 	}
-	nibbles := append([]byte(nil), hdrNibbles[headerNibbleCount:]...)
+	nibbles := append([]byte(nil), hdrNibbles[headed:]...)
 	at := 8
 	for at+cr+4 <= len(shifts) && len(nibbles) < target {
 		raw := make([]int, cr+4)
@@ -205,7 +224,10 @@ func SymbolCount(p Params, payloadLen int) (int, error) {
 	if err := p.check(); err != nil {
 		return 0, err
 	}
-	nibbles := headerNibbleCount + payloadLen*2
+	nibbles := payloadLen * 2
+	if !p.Implicit {
+		nibbles += headerNibbleCount
+	}
 	if p.CRC {
 		nibbles += 4
 	}
@@ -215,6 +237,41 @@ func SymbolCount(p Params, payloadLen int) (int, error) {
 	}
 	blocks := (rest + p.dataPPM() - 1) / p.dataPPM()
 	return 8 + blocks*(p.CR+4), nil
+}
+
+// LostNibbles is which nibbles of one block of a frame that length come out
+// wrong when some of its symbols do. The first block is 0 and starts with the
+// header. wrong is each such symbol's place in the block, against which of its
+// bits are flipped. Padding is left out.
+//
+// The code is linear, so decoding the errors alone gives the errors that are
+// left. Symbols past the fourth are parity: losing one alone costs nothing.
+func (p Params) LostNibbles(block, payloadLen int, wrong map[int]uint64) []bool {
+	nibbles := payloadLen * 2
+	if !p.Implicit {
+		nibbles += headerNibbleCount
+	}
+	if p.CRC {
+		nibbles += 4
+	}
+	cr, ppm := 4, p.headerPPM()
+	if block > 0 {
+		nibbles -= ppm
+		cr, ppm = p.CR, p.dataPPM()
+		nibbles -= (block - 1) * ppm
+	}
+	errs := make([]int, ppm)
+	for c, bits := range wrong {
+		for r := range ppm {
+			errs[(r+c)%ppm] |= int(bits>>uint(r)&1) << uint(c)
+		}
+	}
+	out := make([]bool, max(0, min(nibbles, ppm)))
+	for i := range out {
+		left, _, _ := hammingDecode(errs[i], cr)
+		out[i] = left != 0
+	}
+	return out
 }
 
 func bytesToNibbles(b []byte) []byte {

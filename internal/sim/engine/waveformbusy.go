@@ -22,8 +22,14 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 	cache := e.cadCache(air)
 	// Fill the cache serially before the listeners fan out: the workers
 	// only read it, and a lazily-filled map under them would be a race.
-	for _, t := range air {
-		e.modulated(cache, t, e.phyAt(nodes[t.from]))
+	tunings := map[phy]bool{}
+	for _, n := range nodes {
+		p := e.phyAt(n)
+		on := phy{freqMHz: p.freqMHz, bandwidthHz: p.bandwidthHz}
+		if n.specRef().Kind.RunsFirmware() && !tunings[on] {
+			tunings[on] = true
+			e.fillCache(cache, air, nodes, on)
+		}
 	}
 	// Every listener in parallel. Three hundred nodes each dechirping a
 	// symbol every tick is real work, it lands on the tick that paces the
@@ -50,10 +56,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 				if t.from == i {
 					continue
 				}
-				if !e.phyAt(nodes[t.from]).sameChannel(rxPHY) {
-					continue
-				}
-				if tx, ok := e.rxTransmission(t, i, float64(now), nodes, cache); ok {
+				if tx, ok := e.rxTransmission(t, i, float64(now), nodes, rxPHY, cache); ok {
 					txs = append(txs, tx)
 				}
 			}
@@ -61,7 +64,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 				return
 			}
 			n := dsp.SamplesPerSymbol(rxPHY.sf)
-			noiseDBm := dsp.NoiseFloorDBm(rxPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
+			noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, rxPHY.bandwidthHz))
 			window := channel.Observe(txs, channel.Receiver{
 				NoisePowerLinear: math.Pow(10, noiseDBm/10),
 				Seed:             e.Config.Seed,
@@ -89,7 +92,7 @@ func (e *Engine) cadCache(air []transmission) modCache {
 		alive[t.packetID] = true
 	}
 	for id := range e.wfCAD {
-		if !alive[id] {
+		if !alive[id.packetID] {
 			delete(e.wfCAD, id)
 		}
 	}
@@ -117,10 +120,7 @@ func (e *Engine) judgeHybrid(t transmission, rxIdx int, concurrent []transmissio
 	}
 	src := nodes[t.from]
 	rxDBm := e.rxPowerDBm(nodes, t.from, rxIdx, loss)
-	noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(nodes[rxIdx].specRef()))
-	if extra := e.emitterNoiseAt(rxIdx); !math.IsInf(extra, -1) {
-		noiseDBm = addDBm(noiseDBm, extra)
-	}
+	noiseDBm := e.noiseAt(rxIdx, nodes[rxIdx], txPHY.bandwidthHz)
 	if rxDBm <= noiseDBm-30 {
 		return false // nothing recoverable; let the calculated path narrate
 	}

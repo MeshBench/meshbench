@@ -17,7 +17,7 @@ import (
 // Skipped, deliberately. It reproduces #125 rather than guarding a fix, and
 // what the fix should be is a question about the model rather than a typo: the
 // blocking gate has to admit everything the waveform chain can decode - which
-// is up to 1.6 dB below the link-budget floor, per docs/shortcomings.md 2.1 -
+// is below the link-budget floor, per docs/shortcomings.md 2.2 -
 // without letting a carrier far under the noise floor hold a receiver.
 // Unskipping this is the acceptance criterion for whatever that gate becomes.
 func TestSubThresholdArrivalsBothWin(t *testing.T) {
