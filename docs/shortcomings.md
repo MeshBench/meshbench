@@ -207,7 +207,15 @@ charger sees a noise floor well above thermal, and its *shape* — impulsive,
 periodic — is not the Gaussian modelled here. MSIM-20 adds deliberate external
 emitters; ambient non-thermal noise is not modelled.
 
-**Direction of error: optimistic.**
+An interference source that is on part of the time (`EmitterDutyPct`, in a
+project file) is averaged into steady noise: one on for 10% of the time counts
+as one 10 dB weaker that never stops. A real one spoils what it lands on and
+leaves the rest alone. The project does not say how long its bursts are, so
+there is nothing to time them by. For a strong source this loses too many
+packets, and for a weak one too few.
+
+**Direction of error: optimistic**, but for the part-time source, which goes
+either way.
 
 ### 1.6 The SDR observer sees one channel, not a band
 
