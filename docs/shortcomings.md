@@ -339,6 +339,25 @@ of those nodes, and the real spread is wide: across 396 Italian stations at
 62.5 kHz the middle one was −109 dBm, a tenth were at −117 or quieter, and a
 tenth at −92 or louder. Put in the measured figure wherever you have it.
 
+### 1.11 One measured network we do not match
+
+[#827](https://github.com/MeshBench/meshbench/issues/827) measured group messages
+between two stations 100 km apart: 96% arrived one way and 27% the other. Here
+the two directions come out alike, whatever is put in:
+
+| What was put in | One way | The other |
+|---|---|---|
+| the network as imported, silent | 18 of 20 | 20 of 20 |
+| the noise its stations report | 16 of 18 | 17 of 18 |
+| that noise, and a message about every 12 s | 17 of 24 | 17 of 24 |
+| all of that, and only the repeaters seen to carry the region | 7 of 10 | 8 of 10 |
+
+Two weeks after the test, the public analyser held six packets sent by the
+station whose messages went missing, and the other station had heard all six.
+A packet nobody heard would not be on it, so that is a hint and not proof. The
+cause is not known, and nothing here has been adjusted to give the measured
+figure.
+
 ## 2. Measured error we already know about
 
 ### 2.1 The receive chain is held to the published sensitivity
