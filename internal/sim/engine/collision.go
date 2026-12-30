@@ -100,14 +100,15 @@ func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
 		if to <= from {
 			continue
 		}
-		if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
+		less, collides := asInterference(e.phyAt(nodes[other.from]), txPHY)
+		if !collides {
 			continue
 		}
 		loss, ok := e.pathLoss(other.from, rx)
 		if !ok {
 			continue
 		}
-		otherDBm := e.rxPowerDBm(nodes, other.from, rx, loss)
+		otherDBm := e.rxPowerDBm(nodes, other.from, rx, loss) - less
 		if wantedDBm-otherDBm >= captureThresholdDB {
 			// Captured: the interferer is present, and irrelevant.
 			continue

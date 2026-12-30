@@ -363,6 +363,13 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Networks on different settings now interfere with each other**, in both RF
+  modes. Another spreading factor, an overlapping channel or a loud signal
+  beside the channel did nothing at all before, so UK Meshtastic could sit right
+  on top of MeshCore for free. The waterfall and SDR observers show them too.
+  Interference sources outside the channel now count as well
+- **An SDR observer draws another network at its true width and place**, not
+  squeezed onto its own channel
 - **Calculated mode was too harsh on weak links.** It lost half the frames at
   the level where a real radio loses one in a hundred, and hops add up. It now
   follows the curve measured in waveform mode, so coding rate and packet length

@@ -37,16 +37,9 @@ func (e *Engine) emitterNoiseAt(rx int) float64 {
 			continue
 		}
 		p := e.rxPowerDBm(nodes, i, rx, loss)
-		// Only the emitter power that lands inside the receiver's bandwidth
-		// raises its floor. An out-of-band emitter contributes nothing here —
-		// front-end blocking is a different curve, and pretending overlap
-		// covers it would be wrong in the flattering direction.
-		frac := overlapFraction(n.specRef().Radio.CentreHz, n.specRef().Radio.BandwidthHz,
-			rxPHY.freqMHz*1e6, rxPHY.bandwidthHz)
-		if frac <= 0 {
-			continue
-		}
-		p += 10 * math.Log10(frac)
+		// What lands in the channel, and what gets past the filters beside it.
+		p -= lossIntoChannel(phy{freqMHz: n.specRef().Radio.CentreHz / 1e6,
+			bandwidthHz: n.specRef().Radio.BandwidthHz}, rxPHY)
 		duty := n.specRef().EmitterDutyPct
 		if duty <= 0 || duty > 100 {
 			duty = 100

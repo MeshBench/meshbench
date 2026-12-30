@@ -225,17 +225,16 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if other.endMs <= t.startMs || other.startMs >= t.endMs {
 				continue
 			}
-			// Energy on another channel is not interference. Adding it would
-			// make a mesh on a second preset degrade the first one, which is
-			// the opposite of why an operator splits them.
-			if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
+			// Another channel's energy counts for what gets into this one.
+			less, collides := asInterference(e.phyAt(nodes[other.from]), txPHY)
+			if !collides && !spoils(t, span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}, txPHY) {
 				continue
 			}
 			ol, ok := e.pathLoss(other.from, i)
 			if !ok {
 				continue
 			}
-			p := e.rxPowerDBm(nodes, other.from, i, ol)
+			p := e.rxPowerDBm(nodes, other.from, i, ol) - less
 			interferenceDBm = addDBm(interferenceDBm, p)
 		}
 

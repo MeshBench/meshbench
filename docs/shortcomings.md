@@ -214,12 +214,11 @@ emitters; ambient non-thermal noise is not modelled.
 
 ### 1.6 The SDR observer sees one channel, not a band
 
-An observer captures the modelled channel and nothing else, so its
-`SampleRateHz` is the simulated bandwidth. A real SDR at 2 Msps sees several
-hundred kHz of neighbours; ours sees empty space, because the engine never
-generated anything there. Adjacent channels are **absent, not quiet** — the
-waterfall will never show a neighbouring network, an ISM-band doorbell or a
-harmonic, because none exists to show.
+An observer's `SampleRateHz` is its own bandwidth, and it sees whatever lands
+in that, on any network's settings. A real SDR at 2 Msps sees several hundred
+kHz around it; to see a neighbouring network whole here, give the observer that
+network's frequency and bandwidth. Nothing but nodes and emitters is on the
+air: no doorbells and no harmonics.
 
 The receive filter in `Listen` is also a brick wall in the frequency domain. No
 real receiver has one, so adjacent-signal rejection is better than any hardware
@@ -232,7 +231,7 @@ interpolation, which keeps a transmission exactly as wide as its bandwidth
 across the rest of the span is the server's own addition at the receiver's
 noise density - a real dongle's front end fills its span, and a silent
 shoulder looked synthetic - but only the in-band portion is what the
-verdicts hear; signals from adjacent channels still do not exist. A level
+verdicts hear; signals outside it are not drawn. A level
 control anchored to that floor keeps strong bursts from clipping into
 broadband splatter; a burst more than ~33 dB over the floor briefly
 presses the floor down instead, which is the trade a real front end makes
@@ -274,18 +273,30 @@ it - the coverage raster's remote end is a scalar gain with no polarisation at
 all, so a coverage map does not charge a mismatch the link budget beside it
 would.
 
-### 1.9 Two networks meet only on one channel
+### 1.9 Several networks on the air at once
 
-Networks on the same frequency, bandwidth and spreading factor are modelled:
-they fill each other's channel, collide, and are told apart by sync word and
-inverted IQ. Anything else is **absent, in both modes**:
+Networks on one channel are told apart by sync word and inverted IQ, and still
+fill the channel and collide. Networks on other settings reach each other as
+power: what lands in the receiver's channel, and what leaks past its filters
+from beside it. In waveform mode that is samples; the calculated path uses
+figures measured from it, and agrees within about 2 dB.
 
-- another spreading factor on the same frequency. Real rejection is good and
-  not complete, so a much louder one does block a weak wanted signal;
-- a channel that overlaps this one, or is wider. UK Meshtastic at 869.525 MHz
-  and 250 kHz covers MeshCore's 869.618 MHz at 62.5 kHz whole, and here neither
-  disturbs the other;
-- a loud signal beside the channel, which desensitises a real receiver.
+How much louder another transmitter can be before half of a MeshCore link's
+frames are lost (62.5 kHz, SF8, CR 4/8, 40 bytes, waveform mode):
+
+| on the air as well | louder by |
+|---|---|
+| UK Meshtastic, 869.525 MHz, 250 kHz, SF11 | 18 dB |
+| same channel, SF9 / SF10 | 14 / 15 dB |
+| same settings, half a channel along | 4 dB |
+| same settings, next channel | 40 dB |
+
+The 14 to 19 dB between spreading factors fits published measurements, which
+average 16 dB. The filters are the SX1262 datasheet's adjacent channel and
+blocking figures, which are for a steady tone. **Not from any source:** the
+straight line used within one channel's width of the edge. Transmitters are
+taken as perfectly clean outside their own bandwidth, which real ones are not.
+A receiver's gain dropping under a loud signal is not modelled.
 
 A receiver set to a shorter preamble than the sender's can miss a frame in
 waveform mode, because it gives up waiting and looks again. The datasheet says

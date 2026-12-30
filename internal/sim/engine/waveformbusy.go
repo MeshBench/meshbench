@@ -22,8 +22,14 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 	cache := e.cadCache(air)
 	// Fill the cache serially before the listeners fan out: the workers
 	// only read it, and a lazily-filled map under them would be a race.
-	for _, t := range air {
-		e.modulated(cache, t, e.phyAt(nodes[t.from]))
+	tunings := map[phy]bool{}
+	for _, n := range nodes {
+		p := e.phyAt(n)
+		on := phy{freqMHz: p.freqMHz, bandwidthHz: p.bandwidthHz}
+		if n.specRef().Kind.RunsFirmware() && !tunings[on] {
+			tunings[on] = true
+			e.fillCache(cache, air, nodes, on)
+		}
 	}
 	// Every listener in parallel. Three hundred nodes each dechirping a
 	// symbol every tick is real work, it lands on the tick that paces the
@@ -50,10 +56,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 				if t.from == i {
 					continue
 				}
-				if !e.phyAt(nodes[t.from]).sameChannel(rxPHY) {
-					continue
-				}
-				if tx, ok := e.rxTransmission(t, i, float64(now), nodes, cache); ok {
+				if tx, ok := e.rxTransmission(t, i, float64(now), nodes, rxPHY, cache); ok {
 					txs = append(txs, tx)
 				}
 			}
@@ -89,7 +92,7 @@ func (e *Engine) cadCache(air []transmission) modCache {
 		alive[t.packetID] = true
 	}
 	for id := range e.wfCAD {
-		if !alive[id] {
+		if !alive[id.packetID] {
 			delete(e.wfCAD, id)
 		}
 	}

@@ -125,7 +125,7 @@ func (e *Engine) observeSpan(rxIdx int, fromMs float64, n int, withNoise bool) [
 		alive[t.packetID] = true
 	}
 	for id := range e.obsCache {
-		if !alive[id] {
+		if !alive[id.packetID] {
 			delete(e.obsCache, id)
 		}
 	}
@@ -138,10 +138,8 @@ func (e *Engine) observeSpan(rxIdx int, fromMs float64, n int, withNoise bool) [
 		if t.from == rxIdx {
 			continue
 		}
-		// The observer is wideband by design - the same exemption delivery
-		// gives it - so no sameChannel gate here; what is on the air is what
-		// it sees.
-		if tx, ok := e.rxTransmission(t, rxIdx, fromMs, nodes, cache); ok {
+		// Whatever lands in the band it samples, on any network's settings.
+		if tx, ok := e.rxTransmission(t, rxIdx, fromMs, nodes, rxPHY, cache); ok {
 			txs = append(txs, tx)
 		}
 	}
