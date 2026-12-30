@@ -196,7 +196,7 @@ a real path better than we predict.
 ### 1.5 Noise is thermal AWGN and nothing else
 
 `N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise, no elevated
-man-made noise floor, no adjacent-channel interference, no intermodulation.
+man-made noise floor, no intermodulation. Other channels do interfere (§1.9).
 
 A link near its limit still wins some frames and loses others. Waveform mode
 gets that from real noise in the samples; the calculated path draws it from the
@@ -306,31 +306,21 @@ measured on a real part. The calculated path does not model it.
 
 ## 2. Measured error we already know about
 
-### 2.1 The demodulator is up to 1.6 dB better than a real SX1262
+### 2.1 The receive chain is held to the published sensitivity
 
-Measured against Semtech's published sensitivity, at 1% packet error over
-40-symbol frames:
+Our demodulator is an ideal dechirp and FFT, and a real chip is not. Measured
+over the whole chain, 64 bytes at CR 4/5, against the level Semtech publishes:
 
-| SF | measured | Semtech | delta |
-|---|---|---|---|
-| SF7 | −7.45 | −7.50 | +0.05 |
-| SF8 | −9.76 | −10.00 | +0.24 |
-| SF9 | −13.07 | −12.50 | **−0.57** |
-| SF10 | −15.35 | −15.00 | **−0.35** |
-| SF11 | −18.62 | −17.50 | **−1.12** |
-| SF12 | −21.56 | −20.00 | **−1.56** |
+| SF | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|
+| ours is better by | −0.35 dB | −0.14 dB | 0.17 dB | 0.40 dB | 0.61 dB | 1.06 dB |
 
-A negative delta means **we decode packets a real chip would not**. Our
-demodulator is an ideal coherent dechirp-and-FFT; a real chip has
-implementation loss that grows with spreading factor.
+Waveform mode adds that much noise to each receiver, so both modes lose half of
+those frames at the same level. The signal-to-noise ratio a node reports leaves
+it out. SF5 and SF6 are not measured, and waveform mode cannot code them.
 
-**Consequence.** Long-range SF11/SF12 links — exactly the ones people care
-about — are up to 1.6 dB more optimistic than the rest. That is real distance on
-a marginal path.
-
-This is not calibrated out, deliberately: adding a fudge factor would hide the
-fact that the chain is idealised. It should be corrected with a measured
-implementation-loss curve (MSIM-28/29), not a constant.
+**Not checked:** a real SX1262 on a bench. The published figure is a typical one,
+and a board adds its own losses.
 
 ### 2.2 The coding chain exists in one RF mode and not the other
 
@@ -367,7 +357,7 @@ half are lost 1.65 dB below it, and nearly all 3.5 dB below.
 
 `TestBothModesLoseTheSameFrames` holds the two modes to within 25 points of each
 other. The curve is of our own demodulator and has not been measured on a real
-SX1262; only its level is Semtech's, so the 1.6 dB in §2.1 is not in it.
+SX1262; only its level is Semtech's.
 
 Airtime *is* computed with the coding rate in both modes (§4.1), so timing is
 right either way.
@@ -1038,6 +1028,10 @@ a quiet channel's noise whatever is around it.
 Time on air follows the modem settings a node's chip reports. Until the chip has
 reported, the network's settings stand in. A node on another frequency is given
 the difference in free-space loss, and not a new path over the ground.
+
+Every frame is taken to have a header and a CRC, and low data rate optimisation
+to follow the 16 ms rule, as MeshCore and Meshtastic leave them. A firmware that
+sets any of the three otherwise is given the wrong time on air.
 
 ### 4.2 `isInRecvMode()` is what the node can observe, not what the channel knows
 

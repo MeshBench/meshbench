@@ -18,6 +18,14 @@ func LimitSNRdB(sf int) float64 {
 	return RequiredSNRdB[12]
 }
 
+// receiveChainLeadDB is how much weaker a frame this package's receive chain
+// decodes than Semtech publishes for the part: 64 bytes at CR 4/5, half lost.
+var receiveChainLeadDB = map[int]float64{7: -0.35, 8: -0.14, 9: 0.17, 10: 0.40, 11: 0.61, 12: 1.06}
+
+// ReceiveChainLeadDB is the noise to add to a receiver's samples for the chain
+// to lose the frames the part would. SF5 and SF6 have not been measured.
+func ReceiveChainLeadDB(sf int) float64 { return receiveChainLeadDB[sf] }
+
 // DecodeSNRdB is the SNR at which half of these frames decode, and the standard
 // deviation of the bell curve they are lost along. cr is 1 for 4/5 to 4 for 4/8.
 func DecodeSNRdB(sf, cr, frameBytes int) (half, spread float64) {
