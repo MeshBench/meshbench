@@ -222,10 +222,7 @@ func (e *Engine) detectableAt(rx int, t transmission, nodes []*Node, txPHY phy) 
 	if !ok {
 		return 0, false
 	}
-	noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(nodes[rx].specRef()))
-	if extra := e.emitterNoiseAt(rx); !math.IsInf(extra, -1) {
-		noiseDBm = addDBm(noiseDBm, extra)
-	}
+	noiseDBm := e.noiseAt(rx, nodes[rx], txPHY.bandwidthHz)
 	return rxDBm, rxDBm-noiseDBm >= dsp.PreambleSNRdB(txPHY.sf)
 }
 

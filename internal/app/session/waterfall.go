@@ -15,13 +15,13 @@ import (
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/app/state"
+	"github.com/MeshBench/meshbench/internal/study/linkbudget"
 	"github.com/MeshBench/meshbench/internal/world/sdr"
 )
 
 const (
-	waterfallFFT      = 256
-	waterfallWindowS  = 0.2
-	waterfallNoiseFig = 6
+	waterfallFFT     = 256
+	waterfallWindowS = 0.2
 )
 
 // capture observes the channel at one node and returns the spectrogram as an
@@ -32,7 +32,7 @@ func (s *Sim) capture(_ context.Context, at int) (*state.Coverage, string) {
 	}
 	n := s.nodes[at]
 	obs := sdr.Observer{
-		Name: n.Name, CentreHz: n.Radio.CentreHz, NoiseFigureDB: waterfallNoiseFig,
+		Name: n.Name, CentreHz: n.Radio.CentreHz, NoiseFigureDB: linkbudget.NoiseFigDB(n),
 		SampleRateHz: n.Radio.BandwidthHz,
 	}
 	if obs.CentreHz <= 0 {

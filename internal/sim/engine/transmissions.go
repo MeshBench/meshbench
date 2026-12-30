@@ -190,13 +190,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				continue
 			}
 		}
-		noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-		// The emitter fleet's contribution, through the same terrain. This is
-		// the per-receiver floor: a node beside a paging mast lives on a
-		// different noise floor from one on a quiet hill.
-		if extra := e.emitterNoiseAt(i); !math.IsInf(extra, -1) {
-			noiseDBm = addDBm(noiseDBm, extra)
-		}
+		noiseDBm := e.noiseAt(i, dst, txPHY.bandwidthHz)
 
 		loss, ok := e.pathLoss(t.from, i)
 		if !ok {

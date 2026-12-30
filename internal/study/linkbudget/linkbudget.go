@@ -63,9 +63,17 @@ func BandwidthHz(n scenario.Node) float64 {
 	return DefaultBandwidthHz
 }
 
+// NoiseFigDB is the node's own receive noise figure, or the usual one.
+func NoiseFigDB(n scenario.Node) float64 {
+	if n.NoiseFigureDB > 0 {
+		return n.NoiseFigureDB
+	}
+	return DefaultNoiseFigDB
+}
+
 // NoiseFloorDBm is the thermal floor in this node's bandwidth.
 func NoiseFloorDBm(n scenario.Node) float64 {
-	return dsp.NoiseFloorDBm(BandwidthHz(n), DefaultNoiseFigDB)
+	return dsp.NoiseFloorDBm(BandwidthHz(n), NoiseFigDB(n))
 }
 
 // RequiredSNRDB is what the spreading factor needs, by the published limit: a

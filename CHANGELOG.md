@@ -363,6 +363,13 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A node with no noise figure hears as well as the rest.** Turning on the
+  receiver's gain boost, as MeshCore does, did nothing for it, so it was 2 dB
+  deafer than every other node (#827)
+- **Local noise hides a busy channel.** Listen-before-talk ignored interference
+  sources, so a node beside a noisy mast still heard everything coming
+- **Coverage, link budgets and the waterfall use each board's own noise
+  figure** rather than 6 dB for all of them
 - **Networks on different settings now interfere with each other**, in both RF
   modes. Another spreading factor, an overlapping channel or a loud signal
   beside the channel did nothing at all before, so UK Meshtastic could sit right
