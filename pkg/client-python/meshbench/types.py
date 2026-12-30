@@ -484,6 +484,9 @@ class Antenna:
     height_m: float = 0.0
     #: What the pattern manages on its own boresight, before the feedline.
     peak_dbi: float = 0.0
+    #: The name of a pattern read from its maker's file; ``pattern`` is then
+    #: "measured".
+    measured: str = ""
 
     def __str__(self) -> str:
         if not self.pattern:

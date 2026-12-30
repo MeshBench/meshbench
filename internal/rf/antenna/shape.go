@@ -20,10 +20,13 @@ type Shape struct {
 	GainDBiPeak   float64 `json:"gain_dbi_peak,omitempty"`
 	BeamwidthDeg  float64 `json:"beamwidth_deg,omitempty"`
 	FrontToBackDB float64 `json:"front_to_back_db,omitempty"`
+	// Measured is the pattern itself, for one read from a file.
+	Measured *Measured `json:"measured,omitempty"`
 }
 
 // Types are the sorts of antenna that can be built, in the order they are worth
-// meeting: the reference, then the two omnis, then the beam.
+// meeting: the reference, then the two omnis, then the beam. A measured one is
+// read from a file instead.
 func Types() []string { return []string{"isotropic", "dipole", "collinear", "yagi"} }
 
 // ShapeOf describes a pattern. A pattern this package did not make has no
@@ -42,6 +45,8 @@ func ShapeOf(p Pattern) (Shape, error) {
 	case Yagi:
 		return Shape{Type: "yagi", GainDBiPeak: v.GainDBiPeak,
 			BeamwidthDeg: v.BeamwidthDeg, FrontToBackDB: v.FrontToBackDB}, nil
+	case *Measured:
+		return Shape{Type: "measured", GainDBiPeak: v.GainDBiPeak, Measured: v}, nil
 	default:
 		return Shape{}, fmt.Errorf("antenna: no description for pattern %q", p.Name())
 	}
@@ -64,6 +69,13 @@ func (s Shape) Pattern() (Pattern, error) {
 	case "yagi":
 		return Yagi{GainDBiPeak: s.GainDBiPeak,
 			BeamwidthDeg: s.BeamwidthDeg, FrontToBackDB: s.FrontToBackDB}, nil
+	case "measured":
+		if err := s.Measured.check(); err != nil {
+			return nil, err
+		}
+		m := *s.Measured
+		m.GainDBiPeak = s.GainDBiPeak
+		return &m, nil
 	}
 	return nil, fmt.Errorf("antenna: unknown pattern type %q", s.Type)
 }

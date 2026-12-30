@@ -7,9 +7,10 @@
   import Group from './Group.svelte';
   import Prop from './Prop.svelte';
   import Num from './Num.svelte';
+  import { pickOpen } from './parts.svelte';
 
   let { node }: { node: string } = $props();
-  type Ant = { pattern: string; gain_dbi_peak: number; beamwidth_deg: number; front_to_back_db: number; bearing_deg: number; downtilt_deg: number; polarisation: string; feedline_db: number; height_m: number };
+  type Ant = { pattern: string; gain_dbi_peak: number; beamwidth_deg: number; front_to_back_db: number; bearing_deg: number; downtilt_deg: number; polarisation: string; feedline_db: number; height_m: number; measured: string };
   const SORTS: [string, string][] = [['isotropic', 'Isotropic'], ['dipole', 'Dipole'], ['collinear', 'Collinear'], ['yagi', 'Yagi']];
   let ant = $state<Ant | null>(null), first: Ant | null = null, changed = $state(false);
   async function read(fresh = false) {
@@ -20,11 +21,18 @@
   const named = $derived(node);
   // Read again as it goes, for what undo, a script or another panel changes.
   $effect(() => { void named; untrack(() => { void read(true); }); const t = setInterval(() => { void read(); }, 3000); return () => clearInterval(t); });
-  async function set(p: Partial<Ant>) {
+  async function set(p: Partial<Ant> & { file?: string }) {
     const r = await B.Do('nodes.antenna', { node, ...p });
     toast(r.said);
     if (r.ok) changed = true;
     await read();
+  }
+  // A measured pattern comes from its maker's file, and stays in the project.
+  async function choose(el: HTMLSelectElement) {
+    if (el.value !== 'file') { if (el.value !== 'measured') await set({ pattern: el.value }); return; }
+    el.value = ant?.pattern ?? '';
+    const file = await pickOpen('Antenna pattern', '*.msi;*.pln;*.txt');
+    if (file) await set({ file });
   }
   async function aim(el: HTMLSelectElement) {
     const at = el.value;
@@ -49,11 +57,11 @@
     { k: 'feedline_db', name: 'Cable loss', unit: 'dB', step: 0.1, min: 0, max: 30, places: 2, tip: 'What the cable between the radio and the antenna loses.' },
     { k: 'height_m', name: 'Height', unit: 'm', step: 1, min: 0, max: 1000, places: 1, tip: 'How high the antenna stands above the ground. Raising it measures the links again.' },
   ];
-  const shown = $derived(NUMS.filter(x => (x.yagi ? ant?.pattern === 'yagi' : x.k !== 'gain_dbi_peak' || ant?.pattern === 'collinear' || ant?.pattern === 'yagi')));
+  const shown = $derived(NUMS.filter(x => (x.k === 'bearing_deg' && ant?.pattern === 'measured' ? true : x.yagi ? ant?.pattern === 'yagi' : x.k !== 'gain_dbi_peak' || ['collinear', 'yagi', 'measured'].includes(ant?.pattern ?? ''))));
 </script>
 
-<Group id="Antenna" says={SORTS.find(x => x[0] === ant?.pattern)?.[1] ?? ''} reset={changed ? reset : undefined}>
-  <Prop name="Type"><select aria-label="Antenna" data-verb="nodes.antenna" title="How it spreads its signal. Isotropic is the same every way; a Yagi has one strong direction." value={ant?.pattern ?? ''} onchange={e => set({ pattern: e.currentTarget.value })}>{#if !ant?.pattern}<option value="">None set</option>{/if}{#each SORTS as [k, l]}<option value={k}>{l}</option>{/each}</select></Prop>
+<Group id="Antenna" says={SORTS.find(x => x[0] === ant?.pattern)?.[1] ?? ant?.measured ?? ''} reset={changed ? reset : undefined}>
+  <Prop name="Type"><select aria-label="Antenna" data-verb="nodes.antenna" title="How it spreads its signal. Isotropic is the same every way; a Yagi has one strong direction. A maker's .msi or .pln file has the pattern they measured." value={ant?.pattern ?? ''} onchange={e => choose(e.currentTarget)}>{#if !ant?.pattern}<option value="">None set</option>{/if}{#each SORTS as [k, l]}<option value={k}>{l}</option>{/each}{#if ant?.pattern === 'measured'}<option value="measured">{ant.measured}</option>{/if}<option value="file">From a file…</option></select></Prop>
   {#if ant?.pattern}
     {#key node}{#each shown as x (x.k)}<Prop name={x.name}><Num label={x.name} value={ant[x.k] as number} unit={x.unit} step={x.step} min={x.min} max={x.max} places={x.places} tip={x.tip} verb="nodes.antenna" params={v => ({ node, [x.k]: v })} onset={v => set({ [x.k]: v })} /></Prop>{/each}{/key}
     <Prop name="Polarisation"><select aria-label="Polarisation" data-verb="nodes.antenna" title="Two antennas that differ lose signal between them." value={ant.polarisation} onchange={e => set({ polarisation: e.currentTarget.value })}>{#each ['vertical', 'horizontal', 'circular'] as p}<option value={p}>{p[0].toUpperCase() + p.slice(1)}</option>{/each}</select></Prop>

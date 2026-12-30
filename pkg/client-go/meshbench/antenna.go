@@ -33,6 +33,9 @@ type Antenna struct {
 	// PeakDBi is what the pattern manages on its own boresight, before the
 	// feedline.
 	PeakDBi float64 `json:"peak_dbi"`
+	// Measured names a pattern read from its maker's file; Pattern is then
+	// "measured".
+	Measured string `json:"measured"`
 }
 
 // AntennaChange is what to change about an antenna. Nil leaves a field alone,
@@ -48,6 +51,8 @@ type AntennaChange struct {
 	Polarisation  *string
 	FeedlineDB    *float64
 	HeightM       *float64
+	// File is a maker's .msi or .pln file to take the pattern and gain from.
+	File string
 }
 
 func (c AntennaChange) params() map[string]any {
@@ -78,6 +83,9 @@ func (c AntennaChange) params() map[string]any {
 	}
 	if c.HeightM != nil {
 		p["height_m"] = *c.HeightM
+	}
+	if c.File != "" {
+		p["file"] = c.File
 	}
 	return p
 }

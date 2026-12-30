@@ -3,6 +3,8 @@ package nodeantenna
 import (
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -30,6 +32,15 @@ func overlay(cur antenna.Mounted, p any) (antenna.Mounted, error) {
 	}
 	if v, ok := session.NamedField(p, "pattern"); ok && strings.TrimSpace(v) != "" {
 		shape.Type = strings.ToLower(strings.TrimSpace(v))
+	}
+	if path, ok := session.NamedField(p, "file"); ok && path != "" {
+		m, err := readPattern(path)
+		if err != nil {
+			return cur, err
+		}
+		shape = antenna.Shape{Type: "measured", GainDBiPeak: m.GainDBiPeak, Measured: m}
+	} else if shape.Type == "measured" && shape.Measured == nil {
+		return cur, fmt.Errorf("a measured pattern needs the file it is in")
 	}
 	if v, ok := session.NamedNum(p, "gain_dbi_peak"); ok {
 		shape.GainDBiPeak = v
@@ -64,6 +75,23 @@ func overlay(cur antenna.Mounted, p any) (antenna.Mounted, error) {
 		out.Polarisation = pol
 	}
 	return out, nil
+}
+
+// readPattern reads a maker's antenna file.
+func readPattern(path string) (*antenna.Measured, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	m, err := antenna.ReadMSI(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not an antenna file MeshBench can read: %w", filepath.Base(path), err)
+	}
+	if m.Label == "" {
+		m.Label = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	}
+	return m, nil
 }
 
 // polarisation reads one of the three, and refuses anything else.
@@ -106,6 +134,10 @@ func describe(n scenario.Node) map[string]any {
 		"polarisation":     string(n.Antenna.Polarisation),
 		"feedline_db":      n.Antenna.FeedlineDB,
 		"height_m":         n.HeightAGLm,
+		"measured":         "",
+	}
+	if m, ok := n.Antenna.Pattern.(*antenna.Measured); ok {
+		out["measured"] = m.Name()
 	}
 	if err != nil || n.Antenna.Pattern == nil {
 		// Said, not filled in. A node with no antenna and a node with an omni
