@@ -3,6 +3,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -62,10 +63,11 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 				ID: "firmware", What: "starting firmware on every node",
 				Done: done, Total: total})
 		})
-		if err != nil {
+		if err != nil && (errors.Is(err, engine.ErrClosedDuringAttach) || eng.FirmwareCount() == 0) {
 			_, _ = st.Do(ctx, "firmware.failed", err.Error())
 			return
 		}
+		// One that did not start is no reason to leave the rest untold.
 		s.tellCompanionRadios(eng, nodes)
 		at := eng.WallTime()
 		if n := provisionAll(eng, nodes, func(n scenario.Node) []state.ProvisionLine {
@@ -77,6 +79,10 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 			// Time has to move for the firmware to read what was queued at
 			// its serial input; the old workbench steps sixty here too.
 			_, _ = st.Do(ctx, "sim.settle", nil)
+		}
+		if err != nil {
+			_, _ = st.Do(ctx, "firmware.failed", err.Error())
+			return
 		}
 		_, _ = st.Do(ctx, "firmware.started", nil)
 	}()

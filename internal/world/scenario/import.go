@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/MeshBench/meshbench/internal/firmware"
 	hw "github.com/MeshBench/meshbench/internal/firmware/board"
 	"github.com/MeshBench/meshbench/internal/world/provider"
 )
@@ -108,12 +109,12 @@ func Import(records []provider.NodeRecord, o ImportOptions) (ImportResult, error
 		if name == "" {
 			name = shortKey(r.PublicKey)
 		}
-		if name == "" || seen[strings.ToLower(name)] {
+		if name == "" || seen[nameKey(name)] {
 			// A duplicate name would make two nodes indistinguishable in every
 			// ledger entry and every export.
 			name = uniqueName(name, r.PublicKey, seen)
 		}
-		seen[strings.ToLower(name)] = true
+		seen[nameKey(name)] = true
 
 		pos := LatLon{Lat: r.Lat, Lon: r.Lon}
 		imp := Imported{}
@@ -238,19 +239,23 @@ func shortKey(key string) string {
 	return key[:8]
 }
 
+// nameKey is what two nodes may not share: the folder a node's files are kept
+// in, which "Hill 1" and "Hill/1" both spell the same way.
+func nameKey(name string) string { return strings.ToLower(firmware.SafeNodeName(name)) }
+
 func uniqueName(base, key string, seen map[string]bool) string {
 	if base == "" {
 		base = "node"
 	}
 	if k := shortKey(key); k != "" {
 		candidate := base + "-" + k
-		if !seen[strings.ToLower(candidate)] {
+		if !seen[nameKey(candidate)] {
 			return candidate
 		}
 	}
 	for i := 2; ; i++ {
 		candidate := fmt.Sprintf("%s-%d", base, i)
-		if !seen[strings.ToLower(candidate)] {
+		if !seen[nameKey(candidate)] {
 			return candidate
 		}
 	}
