@@ -54,13 +54,7 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 	var out []channel.Transmission
 	cache := modCache{}
 	for _, t := range inFlight {
-		// Only what this receiver could actually see. A transmission on another
-		// channel is not in this waterfall, for the same reason it is not in
-		// this receiver's ledger.
-		if !e.phyAt(nodes[t.from]).sameChannel(rxPHY) {
-			continue
-		}
-		tx, ok := e.rxTransmission(t, rxIndex, float64(t.startMs), nodes, cache)
+		tx, ok := e.rxTransmission(t, rxIndex, float64(t.startMs), nodes, rxPHY, cache)
 		if !ok {
 			continue
 		}
@@ -70,7 +64,8 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 	return out
 }
 
-// rxTransmission is one transmission as one receiver gets it: the shared
+// rxTransmission is one transmission as one receiver tuned to on gets it, or
+// false if none of it lands in that channel: the shared
 // synthesis the verdict, the waterfall and (in time) the SDR observers all
 // render from. If these ever rendered from different signals, the picture
 // would lie about the physics.
@@ -83,19 +78,22 @@ func (e *Engine) InFlightTransmissions(rxIndex int) []channel.Transmission {
 // second, drawn as a burst filling the whole span. The sub-sample remainder
 // rides on DelaySamples, which channel.Observe turns into the phase it is.
 func (e *Engine) rxTransmission(t transmission, rxIdx int, anchorMs float64,
-	nodes []*Node, cache modCache) (channel.Transmission, bool) {
+	nodes []*Node, on phy, cache modCache) (channel.Transmission, bool) {
 	src := nodes[t.from]
 	txPHY := e.phyAt(src)
 	loss, ok := e.pathLoss(t.from, rxIdx)
 	if !ok {
 		return channel.Transmission{}, false
 	}
-	spms := txPHY.bandwidthHz / 1000
+	if landed, _ := intoChannel(txPHY, on); math.IsInf(landed, 1) {
+		return channel.Transmission{}, false
+	}
+	spms := on.bandwidthHz / 1000
 	rel := (float64(t.startMs) - anchorMs) * spms
 	start := math.Floor(rel)
 	tx := channel.Transmission{
 		Node:         src.specRef().Name,
-		Samples:      e.modulated(cache, t, txPHY),
+		Samples:      e.tunedSamples(cache, t, txPHY, on),
 		GainDB:       e.rxPowerDBm(nodes, t.from, rxIdx, loss),
 		StartSample:  int(start),
 		DelaySamples: rel - start,
@@ -108,14 +106,18 @@ func (e *Engine) rxTransmission(t transmission, rxIdx int, anchorMs float64,
 // today one multipath echo when that switch is on. Every synthesis consumer
 // takes this, so an echo the verdict hears is an echo the waterfall shows.
 func (e *Engine) rxTransmissions(t transmission, rxIdx int, anchorMs float64,
-	nodes []*Node, cache modCache) []channel.Transmission {
-	direct, ok := e.rxTransmission(t, rxIdx, anchorMs, nodes, cache)
-	if !ok {
-		return nil
+	nodes []*Node, on phy, cache modCache) []channel.Transmission {
+	var out []channel.Transmission
+	if leak, ok := e.leakTransmission(t, rxIdx, anchorMs, nodes, on, cache); ok {
+		out = append(out, leak)
 	}
-	out := []channel.Transmission{direct}
+	direct, ok := e.rxTransmission(t, rxIdx, anchorMs, nodes, on, cache)
+	if !ok {
+		return out
+	}
+	out = append(out, direct)
 	if echo, has := e.echoFor(direct, nodes[t.from].specRef().Name,
-		nodes[rxIdx].specRef().Name, e.phyAt(nodes[t.from]), t.startMs); has {
+		nodes[rxIdx].specRef().Name, on, t.startMs); has {
 		out = append(out, echo)
 	}
 	return out

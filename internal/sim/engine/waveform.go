@@ -79,20 +79,21 @@ func (e *Engine) SetTrueRF(name string, on bool) bool {
 	return false
 }
 
-// modCache is one delivery batch's modulated baseband, keyed by packet.
+// modCache is one delivery batch's modulated baseband, by packet and tuning.
 //
 // A transmission's unit-amplitude samples do not depend on who is listening,
 // so they are synthesised once per batch and shared by every receiver - the
 // difference between one modulation per packet and one per packet-receiver
 // pair, which on a flood is the difference between fast and quadratic.
-type modCache map[uint64][]complex128
+type modCache map[modKey][]complex128
 
 func (e *Engine) modulated(c modCache, t transmission, p phy) []complex128 {
-	if s, ok := c[t.packetID]; ok {
+	k := modKey{packetID: t.packetID}
+	if s, ok := c[k]; ok {
 		return s
 	}
 	s := frameSamples(t.frame, p)
-	c[t.packetID] = s
+	c[k] = s
 	return s
 }
 
@@ -149,11 +150,7 @@ func (e *Engine) prepareWaveform(t transmission, concurrent []transmission,
 		t: t, src: src, txPHY: txPHY,
 		txSamples: e.modulated(cache, t, txPHY),
 	}
-	for _, other := range concurrent {
-		if other.packetID != t.packetID {
-			e.modulated(cache, other, e.phyAt(nodes[other.from]))
-		}
-	}
+	e.fillCache(cache, concurrent, nodes, txPHY)
 	d.cands, d.deaf = e.waveformCandidates(t, concurrent, nodes, txPHY)
 	d.results = make(map[int]wfResult, len(d.cands))
 	return d
@@ -286,8 +283,8 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 // judgeWaveform builds one receiver's window, observes it, and demodulates.
 //
 // The window is the wanted transmission's own airtime; every concurrent
-// same-channel transmission lands in it at its true offset, as a waveform -
-// never as a dBm sum. Alignment therefore matters, which is the acceptance
+// transmission lands in it at its true offset, as a waveform and through the
+// receiver's filters - never as a dBm sum. Alignment therefore matters, which is the acceptance
 // test for this whole mode.
 func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []transmission,
 	nodes []*Node, txPHY phy, txSamples []complex128,
@@ -311,10 +308,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		if other.endMs <= t.startMs || other.startMs >= t.endMs {
 			continue
 		}
-		if !e.phyAt(nodes[other.from]).sameChannel(txPHY) {
-			continue
-		}
-		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, cache)
+		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, txPHY, cache)
 		for _, in := range ints {
 			if in.GainDB > interfererDBm {
 				interfererDBm = in.GainDB
