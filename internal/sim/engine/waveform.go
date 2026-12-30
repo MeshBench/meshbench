@@ -314,7 +314,8 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		txs = append(txs, ints...)
 	}
 
-	noiseLinear := math.Pow(10, e.applyImplementationLoss(c.noiseDBm)/10)
+	lead := dsp.ReceiveChainLeadDB(txPHY.sf)
+	noiseLinear := math.Pow(10, (e.applyImplementationLoss(c.noiseDBm)+lead)/10)
 	observed := channel.Observe(txs, channel.Receiver{
 		NoisePowerLinear: noiseLinear,
 		Seed:             seed,
@@ -328,7 +329,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	// front end saturates before the estimator does, so a window this strong
 	// reads as the ceiling on the chip too.
 	res := wfResult{
-		snrdB:         dsp.ReportSNRdB(channel.SNRdB(observed, noiseLinear)),
+		snrdB:         dsp.ReportSNRdB(channel.SNRdB(observed, noiseLinear) + lead),
 		interfererDBm: interfererDBm,
 	}
 	// The receiver front end is real: no lock, no packet. Detection, sync
