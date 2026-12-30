@@ -27,8 +27,10 @@
 // path, where the firmware has to send it, and not on the controller's WRITE
 // and ERASE tasks, which send it themselves on the real part.
 //
-// What is not modelled: timing - every task is ready before the firmware can
-// look, as with the rest of these models - quad I/O as anything other than the
+// The write-in-progress bit stays set for the part's own erase and page program
+// times. READY says a command has been sent, not that the chip has finished.
+//
+// What is not modelled: quad I/O as anything other than the
 // same bytes, execute-in-place at 0x12000000, and deep power-down beyond
 // accepting its commands.
 //
@@ -48,7 +50,8 @@ namespace Antmicro.Renode.Peripherals.MTD
     {
         public NRF52840_QSPI(IMachine machine, IGPIOReceiver gpio = null, int sckPin = -1,
             int csPin = -1, int io0Pin = -1, int io1Pin = -1, int sizeBytes = 0x200000,
-            int jedecId = 0x856015) : base(machine)
+            int jedecId = 0x856015,
+            int eraseMicros = 45000, int programMicros = 400) : base(machine)
         {
             this.gpio = gpio;
             this.sckPin = sckPin;
@@ -56,6 +59,8 @@ namespace Antmicro.Renode.Peripherals.MTD
             this.io0Pin = io0Pin;
             this.io1Pin = io1Pin;
             this.jedecId = jedecId;
+            this.eraseMicros = eraseMicros;
+            this.programMicros = programMicros;
             flash = new byte[sizeBytes];
             for(var i = 0; i < flash.Length; i++)
             {
@@ -136,7 +141,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             Registers.IfTiming.Define(this).WithValueField(0, 32, name: "IFTIMING");
 
             // READY is bit 3; the chip's own status register is the top byte,
-            // and its write-in-progress bit is always clear here.
+            // where bit 0 says an erase or a write is still under way.
             Registers.Status.Define(this)
                 .WithValueField(0, 32, FieldMode.Read, name: "STATUS",
                     valueProviderCallback: _ => (1u << 3) | ((uint)StatusRegister << 24));
@@ -178,6 +183,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             if(InRange(at, n))
             {
                 Program(at, sysbus.ReadBytes(writeSrc.Value, n));
+                Busy(programMicros * Math.Ceiling(n / (double)PageSize));
             }
             Ready();
         }
@@ -294,6 +300,7 @@ namespace Antmicro.Renode.Peripherals.MTD
                     if(Enabled()) Erase(0, flash.Length);
                     break;
                 case 0x02:
+                    if(wel) Busy(programMicros);
                     wel = false;
                     break;
             }
@@ -418,7 +425,17 @@ namespace Antmicro.Renode.Peripherals.MTD
             }
         }
 
-        private byte StatusRegister => (byte)(wel ? 0x02 : 0x00);
+        private byte StatusRegister => (byte)((wel ? 0x02 : 0x00) | (Micros() < busyUntil ? 0x01 : 0x00));
+
+        private double Micros()
+        {
+            return sysbus.Machine.ElapsedVirtualTime.TimeElapsed.TotalMicroseconds;
+        }
+
+        private void Busy(double micros)
+        {
+            busyUntil = Math.Max(Micros(), busyUntil) + micros;
+        }
 
         private void Program(int at, byte[] data)
         {
@@ -435,6 +452,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 flash[i] = 0xFF;
             }
+            Busy((double)eraseMicros * (n <= SectorSize ? 1 : n <= BlockSize ? 4 : n / BlockSize * 4));
             Keep(at, n);
         }
 
@@ -514,6 +532,8 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly byte[] flash;
         private readonly string keepPath;
 
+        private readonly int eraseMicros, programMicros;
+        private double busyUntil;
         private IFlagRegisterField ready;
         private IFlagRegisterField inten;
         private IValueRegisterField readSrc, readDst, readCnt;
