@@ -615,6 +615,14 @@ class Events:
     def __init__(self, wb: Workbench) -> None:
         self._wb = wb
 
+    def keep(self, count: int | None = None) -> int:
+        """How many of a run's newest events are kept; 0 is all of them.
+
+        Reads it when called with nothing, and sets it when given a value.
+        """
+        params = {} if count is None else {"count": count}
+        return int((self._wb.call("events.keep", params) or {}).get("count", 0))
+
     def recent(self, limit: int = 50) -> list[Event]:
         """The tail.
 

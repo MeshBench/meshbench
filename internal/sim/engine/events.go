@@ -67,6 +67,12 @@ func (e *Engine) record(ev Event) {
 	e.nodeCounts[who][c]++
 	if ev.Kind == "rx" {
 		e.lastSNR[who] = ev.SNRdB
+		if _, ok := e.firstRx[who]; !ok {
+			if e.firstRx == nil {
+				e.firstRx = map[string]uint32{}
+			}
+			e.firstRx[who] = ev.AtMs
+		}
 	}
 	if ev.Kind != "tx" {
 		e.keepHeard(who, ev)
@@ -78,14 +84,15 @@ func (e *Engine) record(ev Event) {
 	}
 }
 
-// Events is everything that has happened, in order.
-// EventCount is the ledger length, for callers deciding whether to resnapshot.
+// EventCount is how many events there have been, kept or not, for callers
+// deciding whether to resnapshot.
 func (e *Engine) EventCount() int {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return len(e.events)
+	return e.dropped + len(e.events)
 }
 
+// Events is every event kept, in order.
 func (e *Engine) Events() []Event {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -94,7 +101,7 @@ func (e *Engine) Events() []Event {
 	return out
 }
 
-// EventsTail copies only the last n events, and says how many there are.
+// EventsTail copies only the last n events, and says how many there have been.
 //
 // The tick asked for Events() and threw away all but the tail, which is a
 // copy of the whole run's history per tick - quadratic over a run's life,
@@ -102,13 +109,11 @@ func (e *Engine) Events() []Event {
 func (e *Engine) EventsTail(n int) ([]Event, int) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	total := len(e.events)
-	if n > total {
-		n = total
-	}
+	kept := len(e.events)
+	n = min(n, kept)
 	out := make([]Event, n)
-	copy(out, e.events[total-n:])
-	return out, total
+	copy(out, e.events[kept-n:])
+	return out, e.dropped + kept
 }
 
 // EventsSince copies only the events at or after a simulated moment. Events

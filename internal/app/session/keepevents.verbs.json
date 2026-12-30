@@ -1,0 +1,25 @@
+{
+  "events.keep": {
+    "what": "say how many of a run's newest events to keep, and report it either way",
+    "params": [
+      {
+        "name": "count",
+        "type": "number",
+        "what": "how many, 10000 or more; 0 keeps every one; omit to read it without changing it"
+      }
+    ],
+    "returns": [
+      "count",
+      "kept",
+      "dropped"
+    ],
+    "answers": "`count` is 2,000,000 until it is set, about 1 GB of memory and a day of a busy network of 56. Once a run has a quarter more than that, the oldest go, and with them what each receiver made of their packets. Counts, scores, checks and the event log on disk still cover the whole run. `kept` and `dropped` are of the run so far. It is a preference, so it holds for later runs.",
+    "example": {
+      "params": {
+        "count": 500000
+      },
+      "what": "use less memory on a long run",
+      "runnable": true
+    }
+  }
+}

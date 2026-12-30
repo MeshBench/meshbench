@@ -88,6 +88,8 @@ type Config struct {
 	// test that has to watch the deadline arrive says so here rather than
 	// waiting out half a minute.
 	FirmwareTickTimeout time.Duration
+	// KeepEvents is how many of the newest events to keep; zero is all of them.
+	KeepEvents int
 }
 
 // Engine owns the run.
@@ -145,8 +147,12 @@ type Engine struct {
 	// for. The two are not the same thing.
 	builds []Build
 	events []Event
-	nowMs  uint32
-	packet uint64
+	// dropped is how many older events have been let go.
+	dropped int
+	// firstRx is when each node first received anything.
+	firstRx map[string]uint32
+	nowMs   uint32
+	packet  uint64
 
 	// eventLog, when set, receives every event as NDJSON as it is recorded.
 	eventLog *eventLog
@@ -377,7 +383,11 @@ func (e *Engine) Step(ctx context.Context) error {
 	if err := e.runFirmware(ctx, now); err != nil {
 		return err
 	}
-	return e.collectTransmissions(now)
+	if err := e.collectTransmissions(now); err != nil {
+		return err
+	}
+	e.letGoOld()
+	return nil
 }
 
 // Run steps until the simulated clock reaches untilMs.

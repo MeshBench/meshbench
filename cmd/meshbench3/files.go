@@ -248,7 +248,7 @@ var asks = map[string]bool{
 	"usb.blank.finish": true,
 	"board.reset":      true,
 	"provisioning.get": true, "provisioning.set": true, "provisioning.apply": true,
-	"sim.unverified_wiring": true, "terrain.cache_dir": true, "firmware.wipe": true,
+	"sim.unverified_wiring": true, "events.keep": true, "terrain.cache_dir": true, "firmware.wipe": true,
 }
 
 func (b *Bridge) say(s string) {

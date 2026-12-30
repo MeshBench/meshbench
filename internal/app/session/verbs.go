@@ -51,6 +51,7 @@ func Register(st *state.Store, s *Sim) {
 	registerSchedule(st, s)
 	registerUIVerbs(st, s)
 	registerKeepAbove(st, s)
+	registerKeepEvents(st, s)
 	registerPresetsAndPlace(st, s)
 	registerCompanion(st, s)
 	registerMeshCLI(st, s)

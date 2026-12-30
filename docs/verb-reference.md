@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 374 verbs: 317 a script may call and
+The store registers 375 verbs: 318 a script may call and
 57 the workbench calls on itself, which the socket refuses. Of those,
-374 say what they are for and 0 do not yet; the ones that
+375 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -4480,6 +4480,26 @@ Write the event log to disk as NDJSON, one event per line, because a run's log i
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `wb.events.dump(path)`
+
+### `events.keep`
+
+Say how many of a run's newest events to keep, and report it either way.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `count` | number | optional | how many, 10000 or more; 0 keeps every one; omit to read it without changing it |
+
+**Answers** `count`, `kept`, `dropped`. `count` is 2,000,000 until it is set, about 1 GB of memory and a day of a busy network of 56. Once a run has a quarter more than that, the oldest go, and with them what each receiver made of their packets. Counts, scores, checks and the event log on disk still cover the whole run. `kept` and `dropped` are of the run so far. It is a preference, so it holds for later runs.
+
+**Example** - use less memory on a long run
+
+```json
+{"id":1,"method":"events.keep","params":{"count":500000}}
+```
+
+**Client** `wb.events.keep()`
 
 ### `events.recent`
 

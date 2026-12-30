@@ -56,6 +56,11 @@ type Events struct{ w *Workbench }
 // Events reaches the log.
 func (w *Workbench) Events() Events { return Events{w} }
 
+// Keep sets how many of a run's newest events are kept; 0 keeps them all.
+func (e Events) Keep(ctx context.Context, count int) error {
+	return e.w.Do(ctx, "events.keep", map[string]any{"count": count})
+}
+
 // Recent is the tail.
 //
 // A tail, and only a tail: the store keeps a bounded one because a long run
