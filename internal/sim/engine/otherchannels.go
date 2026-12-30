@@ -143,5 +143,5 @@ func (a phy) sweepRate() float64 {
 // by the end of a long preamble and can lose the start of it for nothing.
 func neededFromMs(t transmission, p phy) uint32 {
 	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
-	return t.startMs + uint32(float64(max(p.preambleSymbols()-8, 0))*symbolMs)
+	return t.startMs + uint32(float64(max(p.preambleSymbols()-dsp.PreambleDetectSymbols, 0))*symbolMs)
 }

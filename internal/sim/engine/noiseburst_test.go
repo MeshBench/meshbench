@@ -92,10 +92,10 @@ func TestBurstsCostBothModesTheSame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("reads a few thousand frames")
 	}
-	for _, c := range []struct{ duty, lastsMs float64 }{{1, 2}, {1, 10}, {3, 1}, {3, 4}, {3, 10}, {3, 50}} {
-		calc := readBeside(t, RFCalculated, c.duty, c.lastsMs, 20, 300)
-		wave := readBeside(t, RFWaveform, c.duty, c.lastsMs, 20, 300)
-		if math.Abs(calc-wave) > 0.15 {
+	for _, c := range []struct{ duty, lastsMs float64 }{{1, 2}, {1, 10}, {3, 1}, {3, 4}, {3, 10}, {3, 50}, {10, 4}, {10, 50}} {
+		calc := readBeside(t, RFCalculated, c.duty, c.lastsMs, 20, 600)
+		wave := readBeside(t, RFWaveform, c.duty, c.lastsMs, 20, 600)
+		if math.Abs(calc-wave) > 0.08 {
 			t.Errorf("%.0f%% in bursts of %.0f ms: %.2f read calculated, %.2f in waveform", c.duty, c.lastsMs, calc, wave)
 		}
 	}

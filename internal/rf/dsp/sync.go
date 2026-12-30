@@ -187,9 +187,7 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	// them. Search forward for the downchirps: dechirping a downchirp with
 	// the upchirp reference concentrates at the mirror bin.
 	up := baseFor(sf)
-	sfdStart := -1
-	binUp := runBin
-	var binDown int
+	next = 0
 	giveUp := foundAt + (layout.Preamble+6)*n
 	for at := foundAt + need*n; at+n <= len(iq) && at < giveUp; at += n {
 		// A window is a downchirp when conjugate-dechirping (multiplying by
@@ -212,15 +210,28 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 		FFT(scratch)
 		peak, mean := peakAndMean(scratch)
 		if peak > 6*mean && peak > 2.5*upPeak {
-			binDown = argmax(scratch)
-			sfdStart = at
-			break
+			// A burst of noise can pass for one, so a start that does not lead
+			// to the sync word leaves the search going.
+			if start, cfo, ok := startFrom(iq, layout, at, runBin, argmax(scratch)); ok {
+				return Sync{DataStart: start + BlankSymbols(sf)*n, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
+			}
+			if next == 0 {
+				next = at + n
+			}
 		}
 	}
-	if sfdStart < 0 {
-		return Sync{}, giveUp, false
+	if next == 0 {
+		next = giveUp
 	}
+	return Sync{}, next, false
+}
 
+// startFrom works out where the data starts from one downchirp and the
+// preamble's bin, and reports whether layout's sync word is before it.
+func startFrom(iq []complex128, layout FrameLayout, sfdStart, binUp, binDown int) (start, cfoBins int, ok bool) {
+	sf := layout.SF
+	n := SamplesPerSymbol(sf)
+	scratch := make([]complex128, n)
 	// Under this dechirp convention, calibrated by test rather than derived
 	// on paper: bin_up = cfo - sto and bin_down = cfo + sto. Two equations,
 	// two unknowns - the entire reason the SFD's downchirps exist.
@@ -269,34 +280,51 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	for _, c := range cands {
 		start, cfo := alignTo(iq, sf, c, cfo)
 		if syncMatches(iq, layout, start, cfo) {
-			return Sync{DataStart: start + BlankSymbols(sf)*n, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
+			return start, cfo, true
 		}
 	}
-	return Sync{}, sfdStart + n, false
+	return 0, 0, false
 }
 
 // alignTo finishes a coarse start to the sample, and the frequency offset with
 // it. A boundary off by one sample shifts every data bin by one and garbles the
-// whole decode. At each slip the aligned preamble upchirp measures cfo - sto
-// and the aligned SFD downchirp measures cfo + sto; the slip that zeroes the
-// residual sto is the boundary, and the half-sum there is the exact CFO.
+// whole decode. At each slip the aligned preamble upchirps measure cfo - sto
+// and the aligned SFD downchirps measure cfo + sto; the slip that zeroes the
+// residual sto is the boundary, and the half-sum there is the exact CFO. Four
+// upchirps and both downchirps are added up, each weighing the same, so losing
+// one to a burst costs nothing.
 func alignTo(iq []complex128, sf, dataStart, cfo int) (start, cfoBins int) {
 	n := SamplesPerSymbol(sf)
-	up, d, scratch := baseFor(sf), Demodulator{SF: sf}, make([]complex128, n)
+	up, down, scratch := baseFor(sf), downchirpFor(sf), make([]complex128, n)
+	power := make([]float64, n)
+	peakBin := func(at, symbols int, against []complex128) int {
+		clear(power)
+		for k := range symbols {
+			energy := 0.0
+			for i := range n {
+				v := iq[at+k*n+i]
+				energy += real(v)*real(v) + imag(v)*imag(v)
+				scratch[i] = v * against[i]
+			}
+			if energy == 0 {
+				continue
+			}
+			FFT(scratch)
+			for i, v := range scratch {
+				power[i] += (real(v)*real(v) + imag(v)*imag(v)) / energy
+			}
+		}
+		return slices.Index(power, slices.Max(power))
+	}
 	best := 1 << 30
 	start, cfoBins = dataStart, cfo
 	for delta := -2; delta <= 2; delta++ {
-		preAt := dataStart + delta - sfdSamples(sf) - 4*n
 		sfdAt := dataStart + delta - sfdSamples(sf)
-		if preAt < 0 || sfdAt+n > len(iq) {
+		preAt := sfdAt - 6*n
+		if preAt < 0 || sfdAt+2*n > len(iq) {
 			continue
 		}
-		binU, _ := d.DemodulateSymbolInto(scratch, iq[preAt:preAt+n])
-		for i := 0; i < n; i++ {
-			scratch[i] = iq[sfdAt+i] * up[i]
-		}
-		FFT(scratch)
-		suf, sdf := signedBin(binU, n), signedBin(argmax(scratch), n)
+		suf, sdf := signedBin(peakBin(preAt, 4, down), n), signedBin(peakBin(sfdAt, 2, up), n)
 		residual := max(sdf-suf, suf-sdf)
 		if residual < best {
 			best, start, cfoBins = residual, dataStart+delta, (suf+sdf)/2

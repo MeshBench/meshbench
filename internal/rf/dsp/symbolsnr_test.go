@@ -23,7 +23,7 @@ func TestSymbolsAreLostAsPredicted(t *testing.T) {
 					wrong++
 				}
 			}
-			got, want := float64(wrong)/tries, SymbolLoss(sf, math.Pow(10, offDB/10))
+			got, want := float64(wrong)/tries, SymbolLoss(sf, math.Pow(10, offDB/10), 1)
 			if math.Abs(got-want) > 0.06 {
 				t.Errorf("SF%d, %+.0f dB: %.2f wrong, %.2f predicted", sf, offDB, got, want)
 			}

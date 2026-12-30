@@ -213,9 +213,9 @@ length, at moments the seed picks, and each spoils the part of a packet it lands
 on. A real one varies, and often sends several bursts close together. A burst is
 10 ms until it is set: transmissions measured at 868 MHz in homes mostly last
 0.5 to 60 ms (Kozłowski and Kurek, *Sensors* 2021, 21, 7805). The noise floor a
-link shows counts such a source by its average. Beside a strong source,
-calculated mode reads up to about 10 packets in 100 more than waveform mode does
-(`TestBurstsCostBothModesTheSame`).
+link shows counts such a source by its average. Beside a strong source
+the two modes read the same number of packets to within about 3 in 100, and 7
+when it is on for a tenth of the time (`TestBurstsCostBothModesTheSame`).
 
 **Direction of error: optimistic.**
 
@@ -320,7 +320,7 @@ An import brings the nodes and not the people using them. Its nodes send their
 own adverts and nothing else until they are told to, with a message sent by hand
 or `schedule.add`. A real network is busy with other people's messages, and on a
 large one that matters more than most of the physics here. Over 92 repeaters in
-north-west Italy, 18 of 20 messages crossed on a silent network, and 6 of 20
+north-west Italy, 38 of 40 messages crossed on a silent network, and 23 of 64
 with somebody else's message sent within five seconds on either side of each.
 
 **Direction of error: optimistic.** Schedule about as much traffic as the real
@@ -395,11 +395,13 @@ right either way.
 A packet survives another on the same settings when it is **1 dB** stronger, the
 figure Croce and others measured on Semtech receivers ("Impact of LoRa Imperfect
 Orthogonality", 2018). Our own receive chain needs 0.5 dB, because it has no
-oscillator error and no quantisation. A hit on the start of a long preamble
-costs nothing, as long as the last eight symbols are clear.
+oscillator error and no quantisation. Another packet over the start of a long
+preamble costs nothing, as long as the last five symbols are clear. Both symbols
+of the sync word have to be read, and one of the two downchirps after it. A real
+chip's own rules there are not published.
 
 With five of thirty nodes sending within 1.5 seconds, over twelve layouts,
-waveform mode delivers 192 packets and calculated mode 196, 184 of them the
+waveform mode delivers 192 packets and calculated mode 197, 185 of them the
 same (`TestABusyMeshIsAsBusyInBothModes`).
 
 **Direction of error: unknown.** One published measurement, on an older chip of

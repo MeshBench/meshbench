@@ -35,7 +35,10 @@ func TestDamageFollowsTheInterleaver(t *testing.T) {
 		{"the header, which is always at 4/8", 1, map[int]uint64{2: all}, false, false},
 		{"two of the header's", 1, map[int]uint64{2: all, 3: all}, true, true},
 		{"two of the header's block, past the header", 4, map[int]uint64{2: 1 << 3, 3: 1 << 2}, true, false},
-		{"one symbol of the preamble", 1, map[int]uint64{-6: all}, false, false},
+		{"a needed symbol of the preamble", 1, map[int]uint64{-6: all}, true, false},
+		{"a symbol of the sync word", 4, map[int]uint64{syncB: all}, true, false},
+		{"one of the two downchirps", 1, map[int]uint64{downchirp1: all}, false, false},
+		{"both downchirps", 4, map[int]uint64{downchirp1: all, downchirp2: all}, true, false},
 		{"two in the padding of the last block", 4, map[int]uint64{88: 1 << 7, 89: 1 << 7}, false, false},
 	} {
 		// 40 bytes and a CRC: 83 codewords after the first block, 3 in the last.

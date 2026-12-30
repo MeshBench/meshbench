@@ -365,6 +365,9 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Both RF modes lose the same packets to damage before the data.** Waveform
+  mode refused a header whose checksum passed, and lost a packet to one bad
+  preamble symbol; calculated mode forgave a lost sync word
 - **Interference that comes and goes** spoils the packets it lands on, rather
   than being averaged into a steady hum that harmed none
 - **Calculated mode counts collision damage as the coding does**: one lost symbol
