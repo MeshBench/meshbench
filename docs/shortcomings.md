@@ -1054,11 +1054,11 @@ The native node reports "listening whenever not transmitting". A real node is
 also deaf during calibration, during mode transitions, and briefly after an
 interrupt. Reachability is therefore slightly overstated.
 
-A native node's radio finds each packet by its own preamble, so one that starts
-listening half way through a packet does not know it is there and may send over
-it, as a real one may. An emulated board is told only that the channel is busy.
-It hears a packet from any point, and so waits its turn more often than a real
-board would.
+A radio finds each packet by its own preamble, so one that starts listening half
+way through a packet does not know it is there and may send over it, as a real
+one may. An emulated board left to run free of the simulation's clock is told
+only that the channel is busy. It hears a packet from any point, and so waits
+its turn more often than a real board would.
 
 ### 4.3 Position uncertainty is modelled at import, not propagated everywhere
 
