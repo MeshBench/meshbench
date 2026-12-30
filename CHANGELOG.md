@@ -1145,6 +1145,8 @@ Espressif's QEMU fork at -36.
 
 ### Fixed
 
+- An nRF52840 board that uses a memory address the chip does not have crashes,
+  as a real one does, and its note says so. It used to read zero and carry on.
 - On Windows, a new bench made straight after another could be left with one
   of its parts in the run and all of them drawn, and Play then named the rest
   as missing. A stopped node's logs stayed open, so a part of the same name

@@ -79,6 +79,8 @@ type EmulatedNode struct {
 	// QSPI is the board's external flash, or nil on a board without one.
 	QSPI *QSPIFlash
 
+	faults busFaults
+
 	NodeName string
 	// BoardName and Position join the name and the run's seed in deciding this
 	// radio's noise, and through that the identity the firmware generates.
