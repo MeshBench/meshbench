@@ -2,7 +2,7 @@
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
 **314**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **368**<!--verbdoc:total-->
+**55**<!--verbdoc:internal--> internal callbacks it cannot, **369**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **314**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **368**<!--verbdoc:total--> registered in
+- **314**<!--verbdoc:public--> public verbs, plus **55**<!--verbdoc:internal-->
+  the workbench keeps to itself, **369**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -452,6 +452,7 @@ Two verbs are **not** in this table:
 | `validate.compare` | — | `matched`, `unmatched`, `median_db`, `iqr_db`, `suggested_excess_loss_db` | *none* — the observation fetch handing back what was heard |
 | `validate.failed` | — | — | *none* — the observation fetch reporting a failure |
 | `validate.fetch` | *a bare string*, `url` string, `hours` number | `fetching`, `hours` | `wb.validate.fetch(url, hours=)` - *planned*, no client defines `wb.validate` yet; call the verb |
+| `validate.listened` | — | — | *none* — the observation fetch handing over what each observer missed |
 | `validate.uncalibrate` | — | `db` | `wb.validate.uncalibrate()` - *planned*, no client defines `wb.validate` yet; call the verb |
 
 ### The radio model

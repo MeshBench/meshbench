@@ -18,8 +18,8 @@ func residualsFixture() (*Sim, []state.Node, []state.Link) {
 	}
 	nodes := []state.Node{{Name: "alpha"}, {Name: "bravo"}, {Name: "charlie"}}
 	links := []state.Link{
-		{A: 0, B: 1, MarginDB: 18, Known: true},
-		{A: 1, B: 2, MarginDB: 6, Known: true},
+		{A: 0, B: 1, MarginDB: 18, AtoB: 18, BtoA: 18, Known: true},
+		{A: 1, B: 2, MarginDB: 6, AtoB: 6, BtoA: 6, Known: true},
 	}
 	return s, nodes, links
 }
@@ -89,8 +89,8 @@ func TestASaturatedPredictionIsCensoredNotVoting(t *testing.T) {
 	// far past the +15 the modem can report. The +6 margin pair predicts
 	// -4 dB, well inside the register, and is the only legitimate voter.
 	links := []state.Link{
-		{A: 0, B: 1, MarginDB: 50, Known: true},
-		{A: 1, B: 2, MarginDB: 6, Known: true},
+		{A: 0, B: 1, MarginDB: 50, AtoB: 50, BtoA: 50, Known: true},
+		{A: 1, B: 2, MarginDB: 6, AtoB: 6, BtoA: 6, Known: true},
 	}
 	res := s.residualsOf([]state.Observed{
 		{Receiver: "bravo", Transmitter: "alpha", HasSNR: true, SNRdB: 15},
@@ -169,7 +169,7 @@ func TestNewLinksAreComparedWithWhatWasHeard(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ margin, median float64 }{{6, 2}, {4, 0}} {
-		if _, err := st.Do(t.Context(), "links.set", measuredLinks{links: []state.Link{{A: 1, B: 2, MarginDB: c.margin, Known: true}}}); err != nil {
+		if _, err := st.Do(t.Context(), "links.set", measuredLinks{links: []state.Link{{A: 1, B: 2, MarginDB: c.margin, AtoB: c.margin, BtoA: c.margin, Known: true}}}); err != nil {
 			t.Fatal(err)
 		}
 		if r := st.Snapshot().Residuals; r == nil || r.MedianDB != c.median {

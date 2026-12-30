@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 368 verbs: 314 a script may call and
-54 the workbench calls on itself, which the socket refuses. Of those,
-368 say what they are for and 0 do not yet; the ones that
+The store registers 369 verbs: 314 a script may call and
+55 the workbench calls on itself, which the socket refuses. Of those,
+369 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -5878,7 +5878,7 @@ Pull what a real deployment actually heard and hand it to the comparison, which 
 | `url` | string | optional, primary | the CoreScope base URL to ask; absent falls back to the source set with import.set_source, and is refused when there is no source either way |
 | `hours` | number | optional | how far back to ask for, from a minute to a year; absent is a day, and a value outside that range or not a number is refused rather than quietly made a day |
 
-**Answers** `fetching`, `hours`. It answers the moment the fetch starts, not with anything fetched. The comparison lands later through the internal `validate.compare`, and every way it can come to nothing - neither endpoint answering, observations carrying keys from another network, no SNR in the window - through `validate.failed` on the status line. This is the one verb here that goes to the network.
+**Answers** `fetching`, `hours`. It answers the moment the fetch starts, not with anything fetched. The comparison lands later through the internal `validate.compare`, and every way it can come to nothing - neither endpoint answering, observations carrying keys from another network, no SNR in the window - through `validate.failed` on the status line. Where the source lists every copy each observer heard, it also checks which links work: `ui.state` then carries `link_check`, and validate.calibrate with its `even_loss_db` gets as many links wrong each way. This is the one verb here that goes to the network.
 
 **Example** - fetch a day of real receptions to compare against
 
@@ -5891,6 +5891,18 @@ Not made by the test suite: this call needs more than the two-node headless sess
 **Client** `wb.validate.fetch(url, hours=)`
 
 Planned, not written: no client defines `wb.validate` yet - predicted against actually heard. Call the verb itself in the meantime.
+
+### `validate.listened`
+
+**The workbench's own callback. The socket refuses it.**
+
+Keep how much of what each node sent each observer heard, for the comparison that follows it.
+
+**Takes** nothing.
+
+**Answers** Answers nothing.
+
+**Client** none: the observation fetch handing over what each observer missed
 
 ### `validate.uncalibrate`
 

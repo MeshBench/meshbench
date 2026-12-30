@@ -30,6 +30,10 @@ Espressif's QEMU fork at -35.
 ### Added
 - **Spread of starts**, in Boot settings: the time node starts are spread over
   (`stagger_ms`). It was kept and never used
+- **Links that work**, in Against the real network: how many links that really work
+  the model agrees with, and how many it says work that were never heard. It
+  counts the packets an observer missed, and offers the extra loss that gets as
+  many wrong each way
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)
@@ -381,6 +385,8 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **The comparison with the real network used the weaker direction of a link for both.**
+  Each reception is now compared with its own direction
 - **A repeater somewhere loud measures its noise floor right.** It started up
   before it was told the level of its channel, and stuck near -120 dBm
 - **Both RF modes lose the same packets to damage before the data.** Waveform

@@ -10,6 +10,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/study/linkbudget"
 	"github.com/MeshBench/meshbench/internal/study/pathview"
+	"github.com/MeshBench/meshbench/internal/study/validate"
 	"github.com/MeshBench/meshbench/internal/world/boundary"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
@@ -85,6 +86,9 @@ func (s *Sim) Hillshade(south, north, west, east float64) (*state.Coverage, erro
 func (s *Sim) Capture(ctx context.Context, at int) (*state.Coverage, string) {
 	return s.capture(ctx, at)
 }
+
+// SetListened keeps what each observer heard and missed, for the comparison.
+func (s *Sim) SetListened(l []validate.Listened) { s.listened = l }
 
 // ResidualsOf is the observed-against-predicted comparison.
 func (s *Sim) ResidualsOf(obs []state.Observed, links []state.Link, nodes []state.Node) *state.Residuals {

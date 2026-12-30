@@ -49,15 +49,9 @@ func (s *Sim) residualsOf(obs []state.Observed, links []state.Link,
 	for i := range nodes {
 		index[nodes[i].Name] = i
 	}
-	margin := map[[2]int]float64{}
-	for _, l := range links {
-		if l.Known {
-			margin[[2]int{l.A, l.B}] = l.MarginDB
-			margin[[2]int{l.B, l.A}] = l.MarginDB
-		}
-	}
+	margin := marginsOf(links)
 	var diffs []float64
-	res := &state.Residuals{}
+	res := &state.Residuals{Check: s.linkCheckOf(links, nodes)}
 	for _, o := range obs {
 		if !o.HasSNR {
 			continue
