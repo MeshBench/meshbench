@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**313**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **367**<!--verbdoc:total-->
+**314**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **368**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **313**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **367**<!--verbdoc:total--> registered in
+- **314**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **368**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -143,6 +143,7 @@ Two verbs are **not** in this table:
 | `node.energy` | *a bare string*, `node` string | `node`, `duty_pct`, `worst_soc`, `worst_day`, `dead_days`, `autonomy_days`, `daily_min_soc`, `weather_year` | `node.energy()` |
 | `node.heard` | *a bare string*, `node` string | `node`, `at_ms`, `frames` | `node.heard()` |
 | `node.linux` | *a bare string*, `node` string, `linux` object | `node`, `build`, `build_linux`, `own`, `runs` | `node.linux(launch=)` |
+| `node.noise` | *a bare string*, `node` string, `floor_dbm` number | `node`, `floor_dbm`, `quiet_dbm` | `wb.call("node.noise", {"node": node, "floor_dbm": -98})` |
 | `node.output` | *a bare string*, `node` string, `source` string, `lines` number | `node`, `source`, `lines`, `total`, `path`, `tail`, `note`, `tracing` | `node.output(source)` |
 | `node.output_save` | *a bare string*, `node` string, `to` string, `source` string | `node`, `source`, `lines`, `path` | `wb.call("node.output_save", ...)` |
 | `node.output_window` 🪟 | *a bare string*, `node` string, `source` string | `node`, `source` | `node.output_window(source)` |

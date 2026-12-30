@@ -101,6 +101,36 @@
       "what": "a meter that sends 47 ms at a time, for 1% of the time"
     }
   },
+  "node.noise": {
+    "what": "read or set how noisy the place a node stands in is",
+    "params": [
+      {
+        "name": "node",
+        "type": "string",
+        "required": true,
+        "primary": true,
+        "what": "the node"
+      },
+      {
+        "name": "floor_dbm",
+        "type": "number",
+        "what": "its noise floor in dBm, as the node reports it; up to 80 dB above a quiet place"
+      }
+    ],
+    "returns": [
+      "node",
+      "floor_dbm",
+      "quiet_dbm"
+    ],
+    "answers": "With only a node it changes nothing and says what the floor is, and in `quiet_dbm` what it would be with no noise but the receiver's own, which is how every node starts. Setting `floor_dbm` to `quiet_dbm` puts it back. A MeshCore repeater gives its noise floor in dBm to `stats-radio` on its console, and in its status over the air. A noisier place hears less and is heard as well as before, so two ends of a link with different floors work better one way than the other. Refused for an interference source, which hears nothing.",
+    "example": {
+      "params": {
+        "node": "West Lomond",
+        "floor_dbm": -98
+      },
+      "what": "a hill shared with broadcast transmitters"
+    }
+  },
   "nodes.antenna": {
     "what": "choose and aim the antenna on one node, on a kind, or on every node",
     "params": [

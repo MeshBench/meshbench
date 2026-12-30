@@ -28,6 +28,9 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
+  real node reports it. A noisy site hears less and is heard as well as before
+  (`node.noise`)
 - **Interference**, on an emitter's panel: how much of the time it is on, and how
   long each burst lasts (`node.emitter`)
 - **An emulated nRF52 board can switch itself off and wake again**: when its
@@ -365,6 +368,8 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A repeater somewhere loud measures its noise floor right.** It started up
+  before it was told the level of its channel, and stuck near -120 dBm
 - **Both RF modes lose the same packets to damage before the data.** Waveform
   mode refused a header whose checksum passed, and lost a packet to one bad
   preamble symbol; calculated mode forgave a lost sync word

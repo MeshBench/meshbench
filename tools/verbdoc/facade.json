@@ -44,6 +44,7 @@
     "nodes.regions": "node.regions = [...]",
     "nodes.allow_flood": "node.allow_flood = bool",
     "nodes.antenna": "node.set_antenna(...) / wb.nodes.set_antenna(...)",
+    "node.noise": "wb.call(\"node.noise\", {\"node\": node, \"floor_dbm\": -98})",
     "node.emitter": "wb.call(\"node.emitter\", {\"node\": node, \"on_pct\": 1, \"burst_ms\": 47})",
     "nodes.stats": "wb.nodes.refresh_stats()",
     "nodes.scores": "wb.call(\"nodes.scores\", {\"last_s\": 60})",

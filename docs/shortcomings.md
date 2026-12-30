@@ -196,8 +196,8 @@ a real path better than we predict.
 
 ### 1.5 Noise is thermal AWGN and nothing else
 
-`N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise, no elevated
-man-made noise floor, no intermodulation. Other channels do interfere (§1.9).
+`N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise and no
+intermodulation, and a raised noise floor only where one is set. Other channels do interfere (§1.9).
 
 A link near its limit still wins some frames and loses others. Waveform mode
 gets that from real noise in the samples; the calculated path draws it from the
@@ -206,7 +206,13 @@ curve in §2.2, seeded from the run.
 **Consequence.** A node beside a switch-mode supply, a solar inverter or an EV
 charger sees a noise floor well above thermal, and its *shape* — impulsive,
 periodic — is not the Gaussian modelled here. MSIM-20 adds deliberate external
-emitters; ambient non-thermal noise is not modelled.
+emitters.
+
+Every node starts in a quiet place, because an import does not say how noisy a
+site is. With equal noise a link is about as good one way as the other, so a
+network that works one way and not back will not do so here until the noisy sites
+are set (`node.noise`, **Noise floor** on a node). A MeshCore repeater reports
+its own floor, and one here then reports the same to within about 2 dB.
 
 An interference source that is on part of the time comes in bursts of one
 length, at moments the seed picks, and each spoils the part of a packet it lands

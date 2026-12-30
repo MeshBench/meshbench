@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 367 verbs: 313 a script may call and
+The store registers 368 verbs: 314 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-367 say what they are for and 0 do not yet; the ones that
+368 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -747,6 +747,29 @@ Give one node its own command line and wiring for its Linux build, or read which
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.linux(launch=)`
+
+### `node.noise`
+
+Read or set how noisy the place a node stands in is.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the node |
+| `floor_dbm` | number | optional | its noise floor in dBm, as the node reports it; up to 80 dB above a quiet place |
+
+**Answers** `node`, `floor_dbm`, `quiet_dbm`. With only a node it changes nothing and says what the floor is, and in `quiet_dbm` what it would be with no noise but the receiver's own, which is how every node starts. Setting `floor_dbm` to `quiet_dbm` puts it back. A MeshCore repeater gives its noise floor in dBm to `stats-radio` on its console, and in its status over the air. A noisier place hears less and is heard as well as before, so two ends of a link with different floors work better one way than the other. Refused for an interference source, which hears nothing.
+
+**Example** - a hill shared with broadcast transmitters
+
+```json
+{"id":1,"method":"node.noise","params":{"floor_dbm":-98,"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.noise", {"node": node, "floor_dbm": -98})`
 
 ### `node.output`
 

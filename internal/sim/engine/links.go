@@ -100,9 +100,10 @@ func (e *Engine) pathLoss(a, b int) (float64, bool) {
 	bestRx := bestTx + bestGainDBi(from) + bestGainDBi(to) - fspl - bulge
 	// The quieter of the two receivers. This is a cull, so the question is
 	// whether *either* end could hear the other: taking the worse figure would
-	// discard a pair the better receiver can close.
+	// discard a pair the better receiver can close. A noisy site is left out, so
+	// that changing one keeps every loss already measured.
 	noise := dsp.NoiseFloorDBm(e.phyOf(&from).bandwidthHz,
-		math.Min(e.noiseFigOf(&from), e.noiseFigOf(&to)))
+		math.Min(e.ownNoiseFigOf(&from), e.ownNoiseFigOf(&to)))
 	if bestRx < noise-30 {
 		e.mu.Lock()
 		excess := e.Config.ExcessPathLossDB

@@ -153,7 +153,7 @@ var dirtying = map[string]bool{
 	"nodes.place": true, "nodes.duplicate": true, "nodes.delete": true, "nodes.delete_many": true, "nodes.move": true,
 	"nodes.keep": true, "nodes.undelete": true, "node.rename": true, "nodes.regions": true, "nodes.antenna": true, "nodes.allow_flood": true,
 	"link.pin": true, "link.unpin": true, "node.set_firmware": true, "node.set_firmware_only": true,
-	"node.set_board": true, "node.aim": true, "node.emitter": true, "radio.preset": true, "import.commit": true,
+	"node.set_board": true, "node.aim": true, "node.emitter": true, "node.noise": true, "radio.preset": true, "import.commit": true,
 	"boundary.prune": true, "boundary.accept": true, "boundary.load": true, "boundary.remove": true,
 	"schedule.add": true, "schedule.clear": true, "schedule.remove": true, "assert.add": true, "assert.remove": true, "sim.seed": true, "study.margin": true, "rf.excess_loss": true, "validate.calibrate": true,
 	"session.restore": true,
