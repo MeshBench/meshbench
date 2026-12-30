@@ -196,6 +196,10 @@ type phy struct {
 	codingRate  int
 	// preamble is in symbols, zero until a chip has reported its own.
 	preamble int
+	// syncWord is as the chip's registers hold it, zero until one has said.
+	syncWord uint16
+	// invertIQ is a radio sending, and listening for, mirrored chirps.
+	invertIQ bool
 }
 
 // sameChannel reports whether two radios can hear each other at all.
@@ -203,10 +207,36 @@ type phy struct {
 // Frequency and bandwidth must match; spreading factor too, because LoRa's
 // orthogonality across SFs is the property the whole modulation is sold on — a
 // receiver at SF10 does not demodulate SF7, it sees noise. Coding rate is in
-// the explicit header, so it does not have to match.
+// the explicit header, so it does not have to match. A radio on inverted IQ
+// hears only others that are.
 func (a phy) sameChannel(b phy) bool {
 	return math.Abs(a.freqMHz-b.freqMHz) < sameFreqMHz &&
-		sameBandwidth(a.bandwidthHz, b.bandwidthHz) && a.sf == b.sf
+		sameBandwidth(a.bandwidthHz, b.bandwidthHz) && a.sf == b.sf &&
+		a.invertIQ == b.invertIQ
+}
+
+// sameNetwork reports whether two radios on one channel take each other's
+// frames. With different sync words they detect and disturb each other, and
+// receive nothing.
+func (a phy) sameNetwork(b phy) bool {
+	a1, a2 := dsp.SyncSymbols(a.sync())
+	b1, b2 := dsp.SyncSymbols(b.sync())
+	return a1 == b1 && a2 == b2
+}
+
+// sync is the sync word this radio uses: the chip's own once it has reported
+// one, the private network's until then.
+func (a phy) sync() uint16 {
+	if a.syncWord != 0 {
+		return a.syncWord
+	}
+	return dsp.PrivateSyncWord
+}
+
+// refuses reports whether dst's radio throws away a frame sent with txPHY for
+// carrying another network's sync word. An SDR observer throws nothing away.
+func (e *Engine) refuses(dst *Node, txPHY phy) bool {
+	return dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameNetwork(e.phyAt(dst))
 }
 
 // noiseFigOf resolves a node's receive noise figure, falling back to the

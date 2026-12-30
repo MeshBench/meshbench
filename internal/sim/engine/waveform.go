@@ -347,8 +347,17 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	// word timing and the SFD's STO/CFO split all run against the observed
 	// IQ - a preamble buried in interference fails here exactly as it does
 	// on the chip, and that failure is its own ledger entry.
-	sync, locked := dsp.Detect(observed, frameLayout(txPHY))
-	if !locked {
+	//
+	// It listens with its own preamble and sync word. A lock anywhere but on
+	// this frame is another frame's, which is judged in its own window.
+	rxPHY := txPHY
+	if nodes[c.i].specRef().Kind != scenario.SDRObserver {
+		rxPHY = e.phyAt(nodes[c.i])
+	}
+	mirror(observed, rxPHY)
+	sync, locked := dsp.Detect(observed, frameLayout(rxPHY))
+	off := sync.DataStart - frameLayout(txPHY).DataStart()
+	if !locked || max(off, -off) > dsp.SamplesPerSymbol(txPHY.sf) {
 		return res
 	}
 	res.synced = true
@@ -376,6 +385,10 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 		PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
 		RSSIdBm: dsp.ReportRSSIdBm(c.rxDBm), SNRdB: r.snrdB, Offered: true,
 		Demod: r.stats.HeaderOK, CRCOK: r.stats.CRCOK,
+	}
+	if !r.stats.CRCOK && e.refuses(dst, txPHY) {
+		e.refuse(t, src, dst, txPHY, c.heldBy == "")
+		return
 	}
 	if c.heldBy != "" {
 		// Never demodulated, so there is no measured SNR to report: the

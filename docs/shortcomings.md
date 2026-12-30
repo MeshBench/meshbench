@@ -281,6 +281,30 @@ it - the coverage raster's remote end is a scalar gain with no polarisation at
 all, so a coverage map does not charge a mismatch the link budget beside it
 would.
 
+### 1.9 Two networks meet only on one channel
+
+Networks on the same frequency, bandwidth and spreading factor are modelled:
+they fill each other's channel, collide, and are told apart by sync word and
+inverted IQ. Anything else is **absent, in both modes**:
+
+- another spreading factor on the same frequency. Real rejection is good and
+  not complete, so a much louder one does block a weak wanted signal;
+- a channel that overlaps this one, or is wider. UK Meshtastic at 869.525 MHz
+  and 250 kHz covers MeshCore's 869.618 MHz at 62.5 kHz whole, and here neither
+  disturbs the other;
+- a loud signal beside the channel, which desensitises a real receiver.
+
+A receiver set to a shorter preamble than the sender's can miss a frame in
+waveform mode, because it gives up waiting and looks again. The datasheet says
+to set the two alike and not what happens otherwise, and this has not been
+measured on a real part. The calculated path does not model it.
+
+The calculated path also gives every coding rate the same reach. In waveform
+mode 4/5 needs about 0.9 dB more than 4/8 at SF7 and SF8, for half of 80-byte
+frames to arrive.
+
+**Direction of error: optimistic.**
+
 ---
 
 ## 2. Measured error we already know about

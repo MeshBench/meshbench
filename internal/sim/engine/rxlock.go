@@ -92,7 +92,12 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 		if !detectable {
 			continue
 		}
-		cands = append(cands, cand{other.startMs, other.endMs, dBm,
+		end := other.endMs
+		if e.refuses(nodes[rx], otherPHY) {
+			// Another network's frame is dropped once its sync word is read.
+			end = min(end, syncReadMs(other.startMs, otherPHY))
+		}
+		cands = append(cands, cand{other.startMs, end, dBm,
 			other.packetID, nodes[other.from].specRef().Name, false})
 	}
 	if len(cands) == 0 {
@@ -186,6 +191,13 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 		freeAt = cands[best].end
 		consumed[best] = true
 	}
+}
+
+// syncReadMs is when a receiver has read a frame's sync word: at the end of its
+// preamble, the word's two symbols and the start of frame.
+func syncReadMs(startMs uint32, p phy) uint32 {
+	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
+	return startMs + uint32(math.Ceil((float64(p.preambleSymbols())+4.25)*symbolMs))
 }
 
 // rxPowerAt is one transmitter's power at one receiver's antenna, through the

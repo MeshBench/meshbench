@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math"
+	"math/cmplx"
 
 	"github.com/MeshBench/meshbench/internal/rf/channel"
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
@@ -144,10 +145,21 @@ func loraParams(p phy) lora.Params {
 }
 
 // frameLayout is the on-air arrangement a transmitter's modem implies:
-// its own preamble length, the standard private sync word, the SFD.
+// its own preamble length, its sync word, the SFD.
 func frameLayout(p phy) dsp.FrameLayout {
-	a, b := dsp.StandardSync(p.sf)
+	a, b := dsp.SyncSymbols(p.sync())
 	return dsp.FrameLayout{SF: p.sf, Preamble: p.preambleSymbols(), SyncA: a, SyncB: b}
+}
+
+// mirror swaps up and down in iq, in place, for a radio set to inverted IQ. It
+// is the same step on the way out and on the way in.
+func mirror(iq []complex128, p phy) {
+	if !p.invertIQ {
+		return
+	}
+	for i, v := range iq {
+		iq[i] = cmplx.Conj(v)
+	}
 }
 
 // frameSamples renders a frame as a real SX126x would send it: preamble,
@@ -162,5 +174,7 @@ func frameSamples(frame []byte, p phy) []complex128 {
 		// about carrying nothing.
 		data = nil
 	}
-	return frameLayout(p).FrameSamples(data)
+	out := frameLayout(p).FrameSamples(data)
+	mirror(out, p)
+	return out
 }

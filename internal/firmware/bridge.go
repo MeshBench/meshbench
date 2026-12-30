@@ -361,6 +361,7 @@ func (b *Bridge) read(c net.Conn) {
 					st.ClockReported = true
 				}
 				st.Power = decodePower(buf)
+				st.SyncWord, st.InvertIQ = decodeNetwork(buf)
 				b.mu.Lock()
 				b.stats = st
 				b.takesFailed = n >= 48 && buf[47]&capFrameFailed != 0

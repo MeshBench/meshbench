@@ -67,6 +67,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 				Seed:             e.Config.Seed,
 				Offset:           uint64(now)*0xD1B54A32D192ED03 + uint64(i)<<40,
 			}, n)
+			mirror(window, rxPHY)
 			busy[i] = dsp.CADBusy(window, rxPHY.sf)
 		}()
 	}

@@ -54,6 +54,7 @@ func reportedModem(plan phy, st firmware.RadioStats) (phy, bool) {
 	p := phy{
 		freqMHz: float64(st.FreqHz) / 1e6, bandwidthHz: float64(st.BandwidthHz),
 		sf: int(st.SF), codingRate: plan.codingRate, preamble: int(st.PreambleSyms),
+		syncWord: st.SyncWord, invertIQ: st.InvertIQ,
 	}
 	// The chip gives the denominator, 5 to 8; the engine counts 1 to 4.
 	if st.CR >= 5 && st.CR <= 8 {

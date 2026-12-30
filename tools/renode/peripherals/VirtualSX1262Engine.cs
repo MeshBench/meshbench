@@ -306,7 +306,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         {
             VsxState state;
             VsxCounters counters;
-            var sb = new byte[StatsLength + VirtualSX1262Lib.PowerTailLength + 8];
+            var sb = new byte[StatsLength + VirtualSX1262Lib.PowerTailLength + 8 + NetworkTailLength];
 
             lib.GetState(chip, out state);
             lib.GetCounters(chip, out counters);
@@ -367,6 +367,13 @@ namespace Antmicro.Renode.Peripherals.Radio
                 Put32(sb, length, (uint)work[2]); // data RAM written, then its size
                 Put32(sb, length + 4, (uint)work[3]);
                 length += 8;
+                if(lib.Minor >= VirtualSX1262Lib.AbiInvertIq)
+                {
+                    sb[47] |= CapNetwork;
+                    Put16(sb, length, state.SyncWord);
+                    sb[length + 2] = (byte)(state.InvertIq != 0 ? 1 : 0);
+                    length += NetworkTailLength;
+                }
             }
             else
             {
@@ -462,6 +469,10 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte Signal = 0x0C;
         // Byte 47 of the stats record: this host takes Signal.
         private const byte CapSignal = 0x10;
+        // And this record ends with the network tail: the sync word, then a
+        // byte whose lowest bit is inverted IQ.
+        private const byte CapNetwork = 0x20;
+        private const int NetworkTailLength = 3;
 
         // The stats record, whose layout the engine reads on length: up to
         // irq_suppressed, which ends at byte 47; then the capabilities byte;

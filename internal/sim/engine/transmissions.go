@@ -12,6 +12,7 @@ import (
 	"math"
 
 	"github.com/MeshBench/meshbench/internal/diag"
+	"github.com/MeshBench/meshbench/internal/firmware"
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 	"github.com/MeshBench/meshbench/internal/sim/capture"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
@@ -124,6 +125,18 @@ func (e *Engine) notOffered(t transmission, src, dst *Node, why string) {
 func notOfferedLine(from, to, why string, packetID uint64, atMs uint32) string {
 	return fmt.Sprintf("%s -> %s: not offered, %s (packet %d, %d ms)",
 		from, to, why, packetID, atMs)
+}
+
+// refuse is a frame from another network on this channel: not this receiver's to
+// lose, so no miss is recorded. A chip that was free to follow it is told that
+// it came to nothing, because it has a preamble flag up.
+func (e *Engine) refuse(t transmission, src, dst *Node, txPHY phy, followed bool) {
+	e.notOffered(t, src, dst, fmt.Sprintf(
+		"another network: its sync word is %#04x and this is %#04x",
+		e.phyAt(dst).sync(), txPHY.sync()))
+	if followed && dst.Firmware != nil {
+		_ = dst.Firmware.Bridge.DeliverFailed(nil, firmware.FailedNoLock)
+	}
 }
 
 func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCache) error {
@@ -277,6 +290,10 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
 			RSSIdBm: dsp.ReportRSSIdBm(rxDBm), SNRdB: reported,
 			Offered: rxDBm > noiseDBm-10,
+		}
+		if e.refuses(dst, txPHY) {
+			e.refuse(t, src, dst, txPHY, rec.Offered && !deaf && held == "")
+			continue
 		}
 		switch {
 		case !rec.Offered:
