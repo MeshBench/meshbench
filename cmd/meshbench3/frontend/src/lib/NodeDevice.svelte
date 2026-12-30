@@ -12,6 +12,7 @@
   import { boardLabel, type Profile } from './emu.svelte';
   import UsbPlug from './UsbPlug.svelte';
   import BoardScreen from './BoardScreen.svelte';
+  import FlashWear from './FlashWear.svelte';
   import Debugger from './Debugger.svelte';
   import NodeLinux from './NodeLinux.svelte';
 
@@ -97,6 +98,7 @@
     <BoardScreen {node} {api} {prof} {running} />
   </section>
 {/if}
+{#if emulated}<FlashWear {node} {api} {running} />{/if}
 {#if held}
   <section>
     <h4>Beneath the application</h4>

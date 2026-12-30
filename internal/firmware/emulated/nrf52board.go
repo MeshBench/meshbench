@@ -292,7 +292,8 @@ func (e *EmulatedNode) RestoreBootloader() error {
 func (e *EmulatedNode) renodeKeepEnv() []string {
 	env := []string{"MESHBENCH_FLASH_KEEP=" + e.keptStorage(),
 		fmt.Sprintf("MESHBENCH_FLASH_KEEP_START=%d", e.storageStart()),
-		"MESHBENCH_FLASH_KEEP_BOARD=" + e.keptBoard()}
+		"MESHBENCH_FLASH_KEEP_BOARD=" + e.keptBoard(),
+		"MESHBENCH_FLASH_WEAR=" + e.wearPath("flash"), "MESHBENCH_QSPI_WEAR=" + e.wearPath("qspi")}
 	if e.BoardBootloader != "" {
 		env = append(env, "MESHBENCH_FLASH_KEEP_ALL="+e.keptFlash())
 	}

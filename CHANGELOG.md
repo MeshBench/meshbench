@@ -1288,6 +1288,8 @@ hidden from them.
 
 ### Added
 
+- An emulated board's Device page shows how worn its flash is and how long it
+  would last at the pace it is going, also as a chart reading and `board.wear`.
 - **Serve a companion over Bluetooth.** `bench.serve` with `kind` `ble`, or
   **serve BLE** in the companion bench, advertises the node on this machine's
   adapter so a phone app finds it the way it finds a radio. Linux with BlueZ

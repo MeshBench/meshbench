@@ -136,7 +136,7 @@ var modes = []Mode{
 			{"stats", "Scoreboard", "Per-node sent, heard, duty and redundancy.",
 				[]string{"nodes.stats"}, []string{"stats", "airtime", "duty cycle", "busy", "counters"}, nil, false},
 			{"debug", "Debug a node", "Hold a node for a debugger; read its screen.",
-				[]string{"node.debug", "board.screen", "board.screenshot"}, []string{"gdb", "debugger", "crash", "screenshot"}, nil, false},
+				[]string{"node.debug", "board.screen", "board.screenshot", "board.wear"}, []string{"gdb", "debugger", "crash", "screenshot", "wear", "flash life"}, nil, false},
 			{"capture", "Capture", "Every receiver's view to pcapng, or live into Wireshark.",
 				[]string{"capture.file", "capture.wireshark", "capture.stop", "capture.open"}, []string{"wireshark", "pcap", "record", "capture"}, nil, false},
 		}},

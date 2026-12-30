@@ -62,6 +62,7 @@ namespace Antmicro.Renode.Peripherals.MTD
                 flash[i] = 0xFF;
             }
             keepPath = Environment.GetEnvironmentVariable("MESHBENCH_QSPI_KEEP");
+            wear = new FlashWear(Environment.GetEnvironmentVariable("MESHBENCH_QSPI_WEAR"), sizeBytes);
             Load();
             IRQ = new GPIO();
             DefineRegisters();
@@ -435,6 +436,7 @@ namespace Antmicro.Renode.Peripherals.MTD
             {
                 flash[i] = 0xFF;
             }
+            wear.Erased(at, n);
             Keep(at, n);
         }
 
@@ -512,6 +514,7 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly int io1Pin;
         private readonly int jedecId;
         private readonly byte[] flash;
+        private readonly FlashWear wear;
         private readonly string keepPath;
 
         private IFlagRegisterField ready;
