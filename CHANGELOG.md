@@ -363,6 +363,11 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Firmware measures the noise that is really there.** Its noise floor and its
+  interference threshold read the chip's idea of a quiet channel, or the last
+  packet's strength, whatever was around it. They now read the power in the
+  node's channel: its own noise, interference sources, and every network on the
+  air. Needs the next chip model, ESP32 emulator and native builds
 - **Calculated mode lost far too many packets on a busy mesh.** Two packets at
   once destroyed each other unless one was 6 dB stronger; measured on real
   receivers it is 1 dB. A collision with only the start of a packet's long

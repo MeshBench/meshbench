@@ -151,6 +151,10 @@ namespace Antmicro.Renode.Peripherals.Radio
                 {
                     lock(chipLock)
                     {
+                        if(payload.Length >= 3 && lib.SetChannelLevel != null)
+                        {
+                            lib.SetChannelLevel(chip, (short)(payload[1] << 8 | payload[2]) / 4f);
+                        }
                         lib.SetChannelBusy(chip, payload[0] != 0 ? 1 : 0);
                     }
                 }

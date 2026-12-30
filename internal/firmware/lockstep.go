@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"math"
 )
 
 // Advance runs the attached node forward to simulation time atMs and waits for
@@ -101,7 +102,8 @@ func (b *Bridge) Originate(payload []byte) error {
 	return nil
 }
 
-// SetChannelBusy tells the node whether another station is on the air.
+// SetChannel tells the node whether another station is on the air, and how much
+// power there is in its channel, noise included.
 //
 // Sent immediately before the tick it applies to. Without it the node's radio
 // reports the channel permanently clear - MeshCore's Radio base class answers
@@ -109,12 +111,13 @@ func (b *Bridge) Originate(payload []byte) error {
 // CAD path is dead code. Two firmware builds differing only there then produce
 // identical timing, which reads as "the change does nothing" rather than "the
 // question was never asked".
-func (b *Bridge) SetChannelBusy(busy bool) error {
-	var v byte
+func (b *Bridge) SetChannel(busy bool, levelDBm float64) error {
+	payload := make([]byte, 3)
 	if busy {
-		v = 1
+		payload[0] = 1
 	}
-	if err := b.send(kindChannelBusy, []byte{v}); err != nil {
+	binary.BigEndian.PutUint16(payload[1:], quarterDB(levelDBm))
+	if err := b.send(kindChannelBusy, payload); err != nil {
 		return fmt.Errorf("firmware: channel state to %s: %w", b.node, err)
 	}
 	return nil
@@ -155,4 +158,10 @@ func (b *Bridge) FrameStarted(atMs uint32, frame []byte) error {
 		return fmt.Errorf("firmware: frame start to %s: %w", b.node, err)
 	}
 	return nil
+}
+
+// quarterDB is a level as the wire carries it, held to what the field can.
+func quarterDB(v float64) uint16 {
+	x := math.Round(v * 4)
+	return uint16(int16(math.Max(math.MinInt16, math.Min(math.MaxInt16, x))))
 }
