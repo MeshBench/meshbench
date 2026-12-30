@@ -34,6 +34,9 @@ Espressif's QEMU fork at -35.
 - **An import from CoreScope brings the noise of its sites**, from the noise
   floors its observers report. With five or more, the other nodes are given the
   middle one.
+- **Region names**, in Import: regions to look for when a CoreScope site does not
+  list its own. Reading its traffic now says how many messages carry a region
+  nobody has named; before, it named none and said nothing
 - **Interference**, on an emitter's panel: how much of the time it is on, and how
   long each burst lasts (`node.emitter`)
 - **An emulated nRF52 board can switch itself off and wake again**: when its

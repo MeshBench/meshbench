@@ -13,13 +13,13 @@
   import Prop from './Prop.svelte';
   import Split from './Split.svelte';
 
-  type Imp = { URL: string; Kind: string; Records: number; Nodes: number; SkippedNoPosition: number; SkippedOutside: number; Uncertain: number; NoiseReported: number; TypicalNoiseDB: number };
+  type Imp = { URL: string; Kind: string; Records: number; Nodes: number; SkippedNoPosition: number; SkippedOutside: number; Uncertain: number; NoiseReported: number; TypicalNoiseDB: number; UnnamedRegions: number };
   type Job = { id: string; what: string; done: number; total: number; finished: boolean; failed: boolean };
   type From = 'corescope' | 'beacon' | 'file';
   const FROM: [From, string, string][] = [['corescope', 'CoreScope', 'A CoreScope site: its nodes, and the traffic it heard.'], ['beacon', 'Beacon', 'A Beacon server: its nodes and their default scopes.'], ['file', 'A file', 'A list of places: CSV, KML or KMZ from a map, or GPX from a GPS.']];
   let from = $state<From>('corescope'), token = $state(''), seen = false;
   let url = $state(''), imp = $state<Imp | null>(null), jobs = $state<Job[]>([]), areas = $state<string[]>([]);
-  let fetching = $state(false), hours = $state('168');
+  let fetching = $state(false), hours = $state('168'), regions = $state('');
   $effect(() => poll('study', 1500, v => { imp = v?.import ?? null; jobs = v?.jobs ?? []; if (!seen && imp) { seen = true; from = (imp.Kind || 'corescope') as From; if (from !== 'file') url = imp.URL; } }));
   $effect(() => poll('areas', 3000, v => { areas = v?.areas ?? []; }));
   const infer = $derived(jobs.find(j => j.id === 'infer'));
@@ -74,11 +74,12 @@
 {#if !shown}<Fix status="Needs a site" why="Look at a site first: the regions are read from its own traffic." />
 {:else}
   <Prop name="Traffic"><select bind:value={hours} aria-label="How much traffic to read" title="How far back to read. More traffic finds more regions and takes longer."><option value="24">The last day</option><option value="168">The last week</option><option value="720">The last 30 days</option></select></Prop>
+  <Prop name="Region names"><input class="tok" bind:value={regions} placeholder="#sco, #ioi" aria-label="Region names" title="Regions to look for as well as the ones the site lists. Not every site lists them, and a region can only be checked against a name." /></Prop>
   <div class="btns">
-    <Act icon="regions" word={reading ? 'Reading…' : 'Read'} tip="Works out which regions each node forwards from what it really relayed." verb="infer.run" disabled={reading || !D.nodes.length} onclick={() => run('infer.run', { hours })} />
+    <Act icon="regions" word={reading ? 'Reading…' : 'Read'} tip="Works out which regions each node forwards from what it really relayed." verb="infer.run" disabled={reading || !D.nodes.length} onclick={() => run('infer.run', { hours, regions })} />
     <Act icon="ok" word="Apply" tip="Gives each node the regions it was seen to forward, and its default scope." verb="infer.apply" disabled={!infer?.finished || infer.failed} onclick={() => run('infer.apply')} />
   </div>
-  {#if infer?.failed}<Fix status="Reading failed" why="The status line along the bottom says why." icon="reset" word="Again" go={() => run('infer.run', { hours })} />{/if}
+  {#if infer?.failed}<Fix status="Reading failed" why="The status line along the bottom says why." icon="reset" word="Again" go={() => run('infer.run', { hours, regions })} />{:else if infer?.finished && shown.UnnamedRegions}<Fix status="{shown.UnnamedRegions} messages carry a region with no name" why="Put the names this network uses in Region names, then read again." />{/if}
 {/if}
 {/if}
 

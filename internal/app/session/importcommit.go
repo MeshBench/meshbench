@@ -115,6 +115,8 @@ func registerImport(st *state.Store, s *Sim) {
 		if v, ok := numField(p, "hours"); ok && v > 0 {
 			hours = v
 		}
+		typed, _ := stringField(p, "regions")
+		known := provider.SplitRegionNames(typed)
 		id := "infer"
 		w.StartJob(state.Job{ID: id, What: "reading traffic"})
 		url := s.imp.url
@@ -142,13 +144,10 @@ func registerImport(st *state.Store, s *Sim) {
 			// with every node region-less, which still relays every unscoped
 			// flood and drops every scoped one without a word - the silence
 			// the shipped fixtures were missing.
-			// Fetched here, off the store thread, because it is a network call;
-			// best-effort, since an unnamed region is still honestly reported as
-			// scoped rather than guessed.
-			var matcher provider.RegionMatcher
-			if names, rerr := cs.Regions(context.Background()); rerr == nil && len(names) > 0 {
-				matcher = provider.NewNamedRegions(names)
-			}
+			// Fetched here, off the store thread, because it is a network call.
+			// Not every site lists its regions, so the caller's names count too.
+			names, _ := cs.Regions(context.Background())
+			matcher := provider.NewNamedRegions(append(known, names...))
 			_, _ = st.Do(context.Background(), "infer.result",
 				inferReading{packets: packets, matcher: matcher})
 		}()
@@ -195,10 +194,20 @@ func registerImport(st *state.Store, s *Sim) {
 			}
 		}
 		w.Jobs = finishJob(w.Jobs, "infer")
-		w.Say(fmt.Sprintf("read %d packets, %d nodes seen", len(r.packets), len(s.imp.inferred)))
+		said := fmt.Sprintf("read %d packets, %d nodes seen", len(r.packets), len(s.imp.inferred))
+		unnamed := provider.UnnamedRegions(r.packets, r.matcher)
+		if unnamed > 0 {
+			said += fmt.Sprintf(", %d messages carry a region nobody has named", unnamed)
+		}
+		if w.Import != nil {
+			im := *w.Import
+			im.UnnamedRegions = unnamed
+			w.Import = &im
+		}
+		w.Say(said)
 		return map[string]any{
 			"packets": len(r.packets), "nodes": len(s.imp.inferred),
-			"regions": holders,
+			"regions": holders, "unnamed": unnamed,
 		}, nil
 	})
 

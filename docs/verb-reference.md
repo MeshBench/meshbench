@@ -5495,8 +5495,9 @@ Read a window of the deployment's own traffic and work out which regions each no
 | parameter | type | | what |
 |---|---|---|---|
 | `hours` | number | optional, primary | how far back to read, in hours; anything not positive leaves it at 168, a week |
+| `regions` | string | optional | region names to look for as well as the ones the site lists, with commas between them; a site that lists none names no region without this |
 
-**Answers** `reading`, `hours`. It returns as soon as the read is started, not when it finishes: the packets come back later through the reader's own callback, which ends the `infer` job and reports how many nodes were seen, and a failed read ends the same job. It is refused when no import source has been set. Nothing reaches the nodes until infer.apply.
+**Answers** `reading`, `hours`. It returns as soon as the read is started, not when it finishes: the packets come back later through the reader's own callback, which ends the `infer` job and reports how many nodes were seen, and a failed read ends the same job. It is refused when no import source has been set. The status line says how many messages carry a region nobody has named: a region can only be checked against a name, not read from a message. Nothing reaches the nodes until infer.apply.
 
 **Example** - read a week of traffic to see what each node relays
 

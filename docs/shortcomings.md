@@ -326,8 +326,9 @@ An import brings the nodes and not the people using them. Its nodes send their
 own adverts and nothing else until they are told to, with a message sent by hand
 or `schedule.add`. A real network is busy with other people's messages, and on a
 large one that matters more than most of the physics here. Over 92 repeaters in
-north-west Italy, 38 of 40 messages crossed on a silent network, and 23 of 64
-with somebody else's message sent within five seconds on either side of each.
+north-west Italy, 28 of 28 messages crossed on a silent network, and 14 of 20
+with somebody else's message about every 12 seconds, which is the rate seen
+there.
 
 **Direction of error: optimistic.** Schedule about as much traffic as the real
 network carries before comparing the two.
@@ -338,6 +339,34 @@ five or more of them the rest are given the middle one. That is a guess for each
 of those nodes, and the real spread is wide: across 396 Italian stations at
 62.5 kHz the middle one was −109 dBm, a tenth were at −117 or quieter, and a
 tenth at −92 or louder. Put in the measured figure wherever you have it.
+
+### 1.11 One measured network we do not match
+
+[#827](https://github.com/MeshBench/meshbench/issues/827) measured group messages
+between two stations 100 km apart: 96% arrived one way and 27% the other. Here
+the two directions come out alike, whatever is put in:
+
+| What was put in | One way | The other |
+|---|---|---|
+| the network as imported, silent | 14 of 14 | 14 of 14 |
+| the noise its stations report | 14 of 14 | 14 of 14 |
+| that noise, and a message about every 12 s | 15 of 20 | 18 of 20 |
+| all of that, and only the repeaters seen to carry the region | 7 of 12 | 8 of 12 |
+| the same, with the loss fitted to its links | 8 of 10 | 7 of 10 |
+
+The links themselves were compared too. Of 91 heard for real, 67 were weak
+enough for the radio to measure. With the default excess loss of 25.1 dB, the
+middle one came out 9.5 dB weaker here than measured, and half of them were
+between 23.6 dB weaker and 7.2 dB stronger. Only links that were heard can be
+compared, which leans the figure that way. One loss for a whole network cannot
+place any one link closely: calibrate against the network itself
+(`validate.fetch`, then `validate.calibrate`), and pin a link that matters.
+
+Two weeks after the test, the public analyser held six packets sent by the
+station whose messages went missing, and the other station had heard all six.
+A packet nobody heard would not be on it, so that is a hint and not proof. The
+cause is not known, and nothing here has been adjusted to give the measured
+figure.
 
 ## 2. Measured error we already know about
 

@@ -422,7 +422,7 @@ Two verbs are **not** in this table:
 | `infer.apply` | — | `applied`, `live` | `wb.import_.apply_inference()` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.progress` | — | — | *none* — the traffic reader saying how far it has got |
 | `infer.result` | — | `packets`, `nodes`, `regions` | *none* — the traffic reader handing its packets back; wb.import_.inference reads the answer |
-| `infer.run` | *a bare string*, `hours` number | `reading`, `hours` | `wb.import_.infer(hours=)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `infer.run` | *a bare string*, `hours` number, `regions` string | `reading`, `hours` | `wb.import_.infer(hours=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 
 ### Experiments and sweeps
 
