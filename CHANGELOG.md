@@ -397,6 +397,9 @@ Espressif's QEMU fork at -36.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **An nRF52840 board that uses a memory address its chip does not have crashes**, as
+  a real one does, and its note names the address. It used to read zero and carry
+  on
 - Flash on nRF52840 boards takes as long to erase and write as it does on the
   chip, and so does the external flash on the SenseCAP Solar P1 and XIAO
   nRF52840. A companion saving a long contact list now stops listening while it

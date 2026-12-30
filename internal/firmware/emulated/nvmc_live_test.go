@@ -109,3 +109,38 @@ func runMonitor(t *testing.T, bin, script string) string {
 	}
 	return string(out)
 }
+
+// An address between the chip's memories is a bus fault; the memories either
+// side of it still answer.
+func TestLiveAnAddressTheChipLacksFaults(t *testing.T) {
+	if os.Getenv("MESHBENCH_LIVE") == "" {
+		t.Skip("set MESHBENCH_LIVE=1")
+	}
+	bin, err := emulated.FindTool("renode")
+	if err != nil {
+		t.Skipf("no emulator: %v", err)
+	}
+	sup := emulated.SupportDir()
+	path := filepath.Join(t.TempDir(), "gap.resc")
+	script := strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NoMemory.cs"),
+		`mach create "gap"`,
+		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
+		"machine LoadPlatformDescription @" + filepath.Join(sup, "nomemory.repl"),
+		"sysbus ReadDoubleWord 0x2003FFFC",
+		"sysbus ReadDoubleWord 0x000FFFFC",
+		"sysbus ReadDoubleWord 0x20040000",
+	}, "\n")
+	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "--disable-xwt", "--console", "-e", "include @"+path)
+	cmd.Stdin = strings.NewReader("quit\n")
+	out, _ := cmd.CombinedOutput()
+	got := regexp.MustCompile(`bus fault: read of 0x[0-9A-F]{8}`).FindAllString(string(out), -1)
+	if len(got) != 1 || !strings.HasSuffix(got[0], "0x20040000") {
+		t.Errorf("faults %q, want the one at 0x20040000:\n%s", got, out)
+	}
+}

@@ -32,7 +32,7 @@
 <div class="crash" role="status">
   <p class="head"><b><i></i>{node} {crash.quiet ? `has restarted itself ${crash.count} times` : `has crashed ${crash.count === 1 ? 'once' : `${crash.count} times`}`}</b>
     <code>{crash.last}</code></p>
-    <p class="note">{crash.quiet ? 'It starts, stops and starts again without printing a reason, and will go on doing it.' : 'The board restarts itself after each crash, and will go on doing it.'} The fault is in this build, or in how MeshBench emulates this board.
+    <p class="note">{crash.quiet ? 'It starts, stops and starts again without printing a reason, and will go on doing it.' : crash.reason === 'bus fault' ? 'It used a memory address the chip does not have. It stays stopped until something restarts it, and crashes again if the same thing sends it there.' : 'The board restarts itself after each crash, and will go on doing it.'} The fault is in this build{crash.reason === 'bus fault' ? ', in what it has stored,' : ','} or in how MeshBench emulates this board.
       {crash.before ? `Before this it ran ${crash.before}.` : 'Another build may run: choose one with Change build.'}</p>
     <div class="row">
       {#if crash.before}<button type="button" class="btn pri" disabled={fixing} onclick={back}>Go back to {crash.before}</button>{/if}

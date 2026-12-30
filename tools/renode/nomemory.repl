@@ -1,0 +1,26 @@
+// What lies between the nRF52840's memories: nothing, so touching it is a bus
+// fault. See NRF52840_NoMemory.cs. The gaps skip the flash chip's window at
+// 0x12000000 and every peripheral.
+noMemoryAboveFlash: Memory.NRF52840_NoMemory @ sysbus 0x00100000
+    size: 0x00700000
+    start: 0x00100000
+
+noMemoryAboveCodeRam: Memory.NRF52840_NoMemory @ sysbus 0x00840000
+    size: 0x0F7C0000
+    start: 0x00840000
+
+noMemoryAboveUicr: Memory.NRF52840_NoMemory @ sysbus 0x10002000
+    size: 0x01FFE000
+    start: 0x10002000
+
+noMemoryBelowRam: Memory.NRF52840_NoMemory @ sysbus 0x1A000000
+    size: 0x06000000
+    start: 0x1A000000
+
+noMemoryAboveRam: Memory.NRF52840_NoMemory @ sysbus 0x20040000
+    size: 0x1FFC0000
+    start: 0x20040000
+
+noMemoryAbovePeripherals: Memory.NRF52840_NoMemory @ sysbus 0x60000000
+    size: 0x80000000
+    start: 0x60000000
