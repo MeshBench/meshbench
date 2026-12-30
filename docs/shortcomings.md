@@ -235,27 +235,21 @@ broadband splatter; a burst more than ~33 dB over the floor briefly
 presses the floor down instead, which is the trade a real front end makes
 with its gain.
 
-### 1.7 Antenna patterns are analytic, not measured
+### 1.7 An antenna is a shape unless you have its file
 
-Isotropic, dipole, collinear and Yagi from closed-form expressions. No measured
-patterns (`.msi`, NEC), no mast shadowing, no mutual coupling, no radome or
-feeder loss beyond a scalar, no ground-plane interaction.
+Isotropic, dipole, collinear and Yagi come from closed-form expressions. A beam
+has a smooth main lobe and a flat back: no side lobes, no nulls between them.
+Its gain and beamwidth get the front right, and about the first 20 degrees
+either side. Further off, a real one has structure and this has a smooth curve.
 
-**Consequence.** A real collinear on a real mast has nulls and a distorted
-pattern that our idealised one does not. Nothing models the mast blocking the
-back of its own antenna.
+For an antenna whose maker publishes a `.msi` or `.pln` file, **From a file** in
+a node's Antenna settings uses the pattern they measured (`file` in
+`nodes.antenna`). The file has two cuts, level and upright, and what happens
+between them is worked out from the two.
 
-Any of the four can be chosen per node, aimed and tilted, from **Antenna** in a
-node's properties or from `nodes.antenna` and `node.aim`. A node has one antenna,
-for sending and receiving both: a station that listens on a different one from
-the one it sends on cannot be set up here. What that buys is
-the *shape* of a real directional antenna and not the article: a beam here has
-a Gaussian main lobe in both planes and a flat floor at its front-to-back
-figure, so it has no side lobes, no nulls between them, and no pattern
-asymmetry. Reading a specific antenna's advertised gain and beamwidth into this
-model gets the boresight right and the first 20 degrees or so approximately
-right; it does not tell you what that antenna does 70 degrees off, which is
-where a real one has structure and this has a smooth curve.
+A node has one antenna, for sending and receiving both. Nothing models the mast
+blocking an antenna, two antennas affecting each other, a radome, or the ground
+close by, and cable loss is one figure.
 
 ### 1.8 Polarisation is a flat penalty, not a geometry
 

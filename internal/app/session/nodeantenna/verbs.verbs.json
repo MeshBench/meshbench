@@ -54,9 +54,10 @@
       "polarisation",
       "feedline_db",
       "height_m",
-      "peak_dbi"
+      "peak_dbi",
+      "measured"
     ],
-    "answers": "The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction.",
+    "answers": "The same words the verb that sets an antenna takes, so what comes back can be handed straight back in. A node carrying no antenna answers with an empty `pattern` and `peak_dbi` zero rather than as an omni at 0 dBi, which in a table of numbers those two would otherwise share. Both gain figures are the peak along boresight; what a given link is actually worth is the pattern read along the bearing to the far end, and differs in each direction. `measured` is the name of the pattern read from a file, and empty for any other sort.",
     "example": {
       "params": {
         "node": "West Lomond"
@@ -193,6 +194,11 @@
         "name": "height_m",
         "type": "number",
         "what": "how high the antenna stands above the ground, in metres, up to 1000"
+      },
+      {
+        "name": "file",
+        "type": "string",
+        "what": "a maker's .msi or .pln antenna file, whose measured pattern and gain it takes"
       }
     ],
     "returns": [
@@ -205,9 +211,10 @@
       "downtilt_deg",
       "polarisation",
       "feedline_db",
-      "height_m"
+      "height_m",
+      "measured"
     ],
-    "answers": "What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all.",
+    "answers": "What the last matched node now carries, with `nodes` for how many were changed and no node name, because the answer is about a selection rather than one node. Each field named replaces one part of the antenna already there, so a collinear switched to a yagi keeps the gain figure somebody chose. Setting one rebuilds the engine over the changed nodes and re-measures every link: the cached look angles belong to the antenna that used to be there. Refused where a named node is unknown, where a pattern or a polarisation is not one the model prices, and where the filters leave no node at all. A `file` gives the antenna its maker measured: the pattern becomes `measured` and is kept in the project, so the file is not needed again. `gain_dbi_peak` beside it replaces the gain in the file.",
     "example": {
       "params": {
         "beamwidth_deg": 45,

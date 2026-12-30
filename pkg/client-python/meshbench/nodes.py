@@ -278,6 +278,8 @@ class Node:
     def set_antenna(self, **change: float | str) -> None:
         """Choose and aim this node's antenna.
 
+        ``file`` is a maker's .msi or .pln file to take the pattern and gain from.
+
         What is not named is left alone, so turning a beam does not restate the
         beam. The named parameters are ``pattern`` (isotropic, dipole,
         collinear or yagi), ``gain_dbi_peak``, ``beamwidth_deg``,

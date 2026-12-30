@@ -2,7 +2,10 @@ package nodeantenna_test
 
 import (
 	"context"
+	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/MeshBench/meshbench/internal/app/session"
@@ -296,5 +299,37 @@ func TestNamedNodesChangeTogether(t *testing.T) {
 	b := got(t, st, ctx, "radio.preset", map[string]any{})["presets"].([]string)[0]
 	if r := got(t, st, ctx, "radio.preset", map[string]any{"preset": b, "nodes": []any{"Mast"}}); r["nodes"] != 1 {
 		t.Errorf("a preset for one of two moved %v", r["nodes"])
+	}
+}
+
+// A maker's file becomes the node's pattern, and the file is not needed again.
+func TestAnAntennaCanComeFromItsMakersFile(t *testing.T) {
+	st, ctx := newSim(t)
+	path := filepath.Join(t.TempDir(), "panel.msi")
+	body := "GAIN 9 dBi\nHORIZONTAL 360\n"
+	for d := range 360 {
+		body += fmt.Sprintf("%d %d\n", d, min(d, 360-d)/10)
+	}
+	body += "VERTICAL 360\n"
+	for d := range 360 {
+		body += fmt.Sprintf("%d 0\n", d)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "file": path})
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	a := got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "bearing_deg": 90.0})
+	if a["pattern"] != "measured" || a["measured"] != "panel" || a["gain_dbi_peak"] != 9.0 {
+		t.Errorf("it carries %v", a)
+	}
+	aimed := got(t, st, ctx, "node.aim", map[string]any{"node": "Mast", "at": "Valley"})
+	if g, _ := aimed["gain_dbi"].(float64); g < 7 || g > 9.01 {
+		t.Errorf("aimed, it gives %v dBi", g)
+	}
+	if _, err := st.Do(ctx, "nodes.antenna", map[string]any{"node": "Valley", "pattern": "measured"}); err == nil {
+		t.Error("a measured pattern was taken with no file")
 	}
 }

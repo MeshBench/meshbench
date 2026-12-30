@@ -174,7 +174,7 @@ export class Nodes {
  *  What is left out is left alone, because "leave this" and "set it to zero"
  *  are different answers and one number cannot say both. */
 function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
-  bearingDeg, downtiltDeg, polarisation, feedlineDb, heightM } = {}) {
+  bearingDeg, downtiltDeg, polarisation, feedlineDb, heightM, file } = {}) {
   const p = {};
   if (pattern !== undefined) p.pattern = pattern;
   if (gainDbiPeak !== undefined) p.gain_dbi_peak = gainDbiPeak;
@@ -185,6 +185,7 @@ function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
   if (polarisation !== undefined) p.polarisation = polarisation;
   if (feedlineDb !== undefined) p.feedline_db = feedlineDb;
   if (heightM !== undefined) p.height_m = heightM;
+  if (file !== undefined) p.file = file;
   return p;
 }
 
@@ -250,7 +251,8 @@ export class Node {
   }
 
   /** Choose and aim this node's antenna. What is not named is left alone, so
-   *  turning a beam does not restate the beam. */
+   *  turning a beam does not restate the beam. file is a maker's .msi or .pln
+   *  file to take the pattern and gain from. */
   async setAntenna(change) {
     const p = antennaParams(change);
     p.node = this.name;
