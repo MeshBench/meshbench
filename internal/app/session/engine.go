@@ -91,6 +91,8 @@ type Sim struct {
 	// only compared, and an engine carries its run's whole record, which a
 	// reset has to let go of.
 	startedFor weak.Pointer[engine.Engine]
+	// startingOnly is the nodes that start was for, or nil for every node.
+	startingOnly map[string]bool
 	// removed is what the last change took out of the network, for undoing.
 	removed []scenario.Node
 	// edits is what can be undone, and designGen counts the networks opened,

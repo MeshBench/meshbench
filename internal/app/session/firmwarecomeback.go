@@ -30,6 +30,12 @@ func (s *Sim) noteFirmwareUp() {
 		return
 	}
 	up, whole := s.eng.RunningNames(), s.starting.Load()
+	if whole && s.startedFor == weak.Make(s.eng) {
+		// A start still under way owes only the nodes it is for.
+		if due := s.startDue(up); len(due) < s.firmwareNodeCount() {
+			up, whole = due, false
+		}
+	}
 	if len(up) == 0 && !whole {
 		return
 	}
@@ -40,6 +46,19 @@ func (s *Sim) noteFirmwareUp() {
 	for _, name := range up {
 		s.wasUp[name] = true
 	}
+}
+
+// startDue is the nodes that are up once the start under way is done, given
+// those up already: not the ones stopped since it began.
+func (s *Sim) startDue(up []string) []string {
+	var due []string
+	for _, n := range s.nodes {
+		coming := s.startingOnly == nil || s.startingOnly[n.Name]
+		if n.Kind.RunsFirmware() && !s.eng.IsKeptDown(n.Name) && (coming || slices.Contains(up, n.Name)) {
+			due = append(due, n.Name)
+		}
+	}
+	return due
 }
 
 // bringFirmwareBack starts the mesh again if a change took it down and the
@@ -101,7 +120,7 @@ func (s *Sim) startThose(st *state.Store, names map[string]bool) {
 	if len(down) == 0 || s.starting.Swap(true) {
 		return
 	}
-	s.startFailed, s.startedFor = "", weak.Make(eng)
+	s.startFailed, s.startedFor, s.startingOnly = "", weak.Make(eng), names
 	go func() {
 		ctx := context.Background()
 		defer askComeBack(ctx, st)

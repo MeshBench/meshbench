@@ -397,6 +397,8 @@ Espressif's QEMU fork at -36.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Nodes stopped while a network is still starting stay stopped** when a setting is
+  changed. All of them came back on
 - **The comparison with the real network used the weaker direction of a link for both.**
   Each reception is now compared with its own direction
 - **One node that would not start left every other node untold.** The rest ran
