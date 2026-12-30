@@ -437,6 +437,10 @@ Espressif's QEMU fork at -35.
   dropped everything more than 10 dB under the noise, where they still work
 - **A node finds the channel busy, or its receiver taken, by a frame too weak to
   read**, as a real one does. The limits for SF5 and SF6 were wrong and are fixed
+- **Emulated boards know how well they heard a packet.** An nRF52 board is told
+  about packets that arrived damaged, so its error count moves and its firmware
+  can react. An ESP32 board is told that and the signal strength too, once its
+  emulator is next updated; until now every link looked the same to it
 - **Networks on one channel are kept apart by their sync word**, in both RF
   modes. Every frame went out with MeshCore's and no receiver looked at it, so
   a MeshCore and a Meshtastic radio on the same settings received each other.
