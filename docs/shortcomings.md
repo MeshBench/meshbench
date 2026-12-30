@@ -326,8 +326,9 @@ An import brings the nodes and not the people using them. Its nodes send their
 own adverts and nothing else until they are told to, with a message sent by hand
 or `schedule.add`. A real network is busy with other people's messages, and on a
 large one that matters more than most of the physics here. Over 92 repeaters in
-north-west Italy, 38 of 40 messages crossed on a silent network, and 23 of 64
-with somebody else's message sent within five seconds on either side of each.
+north-west Italy, 28 of 28 messages crossed on a silent network, and 14 of 20
+with somebody else's message about every 12 seconds, which is the rate seen
+there.
 
 **Direction of error: optimistic.** Schedule about as much traffic as the real
 network carries before comparing the two.
@@ -347,10 +348,19 @@ the two directions come out alike, whatever is put in:
 
 | What was put in | One way | The other |
 |---|---|---|
-| the network as imported, silent | 18 of 20 | 20 of 20 |
-| the noise its stations report | 16 of 18 | 17 of 18 |
-| that noise, and a message about every 12 s | 17 of 24 | 17 of 24 |
-| all of that, and only the repeaters seen to carry the region | 7 of 10 | 8 of 10 |
+| the network as imported, silent | 14 of 14 | 14 of 14 |
+| the noise its stations report | 14 of 14 | 14 of 14 |
+| that noise, and a message about every 12 s | 15 of 20 | 18 of 20 |
+| all of that, and only the repeaters seen to carry the region | 7 of 12 | 8 of 12 |
+| the same, with the loss fitted to its links | 8 of 10 | 7 of 10 |
+
+The links themselves were compared too. Of 91 heard for real, 67 were weak
+enough for the radio to measure. With the default excess loss of 25.1 dB, the
+middle one came out 9.5 dB weaker here than measured, and half of them were
+between 23.6 dB weaker and 7.2 dB stronger. Only links that were heard can be
+compared, which leans the figure that way. One loss for a whole network cannot
+place any one link closely: calibrate against the network itself
+(`validate.fetch`, then `validate.calibrate`), and pin a link that matters.
 
 Two weeks after the test, the public analyser held six packets sent by the
 station whose messages went missing, and the other station had heard all six.
