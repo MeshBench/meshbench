@@ -228,7 +228,8 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				continue
 			}
 			// Another channel's energy counts for what gets into this one.
-			less, _ := asInterference(e.phyAt(nodes[other.from]), txPHY)
+			otherPHY := e.phyAt(nodes[other.from])
+			less, _ := asInterference(otherPHY, txPHY)
 			if !spoils(t, span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}, txPHY) {
 				continue
 			}
@@ -236,7 +237,8 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if !ok {
 				continue
 			}
-			p := e.arrivesDBm(nodes, other, i, ol) - less
+			p := e.arrivesDBm(nodes, other, i, ol)
+			p += e.clippedByDB(p-lossIntoChannel(otherPHY, txPHY)) - less
 			interferenceDBm = addDBm(interferenceDBm, p)
 		}
 

@@ -21,8 +21,9 @@ into every result:
 **Calculated** (the default): reception is a link-budget SNR against a curve
 measured from waveform mode (§2.2). Fast, and the mode every large scenario
 should use. Capture, partial overlap and what the coding can repair are rules
-here (§2.3). Of the optional effects, an echo, fading and receiver loss reach it,
-and a receiver clipping does not.
+here (§2.3). The optional effects reach it as decibels; a receiver clipping is a
+figure measured from waveform mode, where a signal loud enough to clip spoils a
+weaker one on other settings by up to 6.4 dB more.
 
 **Waveform**: the channel synthesises IQ, every concurrent transmission
 lands in the receiver's window at its true offset, and the verdict is the
