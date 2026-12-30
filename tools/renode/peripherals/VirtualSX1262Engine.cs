@@ -410,7 +410,10 @@ namespace Antmicro.Renode.Peripherals.Radio
                 {
                     sb[47] |= CapNetwork;
                     Put16(sb, length, state.SyncWord);
-                    sb[length + 2] = (byte)(state.InvertIq != 0 ? 1 : 0);
+                    sb[length + 2] = (byte)((state.InvertIq != 0 ? 0x01 : 0) | FramingReported |
+                                            (state.HeaderImplicit != 0 ? 0x04 : 0) |
+                                            (state.CrcOn == 0 ? 0x08 : 0) |
+                                            (state.LowDataRateOptimize != 0 ? 0x10 : 0));
                     length += NetworkTailLength;
                 }
             }
@@ -537,7 +540,9 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte CapFailed = 0x07;
         private const byte CapFrameStarted = 0x08;
         // And this record ends with the network tail: the sync word, then a
-        // byte whose lowest bit is inverted IQ.
+        // byte of flags. From the lowest: inverted IQ, the rest are filled in,
+        // no header, no CRC, low data rate optimisation.
+        private const byte FramingReported = 0x02;
         private const byte CapNetwork = 0x20;
         private const int NetworkTailLength = 3;
 

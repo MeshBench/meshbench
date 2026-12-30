@@ -58,7 +58,7 @@ func TestCaptureThresholdMatchesTheDemodulator(t *testing.T) {
 		seed = 4417
 	)
 	p := phy{sf: sf, bandwidthHz: bw, codingRate: cr}
-	params := loraParams(p)
+	params := p.loraParams(0)
 
 	frame := make([]byte, 24)
 	for i := range frame {

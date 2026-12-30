@@ -33,6 +33,10 @@ type Params struct {
 	LDRO bool
 	// CRC appends and checks the 16-bit payload CRC.
 	CRC bool
+	// Implicit sends no header, so a receiver has to know the length, the coding
+	// rate and whether there is a CRC. Length is what it expects, in bytes.
+	Implicit bool
+	Length   int
 }
 
 func (p Params) check() error {
@@ -85,7 +89,10 @@ func Encode(p Params, payload []byte) ([]int, error) {
 	copy(white, payload)
 	Whiten(white)
 
-	nibbles := headerNibbles(len(payload), p.CR, p.CRC)
+	var nibbles []byte
+	if !p.Implicit {
+		nibbles = headerNibbles(len(payload), p.CR, p.CRC)
+	}
 	nibbles = append(nibbles, bytesToNibbles(white)...)
 	if p.CRC {
 		crc := CRC16(payload)
@@ -148,8 +155,14 @@ func Decode(p Params, shifts []int) (payload []byte, ok bool, stats DecodeStats)
 	hdrNibbles, corrected, failed := decodeBlock(hdrRaw, 4, hn)
 	stats.Corrected += corrected
 	stats.Failed += failed
-	length, cr, hasCRC, hdrOK := parseHeader(hdrNibbles)
-	stats.HeaderOK = hdrOK && failed == 0
+	length, cr, hasCRC, hdrOK := p.Length, p.CR, p.CRC, true
+	headed := 0
+	if !p.Implicit {
+		length, cr, hasCRC, hdrOK = parseHeader(hdrNibbles)
+		hdrOK = hdrOK && failed == 0
+		headed = headerNibbleCount
+	}
+	stats.HeaderOK = hdrOK
 	if !stats.HeaderOK {
 		return nil, false, stats
 	}
@@ -170,7 +183,7 @@ func Decode(p Params, shifts []int) (payload []byte, ok bool, stats DecodeStats)
 	if hasCRC {
 		target += 4
 	}
-	nibbles := append([]byte(nil), hdrNibbles[headerNibbleCount:]...)
+	nibbles := append([]byte(nil), hdrNibbles[headed:]...)
 	at := 8
 	for at+cr+4 <= len(shifts) && len(nibbles) < target {
 		raw := make([]int, cr+4)
@@ -211,7 +224,10 @@ func SymbolCount(p Params, payloadLen int) (int, error) {
 	if err := p.check(); err != nil {
 		return 0, err
 	}
-	nibbles := headerNibbleCount + payloadLen*2
+	nibbles := payloadLen * 2
+	if !p.Implicit {
+		nibbles += headerNibbleCount
+	}
 	if p.CRC {
 		nibbles += 4
 	}

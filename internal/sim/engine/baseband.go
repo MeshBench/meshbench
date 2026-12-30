@@ -117,15 +117,6 @@ func (e *Engine) rxTransmissions(t transmission, rxIdx int, anchorMs float64,
 	return out
 }
 
-// loraParams is the coding configuration a transmitter's modem implies:
-// explicit header, hardware CRC, and LDRO by the chip's own 16 ms rule -
-// exactly the terms RadioLib's airtime formula uses, which is what keeps
-// the waveform's length and the firmware's CSMA arithmetic identical.
-func loraParams(p phy) lora.Params {
-	symbolMs := float64(uint64(1)<<uint(p.sf)) / (p.bandwidthHz / 1000)
-	return lora.Params{SF: p.sf, CR: p.codingRate, LDRO: symbolMs >= 16, CRC: true}
-}
-
 // frameLayout is the on-air arrangement a transmitter's modem implies:
 // its own preamble length, its sync word, the SFD.
 func frameLayout(p phy) dsp.FrameLayout {
@@ -149,7 +140,7 @@ func mirror(iq []complex128, p phy) {
 // whitening, Hamming, interleaving, Gray. The waterfall, the verdict and the
 // SDR observers all render from this one stream, bit-faithful.
 func frameSamples(frame []byte, p phy) []complex128 {
-	data, err := lora.Encode(loraParams(p), frame)
+	data, err := lora.Encode(p.loraParams(len(frame)), frame)
 	if err != nil {
 		// An unencodable frame (over 255 bytes) still needs a
 		// waveform for the ledger to reason about; a bare preamble is honest

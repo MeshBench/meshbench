@@ -1044,9 +1044,9 @@ Time on air follows the modem settings a node's chip reports. Until the chip has
 reported, the network's settings stand in. A node on another frequency is given
 the difference in free-space loss, and not a new path over the ground.
 
-Every frame is taken to have a header and a CRC, and low data rate optimisation
-to follow the 16 ms rule, as MeshCore and Meshtastic leave them. A firmware that
-sets any of the three otherwise is given the wrong time on air.
+A frame's header, CRC and low data rate optimisation follow what the chip
+reports too. Two radios that set them differently cannot read each other. A
+receiver expecting no header is taken to have been told the right length.
 
 ### 4.2 `isInRecvMode()` is what the node can observe, not what the channel knows
 

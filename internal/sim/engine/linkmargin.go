@@ -62,6 +62,9 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if e.refuses(dst, txPHY) {
 				continue
 			}
+			if why, _ := e.misread(dst, txPHY); why != "" {
+				continue
+			}
 			loss, ok := e.pathLoss(from, to)
 			if !ok {
 				continue

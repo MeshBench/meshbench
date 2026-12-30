@@ -289,6 +289,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			e.refuse(t, src, dst, txPHY, rec.Offered && !deaf && held == "")
 			continue
 		}
+		misread, misreadAs := e.misread(dst, txPHY)
 		switch {
 		case !rec.Offered:
 			rec.Outcome = capture.OutOfRange
@@ -346,7 +347,8 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
 				SNRdB: reported, Frame: t.frame, Class: ClassCollision, Detail: why})
 			if dst.Firmware != nil {
-				if err := dst.Firmware.Bridge.DeliverFailed(t.frame, failureOf(rec.Demod)); err != nil {
+				how := txPHY.failureOf(rec.Demod)
+				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, how), how); err != nil {
 					e.Ledger.Record(rec)
 					e.captureWrite(t, src, dst, txPHY, rec)
 					return fmt.Errorf("engine: deliver failed frame to %s: %w", dst.specRef().Name, err)
@@ -370,11 +372,16 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				if snr >= lockable {
 					why = e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, headerDamaged)
 				}
-				if err := dst.Firmware.Bridge.DeliverFailed(t.frame, why); err != nil {
+				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, why), why); err != nil {
 					e.Ledger.Record(rec)
 					e.captureWrite(t, src, dst, txPHY, rec)
 					return fmt.Errorf("engine: deliver failed frame to %s: %w", dst.specRef().Name, err)
 				}
+			}
+		case misread != "":
+			rec.Outcome, rec.Demod = capture.NotDemodulated, misreadAs != firmware.FailedHeader
+			if err := e.missMisread(t, src, dst, rec, misread, misreadAs); err != nil {
+				return err
 			}
 		default:
 			rec.Demod, rec.CRCOK, rec.FirmwareSaw = true, true, true
