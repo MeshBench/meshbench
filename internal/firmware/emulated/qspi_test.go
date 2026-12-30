@@ -55,3 +55,15 @@ func TestTheKeptFlashIsNamedForTheBuild(t *testing.T) {
 		t.Fatalf("%s is outside the node's directory", a)
 	}
 }
+
+func TestAPartIsBusyForItsOwnTimes(t *testing.T) {
+	for part, want := range map[string]norTiming{
+		"P25Q16H":     {8000, 2000},
+		"W25Q16JV_IQ": {45000, 400},
+		"never heard": {45000, 400},
+	} {
+		if got := norTimingOf(part); got != want {
+			t.Errorf("%s: %+v, want %+v", part, got, want)
+		}
+	}
+}

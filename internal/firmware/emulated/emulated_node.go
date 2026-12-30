@@ -81,6 +81,7 @@ type EmulatedNode struct {
 
 	// wearAtStart is each chip's busiest count as the board was switched on.
 	wearAtStart map[string]uint32
+	faults      busFaults
 
 	NodeName string
 	// BoardName and Position join the name and the run's seed in deciding this

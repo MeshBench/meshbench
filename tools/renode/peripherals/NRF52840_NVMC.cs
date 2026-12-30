@@ -21,12 +21,12 @@
 // saved they make a fresh keypair each boot, and the Arduino core seeds its PRNG
 // from the radio, which answers the same number to every node.
 //
-// What is modelled: READY, the erase tasks, and CONFIG. What is not: timing.
-// A real page erase takes about 85 ms and a word write about 41 us, and the
-// firmware polls READY rather than waiting on an interrupt, so completing at
-// once is early rather than wrong - the same choice NRF52840_Clock makes, and
-// for the same reason. Nothing a result depends on is timed here; the RF engine
-// owns that.
+// What is modelled: READY, the erase tasks, CONFIG, and how long each takes, at
+// the product specification's 85 ms a page and 41 us a word. Firmware polls
+// READY, so it waits here as long as it does on a board, and a companion saving
+// its contacts stops for seconds. What is not: interrupts still run while the
+// real CPU is halted, and a partial erase
+// finishes at once.
 //
 // Write protection is deliberately not enforced. On the part, programming needs
 // CONFIG.WEN and a write without it is dropped. Here the bus writes straight
@@ -66,10 +66,10 @@ namespace Antmicro.Renode.Peripherals.MTD
 
         private void DefineRegisters()
         {
-            // Ready, always. The erase below happens inside the write that asks
-            // for it, so there is never a moment when it is not.
+            // The erase happens inside the write that asks for it, and the part
+            // stays busy for as long as a real one takes.
             Registers.Ready.Define(this)
-                .WithFlag(0, FieldMode.Read, valueProviderCallback: _ => true, name: "READY")
+                .WithFlag(0, FieldMode.Read, valueProviderCallback: _ => IsReady(), name: "READY")
                 .WithReservedBits(1, 31)
             ;
             Registers.ReadyNext.Define(this)
@@ -112,8 +112,8 @@ namespace Antmicro.Renode.Peripherals.MTD
             ;
 
             // A partial erase is a whole erase here. It exists so a long erase
-            // can be broken up without starving an interrupt, which is a timing
-            // concern and this model has no timing.
+            // can be broken up without starving an interrupt, and no firmware here
+            // uses it.
             Registers.ErasePagePartial.Define(this)
                 .WithValueField(0, 32, FieldMode.Write, name: "ERASEPAGEPARTIAL",
                     writeCallback: (_, val) => ErasePage((ulong)val))
@@ -163,8 +163,32 @@ namespace Antmicro.Renode.Peripherals.MTD
             ;
         }
 
+        // Firmware asks READY before each word it writes, which is the only
+        // sign of a write there is, so each asking in write mode is charged as
+        // one word. Time moves in steps longer than a word, so a little is
+        // allowed to be owed.
+        private bool IsReady()
+        {
+            var now = Micros();
+            if(busyUntil > now + Owed)
+            {
+                return false;
+            }
+            if(open)
+            {
+                busyUntil = Math.Max(now, busyUntil) + WordMicros;
+            }
+            return true;
+        }
+
+        private double Micros()
+        {
+            return sysbus.Machine.ElapsedVirtualTime.TimeElapsed.TotalMicroseconds;
+        }
+
         private void ErasePage(ulong address)
         {
+            busyUntil = Math.Max(Micros(), busyUntil) + EraseMicros;
             var page = address & ~(PageSize - 1);
             if(page >= FlashStart + FlashSize)
             {
@@ -358,6 +382,10 @@ namespace Antmicro.Renode.Peripherals.MTD
         private readonly string keepPath;
         private readonly string wholeKeepPath;
         private readonly string boardKeepPath;
+        private double busyUntil;
+        private const double EraseMicros = 85000;
+        private const double WordMicros = 41;
+        private const double Owed = 1000;
         private byte[] before;
         private byte[] now;
         private bool open;

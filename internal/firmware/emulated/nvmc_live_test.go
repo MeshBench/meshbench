@@ -29,6 +29,7 @@ func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
 	sup := emulated.SupportDir()
 	const at = "0xEB054" // a word in a journal page, at offset 84
 	script := strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
 		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
 		`mach create "nvmc"`,
 		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
@@ -47,6 +48,57 @@ func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
 		"sysbus ReadDoubleWord " + at,
 		"quit",
 	}, "\n")
+	out := runMonitor(t, bin, script)
+	words := regexp.MustCompile(`(?m)^0x[0-9A-Fa-f]{8}\s*$`).FindAllString(out, -1)
+	if len(words) == 0 {
+		t.Fatalf("no word read back:\n%s", out)
+	}
+	if got := strings.ToUpper(strings.TrimSpace(words[len(words)-1])); got != "0XA55A3412" {
+		t.Errorf("read back %s, want 0xA55A3412: the ones written over 0x3412 must leave it", got)
+	}
+}
+
+// A page erase holds READY low for its 85 ms, as it does on the part.
+func TestLiveFlashEraseTakesItsTime(t *testing.T) {
+	if os.Getenv("MESHBENCH_LIVE") == "" {
+		t.Skip("set MESHBENCH_LIVE=1")
+	}
+	bin, err := emulated.FindTool("renode")
+	if err != nil {
+		t.Skipf("no emulator: %v", err)
+	}
+	sup := emulated.SupportDir()
+	const ready = "sysbus ReadDoubleWord 0x4001E400"
+	out := runMonitor(t, bin, strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "FlashWear.cs"),
+		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NVMC.cs"),
+		`mach create "nvmc"`,
+		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
+		"machine LoadPlatformDescription @" + filepath.Join(sup, "nvmc.repl"),
+		"cpu IsHalted true",
+		"sysbus WriteDoubleWord 0x4001E504 2",
+		"sysbus WriteDoubleWord 0x4001E508 0xEB000",
+		ready,
+		`emulation RunFor "0.080"`,
+		ready,
+		`emulation RunFor "0.010"`,
+		ready,
+		"quit",
+	}, "\n"))
+	got := regexp.MustCompile(`(?m)^0x0000000[01]\s*$`).FindAllString(out, -1)
+	if len(got) != 3 {
+		t.Fatalf("want three readings of READY, got %d:\n%s", len(got), out)
+	}
+	for i, want := range []string{"0", "0", "1"} {
+		if !strings.HasSuffix(strings.TrimSpace(got[i]), want) {
+			t.Errorf("reading %d is %s, want READY %s", i, strings.TrimSpace(got[i]), want)
+		}
+	}
+}
+
+// runMonitor runs a monitor script and gives back what it printed.
+func runMonitor(t *testing.T, bin, script string) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "nvmc.resc")
 	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
 		t.Fatal(err)
@@ -57,11 +109,40 @@ func TestLiveFlashProgrammingOnlyClearsBits(t *testing.T) {
 	if err != nil && ctx.Err() != nil {
 		t.Fatalf("renode did not finish: %v\n%s", err, out)
 	}
-	words := regexp.MustCompile(`(?m)^0x[0-9A-Fa-f]{8}\s*$`).FindAllString(string(out), -1)
-	if len(words) == 0 {
-		t.Fatalf("no word read back:\n%s", out)
+	return string(out)
+}
+
+// An address between the chip's memories is a bus fault; the memories either
+// side of it still answer.
+func TestLiveAnAddressTheChipLacksFaults(t *testing.T) {
+	if os.Getenv("MESHBENCH_LIVE") == "" {
+		t.Skip("set MESHBENCH_LIVE=1")
 	}
-	if got := strings.ToUpper(strings.TrimSpace(words[len(words)-1])); got != "0XA55A3412" {
-		t.Errorf("read back %s, want 0xA55A3412: the ones written over 0x3412 must leave it", got)
+	bin, err := emulated.FindTool("renode")
+	if err != nil {
+		t.Skipf("no emulator: %v", err)
+	}
+	sup := emulated.SupportDir()
+	path := filepath.Join(t.TempDir(), "gap.resc")
+	script := strings.Join([]string{
+		"i @" + filepath.Join(sup, "peripherals", "NRF52840_NoMemory.cs"),
+		`mach create "gap"`,
+		"machine LoadPlatformDescription @platforms/cpus/nrf52840.repl",
+		"machine LoadPlatformDescription @" + filepath.Join(sup, "nomemory.repl"),
+		"sysbus ReadDoubleWord 0x2003FFFC",
+		"sysbus ReadDoubleWord 0x000FFFFC",
+		"sysbus ReadDoubleWord 0x20040000",
+	}, "\n")
+	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "--disable-xwt", "--console", "-e", "include @"+path)
+	cmd.Stdin = strings.NewReader("quit\n")
+	out, _ := cmd.CombinedOutput()
+	got := regexp.MustCompile(`bus fault: read of 0x[0-9A-F]{8}`).FindAllString(string(out), -1)
+	if len(got) != 1 || !strings.HasSuffix(got[0], "0x20040000") {
+		t.Errorf("faults %q, want the one at 0x20040000:\n%s", got, out)
 	}
 }

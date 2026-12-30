@@ -28,6 +28,9 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.9.0 and
 Espressif's QEMU fork at -36.
 
 ### Added
+- **Flash wear**, on an emulated board's Device page: how much of each chip's rated
+  life is used and how long it would last at this pace. Also a chart reading and
+  `board.wear`
 - **Spread of starts**, in Boot settings: the time node starts are spread over
   (`stagger_ms`). It was kept and never used
 - **Links that work**, in Against the real network: how many links that really work
@@ -397,6 +400,13 @@ Espressif's QEMU fork at -36.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **An nRF52840 board that uses a memory address its chip does not have crashes**, as
+  a real one does, and its note names the address. It used to read zero and carry
+  on
+- Flash on nRF52840 boards takes as long to erase and write as it does on the
+  chip, and so does the external flash on the SenseCAP Solar P1 and XIAO
+  nRF52840. A companion saving a long contact list now stops listening while it
+  does, as a real one does.
 - **Nodes stopped while a network is still starting stay stopped** when a setting is
   changed. All of them came back on
 - **The comparison with the real network used the weaker direction of a link for both.**
@@ -1288,8 +1298,6 @@ hidden from them.
 
 ### Added
 
-- An emulated board's Device page shows how worn its flash is and how long it
-  would last at the pace it is going, also as a chart reading and `board.wear`.
 - **Serve a companion over Bluetooth.** `bench.serve` with `kind` `ble`, or
   **serve BLE** in the companion bench, advertises the node on this machine's
   adapter so a phone app finds it the way it finds a radio. Linux with BlueZ
