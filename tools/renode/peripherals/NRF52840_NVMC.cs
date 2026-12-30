@@ -65,8 +65,8 @@ namespace Antmicro.Renode.Peripherals.MTD
 
         private void DefineRegisters()
         {
-            // Ready, always. The erase below happens inside the write that asks
-            // for it, so there is never a moment when it is not.
+            // The erase happens inside the write that asks for it, and the part
+            // stays busy for as long as a real one takes.
             Registers.Ready.Define(this)
                 .WithFlag(0, FieldMode.Read, valueProviderCallback: _ => IsReady(), name: "READY")
                 .WithReservedBits(1, 31)
@@ -111,8 +111,8 @@ namespace Antmicro.Renode.Peripherals.MTD
             ;
 
             // A partial erase is a whole erase here. It exists so a long erase
-            // can be broken up without starving an interrupt, which is a timing
-            // concern and this model has no timing.
+            // can be broken up without starving an interrupt, and no firmware here
+            // uses it.
             Registers.ErasePagePartial.Define(this)
                 .WithValueField(0, 32, FieldMode.Write, name: "ERASEPAGEPARTIAL",
                     writeCallback: (_, val) => ErasePage((ulong)val))
