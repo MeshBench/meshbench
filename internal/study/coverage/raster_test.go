@@ -222,3 +222,22 @@ func TestCombineRefusesMismatchedGrids(t *testing.T) {
 		t.Fatal("rasters over different grids were combined")
 	}
 }
+
+// A separate receive antenna moves the inbound margin and leaves the outbound.
+func TestASeparateReceiveAntennaMovesOnlyInbound(t *testing.T) {
+	margins := func(st coverage.Endpoint) coverage.Cell {
+		r := grid()
+		if err := coverage.Compute(t.Context(), st, flat{100}, r, opts()); err != nil {
+			t.Fatal(err)
+		}
+		return r.Cells[45]
+	}
+	one := margins(station())
+	two := station()
+	two.RxGainTowardsDBi = func(float64, float64) float64 { return 6 }
+	got := margins(two)
+	if got.OutboundMarginDB != one.OutboundMarginDB || got.InboundMarginDB-one.InboundMarginDB < 5.99 {
+		t.Errorf("outbound %.1f to %.1f, inbound %.1f to %.1f; want only inbound up by 6",
+			one.OutboundMarginDB, got.OutboundMarginDB, one.InboundMarginDB, got.InboundMarginDB)
+	}
+}

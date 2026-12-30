@@ -33,6 +33,8 @@ type Antenna struct {
 	// PeakDBi is what the pattern manages on its own boresight, before the
 	// feedline.
 	PeakDBi float64 `json:"peak_dbi"`
+	// Separate is whether it listens on a different antenna from this one.
+	Separate bool `json:"separate"`
 }
 
 // AntennaChange is what to change about an antenna. Nil leaves a field alone,
@@ -48,6 +50,10 @@ type AntennaChange struct {
 	Polarisation  *string
 	FeedlineDB    *float64
 	HeightM       *float64
+	// Receive changes the antenna the node listens on, giving it a separate
+	// one if it has none. Separate false goes back to one antenna for both.
+	Receive  bool
+	Separate *bool
 }
 
 func (c AntennaChange) params() map[string]any {
@@ -79,6 +85,12 @@ func (c AntennaChange) params() map[string]any {
 	if c.HeightM != nil {
 		p["height_m"] = *c.HeightM
 	}
+	if c.Receive {
+		p["receive"] = true
+	}
+	if c.Separate != nil {
+		p["separate"] = *c.Separate
+	}
 	return p
 }
 
@@ -98,6 +110,13 @@ type Aimed struct {
 func (n Node) Antenna(ctx context.Context) (Antenna, error) {
 	var out Antenna
 	return out, n.w.CallInto(ctx, "node.antenna", map[string]any{"node": n.name}, &out)
+}
+
+// ReceiveAntenna reports the antenna this node listens on, which is the one it
+// sends on unless Separate.
+func (n Node) ReceiveAntenna(ctx context.Context) (Antenna, error) {
+	var out Antenna
+	return out, n.w.CallInto(ctx, "node.antenna", map[string]any{"node": n.name, "receive": true}, &out)
 }
 
 // SetAntenna changes this node's antenna. What is left nil is left alone, so

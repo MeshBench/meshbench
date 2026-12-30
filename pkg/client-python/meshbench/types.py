@@ -484,6 +484,8 @@ class Antenna:
     height_m: float = 0.0
     #: What the pattern manages on its own boresight, before the feedline.
     peak_dbi: float = 0.0
+    #: Whether it listens on a different antenna from the one it sends on.
+    separate: bool = False
 
     def __str__(self) -> str:
         if not self.pattern:

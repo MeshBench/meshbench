@@ -41,17 +41,22 @@ const (
 // It follows that the gain two nodes credit each other is not one number: A to
 // B and B to A are different bearings, and on a beam they are, in effect,
 // different antennas.
-func GainDBi(n, towards scenario.Node) float64 {
-	if n.Antenna.Pattern == nil {
-		return -n.Antenna.FeedlineDB
+func GainDBi(n, towards scenario.Node) float64 { return gainOf(n.Antenna, n, towards) }
+
+// RxGainDBi is GainDBi for the antenna n listens on.
+func RxGainDBi(n, towards scenario.Node) float64 { return gainOf(n.Receiving(), n, towards) }
+
+func gainOf(m antenna.Mounted, n, towards scenario.Node) float64 {
+	if m.Pattern == nil {
+		return -m.FeedlineDB
 	}
 	if n.Position == towards.Position {
 		// Two nodes at one point have no direction between them, and a planned
 		// site checked against itself arrives here. The best case is the least
 		// surprising answer, and the only one that is not an arbitrary bearing.
-		return n.Antenna.Pattern.PeakDBi() - n.Antenna.FeedlineDB
+		return m.Pattern.PeakDBi() - m.FeedlineDB
 	}
-	return n.Antenna.GainAlongDBi(geo.BearingDeg(
+	return m.GainAlongDBi(geo.BearingDeg(
 		n.Position.Lat, n.Position.Lon, towards.Position.Lat, towards.Position.Lon))
 }
 
@@ -91,15 +96,15 @@ func SensitivityDBm(n scenario.Node) float64 {
 	return NoiseFloorDBm(n) + RequiredSNRDB(n)
 }
 
-// CrossPolDB is what this pair's polarisations cost each other, as a positive
-// loss.
+// CrossPolDB is what this pair's polarisations cost a transmission from a to
+// b, as a positive loss.
 //
 // A property of the pair rather than of either end, which is why it is not
 // inside GainDBi: an antenna is not mismatched on its own, only with respect to
 // the one it is talking to. Two ends that have not said what they are cost
 // nothing, so a scenario built before anybody chose is priced as it always was.
 func CrossPolDB(a, b scenario.Node) float64 {
-	return antenna.MismatchLossDB(a.Antenna, b.Antenna)
+	return antenna.MismatchLossDB(a.Antenna, b.Receiving())
 }
 
 // OneWayDB is the margin at b for a transmission from a, given the path loss
@@ -113,7 +118,7 @@ func CrossPolDB(a, b scenario.Node) float64 {
 // Each end's antenna is evaluated towards the other, so a beam pointed
 // somewhere else pays for it here rather than in a footnote.
 func OneWayDB(a, b scenario.Node, lossDB float64) float64 {
-	return a.TxPowerDBm + GainDBi(a, b) - lossDB + GainDBi(b, a) -
+	return a.TxPowerDBm + GainDBi(a, b) - lossDB + RxGainDBi(b, a) -
 		CrossPolDB(a, b) - SensitivityDBm(b)
 }
 
@@ -145,7 +150,7 @@ func Terms(a, b scenario.Node, lossDB float64) []Term {
 		{"transmit power", a.TxPowerDBm},
 		{"antenna, transmitting", GainDBi(a, b)},
 		{"path loss", -lossDB},
-		{"antenna, receiving", GainDBi(b, a)},
+		{"antenna, receiving", RxGainDBi(b, a)},
 		{"polarisation mismatch", -CrossPolDB(a, b)},
 		{"receiver sensitivity", -SensitivityDBm(b)},
 	}

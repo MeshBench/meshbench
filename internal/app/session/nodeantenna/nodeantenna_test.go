@@ -298,3 +298,29 @@ func TestNamedNodesChangeTogether(t *testing.T) {
 		t.Errorf("a preset for one of two moved %v", r["nodes"])
 	}
 }
+
+// Listening on a separate antenna is a choice of its own: it starts as a copy,
+// is changed and aimed by itself, and can be given up again.
+func TestANodeCanListenOnASeparateAntenna(t *testing.T) {
+	st, ctx := newSim(t)
+	if a := got(t, st, ctx, "node.antenna", "Mast"); a["separate"] != false {
+		t.Fatalf("a node starts with two antennas: %v", a)
+	}
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "receive": true, "pattern": "yagi", "gain_dbi_peak": 12.0})
+	got(t, st, ctx, "node.aim", map[string]any{"node": "Mast", "at": "Valley", "receive": true})
+	sends := got(t, st, ctx, "node.antenna", "Mast")
+	hears := got(t, st, ctx, "node.antenna", map[string]any{"node": "Mast", "receive": true})
+	if sends["pattern"] != "collinear" || sends["bearing_deg"] != 0.0 || sends["separate"] != true {
+		t.Errorf("the antenna it sends on changed too: %v", sends)
+	}
+	if hears["pattern"] != "yagi" || math.Abs(hears["bearing_deg"].(float64)-180) > 1 {
+		t.Errorf("it listens on %v, want a yagi facing south", hears)
+	}
+	got(t, st, ctx, "nodes.antenna", map[string]any{"node": "Mast", "separate": false})
+	if a := got(t, st, ctx, "node.antenna", map[string]any{"node": "Mast", "receive": true}); a["pattern"] != "collinear" {
+		t.Errorf("back to one antenna, it listens on %v", a["pattern"])
+	}
+	if _, err := st.Do(ctx, "node.aim", map[string]any{"node": "Mast", "at": "Valley", "receive": true}); err == nil {
+		t.Error("aimed a receive antenna the node has not got")
+	}
+}

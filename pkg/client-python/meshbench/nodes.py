@@ -163,7 +163,7 @@ class Nodes:
     def stats(self) -> list[NodeStat]:
         return self._wb.node_stats()
 
-    def set_antenna(self, kind: str = "", **change: float | str) -> None:
+    def set_antenna(self, kind: str = "", **change: float | str | bool) -> None:
         """Give every node the same antenna, or every node of one kind.
 
         The fleet-level default, and the only way a large scenario gets one:
@@ -275,8 +275,18 @@ class Node:
         """
         return Antenna.parse(self._wb.call("node.antenna", {"node": self.name}) or {})
 
-    def set_antenna(self, **change: float | str) -> None:
+    @property
+    def receive_antenna(self) -> Antenna:
+        """What this node listens on, which is ``antenna`` unless it is separate."""
+        return Antenna.parse(
+            self._wb.call("node.antenna", {"node": self.name, "receive": True}) or {}
+        )
+
+    def set_antenna(self, **change: float | str | bool) -> None:
         """Choose and aim this node's antenna.
+
+        ``receive=True`` changes the one it listens on, giving it a separate one
+        if it has none, and ``separate=False`` goes back to one for both.
 
         What is not named is left alone, so turning a beam does not restate the
         beam. The named parameters are ``pattern`` (isotropic, dipole,

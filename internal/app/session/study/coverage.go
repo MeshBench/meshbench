@@ -33,9 +33,10 @@ func rasterOnBox(ctx context.Context, rowDone func(), ground propagation.Terrain
 	fixed := coverage.Endpoint{
 		Name: n.Name, Lat: n.Position.Lat, Lon: n.Position.Lon,
 		HeightAGLm: n.HeightAGLm, TxPowerDBm: n.TxPowerDBm,
-		SensitivityDBm: linkbudget.SensitivityDBm(n),
-		UncertaintyKm:  n.UncertaintyKm,
-		GainTowardsDBi: func(b, e float64) float64 { return n.Antenna.GainTowardsDBi(b, e) },
+		SensitivityDBm:   linkbudget.SensitivityDBm(n),
+		UncertaintyKm:    n.UncertaintyKm,
+		GainTowardsDBi:   func(b, e float64) float64 { return n.Antenna.GainTowardsDBi(b, e) },
+		RxGainTowardsDBi: rxGain(n),
 	}
 	// The remote is a person with a handheld at 1.5 m, which is the assumption
 	// the planning tools make. Stated here so that changing it is a decision
@@ -115,4 +116,13 @@ func rampFor(marginDB float64) color.NRGBA {
 // overlay is a colour as it goes over the map.
 func overlay(c color.RGBA) color.NRGBA {
 	return color.NRGBA{R: c.R, G: c.G, B: c.B, A: 150}
+}
+
+// rxGain is the gain of the antenna a node listens on, or nil when it is the
+// one it sends on.
+func rxGain(n scenario.Node) func(bearingDeg, elevationDeg float64) float64 {
+	if n.RxAntenna == nil {
+		return nil
+	}
+	return n.RxAntenna.GainTowardsDBi
 }

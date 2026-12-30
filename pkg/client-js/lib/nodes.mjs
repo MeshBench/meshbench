@@ -174,7 +174,7 @@ export class Nodes {
  *  What is left out is left alone, because "leave this" and "set it to zero"
  *  are different answers and one number cannot say both. */
 function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
-  bearingDeg, downtiltDeg, polarisation, feedlineDb, heightM } = {}) {
+  bearingDeg, downtiltDeg, polarisation, feedlineDb, heightM, receive, separate } = {}) {
   const p = {};
   if (pattern !== undefined) p.pattern = pattern;
   if (gainDbiPeak !== undefined) p.gain_dbi_peak = gainDbiPeak;
@@ -185,6 +185,8 @@ function antennaParams({ pattern, gainDbiPeak, beamwidthDeg, frontToBackDb,
   if (polarisation !== undefined) p.polarisation = polarisation;
   if (feedlineDb !== undefined) p.feedline_db = feedlineDb;
   if (heightM !== undefined) p.height_m = heightM;
+  if (receive !== undefined) p.receive = receive;
+  if (separate !== undefined) p.separate = separate;
   return p;
 }
 
@@ -249,8 +251,15 @@ export class Node {
     return (await this._wb.call("node.antenna", { node: this.name })) || {};
   }
 
+  /** What this node listens on, which is antenna() unless it is separate. */
+  async receiveAntenna() {
+    return (await this._wb.call("node.antenna", { node: this.name, receive: true })) || {};
+  }
+
   /** Choose and aim this node's antenna. What is not named is left alone, so
-   *  turning a beam does not restate the beam. */
+   *  turning a beam does not restate the beam. receive: true changes the one it
+   *  listens on, giving it a separate one if it has none; separate: false goes
+   *  back to one for both. */
   async setAntenna(change) {
     const p = antennaParams(change);
     p.node = this.name;

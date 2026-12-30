@@ -28,6 +28,9 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **A separate antenna to listen on.** A node can send on one and receive on
+  another, each with its own type, gain and direction: **Listens on**, in its
+  Antenna settings
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)

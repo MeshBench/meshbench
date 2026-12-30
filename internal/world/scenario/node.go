@@ -294,6 +294,9 @@ type Node struct {
 	HeightAGLm float64
 
 	Antenna antenna.Mounted
+	// RxAntenna is what it listens on, where that is not what it sends on. Both
+	// stand at the same height.
+	RxAntenna *antenna.Mounted `json:"rx_antenna,omitempty"`
 
 	// Radio is the LoRa configuration. An observer uses CentreHz and the
 	// bandwidth to decide what it is looking at; everything else ignores SF
@@ -453,4 +456,12 @@ func (n Node) BurstMs() float64 {
 		return n.EmitterBurstMs
 	}
 	return DefaultBurstMs
+}
+
+// Receiving is the antenna this node listens on.
+func (n Node) Receiving() antenna.Mounted {
+	if n.RxAntenna != nil {
+		return *n.RxAntenna
+	}
+	return n.Antenna
 }

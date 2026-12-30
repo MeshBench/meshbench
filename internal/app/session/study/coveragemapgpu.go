@@ -15,6 +15,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
@@ -38,6 +39,10 @@ func coverageMapGPU(s *session.Sim, grid propagation.HeightGrid, stations []cove
 	extra func(int, float64, float64, float64, float64, float64) float64,
 	progress func(what string, done, total int)) (*coverage.Combined, string, bool) {
 
+	// The kernel has one gain for each station, both ways.
+	if slices.ContainsFunc(stations, func(st coverage.Endpoint) bool { return st.RxGainTowardsDBi != nil }) {
+		return nil, "", false
+	}
 	dev, err := gpu.Open()
 	if err != nil {
 		return nil, "", false

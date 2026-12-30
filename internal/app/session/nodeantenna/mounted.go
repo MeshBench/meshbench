@@ -91,6 +91,18 @@ func compass(deg float64) float64 {
 	return d
 }
 
+// describeEnd is describe for the antenna the node sends on, or for the one it
+// listens on, and whether those are two.
+func describeEnd(n scenario.Node, receive bool) map[string]any {
+	separate := n.RxAntenna != nil
+	if receive {
+		n.Antenna = n.Receiving()
+	}
+	out := describe(n)
+	out["separate"], out["receive"] = separate, receive
+	return out
+}
+
 // describe is one node's antenna as a verb answers with it: the same words the
 // verb that sets it takes, so what comes back can be handed straight back in.
 func describe(n scenario.Node) map[string]any {

@@ -28,7 +28,8 @@ func registerRead(st *state.Store, s *session.Sim) {
 		if !ok {
 			return nil, session.NoSuchNode(name)
 		}
-		return describe(s.Nodes()[i]), nil
+		receive, _ := session.BoolOf(p, "receive")
+		return describeEnd(s.Nodes()[i], receive), nil
 	})
 }
 
@@ -47,6 +48,11 @@ func registerSet(st *state.Store, s *session.Sim) {
 		}
 		kind, _ := session.NamedField(p, "kind")
 		nodes := append([]scenario.Node(nil), s.Nodes()...)
+		receive, _ := session.BoolOf(p, "receive")
+		separate, told := session.BoolOf(p, "separate")
+		if receive && told && !separate {
+			return nil, session.BadParams("nodes.antenna: receive changes the antenna separate false takes away")
+		}
 		var last scenario.Node
 		changed := 0
 		for i := range nodes {
@@ -56,11 +62,9 @@ func registerSet(st *state.Store, s *session.Sim) {
 			if kind != "" && string(nodes[i].Kind) != kind {
 				continue
 			}
-			m, err := overlay(nodes[i].Antenna, p)
-			if err != nil {
+			if err := change(&nodes[i], p, receive, told, separate); err != nil {
 				return nil, session.BadParams("nodes.antenna: %v", err)
 			}
-			nodes[i].Antenna = m
 			nodes[i].HeightAGLm, err = session.NamedNumInRange(
 				"nodes.antenna", "height_m", p, nodes[i].HeightAGLm, 0, session.MaxHeightM)
 			if err != nil {
@@ -73,13 +77,40 @@ func registerSet(st *state.Store, s *session.Sim) {
 				"no node is of kind %q, so there is nothing to put an antenna on", kind)
 		}
 		commit(st, s, w, nodes)
-		w.Say(said(changed, last))
-		out := describe(last)
+		w.Say(said(changed, last, receive))
+		out := describeEnd(last, receive)
 		delete(out, "node")
 		delete(out, "peak_dbi")
 		out["nodes"] = changed
 		return out, nil
 	})
+}
+
+// change applies the call to one node: to the antenna it sends on, or to the
+// one it listens on.
+func change(n *scenario.Node, p any, receive, saidSeparate, separate bool) error {
+	switch {
+	case saidSeparate && !separate:
+		n.RxAntenna = nil
+	case n.RxAntenna == nil && (receive || separate):
+		// It starts as a copy, so nothing changes until something is said.
+		m := n.Antenna
+		n.RxAntenna = &m
+	}
+	if receive {
+		m, err := overlay(*n.RxAntenna, p)
+		if err != nil {
+			return err
+		}
+		n.RxAntenna = &m
+		return nil
+	}
+	m, err := overlay(n.Antenna, p)
+	if err != nil {
+		return err
+	}
+	n.Antenna = m
+	return nil
 }
 
 // registerAim turns a node's antenna towards another one.
@@ -116,12 +147,23 @@ func registerAim(st *state.Store, s *session.Sim) {
 		}
 		bearing := compass(geo.BearingDeg(a.Lat, a.Lon, b.Lat, b.Lon))
 		nodes := append([]scenario.Node(nil), s.Nodes()...)
-		nodes[from].Antenna.BearingDeg = bearing
+		turned := nodes[from].Antenna
+		if receive, _ := session.BoolOf(p, "receive"); receive {
+			if nodes[from].RxAntenna == nil {
+				return nil, fmt.Errorf("%s listens on the antenna it sends on; give it a separate one first, with nodes.antenna", name)
+			}
+			turned = *nodes[from].RxAntenna
+			turned.BearingDeg = bearing
+			nodes[from].RxAntenna = &turned
+		} else {
+			turned.BearingDeg = bearing
+			nodes[from].Antenna = turned
+		}
 		commit(st, s, w, nodes)
 		// What it won, not just where it points: on an omni the answer is "the
 		// same as before", and a control that reports success while changing
 		// nothing is one somebody trusts once.
-		gain := nodes[from].Antenna.GainAlongDBi(bearing)
+		gain := turned.GainAlongDBi(bearing)
 		w.Say(fmt.Sprintf("%s points at %s, %.0f degrees, %.1f dBi that way",
 			name, at, bearing, gain))
 		return map[string]any{
@@ -148,11 +190,15 @@ func commit(st *state.Store, s *session.Sim, w *state.World, nodes []scenario.No
 
 // said is the sentence the interface prints, naming the node when there is one
 // to name and counting them when there is not.
-func said(changed int, last scenario.Node) string {
-	shape, _ := describe(last)["pattern"].(string)
+func said(changed int, last scenario.Node, receive bool) string {
+	end := describeEnd(last, receive)
+	shape, _ := end["pattern"].(string)
 	what := strings.TrimSpace(fmt.Sprintf("%s, %g m up", shape, last.HeightAGLm))
 	if shape == "yagi" {
-		what += fmt.Sprintf(", pointing to %.0f degrees", last.Antenna.BearingDeg)
+		what += fmt.Sprintf(", pointing to %.0f degrees", end["bearing_deg"])
+	}
+	if receive {
+		what += ", to listen on"
 	}
 	if changed == 1 {
 		return last.Name + ": " + what

@@ -37,6 +37,9 @@ type Endpoint struct {
 	// already deducted. Directional gain is evaluated per cell by the caller,
 	// because a Yagi's gain towards one cell is not its gain towards another.
 	GainTowardsDBi func(bearingDeg, elevationDeg float64) float64
+	// RxGainTowardsDBi is the same for an end that listens on another antenna;
+	// nil when it is the same one.
+	RxGainTowardsDBi func(bearingDeg, elevationDeg float64) float64
 	// SensitivityDBm is what this end needs to decode.
 	SensitivityDBm float64
 
@@ -254,11 +257,15 @@ func cellFromLoss(fixed Endpoint, fixedGround, remoteGround, lat, lon, distKm, l
 	if fixed.GainTowardsDBi != nil {
 		fixedGain = fixed.GainTowardsDBi(bearing, elevation)
 	}
+	fixedRxGain := fixedGain
+	if fixed.RxGainTowardsDBi != nil {
+		fixedRxGain = fixed.RxGainTowardsDBi(bearing, elevation)
+	}
 
 	// Both directions from one profile. The asymmetry lives entirely in the
 	// powers, gains and sensitivities — the terrain is the same either way.
 	outboundRx := fixed.TxPowerDBm + fixedGain - loss + o.RemoteGainDBi
-	inboundRx := o.RemoteTxPowerDBm + o.RemoteGainDBi - loss + fixedGain
+	inboundRx := o.RemoteTxPowerDBm + o.RemoteGainDBi - loss + fixedRxGain
 
 	return Cell{
 		OutboundMarginDB: outboundRx - o.RemoteSensitivityDBm,

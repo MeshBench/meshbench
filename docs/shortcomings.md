@@ -246,9 +246,9 @@ pattern that our idealised one does not. Nothing models the mast blocking the
 back of its own antenna.
 
 Any of the four can be chosen per node, aimed and tilted, from **Antenna** in a
-node's properties or from `nodes.antenna` and `node.aim`. A node has one antenna,
-for sending and receiving both: a station that listens on a different one from
-the one it sends on cannot be set up here. What that buys is
+node's properties or from `nodes.antenna` and `node.aim`. A node can
+listen on a separate antenna from the one it sends on, at the same height. What
+that buys is
 the *shape* of a real directional antenna and not the article: a beam here has
 a Gaussian main lobe in both planes and a flat floor at its front-to-back
 figure, so it has no side lobes, no nulls between them, and no pattern
@@ -719,7 +719,6 @@ long runs of a busy network are limited by memory first.**
 
 - **Filters.** No antenna filter on a node, and no emission mask on an
   interference source.
-- **Separate antennas** for sending and receiving (§1.7).
 - **A breadboard node's own window** has no wires, battery or panel in it. Those
   belong to the drawing, in the main window.
 - **On a Wayland desktop a window comes back at its size and not its place**,

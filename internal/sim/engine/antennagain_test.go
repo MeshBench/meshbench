@@ -130,3 +130,22 @@ func TestAPolarisationMismatchIsChargedToTheLink(t *testing.T) {
 		t.Errorf("an unstated polarisation cost the link: %s", got)
 	}
 }
+
+// A node that sends on an omni and listens on a beam hears more from in front
+// of the beam, and is heard no better for it.
+func TestASeparateReceiveAntennaChangesOnlyWhatIsHeard(t *testing.T) {
+	e := engine.New(flat{100}, engine.Config{StepMs: 10, Seed: 34})
+	a := wfNode("a", 0, 22)
+	a.Antenna = antenna.Mounted{Pattern: antenna.Isotropic{}, Polarisation: antenna.Vertical}
+	a.RxAntenna = &antenna.Mounted{Pattern: antenna.Yagi{GainDBiPeak: 10}, BearingDeg: 90, FeedlineDB: 1}
+	e.Add(a, nil)
+	e.Add(wfNode("b", 0.08, 22), nil) // due east
+
+	atA, _ := e.LinkGainsDBiForTest(0, 1)
+	if atA != 0 {
+		t.Errorf("a sends with %.2f dBi, want its omni's 0", atA)
+	}
+	if _, hears := e.LinkGainsDBiForTest(1, 0); math.Abs(hears-9) > 0.1 {
+		t.Errorf("a listens with %.2f dBi, want 10 less 1 of cable", hears)
+	}
+}

@@ -119,7 +119,7 @@ func named(nodes []scenario.Node, name string) *scenario.Node {
 // reachDiffers is whether anything that decides where a node is heard changed.
 func reachDiffers(a, b scenario.Node) bool {
 	return a.Position != b.Position || a.HeightAGLm != b.HeightAGLm || a.TxPowerDBm != b.TxPowerDBm ||
-		!reflect.DeepEqual(a.Antenna, b.Antenna)
+		!reflect.DeepEqual(a.Antenna, b.Antenna) || !reflect.DeepEqual(a.RxAntenna, b.RxAntenna)
 }
 
 // nameAdded is the node in now that was does not have.

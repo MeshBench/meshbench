@@ -24,11 +24,18 @@ import (
 // there would discard links that close. Everything that prices an actual
 // reception goes through linkGainsDBi instead, which evaluates the pattern in
 // the direction the far end is really in.
+//
+// The better of a node's two antennas, where it sends on one and listens on
+// another.
 func bestGainDBi(n scenario.Node) float64 {
-	if n.Antenna.Pattern == nil {
+	return max(peakDBi(n.Antenna), peakDBi(n.Receiving()))
+}
+
+func peakDBi(m antenna.Mounted) float64 {
+	if m.Pattern == nil {
 		return 0
 	}
-	return n.Antenna.Pattern.PeakDBi() - n.Antenna.FeedlineDB
+	return m.Pattern.PeakDBi() - m.FeedlineDB
 }
 
 // linkGainsDBi is each end's antenna gain in the true direction of the other:
@@ -74,7 +81,8 @@ func (e *Engine) linkGainsDBi(nodes []*Node, from, to int) (txDBi, rxDBi float64
 // pattern properly - therefore disagreed with the packets.
 func (e *Engine) measureGains(nodes []*Node, from, to int) (txDBi, rxDBi float64) {
 	a, b := nodes[from].specRef(), nodes[to].specRef()
-	if a.Antenna.Pattern == nil && b.Antenna.Pattern == nil {
+	tx, rx := a.Antenna, b.Receiving()
+	if tx.Pattern == nil && rx.Pattern == nil {
 		// Nothing to point. Common enough in scenarios built by hand, and
 		// worth the branch: it skips the trigonometry as well as the patterns.
 		return 0, 0
@@ -84,25 +92,25 @@ func (e *Engine) measureGains(nodes []*Node, from, to int) (txDBi, rxDBi float64
 		// Two nodes at one point have no direction between them. Nothing is
 		// delivered over such a pair anyway - pathLoss refuses it - so the
 		// best case is the least surprising answer.
-		return bestGainDBi(*a), bestGainDBi(*b)
+		return peakDBi(tx), peakDBi(rx)
 	}
 	up := geo.ElevationDeg(
 		e.groundAt(nodes[from])+a.HeightAGLm,
 		e.groundAt(nodes[to])+b.HeightAGLm, distKm)
-	txDBi = gainTowards(a, geo.BearingDeg(a.Position.Lat, a.Position.Lon,
+	txDBi = gainTowards(tx, geo.BearingDeg(a.Position.Lat, a.Position.Lon,
 		b.Position.Lat, b.Position.Lon), up)
-	rxDBi = gainTowards(b, geo.BearingDeg(b.Position.Lat, b.Position.Lon,
+	rxDBi = gainTowards(rx, geo.BearingDeg(b.Position.Lat, b.Position.Lon,
 		a.Position.Lat, a.Position.Lon), -up)
 	return txDBi, rxDBi
 }
 
 // gainTowards is Mounted.GainTowardsDBi with the missing-pattern case, which
 // a scenario built by hand or imported without an antenna still produces.
-func gainTowards(n *scenario.Node, bearingDeg, elevationDeg float64) float64 {
-	if n.Antenna.Pattern == nil {
+func gainTowards(m antenna.Mounted, bearingDeg, elevationDeg float64) float64 {
+	if m.Pattern == nil {
 		return 0
 	}
-	return n.Antenna.GainTowardsDBi(bearingDeg, elevationDeg)
+	return m.GainTowardsDBi(bearingDeg, elevationDeg)
 }
 
 // rxPowerDBm is what one node's transmission delivers at another's antenna:
@@ -117,7 +125,7 @@ func gainTowards(n *scenario.Node, bearingDeg, elevationDeg float64) float64 {
 func (e *Engine) rxPowerDBm(nodes []*Node, from, to int, lossDB float64) float64 {
 	txDBi, rxDBi := e.linkGainsDBi(nodes, from, to)
 	crossPol := antenna.MismatchLossDB(
-		nodes[from].specRef().Antenna, nodes[to].specRef().Antenna)
+		nodes[from].specRef().Antenna, nodes[to].specRef().Receiving())
 	return nodes[from].specRef().TxPowerDBm + txDBi - lossDB + rxDBi - crossPol - e.offPlanLossDB(nodes[from])
 }
 
