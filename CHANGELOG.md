@@ -31,6 +31,9 @@ Espressif's QEMU fork at -35.
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)
+- **An import from CoreScope brings the noise of its sites**, from the noise
+  floors its observers report. With five or more, the other nodes are given the
+  middle one.
 - **Interference**, on an emitter's panel: how much of the time it is on, and how
   long each burst lasts (`node.emitter`)
 - **An emulated nRF52 board can switch itself off and wake again**: when its

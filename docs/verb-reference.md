@@ -5372,7 +5372,7 @@ Read a deployment's nodes and say what committing them would change, before anyt
 | `kind` | string | optional | what the site is: corescope, which it is taken for when absent, or beacon |
 | `token` | string | optional | the key a private Beacon asks for; not kept |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db`. `records` is what the deployment published and `nodes` what survived: a node with no position is dropped, and one outside an accepted study area and its margin is dropped too. `uncertain` counts the ones placed more loosely than a kilometre, which are kept and marked rather than dropped, because a node imported at plus or minus 5 km cannot be given a confident answer and the mark is what carries that. `noise_reported` counts the ones that report their own noise floor, as a CoreScope's observers do, and each is given it. With five or more, every other node is given the middle one of those, `typical_noise_db` over a quiet place; `node.noise` changes any of them. Nothing is committed until import.commit. A Beacon gives nodes and no traffic, so regions cannot be inferred from it.
 
 **Example** - see what a deployment holds before taking it
 
@@ -5396,7 +5396,7 @@ Read node positions from a CSV, KML, KMZ or GPX file and say what committing the
 |---|---|---|---|
 | `path` | string | required, primary | the file. A CSV's first line names its columns: lat and lon, and optionally name, height in metres above the ground, and kind |
 
-**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
+**Answers** `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db`. As import.fetch, from a file: nothing is committed until import.commit. A KML's points and a GPX's waypoints are taken, and lines, outlines and tracks are not. A place with no kind is a repeater, and one with no name is Place 1, Place 2 and on. A position off the Earth refuses the file, because its columns are most likely the wrong way round.
 
 **Example** - bring in a list of sites from a spreadsheet
 

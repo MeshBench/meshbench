@@ -90,11 +90,14 @@ func (s *Sim) fetched(w *state.World, records []provider.NodeRecord) (any, error
 		SkippedNoPosition: res.SkippedNoPosition,
 		SkippedOutside:    res.SkippedOutside,
 		Uncertain:         res.Uncertain, Participants: res.Participants,
+		NoiseReported: res.NoiseReported, TypicalNoiseDB: res.TypicalNoiseDB,
 	}
 	w.Say(fmt.Sprintf("fetched %d nodes, %d usable", len(records), len(res.Nodes)))
 	return map[string]any{
 		"records": len(records), "nodes": len(res.Nodes),
 		"skipped_no_position": res.SkippedNoPosition,
 		"uncertain":           res.Uncertain,
+		"noise_reported":      res.NoiseReported,
+		"typical_noise_db":    res.TypicalNoiseDB,
 	}, nil
 }

@@ -415,8 +415,8 @@ Two verbs are **not** in this table:
 | `import.commit` | *a bare string*, `strategy` string | `nodes`, `strategy` | `wb.import_.commit(strategy=)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.describe` | *a bare string*, `url` string | `url` | `wb.import_.describe(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `import.failed` | — | — | *none* — the fetch reporting a failure |
-| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
-| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain` | `wb.call("import.file", ...)` |
+| `import.fetch` | *a bare string*, `url` string, `kind` string, `token` string | `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db` | `wb.import_.fetch(url)` - *planned*, no client defines `wb.import_` yet; call the verb |
+| `import.file` | *a bare string*, `path` string | `records`, `nodes`, `skipped_no_position`, `uncertain`, `noise_reported`, `typical_noise_db` | `wb.call("import.file", ...)` |
 | `import.set` | — | — | *none* — the fetch publishing its preview |
 | `import.set_source` | *a bare string*, `url` string | `url` | `wb.import_.source = url` - *planned*, no client defines `wb.import_` yet; call the verb |
 | `infer.apply` | — | `applied`, `live` | `wb.import_.apply_inference()` - *planned*, no client defines `wb.import_` yet; call the verb |

@@ -58,6 +58,12 @@ type ImportResult struct {
 	SkippedOutside    int
 	Uncertain         int
 	Participants      int
+
+	// NoiseReported is how many of the nodes say how loud it is where they
+	// stand, and TypicalNoiseDB what the others were given: the middle one of
+	// them, in decibels over a quiet place, or zero with too few to go by.
+	NoiseReported  int
+	TypicalNoiseDB float64
 }
 
 // Import turns provider records into scenario nodes.
@@ -87,6 +93,7 @@ func Import(records []provider.NodeRecord, o ImportOptions) (ImportResult, error
 
 	var res ImportResult
 	seen := map[string]bool{}
+	from := map[string]provider.NodeRecord{}
 
 	for _, r := range records {
 		if !r.HasPosition {
@@ -169,9 +176,11 @@ func Import(records []provider.NodeRecord, o ImportOptions) (ImportResult, error
 			return ImportResult{}, fmt.Errorf("scenario: importing %s: %w", name, err)
 		}
 		imp.Node = n
+		from[name] = r
 		res.Nodes = append(res.Nodes, imp)
 	}
 
+	setSiteNoise(&res, from)
 	sort.Slice(res.Nodes, func(i, j int) bool { return res.Nodes[i].Node.Name < res.Nodes[j].Node.Name })
 	return res, nil
 }
@@ -186,6 +195,12 @@ func (r ImportResult) Describe() string {
 	if r.Participants > 0 {
 		fmt.Fprintf(&b, " %d sit outside the study area but within RF range, so they are "+
 			"simulated without being reported on.", r.Participants)
+	}
+	if r.NoiseReported > 0 {
+		fmt.Fprintf(&b, "\n%d report how noisy it is where they stand, and are given that.", r.NoiseReported)
+	}
+	if r.TypicalNoiseDB > 0 {
+		fmt.Fprintf(&b, " The rest are taken to be %.0f dB above a quiet place, the middle one of them.", r.TypicalNoiseDB)
 	}
 	if r.SkippedNoPosition > 0 {
 		fmt.Fprintf(&b, "\n%d records had no position at all and were left out — they exist, "+

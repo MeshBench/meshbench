@@ -122,6 +122,7 @@ func (c *CoreScope) Nodes(ctx context.Context) ([]NodeRecord, error) {
 		}
 		out = append(out, r)
 	}
+	c.addNoiseFloors(ctx, out)
 	return out, nil
 }
 
