@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 366 verbs: 312 a script may call and
+The store registers 367 verbs: 313 a script may call and
 54 the workbench calls on itself, which the socket refuses. Of those,
-366 say what they are for and 0 do not yet; the ones that
+367 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -656,6 +656,30 @@ Make a running node debuggable and say how to attach: a native node is held rath
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.debug(wait=, port=, off=)`
+
+### `node.emitter`
+
+Read or set when an interference source is on.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the interference source |
+| `on_pct` | number | optional | how much of the time it is on, 0.1 to 100; 100 is always |
+| `burst_ms` | number | optional | how long it stays on each time, 1 to 60000 milliseconds |
+
+**Answers** `node`, `on_pct`, `burst_ms`. With only a node it changes nothing and says how the source is set. A source that is on part of the time comes in bursts of one length, at moments the run's seed picks, and each spoils the part of a packet it lands on. One that is always on raises the noise around it instead, and `burst_ms` is then not used. Until it is set a burst is 10 ms: transmissions measured in homes at 868 MHz mostly last 0.5 to 60 ms. Refused for a node that is not an interference source.
+
+**Example** - a meter that sends 47 ms at a time, for 1% of the time
+
+```json
+{"id":1,"method":"node.emitter","params":{"burst_ms":47,"node":"Smart meter","on_pct":1}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.call("node.emitter", {"node": node, "on_pct": 1, "burst_ms": 47})`
 
 ### `node.energy`
 

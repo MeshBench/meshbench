@@ -28,6 +28,8 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Interference**, on an emitter's panel: how much of the time it is on, and how
+  long each burst lasts (`node.emitter`)
 - **An emulated nRF52 board can switch itself off and wake again**: when its
   battery recovers, when USB goes in, or on a button. The bench says when a
   board is switched off.
@@ -363,6 +365,10 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Interference that comes and goes** spoils the packets it lands on, rather
+  than being averaged into a steady hum that harmed none
+- **Calculated mode counts collision damage as the coding does**: one lost symbol
+  in each block is repaired, not one in the whole packet
 - **Waveform mode carries SF5 and SF6.** Every frame at those settings was sent
   as a bare preamble, and nobody received one
 - **Calculated mode has a receiver clipping.** The setting did nothing there. A

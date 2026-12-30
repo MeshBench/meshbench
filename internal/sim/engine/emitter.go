@@ -52,8 +52,9 @@ func (e *Engine) emittersAt(rx int) emitterView {
 			continue
 		}
 		if duty := n.specRef().EmitterDutyPct; duty > 0 && duty < 100 {
-			view.bursts = append(view.bursts,
-				burstSource{node: i, name: n.specRef().Name, dBm: p, everyMs: burstMs * 100 / duty})
+			lasts := n.specRef().BurstMs()
+			view.bursts = append(view.bursts, burstSource{node: i, name: n.specRef().Name,
+				dBm: p, lastsMs: lasts, everyMs: lasts * 100 / duty})
 			continue
 		}
 		view.steadyDBm = addDBm(view.steadyDBm, p)
@@ -103,7 +104,7 @@ func (e *Engine) FloorAt(name string) (thermalDBm, withEmittersDBm float64, ok b
 	view := e.emittersAt(idx)
 	extra := view.steadyDBm
 	for _, b := range view.bursts {
-		extra = addDBm(extra, b.dBm+10*math.Log10(burstMs/b.everyMs))
+		extra = addDBm(extra, b.dBm+10*math.Log10(b.lastsMs/b.everyMs))
 	}
 	if math.IsInf(extra, -1) {
 		return thermal, thermal, true

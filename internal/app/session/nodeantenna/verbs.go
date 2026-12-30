@@ -14,6 +14,7 @@ func registerNodeAntenna(st *state.Store, s *session.Sim) {
 	registerRead(st, s)
 	registerSet(st, s)
 	registerAim(st, s)
+	registerEmitter(st, s)
 }
 
 func registerRead(st *state.Store, s *session.Sim) {

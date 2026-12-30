@@ -8,15 +8,13 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
-// burstMs is how long an interference source that is on part of the time stays
-// on for, about a telemetry packet. A project gives only its share of the time.
-const burstMs = 100.0
-
-// burstSource is one such source at one receiver.
+// burstSource is an interference source that is on part of the time, at one
+// receiver.
 type burstSource struct {
 	node    int
 	name    string
 	dBm     float64
+	lastsMs float64
 	everyMs float64 // one burst in each stretch this long
 }
 
@@ -34,8 +32,8 @@ func (e *Engine) burstsAt(rx int, from, to uint32) []noiseBurst {
 	for _, b := range e.emittersAt(rx).bursts {
 		pick := dsp.Philox{Seed: e.Config.Seed ^ uint64(b.node+1)*0x9E3779B97F4A7C15}
 		for k := uint64(float64(from) / b.everyMs); float64(k)*b.everyMs < float64(to); k++ {
-			on := (float64(k)+pick.UniformAt(k))*b.everyMs - burstMs*pick.UniformAt(k)
-			s := span{max(from, uint32(on)), min(to, uint32(on+burstMs))}
+			on := (float64(k)+pick.UniformAt(k))*b.everyMs - b.lastsMs*pick.UniformAt(k)
+			s := span{max(from, uint32(on)), min(to, uint32(on)+uint32(math.Round(b.lastsMs)))}
 			if s.to > s.from {
 				out = append(out, noiseBurst{s, b.dBm, b.name})
 			}
@@ -44,12 +42,12 @@ func (e *Engine) burstsAt(rx int, from, to uint32) []noiseBurst {
 	return out
 }
 
-// burstHits is where bursts leave a frame too little over the noise to read.
-func (e *Engine) burstHits(rx int, t transmission, rxDBm, noiseDBm, required float64) (hits []span, by string) {
+// burstHits is the bursts that landed on a frame, against what it can stand.
+func (e *Engine) burstHits(rx int, t transmission, sf int, rxDBm, noiseDBm float64) (hits []hit, by string) {
+	allowed := rxDBm - dsp.SymbolSNRdB(sf)
+	times := func(dBm float64) float64 { return math.Pow(10, (dBm-allowed)/10) }
 	for _, b := range e.burstsAt(rx, t.startMs, t.endMs) {
-		if rxDBm-addDBm(noiseDBm, e.applyImplementationLoss(b.dBm)) < required {
-			hits, by = append(hits, b.span), b.name
-		}
+		hits, by = append(hits, hit{span: b.span, noise: times(e.applyImplementationLoss(b.dBm)), steady: times(noiseDBm)}), b.name
 	}
 	return hits, by
 }
@@ -70,15 +68,15 @@ func (e *Engine) burstSamples(rx int, t transmission, on phy, gainDB float64) []
 }
 
 // damageDetail says what destroyed a frame's symbols, and how it is counted.
-func damageDetail(damaged, headerDamaged float64, cr int, burst string) (string, Class) {
+func damageDetail(d damage, cr int, burst string) (string, Class) {
 	by, class := "a collision it could not capture over", ClassCollision
 	if burst != "" {
 		by, class = "interference from "+burst, ClassInterference
 	}
-	if !headerSurvives(headerDamaged) {
+	if d.headerLost {
 		return fmt.Sprintf("locked on, then %.0f of its 8 header symbols were destroyed by %s; "+
-			"beyond what the header's CR 4/8 can repair", headerDamaged, by), class
+			"beyond what the header's CR 4/8 can repair", d.header, by), class
 	}
 	return fmt.Sprintf("decoded its header, then %.0f symbol(s) were destroyed by %s; "+
-		"beyond what CR 4/%d can repair", math.Ceil(damaged), by, cr+4), class
+		"beyond what CR 4/%d can repair", d.symbols, by, cr+4), class
 }

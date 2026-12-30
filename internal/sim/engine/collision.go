@@ -26,80 +26,95 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
-// corruptedSymbols counts how many of a transmission's symbols were destroyed
-// by co-channel traffic the receiver could not capture over, in as much of the
-// packet as it needs and in its header block alone.
-//
-// Overlaps are unioned, not summed: two interferers stamping on the same
-// stretch of a packet destroy it once. Anything the wanted signal leads by the
-// capture threshold contributes nothing, however long it overlaps for. A hit
-// shorter than one symbol still costs a whole symbol, because a chirp
-// interrupted anywhere lands in the wrong FFT bin. Bursts are the stretches
-// lost to an interference source.
-//
-// The header is counted apart because the chip answers differently for it: a
-// header it cannot read raises HeaderErr and nothing more, where a payload it
-// cannot read raises RxDone beside CrcErr. Which of the two a firmware is told
-// decides which of its error paths runs.
-func (e *Engine) corruptedSymbols(rx int, t transmission, wantedDBm float64,
-	concurrent []transmission, nodes []*Node, txPHY phy, bursts []span) (total, header float64) {
-
-	var hits []span
-	from := neededFromMs(t, txPHY)
-	for _, h := range append(e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY), bursts...) {
-		if h.to > from {
-			hits = append(hits, span{max(h.from, from), h.to})
-		}
-	}
-	if len(hits) == 0 {
-		return 0, 0
-	}
-	// Union by sweep, so two interferers over the same symbols cost one packet
-	// rather than two. Insertion sort: the list is one entry per concurrent
-	// transmitter that beat capture, which on any real mesh is a handful.
-	for i := 1; i < len(hits); i++ {
-		for j := i; j > 0 && hits[j].from < hits[j-1].from; j-- {
-			hits[j], hits[j-1] = hits[j-1], hits[j]
-		}
-	}
-	var damagedMs uint32
-	cur := hits[0]
-	for _, h := range hits[1:] {
-		if h.from > cur.to {
-			damagedMs += cur.to - cur.from
-			cur = h
-			continue
-		}
-		if h.to > cur.to {
-			cur.to = h.to
-		}
-	}
-	damagedMs += cur.to - cur.from
-
-	symbolMs := 1000 * math.Pow(2, float64(txPHY.sf)) / txPHY.bandwidthHz
-	if symbolMs <= 0 {
-		return 0, 0
-	}
-	hdrFrom, hdrTo := headerBlockMs(t.startMs, txPHY.preambleSymbols()+dsp.BlankSymbols(txPHY.sf), symbolMs)
-	var headerMs float64
-	for _, h := range hits {
-		from, to := math.Max(float64(h.from), hdrFrom), math.Min(float64(h.to), hdrTo)
-		if to > from {
-			headerMs += to - from
-		}
-	}
-	return math.Ceil(float64(damagedMs) / symbolMs), math.Ceil(math.Min(headerMs, hdrTo-hdrFrom) / symbolMs)
-}
-
 // span is a stretch of a transmission, in engine milliseconds.
 type span struct{ from, to uint32 }
 
-// uncapturedSpans is where co-channel traffic the receiver could not capture
-// over lands on a transmission, one span per interferer, unsorted.
-func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
-	concurrent []transmission, nodes []*Node, txPHY phy) []span {
+// hit is a stretch of a transmission under something that can keep its receiver
+// from reading it: another frame's chirps, or a burst of noise.
+type hit struct {
+	span
+	// overDB is how far past the limit a chirp is. Lying over part of a symbol
+	// it loses 20 times the logarithm of that part, as its peak shrinks with it.
+	overDB float64
+	// noise is a burst's power and steady that of the noise under it, both in
+	// multiples of what dsp.SymbolSNRdB allows. Zero for a chirp.
+	noise, steady float64
+}
 
-	var hits []span
+// syncSymbols is the sync word and the start of frame between the preamble and
+// the header.
+const syncSymbols = 4.25
+
+// damage is what hits destroyed of a transmission: how many symbols, how many
+// of those in the header block, and whether the coding can put the header and
+// the rest back together.
+//
+// The header is told apart because the chip answers differently for it: a
+// header it cannot read raises HeaderErr and nothing more, where a payload it
+// cannot read raises RxDone beside CrcErr. Which of the two a firmware is told
+// decides which of its error paths runs.
+type damage struct {
+	symbols, header   float64
+	fatal, headerLost bool
+}
+
+// repaired is how many symbols were lost and put back.
+func (d damage) repaired() int {
+	if d.fatal {
+		return 0
+	}
+	return int(d.symbols)
+}
+
+// damageOf works symbol by symbol, in as much of the frame as its receiver
+// needs. Two hits on one symbol destroy it once. rx picks what each destroyed
+// symbol reads as, so that runs repeat.
+func (e *Engine) damageOf(rx int, t transmission, hits []hit, p phy) damage {
+	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
+	if len(hits) == 0 || symbolMs <= 0 {
+		return damage{}
+	}
+	dataMs, _ := headerBlockMs(t.startMs, p.preambleSymbols()+dsp.BlankSymbols(p.sf), symbolMs)
+	needed := float64(neededFromMs(t, p))
+	lost, noise := map[int]uint64{}, map[int]float64{}
+	pick := dsp.Philox{Seed: e.Config.Seed ^ t.packetID*0x9E3779B97F4A7C15}
+	at := func(k int) uint64 { return uint64(rx)<<32 | uint64(uint32(k)) }
+	steady := 0.0
+	for _, h := range hits {
+		from, to := max(float64(h.from), needed), float64(h.to)
+		if h.noise > 0 {
+			// Once locked on, a receiver loses nothing with a preamble symbol.
+			// Another frame's chirps there can still take it.
+			from, steady = max(from, dataMs-(syncSymbols+2)*symbolMs), h.steady
+		}
+		for k := int(math.Floor((from - dataMs) / symbolMs)); dataMs+float64(k)*symbolMs < to; k++ {
+			start := dataMs + float64(k)*symbolMs
+			share := (min(to, start+symbolMs) - max(from, start)) / symbolMs
+			switch {
+			case share <= 0:
+			case h.noise > 0:
+				noise[k] += share * h.noise
+			case h.overDB+20*math.Log10(share) >= 0:
+				lost[k] = pick.BitsAt(at(k))
+			}
+		}
+	}
+	// What the steady noise costs by itself is counted for the whole frame.
+	already := dsp.SymbolLoss(p.sf, steady)
+	for k, n := range noise {
+		if pick.UniformAt(at(k)|1<<63) < dsp.SymbolLoss(p.sf, steady+n)-already {
+			lost[k] = pick.BitsAt(at(k))
+		}
+	}
+	return damageFrom(lost, len(t.frame), p)
+}
+
+// uncapturedSpans is where co-channel traffic the receiver could not capture
+// over lands on a transmission, one hit per interferer, unsorted.
+func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
+	concurrent []transmission, nodes []*Node, txPHY phy) []hit {
+
+	var hits []hit
 	for _, other := range concurrent {
 		if other.packetID == t.packetID || other.from == rx || other.from == t.from {
 			continue
@@ -121,7 +136,7 @@ func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
 			// Captured: the interferer is present, and irrelevant.
 			continue
 		}
-		hits = append(hits, span{from, to})
+		hits = append(hits, hit{span: span{from, to}, overDB: otherDBm + captureThresholdDB - wantedDBm})
 	}
 	return hits
 }
@@ -132,7 +147,7 @@ func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
 // found a receiver that had locked, and what it then destroyed decides between
 // a header error and a CRC error.
 func (e *Engine) weakFailure(rx int, t transmission, wantedDBm float64,
-	concurrent []transmission, nodes []*Node, txPHY phy, headerDamaged float64) firmware.FrameFailure {
+	concurrent []transmission, nodes []*Node, txPHY phy, d damage) firmware.FrameFailure {
 
 	symbolMs := 1000 * math.Pow(2, float64(txPHY.sf)) / txPHY.bandwidthHz
 	lockMs := float64(t.startMs) + float64(txPHY.preambleSymbols()-4)*symbolMs
@@ -141,22 +156,15 @@ func (e *Engine) weakFailure(rx int, t transmission, wantedDBm float64,
 			return firmware.FailedNoLock
 		}
 	}
-	return txPHY.failureOf(headerSurvives(headerDamaged))
+	return txPHY.failureOf(!d.headerLost)
 }
 
 // headerBlockMs is where a transmission's explicit header sits on the air: the
 // first interleaver block after the preamble, the two sync symbols and the
 // 2.25-symbol start of frame, eight symbols long and always coded at CR 4/8.
 func headerBlockMs(startMs uint32, preamble int, symbolMs float64) (from, to float64) {
-	from = float64(startMs) + (float64(preamble)+4.25)*symbolMs
+	from = float64(startMs) + (float64(preamble)+syncSymbols)*symbolMs
 	return from, from + 8*symbolMs
-}
-
-// headerSurvives reports whether the header block can be put back together.
-// It is coded at CR 4/8 whatever the payload uses, so one destroyed symbol is
-// repaired and a second is fatal, by the same interleaver argument as below.
-func headerSurvives(damagedSymbols float64) bool {
-	return damagedSymbols <= 1
 }
 
 // failureOf is what the chip raises for a frame it locked onto and lost: a
@@ -178,39 +186,6 @@ func (a phy) lockFailure(synced, headerOK bool) firmware.FrameFailure {
 		return firmware.FailedNoLock
 	}
 	return a.failureOf(headerOK)
-}
-
-// survivesCorruption reports whether forward error correction can put a packet
-// back together after that much damage.
-//
-// The answer is not an estimate; it falls out of the coding chain we already
-// implement. internal/rf/lora's diagonal interleaver has exactly one useful
-// property - one destroyed symbol costs every codeword in its block exactly
-// one bit - and its Hamming layer, whose parity equations were solved from a
-// real captured frame rather than from a paper, corrects one bit per codeword
-// at CR 4/7 and 4/8, detects at 4/6 and does nothing at 4/5.
-//
-// So: one destroyed symbol is repairable at 4/7 and 4/8 and fatal below them,
-// and two destroyed symbols put two bit errors into one codeword, which
-// nothing in the chain can undo. That is why a real flood thins out and this
-// one did not.
-//
-// Consecutive destroyed symbols are assumed to share an interleaver block,
-// which is the common case rather than the certain one: a burst straddling a
-// block boundary would put one bit into each of two blocks and survive. Block
-// alignment is not tracked here, and the assumption errs towards the packet
-// being lost - the opposite of this simulator's usual direction, deliberately.
-func survivesCorruption(damagedSymbols float64, cr int) (repaired int, ok bool) {
-	switch {
-	case damagedSymbols <= 0:
-		return 0, true
-	case damagedSymbols > 1:
-		return 0, false
-	case cr >= 3: // 4/7 and 4/8 correct one bit per codeword
-		return 1, true
-	default: // 4/5 is a bare checksum, 4/6 only detects
-		return 0, false
-	}
 }
 
 func minU32(a, b uint32) uint32 {

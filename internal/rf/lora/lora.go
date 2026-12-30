@@ -239,6 +239,41 @@ func SymbolCount(p Params, payloadLen int) (int, error) {
 	return 8 + blocks*(p.CR+4), nil
 }
 
+// LostNibbles is which nibbles of one block of a frame that length come out
+// wrong when some of its symbols do. The first block is 0 and starts with the
+// header. wrong is each such symbol's place in the block, against which of its
+// bits are flipped. Padding is left out.
+//
+// The code is linear, so decoding the errors alone gives the errors that are
+// left. Symbols past the fourth are parity: losing one alone costs nothing.
+func (p Params) LostNibbles(block, payloadLen int, wrong map[int]uint64) []bool {
+	nibbles := payloadLen * 2
+	if !p.Implicit {
+		nibbles += headerNibbleCount
+	}
+	if p.CRC {
+		nibbles += 4
+	}
+	cr, ppm := 4, p.headerPPM()
+	if block > 0 {
+		nibbles -= ppm
+		cr, ppm = p.CR, p.dataPPM()
+		nibbles -= (block - 1) * ppm
+	}
+	errs := make([]int, ppm)
+	for c, bits := range wrong {
+		for r := range ppm {
+			errs[(r+c)%ppm] |= int(bits>>uint(r)&1) << uint(c)
+		}
+	}
+	out := make([]bool, max(0, min(nibbles, ppm)))
+	for i := range out {
+		left, _, _ := hammingDecode(errs[i], cr)
+		out[i] = left != 0
+	}
+	return out
+}
+
 func bytesToNibbles(b []byte) []byte {
 	out := make([]byte, 0, len(b)*2)
 	for _, v := range b {

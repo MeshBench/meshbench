@@ -51,6 +51,9 @@ func (p Philox) NormalAt(counter uint64) float64 {
 	return a
 }
 
+// BitsAt is 64 random bits for one counter.
+func (p Philox) BitsAt(counter uint64) uint64 { return p.uint64At(counter) }
+
 // UniformAt is a uniform draw in [0,1) for one counter.
 func (p Philox) UniformAt(counter uint64) float64 {
 	return float64(p.uint64At(counter)>>11) / float64(uint64(1)<<53)
