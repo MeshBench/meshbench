@@ -25,7 +25,7 @@ MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
 the chip and the processor did; the chip model at virtual-sx1262 v1.9.0 and
-Espressif's QEMU fork at -36.
+Espressif's QEMU fork at -37.
 
 ### Added
 - **Flash wear**, on an emulated board's Device page: how much of each chip's rated
@@ -403,8 +403,8 @@ Espressif's QEMU fork at -36.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
-- Flash on nRF52840 boards takes as long to erase and write as it does on the
-  chip, and so does the external flash on the SenseCAP Solar P1 and XIAO
+- **Flash takes as long to erase and write as it does on the chip**, on nRF52840
+  and ESP32 boards and on the external flash of the SenseCAP Solar P1 and XIAO
   nRF52840. A companion saving a long contact list now stops listening while it
   does, as a real one does.
 - **An nRF52840 board that uses a memory address its chip does not have crashes**, as
