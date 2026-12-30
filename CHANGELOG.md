@@ -1145,6 +1145,10 @@ Espressif's QEMU fork at -36.
 
 ### Fixed
 
+- Flash on nRF52840 boards takes as long to erase and write as it does on the
+  chip, and so does the external flash on the SenseCAP Solar P1 and XIAO
+  nRF52840. A companion saving a long contact list now stops listening while it
+  does, as a real one does.
 - On Windows, a new bench made straight after another could be left with one
   of its parts in the run and all of them drawn, and Play then named the rest
   as missing. A stopped node's logs stayed open, so a part of the same name
