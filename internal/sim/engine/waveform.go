@@ -349,9 +349,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		return res
 	}
 	res.synced = true
-	if sync.CFOBins != 0 {
-		dsp.CorrectCFO(observed, txPHY.sf, sync.CFOBins)
-	}
+	sync.Correct(observed, txPHY.sf)
 	d := dsp.Demodulator{SF: txPHY.sf}
 	n := dsp.SamplesPerSymbol(txPHY.sf)
 	scratch := make([]complex128, n)
@@ -371,7 +369,7 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 	r wfResult, txPHY phy) {
 	rec := capture.Reception{
 		PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
-		RSSIdBm: dsp.ReportRSSIdBm(c.rxDBm), SNRdB: r.snrdB, Offered: true,
+		RSSIdBm: dsp.ReportRSSIdBm(c.rxDBm + e.echoGainDB(src, dst, txPHY, t.startMs)), SNRdB: r.snrdB, Offered: true,
 		Demod: r.stats.HeaderOK, CRCOK: r.stats.CRCOK,
 	}
 	if !r.stats.CRCOK && e.refuses(dst, txPHY) {

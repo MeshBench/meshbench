@@ -7,7 +7,7 @@ import (
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
 )
 
-func frameInNoise(t *testing.T, sf, offsetSamples, cfoBins int, snrDB float64) ([]complex128, dsp.FrameLayout, int) {
+func frameInNoise(t *testing.T, sf, offsetSamples int, cfoBins, snrDB float64) ([]complex128, dsp.FrameLayout, int) {
 	t.Helper()
 	a, b := dsp.StandardSync(sf)
 	layout := dsp.FrameLayout{SF: sf, Preamble: 16, SyncA: a, SyncB: b}
@@ -19,7 +19,7 @@ func frameInNoise(t *testing.T, sf, offsetSamples, cfoBins int, snrDB float64) (
 
 	if cfoBins != 0 {
 		n := dsp.SamplesPerSymbol(sf)
-		step := 2 * math.Pi * float64(cfoBins) / float64(n)
+		step := 2 * math.Pi * cfoBins / float64(n)
 		for i := range frame {
 			s, c := math.Sincos(step * float64(i))
 			frame[i] *= complex(c, s)
@@ -59,7 +59,7 @@ func TestDetectFindsAnUnalignedFrame(t *testing.T) {
 // downchirps are the second equation that separates the two.
 func TestDetectSeparatesCFOFromTiming(t *testing.T) {
 	for _, cfo := range []int{-3, -1, 1, 4} {
-		buf, layout, trueStart := frameInNoise(t, 9, 300, cfo, 20)
+		buf, layout, trueStart := frameInNoise(t, 9, 300, float64(cfo), 20)
 		s, ok := dsp.Detect(buf, layout)
 		if !ok {
 			t.Fatalf("cfo %d: no frame found", cfo)
@@ -87,12 +87,12 @@ func TestDetectRefusesPureNoise(t *testing.T) {
 // enough to hand to the demodulator, not merely to report.
 func TestCorrectCFORestoresTheSymbols(t *testing.T) {
 	sf, cfo := 8, 3
-	buf, layout, _ := frameInNoise(t, sf, 512, cfo, 25)
+	buf, layout, _ := frameInNoise(t, sf, 512, float64(cfo), 25)
 	s, ok := dsp.Detect(buf, layout)
 	if !ok {
 		t.Fatal("no lock")
 	}
-	dsp.CorrectCFO(buf, sf, s.CFOBins)
+	s.Correct(buf, sf)
 	d := dsp.Demodulator{SF: sf}
 	n := dsp.SamplesPerSymbol(sf)
 	for i := 0; i < 24; i++ {
@@ -124,5 +124,25 @@ func TestCADBusy(t *testing.T) {
 	dsp.Philox{Seed: 78}.AddAWGN(chirp, noise, 0)
 	if !dsp.CADBusy(chirp, sf) {
 		t.Fatal("CAD missed a preamble at the demodulation floor")
+	}
+}
+
+// A crystal is never out by a whole number of bins. What is left over spreads
+// every symbol across two of them unless it is measured and taken out too.
+func TestAFractionOfABinIsTakenOut(t *testing.T) {
+	const sf = 10
+	for _, off := range []float64{0, 0.25, 0.48, 20.48, -20.5, 102.4} {
+		buf, layout, trueStart := frameInNoise(t, sf, 300, off, -11)
+		s, ok := dsp.Detect(buf, layout)
+		if !ok {
+			t.Errorf("%.2f bins out: no lock", off)
+			continue
+		}
+		if s.DataStart != trueStart {
+			t.Errorf("%.2f bins out: data start off by %d samples", off, s.DataStart-trueStart)
+		}
+		if got := float64(s.CFOBins) + s.CFOFraction; math.Abs(got-off) > 0.05 {
+			t.Errorf("%.2f bins out: measured %.2f", off, got)
+		}
 	}
 }

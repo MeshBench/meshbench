@@ -363,6 +363,12 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Crystal error costs nothing, as on a real radio.** With it switched on,
+  waveform mode lost up to 4 dB, and at some offsets SF10 could not lock onto a
+  strong signal
+- **An echo is the same in both directions.** A link with one switched on faded
+  differently each way
+- **Echo, fading and receiver loss work in calculated mode**, which ignored them
 - **Firmware measures the noise that is really there.** Its noise floor and its
   interference threshold read the chip's idea of a quiet channel, or the last
   packet's strength, whatever was around it. They now read the power in the

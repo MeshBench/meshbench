@@ -138,9 +138,7 @@ func decodesThrough(t *testing.T, want, interferer []byte, p phy,
 	if !locked {
 		return false
 	}
-	if sync.CFOBins != 0 {
-		dsp.CorrectCFO(sum, p.sf, sync.CFOBins)
-	}
+	sync.Correct(sum, p.sf)
 	d := dsp.Demodulator{SF: p.sf}
 	n := dsp.SamplesPerSymbol(p.sf)
 	scratch := make([]complex128, n)

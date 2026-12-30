@@ -103,8 +103,10 @@ func downchirpFor(sf int) []complex128 {
 type Sync struct {
 	// DataStart is the sample index of the first data symbol.
 	DataStart int
-	// CFOBins is the integer carrier-frequency offset, in FFT bins.
-	CFOBins int
+	// CFOBins is the integer carrier-frequency offset, in FFT bins, and
+	// CFOFraction what is left over, from -0.5 to 0.5.
+	CFOBins     int
+	CFOFraction float64
 	// PreambleConfidence is the dechirped peak-to-second-peak ratio at lock -
 	// the demodulator's own confidence measure, kept as telemetry.
 	PreambleConfidence float64
@@ -162,6 +164,10 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	if foundAt < 0 {
 		return Sync{}, 0, false
 	}
+
+	fraction := cfoFraction(iq[foundAt:foundAt+need*n], sf)
+	iq = slices.Clone(iq)
+	CorrectCFO(iq, sf, fraction)
 
 	// The preamble's own bin is cfo+sto folded together; the SFD separates
 	// them. Search forward for the downchirps: dechirping a downchirp with
@@ -225,7 +231,7 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 			// candidate the same concentration and decides nothing.
 			corrected := make([]complex128, n)
 			copy(corrected, win)
-			CorrectCFO(corrected, sf, cfo)
+			CorrectCFO(corrected, sf, float64(cfo))
 			win = corrected
 		}
 		_, conf := d2.DemodulateSymbolInto(scratch, win)
@@ -249,7 +255,7 @@ func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int
 	for _, c := range cands {
 		start, cfo := alignTo(iq, sf, c, cfo)
 		if syncMatches(iq, layout, start, cfo) {
-			return Sync{DataStart: start, CFOBins: cfo, PreambleConfidence: confAtLock}, 0, true
+			return Sync{DataStart: start, CFOBins: cfo, CFOFraction: fraction, PreambleConfidence: confAtLock}, 0, true
 		}
 	}
 	return Sync{}, sfdStart + n, false
@@ -298,7 +304,7 @@ func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bo
 	win, spectrum := make([]complex128, n), make([]complex128, n)
 	for i, want := range [2]int{layout.SyncA, layout.SyncB} {
 		copy(win, iq[at+i*n:at+(i+1)*n])
-		CorrectCFO(win, layout.SF, cfoBins)
+		CorrectCFO(win, layout.SF, float64(cfoBins))
 		d.DemodulateSymbolInto(spectrum, win)
 		best, got := -1.0, 0
 		for v := 0; v < 16*syncStep; v += syncStep {
@@ -316,17 +322,39 @@ func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bo
 	return true
 }
 
-// CorrectCFO removes an integer-bin frequency offset in place.
-func CorrectCFO(iq []complex128, sf, cfoBins int) {
-	if cfoBins == 0 {
+// Correct removes the frequency offset a detection measured, in place.
+func (s Sync) Correct(iq []complex128, sf int) {
+	CorrectCFO(iq, sf, float64(s.CFOBins)+s.CFOFraction)
+}
+
+// CorrectCFO removes a frequency offset, in FFT bins, in place.
+func CorrectCFO(iq []complex128, sf int, bins float64) {
+	if bins == 0 {
 		return
 	}
-	n := SamplesPerSymbol(sf)
-	step := -2 * math.Pi * float64(cfoBins) / float64(n)
+	step := -2 * math.Pi * bins / float64(SamplesPerSymbol(sf))
 	for i := range iq {
 		s, c := math.Sincos(step * float64(i))
 		iq[i] *= complex(c, s)
 	}
+}
+
+// cfoFraction measures the part of a frequency offset smaller than a bin. A
+// preamble repeats every symbol, so its peak turns by exactly that fraction of
+// a circle from one to the next, wherever the windows fall.
+func cfoFraction(preamble []complex128, sf int) float64 {
+	n := SamplesPerSymbol(sf)
+	d := Demodulator{SF: sf}
+	last, cur, sum := make([]complex128, n), make([]complex128, n), complex(0, 0)
+	d.DemodulateSymbolInto(last, preamble)
+	for at := n; at+n <= len(preamble); at += n {
+		peak, _ := d.DemodulateSymbolInto(cur, preamble[at:at+n])
+		for _, bin := range [3]int{(peak + n - 1) % n, peak, (peak + 1) % n} {
+			sum += cur[bin] * cmplx.Conj(last[bin])
+		}
+		last, cur = cur, last
+	}
+	return cmplx.Phase(sum) / (2 * math.Pi)
 }
 
 // signedBin folds a bin index into the signed range around zero.

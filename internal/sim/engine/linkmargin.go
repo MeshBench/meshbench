@@ -66,7 +66,7 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if !ok {
 				continue
 			}
-			noiseDBm := e.noiseAt(to, dst, txPHY.bandwidthHz)
+			noiseDBm := e.applyImplementationLoss(e.noiseAt(to, dst, txPHY.bandwidthHz))
 			rxDBm := e.rxPowerDBm(nodes, from, to, loss)
 			out = append(out, LinkMargin{
 				From: from, To: to,

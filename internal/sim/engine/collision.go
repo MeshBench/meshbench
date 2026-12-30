@@ -114,7 +114,7 @@ func (e *Engine) uncapturedSpans(rx int, t transmission, wantedDBm float64,
 		if !ok {
 			continue
 		}
-		otherDBm := e.rxPowerDBm(nodes, other.from, rx, loss) - less
+		otherDBm := e.arrivesDBm(nodes, other, rx, loss) - less
 		if wantedDBm-otherDBm >= captureThresholdDB {
 			// Captured: the interferer is present, and irrelevant.
 			continue

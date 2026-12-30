@@ -34,7 +34,7 @@ func (e *Engine) channelLevel(i int, nodes []*Node, air []transmission) float64 
 			continue
 		}
 		if loss, ok := e.pathLoss(t.from, i); ok {
-			level = addDBm(level, e.rxPowerDBm(nodes, t.from, i, loss)-into)
+			level = addDBm(level, e.arrivesDBm(nodes, t, i, loss)-into)
 		}
 	}
 	return level

@@ -21,7 +21,8 @@ into every result:
 **Calculated** (the default): reception is a link-budget SNR against a curve
 measured from waveform mode (§2.2). Fast, and the mode every large scenario
 should use. Capture, partial overlap and what the coding can repair are rules
-here (§2.3), and none of the optional effects in §1.1 and §1.2 reach it.
+here (§2.3). Of the optional effects, an echo, fading and receiver loss reach it,
+and a receiver clipping does not.
 
 **Waveform**: the channel synthesises IQ, every concurrent transmission
 lands in the receiver's window at its true offset, and the verdict is the
@@ -58,21 +59,21 @@ looks fine.
 **Direction of error: optimistic.** This is the one to say out loud to anyone
 planning from a result.
 
-Waveform mode can add one reflection to every path, and make it fade, from
-Configuration. It is off by default and has no effect in calculated mode. Fixing
+Either mode can add one reflection to every path, and make it fade, from
+Configuration. It is off by default, and the same in both directions. Fixing
 it properly means a tapped-delay-line channel with a fading process per tap.
 
-### 1.2 No frequency error unless you ask for it
+### 1.2 Crystals do not drift
 
-Every crystal is perfect by default. Waveform mode can give each node its own
-fixed error, from Configuration; calculated mode cannot, and neither has drift.
-A real SX1262 runs on a crystal
-with a few ppm of error, which at 869 MHz is several kHz — a non-trivial
-fraction of a 125 kHz channel — plus drift with temperature over a day.
+Waveform mode can give each node's crystal a fixed error, from Configuration. A
+receiver measures it from the preamble and takes it out, so it costs nothing, as
+the SX1262 datasheet says of anything up to a quarter of the bandwidth. The
+calculated path therefore has nothing to model.
 
-**Consequence.** Carrier frequency offset degrades real sensitivity, and it is
-part of why two overlapping transmissions behave the way they do. Our capture
-effect emerges from amplitude alone, so near-far cases are cleaner than reality.
+Neither mode has drift during a packet, which the datasheet limits for long
+frames at SF11 and SF12, or a receiver giving up past a quarter of the bandwidth:
+15.6 kHz at 62.5 kHz, which two cheap crystals 9 ppm out in opposite directions
+would reach.
 
 **Direction of error: optimistic.**
 

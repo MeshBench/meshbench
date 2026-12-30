@@ -80,7 +80,7 @@ func (e *Engine) detects(nodes []*Node, t transmission, i int) bool {
 	if !ok {
 		return false
 	}
-	rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-	noiseDBm := e.noiseAt(i, dst, txPHY.bandwidthHz)
+	rxDBm := e.arrivesDBm(nodes, t, i, loss)
+	noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, txPHY.bandwidthHz))
 	return rxDBm-noiseDBm >= dsp.PreambleSNRdB(txPHY.sf)
 }

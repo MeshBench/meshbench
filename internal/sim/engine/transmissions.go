@@ -190,7 +190,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				continue
 			}
 		}
-		noiseDBm := e.noiseAt(i, dst, txPHY.bandwidthHz)
+		noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, txPHY.bandwidthHz))
 
 		loss, ok := e.pathLoss(t.from, i)
 		if !ok {
@@ -201,7 +201,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			continue
 		}
 
-		rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
+		rxDBm := e.arrivesDBm(nodes, t, i, loss)
 		// Seeded per packet and receiver, so runs repeat and seeds differ.
 		required, lockable := neededSNRdB(txPHY, len(t.frame),
 			dsp.Philox{Seed: e.Config.Seed}.NormalAt(t.packetID*0x9E3779B97F4A7C15+uint64(i)))
@@ -228,7 +228,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			if !ok {
 				continue
 			}
-			p := e.rxPowerDBm(nodes, other.from, i, ol) - less
+			p := e.arrivesDBm(nodes, other, i, ol) - less
 			interferenceDBm = addDBm(interferenceDBm, p)
 		}
 
