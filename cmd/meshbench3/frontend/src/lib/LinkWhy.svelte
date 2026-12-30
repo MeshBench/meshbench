@@ -94,7 +94,7 @@
   {#if !given}<GroundSays />{/if}
   <p class="plain">{why.verdict}</p>{@render margins()}{#if !given}{@render drawing()}{/if}{@render ways()}
   {#each why.directions ?? [] as d}<details><summary>{d.from} to {d.to}, term by term</summary><dl class="kv">{#each d.terms as t}<dt>{t.name}</dt><dd>{db(t.db)}</dd>{/each}</dl></details>{/each}
-  <p class="note tell">Spare signal above what the far end needs to decode; below 0 it can't. Worked out on {why.assumed}, a best case.</p>
+  <p class="note tell">Spare signal above what the far end needs to decode; below 0 it can't. Worked out on {why.assumed}, An estimate.</p>
 {/if}
 
 <style>

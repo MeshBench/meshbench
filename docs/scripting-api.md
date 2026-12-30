@@ -630,10 +630,9 @@ wb.radio.presets                     # 20 community presets
 wb.radio.apply("EU/UK (Narrow)", node=None)
 ```
 
-**The simulator is kinder than the air.** With every realism switch at zero
-there is no multipath, no body loss and no oscillator error, and the measured
-biases are nearly all in one direction — which is what makes a result usable:
-treat it as a best case. Every one of these settings lands in `Provenance`, so
+**Every result is an estimate.** With every realism switch at zero there is no
+multipath, no body loss and no oscillator error, and one figure stands in for
+trees and buildings, so a single link can come out too strong or too weak. Every one of these settings lands in `Provenance`, so
 a number a script prints carries the model it came from.
 
 Changing a preset changes the frequency, which invalidates the cached path

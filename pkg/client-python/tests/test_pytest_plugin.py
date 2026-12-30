@@ -84,4 +84,4 @@ def test_a_failure_carries_the_provenance(pytester: pytest.Pytester):
         f"--meshbench-binary={os.environ.get('MESHBENCH_BINARY', 'meshbench')}",
     )
     result.assert_outcomes(failed=1)
-    result.stdout.fnmatch_lines(["*best case*"])
+    result.stdout.fnmatch_lines(["*an estimate*"])

@@ -119,9 +119,9 @@ func usage() {
 		fmt.Fprintf(os.Stderr, "  %-10s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintln(os.Stderr, "\nEvery command takes -h for its own flags.")
-	fmt.Fprintln(os.Stderr, "\nResults are a BEST CASE. The model has no multipath, bare-earth terrain and")
-	fmt.Fprintln(os.Stderr, "an idealised demodulator; see docs/shortcomings.md. If it says a link will not")
-	fmt.Fprintln(os.Stderr, "work, believe it. If it says a link works marginally, go and measure.")
+	fmt.Fprintln(os.Stderr, "\nResults are ESTIMATES. The model has no multipath, and one figure stands in for")
+	fmt.Fprintln(os.Stderr, "trees and buildings, so a single link can come out too strong or too weak. Trust a")
+	fmt.Fprintln(os.Stderr, "comparison more than either number in it; see docs/shortcomings.md.")
 }
 
 // terrainFlags adds the elevation options every geographic command needs, and

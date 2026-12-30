@@ -467,7 +467,7 @@ def test_scheduling_and_asserting(wb):
     assert len(report.failures) == 1
     assert report.failures[0].kind
     # And the caveats travel with the verdict.
-    assert "best case" in str(report)
+    assert "an estimate" in str(report)
 
 
 def test_a_suppressed_count_is_none_unless_the_chip_kept_one():
@@ -499,7 +499,7 @@ def test_junit_carries_the_provenance(tmp_path):
     path = tmp_path / "results.xml"
     report.write_junit(str(path))
     body = path.read_text()
-    for want in ("best case", "waveform", "at most 12", 'failures="1"'):
+    for want in ("an estimate", "waveform", "at most 12", 'failures="1"'):
         assert want in body
 
 
@@ -671,7 +671,7 @@ def test_provenance_says_what_the_numbers_were_measured_under(wb):
     p = wb.provenance()
     assert p.rf_mode
     # The sentence is the point: it is what gets printed above a result.
-    assert "best case" in str(p)
+    assert "an estimate" in str(p)
 
 
 def test_the_escape_hatch_is_usable(wb):

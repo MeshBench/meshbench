@@ -28,7 +28,7 @@ export class Provenance {
     const fit = this.calibrated
       ? "excess loss fitted to real receptions"
       : "default excess loss";
-    return `MeshBench: ${this.rfMode} reception, ${fit} - a best case; ` +
+    return `MeshBench: ${this.rfMode} reception, ${fit} - an estimate; ` +
       "no multipath, no body loss, no oscillator error";
   }
 }

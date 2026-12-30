@@ -58,9 +58,10 @@ Network operators use it to plan sites, firmware developers to A/B their
 branches on hundreds of nodes, and app developers to test against a mesh
 that speaks the real companion protocol.
 
-**Every result is a best case.** The model is kinder than the air: no
-multipath, no oscillator error, no body loss. If it says a link will not
-work, believe it; if it says a link works marginally, go and measure.
+**Every result is an estimate.** There is no multipath and no body loss, and one
+figure stands in for trees and buildings, so a single link can come out too
+strong or too weak. Trust a comparison more than either number in it, and
+measure a link that matters.
 [`docs/shortcomings.md`](docs/shortcomings.md) is the maintained account of
 what is not modelled, and it is stated in the interface on every result.
 

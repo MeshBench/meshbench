@@ -54,7 +54,7 @@
     <div class="bar"><i style:width="{busy.total ? (100 * busy.done) / busy.total : 30}%"></i></div><span class="n">{busy.what}{busy.total ? ` · ${busy.done} of ${busy.total}` : ''}</span>
     <div class="btns"><Act icon="stop" word="Stop" tip="Leaves the map as it was." verb="job.cancel" onclick={stop} /></div>
   {:else}
-    <div class="btns"><Act icon="coverage" word="Draw" pri tip="Draws it on the map: a best case, with no multipath{D.view?.ground === 'terrain' ? '' : ', and bare earth where the ground is not downloaded'}." verb={ask === 'node' ? 'coverage.compute' : ask === 'all' ? 'coverage.map' : 'coverage.start'} onclick={go} />
+    <div class="btns"><Act icon="coverage" word="Draw" pri tip="Draws it on the map: an estimate, with no multipath{D.view?.ground === 'terrain' ? '' : ', and bare earth where the ground is not downloaded'}." verb={ask === 'node' ? 'coverage.compute' : ask === 'all' ? 'coverage.map' : 'coverage.start'} onclick={go} />
       {#if ask !== 'node'}<Act icon="stats" word="Add up" tip="The picture on the map as three numbers." verb="coverage.totals" onclick={addUp} />{/if}</div>
   {/if}
   <Prop name="Buildings"><CountBuildings /></Prop>
