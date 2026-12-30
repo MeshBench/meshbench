@@ -37,7 +37,7 @@ func (s *Sim) startFirmware(st *state.Store, seed uint64) {
 	// to attach to anything.
 	eng, nodes := s.eng, s.nodes
 	eng.BootSpreadMs = uint32(s.provisioning().StaggerMs)
-	s.startedFor = weak.Make(eng)
+	s.startedFor, s.startingOnly = weak.Make(eng), nil
 	go func() {
 		ctx := context.Background()
 		// Last of all, once the flag is down: a network changed while this was
