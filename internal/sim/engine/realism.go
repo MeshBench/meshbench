@@ -4,7 +4,7 @@
 // of Configuration, and is stamped into results with the rest of the run's
 // physics. Waveform mode puts them in the samples. The calculated path takes
 // echoes, fading and receiver loss as decibels; crystal error costs a real
-// receiver nothing, and clipping it does not model.
+// receiver nothing until it is too far off to hear, and clipping it does not model.
 package engine
 
 import (
@@ -53,16 +53,15 @@ func oscOffsetPPM(name string, worstPPM float64) float64 {
 	return (u*2 - 1) * worstPPM
 }
 
-// phaseStepFor is the baseband rotation per sample that a transmitter and
-// receiver pair's oscillator disagreement produces.
-func (e *Engine) phaseStepFor(txNode, rxNode *Node, txPHY phy) float64 {
+// crystalOffsetHz is how far apart a transmitter and a receiver are because
+// their crystals disagree.
+func (e *Engine) crystalOffsetHz(txNode, rxNode *Node) float64 {
 	ppm := e.Config.Realism.OscillatorPPM
 	if ppm == 0 {
 		return 0
 	}
 	dppm := oscOffsetPPM(txNode.specRef().Name, ppm) - oscOffsetPPM(rxNode.specRef().Name, ppm)
-	offsetHz := txPHY.freqMHz * 1e6 * dppm / 1e6
-	return 2 * math.Pi * offsetHz / txPHY.bandwidthHz
+	return e.phyAt(txNode).freqMHz * dppm
 }
 
 // echo is the one reflection multipath adds for a pair: how far behind the

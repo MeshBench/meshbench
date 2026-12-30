@@ -182,12 +182,12 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		// able to watch a channel your own nodes are not on is the point of
 		// having one.
 		rxPHY := e.phyAt(dst)
-		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
+		if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, src) {
 			e.notOffered(t, src, dst, fmt.Sprintf(
 				"tuned elsewhere: it is on %.3f MHz SF%d BW%.0f CR4/%d and this is "+
-					"%.3f MHz SF%d BW%.0f CR4/%d",
+					"%.3f MHz SF%d BW%.0f CR4/%d, %.1f kHz apart",
 				rxPHY.freqMHz, rxPHY.sf, rxPHY.bandwidthHz, rxPHY.codingRate+4,
-				txPHY.freqMHz, txPHY.sf, txPHY.bandwidthHz, txPHY.codingRate+4))
+				txPHY.freqMHz, txPHY.sf, txPHY.bandwidthHz, txPHY.codingRate+4, math.Abs(e.offsetHz(src, dst))/1000))
 			continue
 		}
 		// The hybrid: a receiver flagged TrueRF gets the waveform judge even

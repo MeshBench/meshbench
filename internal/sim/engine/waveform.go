@@ -152,6 +152,11 @@ func (e *Engine) prepareWaveform(t transmission, concurrent []transmission,
 	}
 	e.fillCache(cache, concurrent, nodes, txPHY)
 	d.cands, d.deaf = e.waveformCandidates(t, concurrent, nodes, txPHY)
+	for _, c := range d.cands {
+		if on := txPHY.at(e.listensOn(nodes[c.i], txPHY).freqMHz); !on.sameTuning(txPHY) {
+			e.fillCache(cache, concurrent, nodes, on)
+		}
+	}
 	d.results = make(map[int]wfResult, len(d.cands))
 	return d
 }
@@ -236,8 +241,7 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 		if e.IsKeptDown(dst.specRef().Name) {
 			continue
 		}
-		rxPHY := e.phyAt(dst)
-		if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(rxPHY) {
+		if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, nodes[t.from]) {
 			continue
 		}
 		loss, ok := e.pathLoss(t.from, i)
@@ -288,9 +292,11 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	cache modCache, seed uint64) wfResult {
 
 	window := len(txSamples)
+	rxPHY := e.listensOn(nodes[c.i], txPHY)
+	on := txPHY.at(rxPHY.freqMHz)
 	wanted := channel.Transmission{
 		Node: nodes[t.from].specRef().Name, Samples: txSamples, GainDB: c.rxDBm,
-		PhaseStepRad: e.phaseStepFor(nodes[t.from], nodes[c.i], txPHY),
+		PhaseStepRad: 2 * math.Pi * ((txPHY.freqMHz-on.freqMHz)*1e6 + e.crystalOffsetHz(nodes[t.from], nodes[c.i])) / on.bandwidthHz,
 	}
 	txs := []channel.Transmission{wanted}
 	if echo, has := e.echoFor(wanted, nodes[t.from].specRef().Name,
@@ -305,7 +311,7 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 		if other.endMs <= t.startMs || other.startMs >= t.endMs {
 			continue
 		}
-		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, txPHY, cache)
+		ints := e.rxTransmissions(other, c.i, float64(t.startMs), nodes, on, cache)
 		for _, in := range ints {
 			if in.GainDB > interfererDBm {
 				interfererDBm = in.GainDB
@@ -339,10 +345,6 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	//
 	// It listens with its own preamble and sync word. A lock anywhere but on
 	// this frame is another frame's, which is judged in its own window.
-	rxPHY := txPHY
-	if nodes[c.i].specRef().Kind != scenario.SDRObserver {
-		rxPHY = e.phyAt(nodes[c.i])
-	}
 	mirror(observed, rxPHY)
 	sync, locked := dsp.Detect(observed, frameLayout(rxPHY))
 	off := sync.DataStart - frameLayout(txPHY).DataStart()
