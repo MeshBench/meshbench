@@ -23,6 +23,7 @@ func (s *Sim) leaveResults(w *state.World) {
 	w.Coverage, w.Waterfall, w.WaterfallNote = nil, nil, ""
 	w.Budgets, w.LinkProfile = nil, nil
 	w.Routes, w.RouteSearch = nil, state.RouteSearch{}
+	s.traffic = networkTraffic{gen: s.traffic.gen + 1}
 	w.Residuals, w.Energy, w.Results = nil, nil, nil
 	s.listened = nil
 }

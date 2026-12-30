@@ -86,6 +86,7 @@ func (s *Sim) step(w *state.World) {
 	s.fireDueSends(w)
 	s.fireDueInputs(w)
 	s.fireDueFrames(w)
+	s.fireTraffic()
 	for _, f := range s.stepHooks {
 		f(w)
 	}

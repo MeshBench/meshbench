@@ -393,6 +393,7 @@ func Register(st *state.Store, s *Sim) {
 	registerUSBBlankVerbs(st, s)
 	registerRadioVerbs(st, s)
 	registerReplayVerbs(st, s)
+	registerTrafficVerbs(st, s)
 	registerRunAndPlanVerbs(st, s)
 	registerImportFeedVerbs(st, s)
 	registerNodeFirmwareVerbs(st, s)

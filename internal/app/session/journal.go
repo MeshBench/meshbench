@@ -31,7 +31,7 @@ var journalPolls = []string{
 	"replay.observers", "view.list", "ui.said", "nodes.scores", "firmware.shelf",
 	"firmware.watching", "firmware.inspect", "firmware.pick", "firmware.build_result",
 	"companion.raw_reply", "link.pair", "node.bootloader", "node.provisioning",
-	"panels.list", "replay.source", "replay.status", "session.describe",
+	"panels.list", "replay.source", "replay.status", "traffic.status", "session.describe",
 }
 
 // journalReads are the verbs that read when called with nothing but which
