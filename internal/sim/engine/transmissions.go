@@ -220,8 +220,8 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 				continue
 			}
 			// Another channel's energy counts for what gets into this one.
-			less, collides := asInterference(e.phyAt(nodes[other.from]), txPHY)
-			if !collides && !spoils(t, span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}, txPHY) {
+			less, _ := asInterference(e.phyAt(nodes[other.from]), txPHY)
+			if !spoils(t, span{max(other.startMs, t.startMs), min(other.endMs, t.endMs)}, txPHY) {
 				continue
 			}
 			ol, ok := e.pathLoss(other.from, i)

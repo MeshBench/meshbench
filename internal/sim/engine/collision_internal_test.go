@@ -99,18 +99,9 @@ func TestCaptureThresholdMatchesTheDemodulator(t *testing.T) {
 		"the calculated path requires %d dB, as real hardware does",
 		measured, len(offsets), captureThresholdDB)
 
-	// Our chain captures from far less of a lead than a real radio needs, and
-	// that is the expected answer rather than a failure: it has no oscillator
-	// error, no AGC transient and no quantisation, so two clean tones in an FFT
-	// are separated by whichever is larger. Six decibels is the hardware
-	// figure, and the calculated path deliberately uses the hardware one - a
-	// simulator that captured as easily as its own idealised DSP would let a
-	// packet survive collisions that kill it on the bench.
-	//
-	// So the guard is the relationship, not the value. The constant must stay
-	// conservative: if the receive chain ever needs *more* lead than real
-	// hardware, the calculated path is the optimistic one and this stops being
-	// a safe assumption.
+	// Our chain has no oscillator error and no quantisation, so it needs less
+	// of a lead than a real radio. The constant is the radio's, and has to stay
+	// above ours.
 	if measured > float64(captureThresholdDB) {
 		t.Fatalf("our receive chain needs %.1f dB of lead to capture but the "+
 			"calculated path assumes %d dB is enough: the fast twin is now more "+
