@@ -24,8 +24,8 @@ had changed in them - which is the gap this file exists to close.
 MeshBench 3, the redesigned interface, over the same session the workbench and
 headless mode drive; emulated boards treated as hardware, with Bluetooth,
 Wi-Fi, virtual USB, blank boards for web flashers and power measured from what
-the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
-Espressif's QEMU fork at -35.
+the chip and the processor did; the chip model at virtual-sx1262 v1.9.0 and
+Espressif's QEMU fork at -36.
 
 ### Added
 - **Spread of starts**, in Boot settings: the time node starts are spread over
@@ -328,6 +328,10 @@ Espressif's QEMU fork at -35.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **The emulators carry a newer chip model** (virtual-sx1262 v1.9.0, QEMU -36).
+  A board's firmware reads the noise around it, and an ESP32 board is told how
+  strong each packet was and when one failed. Native builds of MeshCore 1.19.0
+  have it too: delete one on the Firmware page and download it again
 - **`provisioning.set` refuses `advert_hops`**, which sent a command MeshCore does not
   have. `flood_max_advert` is the limit it has
 - **Results are called an estimate, not a best case.** The excess loss that stands

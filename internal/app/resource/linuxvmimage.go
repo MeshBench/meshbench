@@ -76,10 +76,10 @@ var linuxVMParts = []vmPart{{
 // linuxVMPreload is the chip model's Linux release, for the one file the
 // image takes from it.
 var linuxVMPreload = vmPart{
-	Name:   "virtual-sx1262 v1.8.1",
-	URL:    "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.8.1/virtual-sx1262-linux-amd64.tar.gz",
-	SHA256: "548b42f7fdb4de9389b775837c0b4d361d0e1e4cf7ff02494a09b4651a43e56a",
-	Bytes:  84047,
+	Name:   "virtual-sx1262 v1.9.0",
+	URL:    "https://github.com/MeshBench/virtual-sx1262/releases/download/v1.9.0/virtual-sx1262-linux-amd64.tar.gz",
+	SHA256: "7c654a7c5a7031aaea00aa40f2f079af90f9bae876ee25668faa1b584101e85e",
+	Bytes:  85210,
 	Files: map[string]string{
 		"virtual-sx1262-linux-amd64/lib/libmeshbench-preload.so": linuxvm.GuestPreload,
 	},
