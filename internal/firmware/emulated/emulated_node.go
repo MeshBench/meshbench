@@ -79,6 +79,10 @@ type EmulatedNode struct {
 	// QSPI is the board's external flash, or nil on a board without one.
 	QSPI *QSPIFlash
 
+	faults busFaults
+	// wearAtStart is each chip's busiest count as the board was switched on.
+	wearAtStart map[string]uint32
+
 	NodeName string
 	// BoardName and Position join the name and the run's seed in deciding this
 	// radio's noise, and through that the identity the firmware generates.
@@ -351,6 +355,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		"MESHBENCH_POWER_CUT="+e.cutPath())
 	e.forgetCut()
 
+	e.wearAtStart = e.busiest()
 	if e.Emulator == Renode {
 		e.radioEnv = append(e.radioEnv, e.renodeKeepEnv()...)
 		if err := e.startRenode(ctx, bridge); err != nil {
@@ -359,6 +364,7 @@ func (e *EmulatedNode) Start(ctx context.Context, bridge string) (err error) {
 		return nil
 	}
 
+	e.radioEnv = append(e.radioEnv, "MESHBENCH_FLASH_WEAR="+e.wearPath("flash"))
 	// Looked up here rather than beside the radio model: an nRF52 board runs
 	// under Renode and has no use for the Xtensa emulator, and asking for it
 	// first refused those boards on a machine that only has the one they need.

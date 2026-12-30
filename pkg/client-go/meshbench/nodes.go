@@ -252,13 +252,6 @@ func (n Node) Info(ctx context.Context) (NodeInfo, error) {
 func (n Node) Start(ctx context.Context) error { return n.w.Do(ctx, "node.start", n.name) }
 func (n Node) Stop(ctx context.Context) error  { return n.w.Do(ctx, "node.stop", n.name) }
 
-// CutPower takes an emulated board's power away without warning, and leaves it
-// off until Start: "now", or half way through its next "erase" or "write" of
-// flash. "never" takes back one still waiting.
-func (n Node) CutPower(ctx context.Context, when string) error {
-	return n.w.Do(ctx, "node.cut_power", map[string]any{"node": n.name, "when": when})
-}
-
 // Output is what this node printed, from one of four voices: "serial" is the
 // board's own port (a native node's standard error), "boot" is the ROM's on a
 // board whose application talks over USB, "emulator" is what QEMU or Renode

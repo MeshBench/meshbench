@@ -107,8 +107,10 @@ i @%[1]s/peripherals/NRF52840_LPCOMP.cs
 i @%[1]s/peripherals/MeshBenchSpiWires.cs
 i @%[1]s/peripherals/NRF52840_SerialBytes.cs
 i @%[1]s/peripherals/NRF52840_TWIM.cs
+i @%[1]s/peripherals/FlashWear.cs
 i @%[1]s/peripherals/PowerCut.cs
 i @%[1]s/peripherals/NRF52840_NVMC.cs
+i @%[1]s/peripherals/NRF52840_NoMemory.cs
 i @%[1]s/peripherals/NRF52840_QSPI.cs
 i @%[1]s/peripherals/CryptoCellSymmetric.cs
 i @%[1]s/peripherals/NRF52840_CryptoCell.cs
@@ -144,6 +146,7 @@ sysbus Unregister sysbus.twi0
 sysbus Unregister sysbus.twi1
 machine LoadPlatformDescription @%[1]s/twim.repl
 machine LoadPlatformDescription @%[1]s/nvmc.repl
+machine LoadPlatformDescription @%[1]s/nomemory.repl
 machine LoadPlatformDescription @%[1]s/cryptocell.repl
 machine LoadPlatformDescription @%[1]s/usbd.repl
 machine LoadPlatformDescription @%[1]s/gpiolatch.repl

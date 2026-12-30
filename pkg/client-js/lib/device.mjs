@@ -39,6 +39,13 @@ export class Device {
     return (await this._wb.call("board.screenshot", { node: this.name })) || {};
   }
 
+  /** How worn the board's flash is: for each chip in `chips`, the erases its
+   *  busiest sector has had, how many it is rated for, and the days left at
+   *  this run's pace once there is enough of a run to say. */
+  async wear() {
+    return (await this._wb.call("board.wear", { node: this.name })) || {};
+  }
+
   // ---- prodding --------------------------------------------------------
 
   /** Hold a button pin down, or release it.

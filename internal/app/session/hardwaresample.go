@@ -42,3 +42,18 @@ func (s *Sim) BoardStorage(name string) []firmware.Store {
 	}
 	return b.Storage()
 }
+
+// BoardWear is how worn the node's flash chips are, and how long the board has
+// run on its own clock, or nothing from a backend that does not count.
+func (s *Sim) BoardWear(name string) ([]firmware.Wear, uint64) {
+	en, ok := s.liveEngine().NodeByName(name)
+	if !ok || en.Firmware == nil {
+		return nil, 0
+	}
+	b, ok := en.Firmware.Backend.(interface{ Wear() []firmware.Wear })
+	if !ok {
+		return nil, 0
+	}
+	h, _ := s.HardwareSample(name)
+	return b.Wear(), uint64(h.ChipMs)
+}

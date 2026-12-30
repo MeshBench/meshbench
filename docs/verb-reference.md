@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 377 verbs: 319 a script may call and
+The store registers 378 verbs: 320 a script may call and
 58 the workbench calls on itself, which the socket refuses. Of those,
-377 say what they are for and 0 do not yet; the ones that
+378 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -1997,6 +1997,28 @@ Put a finger on the board's panel at a point, or take it off, in the panel's own
 Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
 
 **Client** `node.device.touch(x, y, down) / .tap_at(x, y)`
+
+### `board.wear`
+
+Say how worn a board's flash is: erases of its busiest sector against what the maker rates it for.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `node` | string | required, primary | the emulated node |
+
+**Answers** `node`, `chips`, `ran_s`. `chips` has one entry for each flash chip whose erases are counted: the one the firmware runs from, `flash`, and an nRF52 board's external chip, `qspi`. `busiest` is the most erases any one 4 KB sector has had and `at` where that sector starts; `rated` is how many the maker promises, 10,000 for the nRF52840's own flash and 100,000 for a separate chip. `this_run` is how many of them came since the board started, `total` every sector's erases together and `sectors` how many have been erased at all. `days_left` is how long the busiest sector would last at this run's rate, null until the board has run ten minutes of its own time or while that sector has not been erased; `ran_s` is how long it has run. Counts are kept across restarts and start again when the node is wiped. `chips` is empty for a native node and for an emulator that does not count.
+
+**Example**
+
+```json
+{"id":1,"method":"board.wear","params":{"node":"West Lomond"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `node.device.wear()`
 
 ### `connect.list`
 

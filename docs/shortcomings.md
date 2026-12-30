@@ -500,9 +500,9 @@ What is missing around them:
   typical figure for that part. A new, empty store is also quicker than one that
   has been used for months. A T114 with 350 contacts stops for about 3.6 seconds
   here when it hears one of them again; a real one measured 5.8.
-- **Reading an address that does not exist gives zero.** A real nRF52840 faults
-  and restarts, so a crash of that sort shows only as a warning in the
-  emulator's log.
+- **A peripheral that is not modelled reads zero on an nRF52.** An address between
+  the chip's memories crashes the board, as on the real one, but one among its
+  peripherals is only a warning in the emulator's log.
 - **Third-party firmware has been tried on few boards.** Meshtastic, ZephCore,
   mesh-rs and wadamesh all start. mesh-rs does not react to the T-Deck's touch
   screen, and pairing with it on the XIAO ESP32-S3 has not completed.

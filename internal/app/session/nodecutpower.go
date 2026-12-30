@@ -57,7 +57,10 @@ func registerCutPower(st *state.Store, s *Sim) {
 	st.HandleInternal("node.power_gone", func(w *state.World, p any) (any, error) {
 		name := primaryString(p, "node")
 		b, err := s.cuttableBoard(name)
-		if err != nil || b.CutDuring() == "" {
+		if err != nil {
+			return nil, err
+		}
+		if b.CutDuring() == "" {
 			return nil, nil
 		}
 		return s.powerGone(w, name, b)
