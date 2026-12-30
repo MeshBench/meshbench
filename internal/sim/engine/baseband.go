@@ -91,7 +91,7 @@ func (e *Engine) rxTransmission(t transmission, rxIdx int, anchorMs float64,
 		GainDB:       e.rxPowerDBm(nodes, t.from, rxIdx, loss),
 		StartSample:  int(start),
 		DelaySamples: rel - start,
-		PhaseStepRad: e.phaseStepFor(src, nodes[rxIdx], txPHY),
+		PhaseStepRad: 2 * math.Pi * e.crystalOffsetHz(src, nodes[rxIdx]) / on.bandwidthHz,
 	}
 	return tx, true
 }

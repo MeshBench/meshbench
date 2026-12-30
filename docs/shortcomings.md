@@ -65,17 +65,17 @@ it properly means a tapped-delay-line channel with a fading process per tap.
 
 ### 1.2 Crystals do not drift
 
-Waveform mode can give each node's crystal a fixed error, from Configuration. A
-receiver measures it from the preamble and takes it out, so it costs nothing, as
-the SX1262 datasheet says of anything up to a quarter of the bandwidth. The
-calculated path therefore has nothing to model.
+A receiver takes a sender that is a little off its frequency, because it was set
+so or because their crystals disagree, and loses nothing by it. The SX1262
+datasheet allows a quarter of the bandwidth, 15.6 kHz at 62.5 kHz, and no more
+than 200, 100 and 50 ppm at SF10, SF11 and SF12. Both modes hold to that.
+Crystal error is off until it is set in Configuration.
 
-Neither mode has drift during a packet, which the datasheet limits for long
-frames at SF11 and SF12, or a receiver giving up past a quarter of the bandwidth:
-15.6 kHz at 62.5 kHz, which two cheap crystals 9 ppm out in opposite directions
-would reach.
+**Beyond the limit nothing is heard, which is our reading.** The datasheet says
+where a receiver starts to lose sensitivity, and not how fast. Neither mode has a
+crystal drifting during a packet, which matters for long frames at SF11 and SF12.
 
-**Direction of error: optimistic.**
+**Direction of error: optimistic**, and pessimistic just past the limit.
 
 ### 1.3 Bare-earth terrain only
 

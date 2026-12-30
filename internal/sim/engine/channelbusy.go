@@ -73,7 +73,7 @@ func (e *Engine) detects(nodes []*Node, t transmission, i int) bool {
 	// rule delivery already uses. Without it a node would defer to a mesh it is
 	// not part of.
 	txPHY := e.phyAt(src)
-	if !txPHY.sameChannel(e.phyAt(dst)) {
+	if !e.hears(dst, src) {
 		return false
 	}
 	loss, ok := e.pathLoss(t.from, i)

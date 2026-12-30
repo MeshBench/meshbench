@@ -363,6 +363,10 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Radios a little off frequency hear each other, and ones too far off do not.**
+  Two radios set 1 kHz apart were deaf to each other, and a crystal could be any
+  distance out for nothing. Both now follow the SX1262's limit, a quarter of the
+  bandwidth
 - **A receiver follows one packet at a time, and the right one.** On a busy mesh
   it could forget what it had been receiving, and then decode two packets at
   once or lose one to a packet it never had. A node that had just finished

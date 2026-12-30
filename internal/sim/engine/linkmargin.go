@@ -56,7 +56,7 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if !dst.specRef().Kind.RunsFirmware() && dst.specRef().Kind != scenario.SDRObserver {
 				continue
 			}
-			if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(e.phyAt(dst)) {
+			if dst.specRef().Kind != scenario.SDRObserver && !e.hears(dst, src) {
 				continue
 			}
 			if e.refuses(dst, txPHY) {

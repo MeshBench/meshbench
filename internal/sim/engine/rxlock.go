@@ -38,6 +38,7 @@ import (
 	"sort"
 
 	"github.com/MeshBench/meshbench/internal/rf/dsp"
+	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
 // demodulatorHeldBy names the transmission actually holding this receiver's
@@ -77,6 +78,7 @@ func (e *Engine) lockHolder(rx int, t transmission,
 		isT        bool
 	}
 	var cands []cand
+	observer := nodes[rx].specRef().Kind == scenario.SDRObserver
 	for _, other := range concurrent {
 		if other.from == rx {
 			continue
@@ -91,7 +93,7 @@ func (e *Engine) lockHolder(rx int, t transmission,
 			continue
 		}
 		otherPHY := e.phyAt(nodes[other.from])
-		if !otherPHY.sameChannel(txPHY) {
+		if observer && !otherPHY.sameChannel(txPHY) || !observer && !e.hears(nodes[rx], nodes[other.from]) {
 			// A receiver is not locked by a packet it is not tuned to hear,
 			// which is the whole reason an operator splits a mesh across two
 			// presets.

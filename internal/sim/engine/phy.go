@@ -202,7 +202,8 @@ type phy struct {
 	invertIQ bool
 }
 
-// sameChannel reports whether two radios can hear each other at all.
+// sameChannel reports whether two radios are set alike, as far as the air goes.
+// Whether one hears the other is Engine.hears, which allows for being a little off.
 //
 // Frequency and bandwidth must match; spreading factor too, because LoRa's
 // orthogonality across SFs is the property the whole modulation is sold on — a
