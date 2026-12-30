@@ -269,10 +269,17 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 
 		// What a collision destroyed on the way through, for a packet that
 		// won the demodulator in the first place.
-		damaged, headerDamaged, repaired, survives := 0.0, 0.0, 0, true
+		damaged, headerDamaged, repaired, survives, burst := 0.0, 0.0, 0, true, ""
 		if !deaf && held == "" {
-			damaged, headerDamaged = e.corruptedSymbols(i, t, rxDBm, concurrent, nodes, txPHY)
+			hits, by := e.burstHits(i, t, rxDBm, noiseDBm, required)
+			damaged, headerDamaged = e.corruptedSymbols(i, t, rxDBm, concurrent, nodes, txPHY, hits)
 			repaired, survives = survivesCorruption(damaged, txPHY.codingRate)
+			if !survives && by != "" {
+				alone, _ := e.corruptedSymbols(i, t, rxDBm, concurrent, nodes, txPHY, nil)
+				if _, ok := survivesCorruption(alone, txPHY.codingRate); ok {
+					burst = by
+				}
+			}
 		}
 
 		// What the modem would have said, as against what the arithmetic
@@ -333,19 +340,10 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// guarantee applied to the overlap the timing actually produced.
 			rec.Outcome = capture.NotDemodulated
 			rec.Demod = headerSurvives(headerDamaged)
-			why := fmt.Sprintf(
-				"decoded its header, then %.0f symbol(s) were destroyed by a collision "+
-					"it could not capture over; beyond what CR 4/%d can repair",
-				damaged, txPHY.codingRate+4)
-			if !rec.Demod {
-				why = fmt.Sprintf(
-					"locked on, then %.0f of its 8 header symbols were destroyed by a collision "+
-						"it could not capture over; beyond what the header's CR 4/8 can repair",
-					headerDamaged)
-			}
+			why, class := damageDetail(damaged, headerDamaged, txPHY.codingRate, burst)
 			e.record(Event{AtMs: t.endMs, Kind: "miss", From: src.specRef().Name, To: dst.specRef().Name,
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
-				SNRdB: reported, Frame: t.frame, Class: ClassCollision, Detail: why})
+				SNRdB: reported, Frame: t.frame, Class: class, Detail: why})
 			if dst.Firmware != nil {
 				how := txPHY.failureOf(rec.Demod)
 				if err := dst.Firmware.Bridge.DeliverFailed(asReceived(t, how), how); err != nil {

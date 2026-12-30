@@ -34,18 +34,19 @@ import (
 // stretch of a packet destroy it once. Anything the wanted signal leads by the
 // capture threshold contributes nothing, however long it overlaps for. A hit
 // shorter than one symbol still costs a whole symbol, because a chirp
-// interrupted anywhere lands in the wrong FFT bin.
+// interrupted anywhere lands in the wrong FFT bin. Bursts are the stretches
+// lost to an interference source.
 //
 // The header is counted apart because the chip answers differently for it: a
 // header it cannot read raises HeaderErr and nothing more, where a payload it
 // cannot read raises RxDone beside CrcErr. Which of the two a firmware is told
 // decides which of its error paths runs.
 func (e *Engine) corruptedSymbols(rx int, t transmission, wantedDBm float64,
-	concurrent []transmission, nodes []*Node, txPHY phy) (total, header float64) {
+	concurrent []transmission, nodes []*Node, txPHY phy, bursts []span) (total, header float64) {
 
 	var hits []span
 	from := neededFromMs(t, txPHY)
-	for _, h := range e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY) {
+	for _, h := range append(e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY), bursts...) {
 		if h.to > from {
 			hits = append(hits, span{max(h.from, from), h.to})
 		}

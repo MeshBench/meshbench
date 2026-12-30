@@ -209,14 +209,13 @@ periodic — is not the Gaussian modelled here. MSIM-20 adds deliberate external
 emitters; ambient non-thermal noise is not modelled.
 
 An interference source that is on part of the time (`EmitterDutyPct`, in a
-project file) is averaged into steady noise: one on for 10% of the time counts
-as one 10 dB weaker that never stops. A real one spoils what it lands on and
-leaves the rest alone. The project does not say how long its bursts are, so
-there is nothing to time them by. For a strong source this loses too many
-packets, and for a weak one too few.
+project file) comes in bursts of 100 ms, about a telemetry packet, at moments
+the seed picks. A burst spoils the part of a packet it lands on. The project
+does not say how long its bursts really are: shorter ones would hit more
+packets, and longer ones fewer. The noise floor a link shows counts such a
+source by its average.
 
-**Direction of error: optimistic**, but for the part-time source, which goes
-either way.
+**Direction of error: optimistic.**
 
 ### 1.6 The SDR observer sees one channel, not a band
 

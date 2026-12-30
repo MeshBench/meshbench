@@ -154,9 +154,9 @@ func TestApplyRadioStateOnlyInvalidatesThisNodesPairs(t *testing.T) {
 	e.linkCache[[2]int{0, 2}] = 222
 	e.culled[[2]int{0, 2}] = true
 	e.linkCache[[2]int{1, 2}] = 333
-	e.emitterNoise[0] = -50
-	e.emitterNoise[1] = -60
-	e.emitterNoise[2] = -70
+	e.emitterNoise[0] = emitterView{steadyDBm: -50}
+	e.emitterNoise[1] = emitterView{steadyDBm: -60}
+	e.emitterNoise[2] = emitterView{steadyDBm: -70}
 
 	// Boosted gain moves node 0's effective noise figure off its board value,
 	// which is what makes ApplyRadioState take the invalidating branch at all.

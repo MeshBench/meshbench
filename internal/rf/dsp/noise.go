@@ -51,6 +51,11 @@ func (p Philox) NormalAt(counter uint64) float64 {
 	return a
 }
 
+// UniformAt is a uniform draw in [0,1) for one counter.
+func (p Philox) UniformAt(counter uint64) float64 {
+	return float64(p.uint64At(counter)>>11) / float64(uint64(1)<<53)
+}
+
 func (p Philox) normalPair(counter uint64) (float64, float64) {
 	a := p.uint64At(counter * 2)
 	b := p.uint64At(counter*2 + 1)

@@ -323,6 +323,10 @@ func (e *Engine) judgeWaveform(t transmission, c wfCandidate, concurrent []trans
 	}
 
 	lead := dsp.ReceiveChainLeadDB(txPHY.sf)
+	for _, b := range e.burstSamples(c.i, t, on, lead) {
+		interfererDBm = math.Max(interfererDBm, b.GainDB-lead)
+		txs = append(txs, b)
+	}
 	noiseLinear := math.Pow(10, (e.applyImplementationLoss(c.noiseDBm)+lead)/10)
 	observed := channel.Observe(txs, channel.Receiver{
 		NoisePowerLinear: noiseLinear,
