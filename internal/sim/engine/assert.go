@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 )
 
@@ -87,10 +88,10 @@ func counted(n int, of string) string {
 
 // Check evaluates assertions against the run so far.
 func (e *Engine) Check(assertions []Assertion) []Result {
-	events, board, lost := e.Events(), e.Scoreboard(), e.lost()
+	first, board, lost := e.firstReceived(), e.Scoreboard(), e.lost()
 	out := make([]Result, 0, len(assertions))
 	for _, a := range assertions {
-		out = append(out, checkOne(a, events, board, lost))
+		out = append(out, checkOne(a, first, board, lost))
 	}
 	return out
 }
@@ -102,9 +103,9 @@ func (e *Engine) lost() int {
 		c[ClassReceiverBusy] + c[ClassFloor] + c[ClassUnclassified]
 }
 
-func checkOne(a Assertion, events []Event, board []Score, lost int) Result {
+func checkOne(a Assertion, first map[string]uint32, board []Score, lost int) Result {
 	if a.Kind == AssertReceives {
-		return receives(a, events)
+		return receives(a, first)
 	}
 	if ok, got, want, known := Judge(a, board, lost); known {
 		return Result{a, ok, got + ", wanted " + want}
@@ -115,11 +116,27 @@ func checkOne(a Assertion, events []Event, board []Score, lost int) Result {
 	return Result{a, false, fmt.Sprintf("%q is not a check this build understands", a.Kind)}
 }
 
-func receives(a Assertion, events []Event) Result {
-	for _, ev := range events {
-		if ev.Kind == "rx" && (a.Node == "" || ev.To == a.Node) && ev.AtMs <= a.WithinMs {
-			return Result{a, true, fmt.Sprintf("%s received at %.2f s", ev.To, float64(ev.AtMs)/1000)}
+// firstReceived is when each node first received anything. Kept apart from the
+// events, which a long run lets go of.
+func (e *Engine) firstReceived() map[string]uint32 {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return maps.Clone(e.firstRx)
+}
+
+func receives(a Assertion, first map[string]uint32) Result {
+	who, at, ok := a.Node, uint32(0), false
+	if a.Node != "" {
+		at, ok = first[a.Node]
+	} else {
+		for n, ms := range first {
+			if !ok || ms < at || ms == at && n < who {
+				who, at, ok = n, ms, true
+			}
 		}
+	}
+	if ok && at <= a.WithinMs {
+		return Result{a, true, fmt.Sprintf("%s received at %.2f s", who, float64(at)/1000)}
 	}
 	return Result{a, false, fmt.Sprintf("%s received nothing within %.1f s",
 		nameOrAny(a.Node), float64(a.WithinMs)/1000)}

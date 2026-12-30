@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**317**<!--verbdoc:public--> public verbs a script can call and
-**57**<!--verbdoc:internal--> internal callbacks it cannot, **374**<!--verbdoc:total-->
+**318**<!--verbdoc:public--> public verbs a script can call and
+**57**<!--verbdoc:internal--> internal callbacks it cannot, **375**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **317**<!--verbdoc:public--> public verbs, plus **57**<!--verbdoc:internal-->
-  the workbench keeps to itself, **374**<!--verbdoc:total--> registered in
+- **318**<!--verbdoc:public--> public verbs, plus **57**<!--verbdoc:internal-->
+  the workbench keeps to itself, **375**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -355,6 +355,7 @@ Two verbs are **not** in this table:
 | `capture.stop` | — | `path`, `frames` | `wb.capture.stop()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `capture.wireshark` | — | `addr`, `how`, `dissector_error`, `dissector_warning`, `launched`, `launch_error` | `wb.capture.wireshark()` - *planned*, no client defines `wb.capture` yet; call the verb |
 | `events.dump` | *a bare string*, `path` string | `path`, `written`, `total` | `wb.events.dump(path)` |
+| `events.keep` | `count` number | `count`, `kept`, `dropped` | `wb.events.keep()` |
 | `events.recent` | *a bare string*, `limit` number | `events`, `total`, `shown` | `wb.events.recent(limit=)` |
 | `packet.close` | — | — | `wb.packets.close()` - *planned*, no client defines `wb.packets` yet; call the verb |
 | `packet.journey` | *a bare string*, `node` string, `id` number | `id`, `origin`, `kind`, `route`, `transmissions`, `relayed_by`, `heard_not_relayed`, `not_relayed_why`, `never_heard`, `not_reached`, `hops` | `wb.packets.journey(node= \| id=)` - *planned*, no client defines `wb.packets` yet; call the verb |

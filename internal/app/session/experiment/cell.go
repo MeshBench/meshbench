@@ -47,7 +47,10 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 	_ = os.Setenv("MESHBENCH_NODEFS", fs)
 	defer func() { _ = os.Setenv("MESHBENCH_NODEFS", old) }()
 
-	eng := engine.New(s.Terrain(), s.EngineConfig(seed))
+	cfg := s.EngineConfig(seed)
+	// A cell is measured from its events, so it keeps them all.
+	cfg.KeepEvents = 0
+	eng := engine.New(s.Terrain(), cfg)
 	eng.Env = s.Environment()
 	eng.BootSpreadMs = uint32(s.Provisioning().StaggerMs)
 	// Published while this cell runs, so the workbench draws the run somebody

@@ -2,6 +2,8 @@
 // alters what it records.
 package capture
 
+import "slices"
+
 // Outcome is what became of one transmission at one receiver.
 //
 // Five values, because a packet-level simulator collapses all of them into "did
@@ -142,6 +144,21 @@ func (l *Ledger) ForPacket(id uint64) []Reception {
 		}
 	}
 	return out
+}
+
+// DropBefore forgets receptions of packets older than id, a whole block at a
+// time.
+func (l *Ledger) DropBefore(id uint64) {
+	gone := 0
+	for ; gone < len(l.blocks)-1; gone++ {
+		if slices.ContainsFunc(l.blocks[gone], func(r row) bool { return r.packet >= id }) {
+			break
+		}
+	}
+	if gone > 0 {
+		// A copy, so the blocks let go are freed and a reader's are not moved.
+		l.blocks = slices.Clone(l.blocks[gone:])
+	}
 }
 
 // Summary counts outcomes for one packet.

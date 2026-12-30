@@ -36,6 +36,13 @@ export class Project {
 export class Events {
   constructor(wb) { this._wb = wb; }
 
+  /** How many of a run's newest events are kept; 0 is all of them. Reads it
+   *  when called with nothing, and sets it when given a value. */
+  async keep(count) {
+    const p = count === undefined ? {} : { count };
+    return ((await this._wb.call("events.keep", p)) || {}).count || 0;
+  }
+
   /** The tail - the events themselves, not a count of them.
    *
    *  A tail, and only a tail: the store keeps a bounded one because a long run

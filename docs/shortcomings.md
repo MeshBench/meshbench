@@ -701,14 +701,15 @@ in the way. Reception in a run takes the position as exact.
 - **A busy network of hundreds of nodes, for hours.** The 376-node run was
   minutes long.
 
-**A run's whole record is kept in memory until it is reset.** Every event, and
-what every receiver in reach made of every transmission, stays readable for the
-packet inspector and the timeline. On the 56-node network that is about 40 MB
-an hour of simulated time, so a simulated day is about 1 GB. Resetting the run
-frees it; nothing trims it meanwhile.
+**A long run lets go of its oldest events.** Every event, and what every receiver
+in reach made of every transmission, is kept in memory for the packet inspector
+and the timeline. On the 56-node network that is about 40 MB an hour of
+simulated time. The newest 2 million events are kept, about 1 GB, and **Run
+history** in Settings changes that (`events.keep`). Counts, scores and checks
+still cover the whole run, but a packet older than that can no longer be opened.
 
 The honest headline: **a few hundred native nodes run in real time on a laptop;
-long runs of a busy network are limited by memory first.**
+a day of a busy network needs about 1 GB for its history.**
 
 ---
 

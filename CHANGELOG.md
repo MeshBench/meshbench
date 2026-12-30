@@ -39,6 +39,9 @@ Espressif's QEMU fork at -35.
   busy as the real one (`traffic.fetch`)
 - **An antenna's measured pattern**, from its maker's `.msi` or `.pln` file:
   **From a file** under Type in a node's Antenna settings
+- **A long run no longer fills the memory.** It keeps its newest 2 million events
+  and lets the oldest go: **Run history**, in Settings, or `events.keep`. Counts,
+  scores and checks still cover the whole run
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)

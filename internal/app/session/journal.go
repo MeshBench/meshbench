@@ -48,7 +48,7 @@ var journalReads = []string{
 	"firmware.fleet", "board.profiles", "board.matrix",
 	"project.list", "update.status", "resource.list", "setup.check",
 	"emu.esp32_half_speed", "node.linux", "node.card",
-	"study.margin", "ui.scale", "ui.keep_above",
+	"study.margin", "ui.scale", "ui.keep_above", "events.keep",
 	"job.list", "node.radio", "node.channels", "node.power",
 	"radio.preset", "node.emitter", "node.noise",
 }

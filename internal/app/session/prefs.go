@@ -62,6 +62,9 @@ type Prefs struct {
 	// never asked. Linux only - everywhere else always-on-top is a property
 	// of a normal window and costs nothing.
 	KeepAbove *bool `json:"keep_above,omitempty"`
+	// KeepEvents is how many of a run's newest events are kept, nil for the
+	// usual number and zero for all of them.
+	KeepEvents *int `json:"keep_events,omitempty"`
 	// Basemap is the chosen map layer's ID - carto-dark, carto-light,
 	// esri-topo. Empty means the default.
 	Basemap string `json:"basemap,omitempty"`

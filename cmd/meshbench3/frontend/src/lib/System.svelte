@@ -23,8 +23,8 @@
   let v = $state<Record<string, any>>({});
   async function read() {
     const get = async (verb: string) => (await B.Ask(verb, {})).value as any;
-    const [mode, loss, seed, cache, cov, gpu, lock, half, wiring] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed', 'sim.unverified_wiring'].map(get));
-    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on, untried: wiring?.on };
+    const [mode, loss, seed, cache, cov, gpu, lock, half, wiring, keep] = await Promise.all(['rf.mode', 'rf.excess_loss', 'sim.seed', 'terrain.cache', 'coverage.resolution', 'gpu.state', 'emu.lockstep', 'emu.esp32_half_speed', 'sim.unverified_wiring', 'events.keep'].map(get));
+    v = { mode: mode?.mode, loss: loss?.db, seed: seed?.seed, gb: cache?.gb, downloads: cache?.downloads, dir: cache?.dir, cells: cov?.cells, gpu, lockstep: lock?.on, half: half?.on, untried: wiring?.on, keep };
   }
   $effect(() => { if (F.system && !['machine', 'boot', 'resources', 'history', 'firmware', 'licences'].includes(F.system)) read(); });
   // The move is a job; when it ends, where the tiles are is asked again.
@@ -46,6 +46,9 @@
   const above = $derived(D.view?.keepAbove ?? true);
   async function setAbove(on: boolean) { toast((await B.Do('ui.keep_above', { on })).said); }
   async function set(verb: string, p: Record<string, any>) { const r = await B.Ask(verb, p); toast(r.said); await read(); }
+  const KEEPS: [number, string][] = [[500_000, '500,000 · 250 MB'], [2_000_000, '2 million · 1 GB'], [8_000_000, '8 million · 4 GB'], [0, 'All of them']];
+  // One set by a script is shown beside the usual ones.
+  const keeps = (now?: number) => (now === undefined || KEEPS.some(k => k[0] === now) ? KEEPS : [...KEEPS, [now, now.toLocaleString()] as [number, string]]);
   let startAs = $state(localStorage.getItem('mb3.start') || 'left');
   function setStart(s: string) { startAs = s; localStorage.setItem('mb3.start', s); }
   let man = $state<{ have: boolean; fetched: string } | null>(null), fetching = $state(false);
@@ -81,6 +84,8 @@
         <div class="seg" role="group"><button type="button" aria-pressed={v.lockstep === true} onclick={() => set('emu.lockstep', { on: true })}>In step</button><button type="button" aria-pressed={v.lockstep === false} onclick={() => set('emu.lockstep', { on: false })}>Free running</button></div></div>
       <div class="set"><div><b>ESP32 clock</b><small class="tell">Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.half === false} onclick={() => set('emu.esp32_half_speed', { on: false })}>Full speed</button><button type="button" aria-pressed={v.half === true} onclick={() => set('emu.esp32_half_speed', { on: true })}>Half speed</button></div></div>
+      <div class="set"><div><b>Run history</b><small class="tell">How many of a run's newest events to keep. More of them uses more memory. When the oldest go, the counts still cover the whole run.</small>{#if v.keep?.dropped}<small class="live">{v.keep.dropped.toLocaleString()} older events let go in this run</small>{/if}</div>
+        <select aria-label="Run history" value={String(v.keep?.count ?? '')} onchange={e => set('events.keep', { count: Number(e.currentTarget.value) })}>{#each keeps(v.keep?.count) as [c, l]}<option value={String(c)}>{l}</option>{/each}</select></div>
       <div class="set"><div><b>Realism</b><small class="tell">Crystal error, an echo, fading, receiver loss and clipping. All off by default.</small></div>
         <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
       <div class="set"><div><b>Boards nobody has seen start</b><small class="tell">Some board descriptions have never been watched booting. A mistake in one looks like a node out of range, so they are held back until you allow them. The choice is kept for next time.</small></div>

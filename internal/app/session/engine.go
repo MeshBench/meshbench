@@ -454,5 +454,6 @@ func (s *Sim) EngineConfig(seed uint64) engine.Config {
 		RFMode:           rfModeOf(s.rfMode),
 		UnverifiedWiring: s.unverifiedWiring,
 		Realism:          engineRealism(s.realism),
+		KeepEvents:       s.keepEvents(),
 	}
 }
