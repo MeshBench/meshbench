@@ -146,6 +146,19 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 break;
 
+            case FrameFailed:
+                // Why it failed, as the chip numbers it, then the frame.
+                if(payload.Length > 1 && lib.DeliverFrameFailed != null)
+                {
+                    var failed = new byte[payload.Length - 1];
+                    Array.Copy(payload, 1, failed, 0, failed.Length);
+                    lock(chipLock)
+                    {
+                        lib.DeliverFrameFailed(chip, failed, (UIntPtr)failed.Length, payload[0]);
+                    }
+                }
+                break;
+
             case ChannelBusy:
                 if(payload.Length >= 1)
                 {
@@ -351,13 +364,12 @@ namespace Antmicro.Renode.Peripherals.Radio
             if(lib.Minor >= VirtualSX1262Lib.AbiIrqSuppressed)
             {
                 Put32(sb, 43, counters.IrqSuppressed);
-                // What this host takes: the signal before each frame. Not
-                // failed frames, so those bits stay clear. Then the two
-                // clocks. Running free, the chip is ticked on the engine's
+                // What this host takes: the signal before each frame, and the
+                // frames that failed. Then the two clocks. Running free, the chip is ticked on the engine's
                 // time and the CPU on the machine's, which a busy host holds
                 // back: the firmware's timers then stretch against the channel
                 // by however far the second falls behind the first.
-                sb[47] = CapSignal;
+                sb[47] = (byte)(CapSignal | (lib.DeliverFrameFailed != null ? CapFailed : 0));
                 Put32(sb, 48, (uint)Math.Min(cpuMs(), uint.MaxValue));
                 Put32(sb, 52, simMs);
                 sb[56] = (byte)(Lockstep ? 1 : 0);
@@ -466,9 +478,12 @@ namespace Antmicro.Renode.Peripherals.Radio
         private const byte TxDone = 0x04;
         private const byte ChannelBusy = 0x08;
         private const byte RadioStats = 0x09;
+        private const byte FrameFailed = 0x0A;
         private const byte Signal = 0x0C;
         // Byte 47 of the stats record: this host takes Signal.
         private const byte CapSignal = 0x10;
+        // And FrameFailed, with every reason since ABI 1.8.
+        private const byte CapFailed = 0x07;
         // And this record ends with the network tail: the sync word, then a
         // byte whose lowest bit is inverted IQ.
         private const byte CapNetwork = 0x20;

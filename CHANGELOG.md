@@ -363,6 +363,10 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Emulated boards know how well they heard a packet.** An nRF52 board is told
+  about packets that arrived damaged, so its error count moves and its firmware
+  can react. An ESP32 board is told that and the signal strength too, once its
+  emulator is next updated; until now every link looked the same to it
 - **Networks on one channel are kept apart by their sync word**, in both RF
   modes. Every frame went out with MeshCore's and no receiver looked at it, so
   a MeshCore and a Meshtastic radio on the same settings received each other.

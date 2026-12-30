@@ -150,6 +150,8 @@ namespace Antmicro.Renode.Peripherals.Radio
 
         // The minor that added InvertIq to the state.
         public const int AbiInvertIq = 6;
+        // From here it knows every reason a frame can fail for.
+        public const int AbiRxFaults = 8;
         // sizeof(vsx_state) and sizeof(vsx_counters) at AbiNewestMinor, as a C
         // compiler lays them out. Checked on load, so a field mistyped here
         // fails loudly rather than shifting every field after it.
@@ -204,6 +206,11 @@ namespace Antmicro.Renode.Peripherals.Radio
                 }
                 lib.GetPower = (GetPowerFn)lib.Bind("vsx_get_power", typeof(GetPowerFn));
             }
+            if(minor >= AbiRxFaults)
+            {
+                lib.DeliverFrameFailed = (DeliverFrameFailedFn)lib.Bind("vsx_deliver_frame_failed",
+                                                                        typeof(DeliverFrameFailedFn));
+            }
             lib.Minor = minor;
             return lib;
         }
@@ -228,6 +235,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public TakeTxFn TakeTx;
         public SetFemEnabledFn SetFemEnabled;
         public SetLastSignalFn SetLastSignal;
+        public DeliverFrameFailedFn DeliverFrameFailed;
         public GetStateFn GetState;
         public GetCountersFn GetCounters;
         public GetPowerFn GetPower;
@@ -248,6 +256,7 @@ namespace Antmicro.Renode.Peripherals.Radio
         public delegate UIntPtr TakeTxFn(IntPtr chip, byte[] dst, UIntPtr cap);
         public delegate void SetFemEnabledFn(IntPtr chip, int enabled);
         public delegate void SetLastSignalFn(IntPtr chip, float rssiDbm, float snrDb);
+        public delegate void DeliverFrameFailedFn(IntPtr chip, byte[] frame, UIntPtr len, byte failure);
         public delegate void GetStateFn(IntPtr chip, out VsxState state);
         public delegate void GetCountersFn(IntPtr chip, out VsxCounters counters);
         public delegate void GetPowerFn(IntPtr chip, out VsxPower power);
