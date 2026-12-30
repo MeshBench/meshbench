@@ -153,6 +153,39 @@ func TestABoardThatIsOffHasNoFaults(t *testing.T) {
 	}
 }
 
+// A chip that its firmware switched off leaves its last radio settings behind,
+// and an emulator still running. Neither makes it a working board or a broken one.
+func TestABoardItsFirmwareSwitchedOffIsNotJudged(t *testing.T) {
+	s := working(t, "RAK_4631")
+	s.switchedOff = true
+	s.stat.Radio.FreqHz, s.stat.Radio.IRQMask = 868000000, 0
+	rows := rowsOf(s)
+	for _, r := range rows {
+		if r.Verdict == isFault || r.Verdict == needsLook {
+			t.Errorf("%s is %s, found %q", r.Name, r.Verdict, r.Found)
+		}
+	}
+	if got := summarise(s, rows); !strings.HasPrefix(got, "Switched off") {
+		t.Errorf("summary %q", got)
+	}
+}
+
+// A battery that drains is what the board reads, so the row has to follow it.
+func TestTheBatteryMeterReadsTheBatteryItWasGiven(t *testing.T) {
+	s := working(t, "RAK_4631")
+	for _, part := range s.board.Hardware.PartsOfKind(hw.Meter) {
+		if r := partRow(s, part); r.Found != "reads a full battery" {
+			t.Errorf("given no battery, found %q", r.Found)
+		}
+		s.spec.CellV = 3.42
+		if r := partRow(s, part); r.Found != "reads 3.42 V" {
+			t.Errorf("at 3.42 V, found %q", r.Found)
+		}
+		return
+	}
+	t.Fatal("the board has no battery meter to test with")
+}
+
 func TestEveryRowOfEveryBoardExplainsItself(t *testing.T) {
 	for _, b := range hw.Boards() {
 		for _, running := range []bool{true, false} {

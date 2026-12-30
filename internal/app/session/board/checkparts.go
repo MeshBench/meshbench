@@ -128,10 +128,14 @@ func partRow(s subject, part hw.Part) row {
 	case hw.Lamp:
 		lampFound(s, part, &r)
 	case hw.Meter:
-		r.Why = "The battery's voltage as the board's own divider presents it. It reads a full " +
-			"battery throughout: a run does not drain it."
+		r.Why = "The battery's voltage as the board's own divider presents it. It follows the " +
+			"battery the node is given, and reads a full one where it is given none."
+		r.See = "node.power"
 		if _, has := engine.MeterModelled(*s.board); has {
 			r.Found, r.Verdict = "reads a full battery", isFine
+			if s.spec.CellV > 0 {
+				r.Found = fmt.Sprintf("reads %.2f V", s.spec.CellV)
+			}
 		} else {
 			r.Found, r.Verdict = "no converter behind it", isUnmodelled
 			r.Why = "Nothing models the converter this pin is on. A firmware that starts a " +

@@ -62,6 +62,9 @@ type subject struct {
 	board *hw.Board
 	// upMs is how much of the run the node has been running for.
 	upMs uint32
+	// switchedOff is a chip its own firmware has turned off, which leaves the
+	// emulator running and the radio's last settings still on record.
+	switchedOff bool
 }
 
 // settleMs is how much of the run a node has to become what it was meant to be.
@@ -74,13 +77,16 @@ const settleMs = 15000
 // absence starts to mean something.
 func (s subject) up() bool {
 	r := s.stat.Radio
-	return s.stat.Running && r.Reported && r.FreqHz != 0
+	return s.stat.Running && !s.switchedOff && r.Reported && r.FreqHz != 0
 }
 
 // idle is what a row says when there is nothing to judge yet.
 func (s subject) idle() string {
 	if !s.stat.Running {
 		return "not running"
+	}
+	if s.switchedOff {
+		return "switched off"
 	}
 	return "still starting"
 }
@@ -103,6 +109,7 @@ func registerBoardCheck(st *state.Store, s *session.Sim) {
 		sub := subject{spec: spec}
 		sub.want, sub.wantDBm = session.NetworkRadio(spec)
 		sub.stat, _ = s.NodeStat(name)
+		sub.switchedOff = s.SwitchedOff(name)
 		if en, there := s.LiveEngine().NodeByName(name); there {
 			sub.upMs = s.LiveEngine().RunningForMs(en)
 		}
@@ -160,6 +167,8 @@ func summarise(s subject, rows []row) string {
 	switch {
 	case !s.stat.Running:
 		return "Not running, so this is what it should have. Start it to see what it does with it."
+	case s.switchedOff:
+		return "Switched off by its firmware. Its battery recovering, USB power or a button wakes it."
 	case !s.up():
 		return "Still starting: its firmware has not set up the radio yet."
 	case s.upMs < settleMs:
