@@ -73,7 +73,7 @@ func (e *Engine) demodulatorHeldBy(rx int, t transmission,
 			continue
 		}
 		if other.packetID == t.packetID {
-			tDBm, ok := e.rxPowerAt(t.from, rx, nodes)
+			tDBm, ok := e.rxPowerAt(t, rx, nodes)
 			if !ok {
 				return ""
 			}
@@ -202,12 +202,12 @@ func syncReadMs(startMs uint32, p phy) uint32 {
 
 // rxPowerAt is one transmitter's power at one receiver's antenna, through the
 // same terrain every other judgement uses.
-func (e *Engine) rxPowerAt(from, rx int, nodes []*Node) (float64, bool) {
-	loss, ok := e.pathLoss(from, rx)
+func (e *Engine) rxPowerAt(t transmission, rx int, nodes []*Node) (float64, bool) {
+	loss, ok := e.pathLoss(t.from, rx)
 	if !ok {
 		return 0, false
 	}
-	return e.rxPowerDBm(nodes, from, rx, loss), true
+	return e.arrivesDBm(nodes, t, rx, loss), true
 }
 
 // detectableAt reports whether a transmission arrived at this receiver loudly
@@ -218,11 +218,11 @@ func (e *Engine) rxPowerAt(from, rx int, nodes []*Node) (float64, bool) {
 // whether or not its payload would have survived. A packet that locks the
 // demodulator and then fails its CRC has still cost the receiver the airtime.
 func (e *Engine) detectableAt(rx int, t transmission, nodes []*Node, txPHY phy) (float64, bool) {
-	rxDBm, ok := e.rxPowerAt(t.from, rx, nodes)
+	rxDBm, ok := e.rxPowerAt(t, rx, nodes)
 	if !ok {
 		return 0, false
 	}
-	noiseDBm := e.noiseAt(rx, nodes[rx], txPHY.bandwidthHz)
+	noiseDBm := e.applyImplementationLoss(e.noiseAt(rx, nodes[rx], txPHY.bandwidthHz))
 	return rxDBm, rxDBm-noiseDBm >= dsp.PreambleSNRdB(txPHY.sf)
 }
 

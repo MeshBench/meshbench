@@ -123,9 +123,7 @@ func bestPhase(iq []complex128, rateHz, offsetHz, chanHz float64, p lora.Params)
 			continue
 		}
 		work := append([]complex128(nil), bb...)
-		if sync.CFOBins != 0 {
-			dsp.CorrectCFO(work, p.SF, sync.CFOBins)
-		}
+		sync.Correct(work, p.SF)
 		var shifts []int
 		for at := sync.DataStart; at+n <= len(work) && len(shifts) < 400; at += n {
 			got, _ := d.DemodulateSymbolInto(scratch, work[at:at+n])
@@ -179,9 +177,7 @@ func analyze(baseband []complex128, p lora.Params, payload []byte) error {
 	}
 	fmt.Printf("locked: data at sample %d, CFO %d bins, confidence %.1f\n",
 		sync.DataStart, sync.CFOBins, sync.PreambleConfidence)
-	if sync.CFOBins != 0 {
-		dsp.CorrectCFO(baseband, p.SF, sync.CFOBins)
-	}
+	sync.Correct(baseband, p.SF)
 
 	n := dsp.SamplesPerSymbol(p.SF)
 	d := dsp.Demodulator{SF: p.SF}
