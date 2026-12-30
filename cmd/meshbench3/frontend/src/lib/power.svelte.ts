@@ -12,7 +12,7 @@ import { EMU, profileOf } from './emu.svelte';
 
 export type Power = {
   soc: number; volts: number; flat: boolean; avg_ma: number; mah_per_day: number; harvest_w: number;
-  tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string; off_flat?: boolean;
+  tx_ms: number; rx_ms: number; listen_ms: number; day: string; weather: string; off_flat?: boolean; switched_off?: boolean;
   panel: { w: number; tilt_deg?: number; facing_deg?: number }; usb: string;
   measured_by?: 'hardware' | 'airtime'; draw?: Draw; span_ms?: number;
   battery?: { chemistry: string; cells: number; capacity_mah: number };
@@ -52,10 +52,14 @@ export function params(node: number): Record<string, string> {
   const usb = s.usb ? USBKIND[s.usb.cfg.src] ?? 'adapter' : 'none';
   p.usb = usb;
   if (usb === 'bank') p.bank_mah = '10000';
+  p.console_cable = s.batt?.cfg.cableOut ? 'out' : 'in';
   return p;
 }
 
 let sent: Record<string, string> = {};
+// The charge last set for each node: sent only when it changes, because
+// sending it again would undo what the run has used since.
+let charged: Record<string, number> = {};
 
 // stale is whether the session's battery for node i is not the wired one.
 function stale(i: number, v: Power): boolean {
@@ -81,12 +85,15 @@ export async function push() {
     if (!placed(i)) continue;
     const p = wired(i) ? params(i) : { node: MB.nodes[i].name, capacity_mah: '0', panel_w: '0', usb: 'bench' };
     const k = JSON.stringify(p);
-    if (sent[p.node] === k) continue;
+    const charge: number | undefined = supply(i).batt?.cfg.charge;
+    const recharge = charge != null && charged[p.node] !== charge;
+    if (sent[p.node] === k && !recharge) continue;
     sent[p.node] = k;
+    if (recharge) { p.charge_pct = String(charge); charged[p.node] = charge; }
     const r = await BB.Do('node.power', p);
     P.said[p.node] = r.ok ? '' : r.said;
     // Refused, it is asked again on the next push.
-    if (!r.ok) delete sent[p.node];
+    if (!r.ok) { delete sent[p.node]; delete charged[p.node]; }
   }
 }
 

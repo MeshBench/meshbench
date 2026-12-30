@@ -60,7 +60,7 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 		for _, part := range p.PartsOfKind(hw.Touch) {
 			touch = part.Addr
 		}
-		meter, hasMeter := batteryMeter(board)
+		meter, hasMeter := batteryMeter(board, spec.CellV)
 		// Lamps are watched where the machine can follow an output, which is
 		// Renode; QEMU's half needs a device in its fork (#600).
 		var lamps []int
@@ -85,6 +85,9 @@ func withParts(node *emulated.EmulatedNode, board hw.Board, spec scenario.Node,
 			node.ButtonPort = bs.Port()
 			node.ButtonPins = pins
 			node.LampPins = lamps
+			if board.Renode != nil {
+				bs.PresetUSBPower(!spec.NoUSBCable)
+			}
 			node.KbdAddr, node.TouchAddr = kbd, touch
 			if hasMeter {
 				node.BatChannel, node.BatRaw, node.HasMeter = meter.channel, meter.raw, true

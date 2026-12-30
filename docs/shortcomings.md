@@ -393,6 +393,16 @@ trees, and snow lying on the panel, are not counted at all.
 **Direction of error: optimistic.** Leave room in a design that only just
 stays up through the winter.
 
+### 2.5 A battery's voltage follows its charge and nothing else
+
+An emulated nRF52 board reads its cell's voltage from the charge and the
+chemistry's curve. A real cell also sags while the radio transmits, more so in
+the cold and with age, and recovers afterwards. Only nRF52 boards can switch
+themselves off and be woken this way; ESP32 boards cannot yet.
+
+**Direction of error: optimistic.** A tired cell trips a low-battery lock
+sooner than it does here.
+
 ---
 
 ## 3. Firmware fidelity

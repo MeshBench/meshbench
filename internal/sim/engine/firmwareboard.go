@@ -223,12 +223,12 @@ type meterReading struct {
 // converter modelled" about a board whose converter is modelled - a false
 // claim in the one column that exists to be trusted.
 func MeterModelled(board hw.Board) (channel int, ok bool) {
-	m, have := batteryMeter(board)
+	m, have := batteryMeter(board, 0)
 	return m.channel, have
 }
 
-// batteryMeter is what the board's cell puts on its converter, at a full
-// charge.
+// batteryMeter is what the board's cell puts on its converter at cellV, or at
+// a full charge of the board's own pack where that is zero.
 //
 // The number the firmware sees rather than a voltage, because the arithmetic
 // between the two is the board's - its divider against the converter's range -
@@ -236,10 +236,13 @@ func MeterModelled(board hw.Board) (channel int, ok bool) {
 // meter gets no reading, which leaves the channel at nothing: honest about a
 // cell nobody has measured, and still enough that the converter answers rather
 // than leaving a firmware waiting for it.
-func batteryMeter(board hw.Board) (meterReading, bool) {
+func batteryMeter(board hw.Board, cellV float64) (meterReading, bool) {
 	p := board.Hardware
 	if p == nil {
 		return meterReading{}, false
+	}
+	if cellV <= 0 {
+		cellV = board.Battery.VoltageAt(1)
 	}
 	// The pin to channel mapping below is the ESP32-S3's, and the nRF52's is
 	// a different set of pins reached through a different converter, so the
@@ -247,7 +250,7 @@ func batteryMeter(board hw.Board) (meterReading, bool) {
 	// other's channel in silence.
 	switch {
 	case strings.EqualFold(board.MCU, "nRF52840"):
-		return nrf52Meter(board)
+		return nrf52Meter(board, cellV*1000)
 	case !strings.EqualFold(board.MCU, "ESP32-S3"):
 		return meterReading{}, false
 	}
@@ -266,7 +269,7 @@ func batteryMeter(board hw.Board) (meterReading, bool) {
 		// puts on the pin, so the firmware reads the true cell voltage back.
 		// The divider ratio is FullScaleMV/adc1Atten3FullScaleMV - the cell
 		// voltage that fills the converter, over the pin voltage that does.
-		pinMV := board.Battery.VoltageAt(1) * 1000 * adc1Atten3FullScaleMV / float64(part.FullScaleMV)
+		pinMV := cellV * 1000 * adc1Atten3FullScaleMV / float64(part.FullScaleMV)
 		return meterReading{channel: ch, raw: adc1Atten3RawForVoltage(pinMV)}, true
 	}
 	return meterReading{}, false

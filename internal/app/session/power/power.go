@@ -26,6 +26,15 @@ type wiring struct {
 	offFlat bool
 	usb     string // "", "adapter", "computer", "bank" or "bench"
 	bankMAh float64
+	// startSoC and startMs are the charge the pack was last set to, and when
+	// in the run: it is full at the start unless set.
+	startSoC *float64
+	startMs  float64
+	// noCable is a board whose USB console cable has been pulled out.
+	noCable bool
+	// powerOn is a battery just fitted to a board with no USB: that is what
+	// turns it on, so its firmware starts again on what the battery gives.
+	powerOn bool
 	// day is when the sun of this node's run starts, where a caller gave the
 	// node one of its own; zero, it follows the bench's clock, which is clock.
 	day   time.Time
@@ -102,8 +111,13 @@ func registerPower(st *state.Store, s *session.Sim) {
 		if err != nil {
 			return nil, err
 		}
-		if changed {
+		charged, err := applyCharge(p, wr, float64(w.NowMs))
+		if err != nil {
+			return nil, err
+		}
+		if changed || charged {
 			s.SetSupply(name, sp)
+			wr.powerOn = wr.powerOn || !wr.set && wr.noCable && !wr.mains()
 			wr.set = true
 		}
 		// A real day wants its year of weather; fetch it once, off the store.
@@ -118,9 +132,12 @@ func registerPower(st *state.Store, s *session.Sim) {
 			}()
 		}
 		l, draw, by := measure(s, w, n, sp, wr)
+		if changed || charged {
+			feedBoard(s, n, sp, wr, l)
+		}
 		out := answer(n.Name, sp, wr, l)
 		out["measured_by"], out["draw"] = by, draw
-		out["off_flat"] = wr.offFlat
+		out["off_flat"], out["switched_off"] = wr.offFlat, s.SwitchedOff(n.Name)
 		return out, nil
 	})
 	s.AddChannels(func(w *state.World, n scenario.Node) []session.Reading {
@@ -300,6 +317,21 @@ func applyPanel(p any, sp *session.Supply) bool {
 	return changed
 }
 
+// applyCharge sets the pack's charge at this moment, which is also what a new
+// run starts from.
+func applyCharge(p any, wr *wiring, nowMs float64) (bool, error) {
+	v, ok := session.NamedNum(p, "charge_pct")
+	if !ok {
+		return false, nil
+	}
+	if v < 0 || v > 100 {
+		return false, fmt.Errorf("charge_pct %.1f: want 0 to 100", v)
+	}
+	soc := v / 100
+	wr.startSoC, wr.startMs = &soc, nowMs
+	return true, nil
+}
+
 func applyWiring(p any, wr *wiring) (bool, error) {
 	changed := false
 	if v, ok := session.StringField(p, "usb"); ok {
@@ -308,6 +340,14 @@ func applyWiring(p any, wr *wiring) (bool, error) {
 			wr.usb, changed = strings.TrimPrefix(v, "none"), true
 		default:
 			return false, fmt.Errorf("usb %q: want none, adapter, computer, bank or bench", v)
+		}
+	}
+	if v, ok := session.StringField(p, "console_cable"); ok {
+		switch v {
+		case "in", "out":
+			wr.noCable, changed = v == "out", true
+		default:
+			return false, fmt.Errorf("console_cable %q: want in or out", v)
 		}
 	}
 	if v, ok := session.NamedNum(p, "bank_mah"); ok && v >= 0 {

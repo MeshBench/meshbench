@@ -28,6 +28,12 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **An emulated nRF52 board can switch itself off and wake again**: when its
+  battery recovers, when USB goes in, or on a button. The bench says when a
+  board is switched off.
+- **Set charge and Console cable in**, on a Breadboard battery: start from a
+  nearly empty cell, or run with no USB, and the board's firmware reads it
+  (`node.power` with `charge_pct` and `console_cable`)
 - **Edit on every firmware build**, downloaded or not, and from a node's
   **More firmware** too: its board, type, bootloader and whether it needs a
   card, in one place. What is set goes with later releases of the same program.

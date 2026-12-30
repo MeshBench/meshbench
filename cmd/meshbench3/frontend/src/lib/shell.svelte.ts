@@ -8,7 +8,7 @@ import { B } from './api';
 import { S, D, toast, UI, setScale, setSizes, resetLayout } from './store.svelte';
 import { MT, camera } from './maptool.svelte';
 import { openNet, switchField, title, F, closeBoard } from './files.svelte';
-import { MB, W, CHEMS, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
+import { MB, W, CHEMS, supply, PARTS, loadTemplate, emptyBoard, TEMPLATES, key, attachPhone, wireTo, buildFor } from './bench.svelte';
 import { BS, openSavedBoard } from './savedboards.svelte';
 import { full, goTo, setMode } from './goto.svelte';
 import { arranged, closeDocked, docking, openDocked, rearrange, setDocking } from './docks.svelte';
@@ -126,9 +126,17 @@ const handlers: Record<string, (p: Record<string, any>) => string | void> = {
     const i = benchNode(p.node), n = MB.nodes[i];
     const sup = profileOf(n?.board)?.supply;
     if (!n || !sup) return `${p.node} is not on a board with battery slots.`;
-    const cells = Math.max(0, Math.min(sup.slots, Number(p.cells ?? sup.slots)));
-    const chem = CHEMS.find(c => c[0] === p.chemistry)?.[0] ?? 'Li-ion 18650';
-    fitCells(i, Array.from({ length: sup.slots }, (_, j) => j < cells), Number(p.cell_mah ?? 3000), chem);
+    // Asked only for its charge or cable, the battery that is fitted stays.
+    const state = p.charge_pct != null || p.console_cable != null;
+    if (!state || p.cells != null || !supply(i).batt) {
+      const cells = Math.max(0, Math.min(sup.slots, Number(p.cells ?? sup.slots)));
+      const chem = CHEMS.find(c => c[0] === p.chemistry)?.[0] ?? 'Li-ion 18650';
+      fitCells(i, Array.from({ length: sup.slots }, (_, j) => j < cells), Number(p.cell_mah ?? 3000), chem);
+    }
+    const batt = supply(i).batt;
+    if (!batt) return;
+    if (p.charge_pct != null) batt.cfg.charge = Math.max(0, Math.min(100, Number(p.charge_pct)));
+    if (p.console_cable != null) batt.cfg.cableOut = p.console_cable === 'out';
   },
   'shell.link': p => {
     const a = benchNode(p.a), b = benchNode(p.b);

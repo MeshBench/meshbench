@@ -225,6 +225,7 @@ inputs: Miscellaneous.MeshBenchInputs @ sysbus 0x%X
     port: %d
     gpio0: gpio0
     gpio1: gpio1
+    power: clock
 `, inputsBase, port)
 	if hasMeter {
 		s += "    meter: saadc\n"

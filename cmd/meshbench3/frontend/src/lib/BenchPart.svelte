@@ -3,6 +3,7 @@
   // map, so it has the same properties, with what powers it drawn from the
   // board.
   import { S, toast } from './store.svelte';
+  import BatteryState from './BatteryState.svelte';
   import { MB, W, pairs, removeNode, PARTS, buildFor, supply, addWidget, CHEMS, USBS, fmtHour, PLACES } from './bench.svelte';
   import { P } from './power.svelte';
   import PowerDraw from './PowerDraw.svelte';
@@ -25,10 +26,11 @@
 
 {#if MB.nodes[MB.sel]}
     {@const n = MB.nodes[MB.sel]}
+  {@const asleep = !!P.by[n.name]?.switched_off}
   {@const ls = pairs().filter(l => (l.i === MB.sel || l.j === MB.sel) && l.band !== 'None')}
   {@const Shown = S.guided ? NodeTabs : NodeProps}
   {@const flashed = BV.view?.nodes?.find(x => x.name === n.name)?.flashed}
-  {#if S.guided}<header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={stateOf(n.name) !== 'running'}></i>{n.k === 'o' ? 'Listening' : stateOf(n.name) || 'Not started'}</span>{#if n.k !== 'o'}<span class="chip">{flashed ? "flashed over USB" : n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span>{/if}<span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>{/if}
+  {#if S.guided}<header><small>{PARTS.find(p => p.k === n.k)?.name} on {MB.name}</small><h3>{n.name}</h3><div class="btns"><span class="chip"><i class:off={asleep || stateOf(n.name) !== 'running'}></i>{n.k === 'o' ? 'Listening' : asleep ? 'switched off' : stateOf(n.name) || 'Not started'}</span>{#if n.k !== 'o'}<span class="chip">{flashed ? "flashed over USB" : n.board && n.bbuild ? n.bbuild : n.build ?? buildFor(n.k)}</span>{/if}<span class="chip">{n.board && n.bbuild ? `${boardLabel(n.board)} · emulated` : 'this computer'}</span>{#if n.phone}<span class="chip">phone app over Bluetooth</span>{/if}</div></header>{/if}
   <Shown bench bind:named={n.name} n={{ name: n.name, k: n.k, board: n.board && n.bbuild ? boardLabel(n.board) : 'This computer', version: (n.board && n.bbuild ? n.bbuild : n.build) ?? buildFor(n.k), height: 0, regions: [], hears: ls.length, strong: ls.filter(l => l.band === 'Strong').length, state: stateOf(n.name), why: BV.view?.nodes?.find(x => x.name === n.name)?.stopped_why, flashed, unsaved: unsavedOf(n.name), lost: lostOf(n.name), emulated: !!(n.board && n.bbuild), crash: crashOf(n.name) }}
     onstartup={ls => { const have = new Set((n.script ?? '').split('\n').map(l => l.trim())); const add = [...ls.filter(l => !have.has(l)), ...(have.has('region save') ? [] : ['region save'])]; n.script = [(n.script ?? '').trimEnd(), ...add].filter(Boolean).join('\n'); toast(`${add.length} ${add.length === 1 ? 'line' : 'lines'} added to ${n.name}'s start-up script`); }}
     onsend={(text, ch) => boardSend(n.name, text, ch)}>
@@ -51,6 +53,7 @@
               <label class="mah"><input type="number" min="100" step="100" bind:value={sp.batt.cfg.mah} aria-label="Capacity in mAh" /> mAh</label>
               <span class="dim">{P.by[n.name] ? `${(P.by[n.name].soc * 100).toFixed(P.by[n.name].soc > 0.99 && P.by[n.name].soc < 1 ? 2 : 1)}% now · ${P.by[n.name].avg_ma.toFixed(1)} mA average` : 'full at the start of the run'}</span>
               <button type="button" class="lnk" onclick={() => (W.list = W.list.filter(w => w !== sp.batt))}>Remove</button>
+              <BatteryState w={sp.batt} now={P.by[n.name]?.soc} />
             {:else}<span class="dim">None</span><button type="button" class="btn" onclick={() => addWidget('battery', n.x - 80, n.y + 130, MB.sel)}>Add a battery</button>{/if}
           </div>
           {/if}

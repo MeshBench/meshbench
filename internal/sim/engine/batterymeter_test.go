@@ -51,7 +51,7 @@ func TestBatteryMeterReportsTrueVoltage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("looking up the T-Deck: %v", err)
 	}
-	meter, ok := batteryMeter(board)
+	meter, ok := batteryMeter(board, 0)
 	if !ok {
 		t.Fatal("the T-Deck declares a battery meter; batteryMeter returned none")
 	}

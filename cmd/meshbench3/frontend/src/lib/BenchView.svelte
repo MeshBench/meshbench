@@ -1,5 +1,6 @@
 <script lang="ts">
   import { leaf } from './paths';
+  import BatteryState from './BatteryState.svelte';
   import { plainVersion, usualBuild } from './fwwords';
   import TestBranch from './TestBranch.svelte';
   import DeviceFocus from './DeviceFocus.svelte';
@@ -338,7 +339,7 @@
       {#each W.list as w (w.id)}<Widget {w} {now} />{/each}
       {#each MB.nodes as n, i}{#if n.dev && n.devOpen}<Device {n} {i} {now} />{/if}{#if n.phone}<Device {n} {i} phone />{/if}{/each}
       {#each MB.nodes as n, i}
-        {@const off = isFlat(i) || stateOf(n.name) === 'stopped'}
+        {@const asleep = !!P.by[n.name]?.switched_off}{@const off = isFlat(i) || stateOf(n.name) === 'stopped' || asleep}
         <g data-b={i} style="cursor:grab" opacity={off ? 0.45 : 1}>
           {#if MB.sel === i}<circle cx={n.x} cy={n.y} r="29" fill="none" stroke="#FF7A3D" stroke-width="2" />{/if}
           <circle cx={n.x} cy={n.y} r="23" fill="#13111D" stroke="#3a3456" stroke-width="1.5" />
@@ -350,7 +351,7 @@
           {/if}
           {#if portOf(n.name) && !(n.dev && n.devOpen)}<UsbTag x={n.x} y={n.y + 73} port={portOf(n.name)} />{/if}
         </g>
-        {#if off}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" font-weight="600" fill="#FF5C6C">{!isFlat(i) ? 'off: stopped, or out of power' : supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
+        {#if off}<text x={n.x} y={n.y - 32} text-anchor="middle" font-size="11.5" font-weight="600" fill="#FF5C6C">{asleep ? 'switched off by its firmware' : !isFlat(i) ? 'off: stopped, or out of power' : supply(i).batt ? 'battery flat' : 'no power: no sun, no battery'}</text>{/if}
         <circle cx={n.x + 19} cy={n.y - 19} r="7.5" fill="#24212F" stroke="#7C5CFF" data-h={i} style="cursor:crosshair"><title>Drag to another node to link them</title></circle>
       {/each}
       {#if wiring}{@const w = W.list.find(x => x.id === wiring!.id)}{#if w}<line x1={w.x} y1={w.y} x2={wiring.x} y2={wiring.y} stroke="#F2B705" stroke-width="2" stroke-dasharray="5 4" pointer-events="none" />{/if}{/if}
@@ -389,8 +390,9 @@
         <label class="gl">Kind<select bind:value={pw.cfg.chem}>{#each CHEMS as [c, v]}<option value={c}>{c}, {v} V</option>{/each}</select></label>
         <label class="gl">Capacity, mAh<input type="number" min="100" max="100000" step="100" bind:value={pw.cfg.mah} /></label>
         <div class="btns quick">{#each [1000, 2000, 3000, 6000, 10000] as m}<button type="button" class="chip" aria-pressed={pw.cfg.mah === m} onclick={() => (pw!.cfg.mah = m)}>{m >= 1000 ? m / 1000 + 'k' : m}</button>{/each}</div>
+        <BatteryState w={pw} now={pw.node >= 0 ? P.by[MB.nodes[pw.node].name]?.soc : undefined} />
         {#if pw.node >= 0}{@const pv = P.by[MB.nodes[pw.node].name]}
-          <p class="why">{pv ? `${(pv.soc * 100).toFixed(0)}% now. It starts the run full; the session drains it by the firmware's own airtime and charges it from the panel and USB. At its cut-off the node's firmware stops, and starts again at 20%.` : 'Starts the run full.'}</p>{/if}
+          <p class="why">{pv ? `${(pv.soc * 100).toFixed(0)}% now. The session drains it by the firmware's own airtime and charges it from the panel and USB. At its cut-off the node's firmware stops, and starts again at 20%.` : 'Starts the run full unless you set its charge.'}</p>{/if}
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" onclick={() => { W.list = W.list.filter(w => w.id !== pw!.id); gpop = null; }}>Remove the battery</button><button type="button" class="btn ghost" onclick={() => (gpop = null)}>Done</button></div>
       {:else if pw.type === 'solar'}
         <h5>Solar panel{pw.node >= 0 ? ' on ' + MB.nodes[pw.node].name : ''}</h5>

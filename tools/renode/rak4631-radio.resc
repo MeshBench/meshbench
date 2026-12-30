@@ -3,6 +3,7 @@ i @tools/renode/peripherals/NRF52840_SAADC.cs
 i @tools/renode/peripherals/VirtualSX1262Lib.cs
 i @tools/renode/peripherals/VirtualSX1262Engine.cs
 i @tools/renode/peripherals/VirtualSX1262.cs
+i @tools/renode/peripherals/MeshBenchInputs.cs
 i @tools/renode/peripherals/NRF52840_Clock.cs
 i @tools/renode/peripherals/NRF52840_RealTimeCounter.cs
 i @tools/renode/peripherals/NRF52840_TimerCounter.cs

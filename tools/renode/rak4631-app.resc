@@ -1,3 +1,4 @@
+i @tools/renode/peripherals/MeshBenchInputs.cs
 i @tools/renode/peripherals/NRF52840_Clock.cs
 i @tools/renode/peripherals/NRF52840_RealTimeCounter.cs
 i @tools/renode/peripherals/NRF52840_TimerCounter.cs
