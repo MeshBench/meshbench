@@ -363,6 +363,8 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Waveform mode carries SF5 and SF6.** Every frame at those settings was sent
+  as a bare preamble, and nobody received one
 - **Calculated mode has a receiver clipping.** The setting did nothing there. A
   signal loud enough to clip the receiver now costs a weaker one as much as in
   waveform mode

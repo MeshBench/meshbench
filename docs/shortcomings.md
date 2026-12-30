@@ -320,13 +320,19 @@ measured on a real part. The calculated path does not model it.
 Our demodulator is an ideal dechirp and FFT, and a real chip is not. Measured
 over the whole chain, 64 bytes at CR 4/5, against the level Semtech publishes:
 
-| SF | 7 | 8 | 9 | 10 | 11 | 12 |
-|---|---|---|---|---|---|---|
-| ours is better by | −0.35 dB | −0.14 dB | 0.17 dB | 0.40 dB | 0.61 dB | 1.06 dB |
+| SF | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| ours is better by | −1.03 dB | −0.66 dB | −0.35 dB | −0.14 dB | 0.17 dB | 0.40 dB | 0.61 dB | 1.06 dB |
 
 Waveform mode adds that much noise to each receiver, so both modes lose half of
 those frames at the same level. The signal-to-noise ratio a node reports leaves
-it out. SF5 and SF6 are not measured, and waveform mode cannot code them.
+it out.
+
+SF5 and SF6 frames are laid out as the open-source receiver gr-lora_sdr found an
+SX126x sends them: a header at the full rate, and two blank symbols before the
+data. The length matches RadioLib's time on air. They have not been checked
+against a chip here, as SF7 and up have. How a sync word is sent when it needs
+more values than SF5 or SF6 has is our reading: it wraps.
 
 **Not checked:** a real SX1262 on a bench. The published figure is a typical one,
 and a board adds its own losses.

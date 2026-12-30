@@ -12,7 +12,7 @@ import (
 
 func params() []lora.Params {
 	var out []lora.Params
-	for sf := 7; sf <= 12; sf++ {
+	for sf := 5; sf <= 12; sf++ {
 		for cr := 1; cr <= 4; cr++ {
 			for _, ldro := range []bool{false, true} {
 				for _, crc := range []bool{false, true} {
@@ -85,6 +85,9 @@ func TestSymbolCountMatchesRadioLib(t *testing.T) {
 				crcBits = 16
 			}
 			bits := 8*n + crcBits - 4*p.SF + 8 + 20
+			if p.SF < 7 {
+				bits -= 8
+			}
 			if bits < 0 {
 				bits = 0
 			}

@@ -4,7 +4,7 @@ import "math"
 
 // How a LoRa receiver fails as a signal weakens, for code that has a level and
 // no samples. The shape was measured on this package's own receive chain at
-// SF7 to SF12, 20 to 180 bytes; the level is Semtech's. docs/shortcomings.md
+// SF5 to SF12, 20 to 180 bytes; the level is Semtech's. docs/shortcomings.md
 // has the numbers.
 
 // LimitSNRdB is the published limit: 1% of 64-byte frames at CR 4/5 are lost.
@@ -20,10 +20,10 @@ func LimitSNRdB(sf int) float64 {
 
 // receiveChainLeadDB is how much weaker a frame this package's receive chain
 // decodes than Semtech publishes for the part: 64 bytes at CR 4/5, half lost.
-var receiveChainLeadDB = map[int]float64{7: -0.35, 8: -0.14, 9: 0.17, 10: 0.40, 11: 0.61, 12: 1.06}
+var receiveChainLeadDB = map[int]float64{5: -1.03, 6: -0.66, 7: -0.35, 8: -0.14, 9: 0.17, 10: 0.40, 11: 0.61, 12: 1.06}
 
 // ReceiveChainLeadDB is the noise to add to a receiver's samples for the chain
-// to lose the frames the part would. SF5 and SF6 have not been measured.
+// to lose the frames the part would.
 func ReceiveChainLeadDB(sf int) float64 { return receiveChainLeadDB[sf] }
 
 // DecodeSNRdB is the SNR at which half of these frames decode, and the standard

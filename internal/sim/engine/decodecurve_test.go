@@ -70,6 +70,7 @@ func TestBothModesLoseTheSameFrames(t *testing.T) {
 	for _, c := range []struct{ sf, cr, bytes int }{
 		{8, 4, 80}, {8, 1, 80}, {7, 4, 80}, {7, 1, 180}, {9, 1, 20},
 		{10, 4, 40}, {11, 1, 64}, {12, 1, 64}, {12, 4, 40},
+		{5, 1, 64}, {5, 4, 150}, {6, 1, 64}, {6, 4, 40},
 	} {
 		for _, below := range []float64{0.5, 1.5, 2.5, 3.5} {
 			snr := dsp.LimitSNRdB(c.sf) - below
