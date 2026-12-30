@@ -3,9 +3,9 @@
 Generated. Run `tools/verbdoc/verbdoc.py` to rewrite it and
 `tools/verbdoc/verbdoc.py --check` to fail when it is stale.
 
-The store registers 369 verbs: 314 a script may call and
-55 the workbench calls on itself, which the socket refuses. Of those,
-369 say what they are for and 0 do not yet; the ones that
+The store registers 374 verbs: 317 a script may call and
+57 the workbench calls on itself, which the socket refuses. Of those,
+374 say what they are for and 0 do not yet; the ones that
 do not are marked, and what is printed for them is read out of the handler
 rather than said by it.
 
@@ -2548,6 +2548,95 @@ Allow boards whose wiring nobody has watched boot to run anyway, which is the on
 ```
 
 **Client** `wb.sim.unverified_wiring = bool`
+
+### `traffic.fetch`
+
+Read the last hours of a real network's packets from CoreScope, and carry them here from this moment of the run.
+
+**Takes**
+
+| parameter | type | | what |
+|---|---|---|---|
+| `url` | string | optional, primary | the CoreScope site; absent means the one last looked at for an import |
+| `hours` | number | optional | how far back to read, up to 24; 6 when absent. It plays for as long in the run |
+
+**Answers** `url`, `hours`, `reading`. Answers at once; traffic.status says when it has been read. Each flood is handed to the first repeater here that carried it, whose firmware forwards it by its own rules, so read the regions first. A directed packet is sent once by each repeater here on its route. Traces, and adverts from nodes that are here, are left out. Refused with no imported nodes, and while another read is going.
+
+**Example** - make an import as busy as the real network
+
+```json
+{"id":1,"method":"traffic.fetch","params":{"hours":6,"url":"https://corescope.scotmesh.net"}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.traffic.fetch(url, hours=)`
+
+Planned, not written: no client defines `wb.traffic` yet - carrying the real network's own packets. Call the verb itself in the meantime.
+
+### `traffic.fetched`
+
+**The workbench's own callback. The socket refuses it.**
+
+Take the traffic a worker read.
+
+**Takes** nothing.
+
+**Answers** Internal: the socket cannot reach it.
+
+**Client** none: the network's traffic arriving from CoreScope
+
+### `traffic.reading`
+
+**The workbench's own callback. The socket refuses it.**
+
+Show how far a traffic read has got.
+
+**Takes** nothing.
+
+**Answers** Internal: only the read itself reports this.
+
+**Client** none: a traffic read reporting how far it has got
+
+### `traffic.status`
+
+How much real traffic there is to carry, and how much of it has been.
+
+**Takes** nothing.
+
+**Answers** `url`, `hours`, `total`, `sent`, `nodes`, `per_hour`, `reading`, `failed`. total is zero when nothing is loaded. nodes is how many repeaters here are given any, and failed is why the last read did not work.
+
+**Example** - see how far the traffic has got
+
+```json
+{"id":1,"method":"traffic.status","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.traffic.status()`
+
+Planned, not written: no client defines `wb.traffic` yet - carrying the real network's own packets. Call the verb itself in the meantime.
+
+### `traffic.stop`
+
+Stop carrying the real network's traffic and forget it.
+
+**Takes** nothing.
+
+**Answers** `url`, `hours`, `total`, `sent`, `nodes`, `per_hour`, `reading`, `failed`. Packets already carried stay carried.
+
+**Example** - go back to a quiet network
+
+```json
+{"id":1,"method":"traffic.stop","params":{}}
+```
+
+Not made by the test suite: this call needs more than the two-node headless session the runnable examples go to.
+
+**Client** `wb.traffic.stop()`
+
+Planned, not written: no client defines `wb.traffic` yet - carrying the real network's own packets. Call the verb itself in the meantime.
 
 ## Firmware
 

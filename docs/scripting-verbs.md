@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**314**<!--verbdoc:public--> public verbs a script can call and
-**55**<!--verbdoc:internal--> internal callbacks it cannot, **369**<!--verbdoc:total-->
+**317**<!--verbdoc:public--> public verbs a script can call and
+**57**<!--verbdoc:internal--> internal callbacks it cannot, **374**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **314**<!--verbdoc:public--> public verbs, plus **55**<!--verbdoc:internal-->
-  the workbench keeps to itself, **369**<!--verbdoc:total--> registered in
+- **317**<!--verbdoc:public--> public verbs, plus **57**<!--verbdoc:internal-->
+  the workbench keeps to itself, **374**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -239,6 +239,11 @@ Two verbs are **not** in this table:
 | `sim.step` | — | `now_ms` | `wb.sim.step()` |
 | `sim.toggle` | — | `playing` | `wb.sim.toggle()` |
 | `sim.unverified_wiring` | *a bare string*, `on` bool | `on` | `wb.sim.unverified_wiring = bool` |
+| `traffic.fetch` | *a bare string*, `url` string, `hours` number | `url`, `hours`, `reading` | `wb.traffic.fetch(url, hours=)` - *planned*, no client defines `wb.traffic` yet; call the verb |
+| `traffic.fetched` | — | — | *none* — the network's traffic arriving from CoreScope |
+| `traffic.reading` | — | — | *none* — a traffic read reporting how far it has got |
+| `traffic.status` | — | `url`, `hours`, `total`, `sent`, `nodes`, `per_hour`, `reading`, `failed` | `wb.traffic.status()` - *planned*, no client defines `wb.traffic` yet; call the verb |
+| `traffic.stop` | — | `url`, `hours`, `total`, `sent`, `nodes`, `per_hour`, `reading`, `failed` | `wb.traffic.stop()` - *planned*, no client defines `wb.traffic` yet; call the verb |
 
 ### Firmware
 

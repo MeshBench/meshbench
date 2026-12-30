@@ -1,0 +1,77 @@
+{
+  "traffic.fetch": {
+    "what": "read the last hours of a real network's packets from CoreScope, and carry them here from this moment of the run",
+    "params": [
+      {
+        "name": "url",
+        "type": "string",
+        "primary": true,
+        "what": "the CoreScope site; absent means the one last looked at for an import"
+      },
+      {
+        "name": "hours",
+        "type": "number",
+        "what": "how far back to read, up to 24; 6 when absent. It plays for as long in the run"
+      }
+    ],
+    "returns": [
+      "url",
+      "hours",
+      "reading"
+    ],
+    "answers": "Answers at once; traffic.status says when it has been read. Each flood is handed to the first repeater here that carried it, whose firmware forwards it by its own rules, so read the regions first. A directed packet is sent once by each repeater here on its route. Traces, and adverts from nodes that are here, are left out. Refused with no imported nodes, and while another read is going.",
+    "example": {
+      "params": {
+        "url": "https://corescope.scotmesh.net",
+        "hours": 6
+      },
+      "what": "make an import as busy as the real network"
+    }
+  },
+  "traffic.status": {
+    "what": "how much real traffic there is to carry, and how much of it has been",
+    "params": [],
+    "returns": [
+      "url",
+      "hours",
+      "total",
+      "sent",
+      "nodes",
+      "per_hour",
+      "reading",
+      "failed"
+    ],
+    "answers": "total is zero when nothing is loaded. nodes is how many repeaters here are given any, and failed is why the last read did not work.",
+    "example": {
+      "params": {},
+      "what": "see how far the traffic has got"
+    }
+  },
+  "traffic.stop": {
+    "what": "stop carrying the real network's traffic and forget it",
+    "params": [],
+    "returns": [
+      "url",
+      "hours",
+      "total",
+      "sent",
+      "nodes",
+      "per_hour",
+      "reading",
+      "failed"
+    ],
+    "answers": "Packets already carried stay carried.",
+    "example": {
+      "params": {},
+      "what": "go back to a quiet network"
+    }
+  },
+  "traffic.reading": {
+    "what": "show how far a traffic read has got",
+    "answers": "Internal: only the read itself reports this."
+  },
+  "traffic.fetched": {
+    "what": "take the traffic a worker read",
+    "answers": "Internal: the socket cannot reach it."
+  }
+}

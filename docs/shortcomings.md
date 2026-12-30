@@ -315,8 +315,11 @@ north-west Italy, 28 of 28 messages crossed on a silent network, and 14 of 20
 with somebody else's message about every 12 seconds, which is the rate seen
 there.
 
-**Direction of error: optimistic.** Schedule about as much traffic as the real
-network carries before comparing the two.
+**Direction of error: optimistic**, until the network's own packets are played:
+**Traffic** in Import a network, or `traffic.fetch`. That carries what the site
+heard up to 24 hours back, and has limits of its own. Packets no observer heard
+are missing, and so are traces. Many paths use one-byte hashes, which several
+repeaters share, so some packets start at the wrong one.
 
 Nor does it say how noisy each place is, except where the source does. A
 CoreScope's observers report their own noise floor and are given it, and with

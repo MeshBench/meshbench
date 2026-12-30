@@ -12,6 +12,7 @@
   import Fix from './Fix.svelte';
   import Prop from './Prop.svelte';
   import Split from './Split.svelte';
+  import NetworkTraffic from './NetworkTraffic.svelte';
 
   type Imp = { URL: string; Kind: string; Records: number; Nodes: number; SkippedNoPosition: number; SkippedOutside: number; Uncertain: number; NoiseReported: number; TypicalNoiseDB: number; UnnamedRegions: number };
   type Job = { id: string; what: string; done: number; total: number; finished: boolean; failed: boolean };
@@ -81,6 +82,7 @@
   </div>
   {#if infer?.failed}<Fix status="Reading failed" why="The status line along the bottom says why." icon="reset" word="Again" go={() => run('infer.run', { hours, regions })} />{:else if infer?.finished && shown.UnnamedRegions}<Fix status="{shown.UnnamedRegions} messages carry a region with no name" why="Put the names this network uses in Region names, then read again." />{/if}
 {/if}
+<NetworkTraffic url={shown?.URL ?? ''} />
 {/if}
 
 <style>

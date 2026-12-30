@@ -34,6 +34,9 @@ Espressif's QEMU fork at -35.
   the model agrees with, and how many it says work that were never heard. It
   counts the packets an observer missed, and offers the extra loss that gets as
   many wrong each way
+- **Traffic**, in Import a network: an import can carry the real network's own
+  packets, up to the last 24 hours of them from its CoreScope site, so it is as
+  busy as the real one (`traffic.fetch`)
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)

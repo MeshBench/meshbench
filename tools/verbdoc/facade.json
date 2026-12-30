@@ -88,6 +88,9 @@
     "replay.observers": "wb.replay.observers(url)",
     "replay.fetch": "wb.replay.fetch(observer, day)",
     "replay.source": "wb.replay.source()",
+    "traffic.fetch": "wb.traffic.fetch(url, hours=)",
+    "traffic.status": "wb.traffic.status()",
+    "traffic.stop": "wb.traffic.stop()",
     "board.probe": "wb.boards.probe(board, version)",
     "board.probe_finished": "",
     "sim.start": "wb.sim.start()",
@@ -217,6 +220,8 @@
     "replay.listed": "",
     "replay.fetched": "",
     "replay.reading": "",
+    "traffic.fetched": "",
+    "traffic.reading": "",
     "boundary.set": "wb.boundary.search(query)",
     "boundary.accept": "wb.boundary.accept(name)",
     "boundary.remove": "wb.boundary.remove(name)",
@@ -409,6 +414,8 @@
     "replay.listed": "the observer list arriving from CoreScope",
     "replay.fetched": "a recorded day arriving from CoreScope",
     "replay.reading": "a day fetch reporting how far it has read",
+    "traffic.fetched": "the network's traffic arriving from CoreScope",
+    "traffic.reading": "a traffic read reporting how far it has got",
     "import.set": "the fetch publishing its preview",
     "import.failed": "the fetch reporting a failure",
     "feed.set": "the feed publishing receptions",
@@ -451,6 +458,7 @@
     "boards": "the board-probe verbs; node.device covers a board that is already placed",
     "tests": "a script's own checks, kept with the session and written beside a capture",
     "replay": "flying a recorded day of traffic from a feeder node",
+    "traffic": "carrying the real network's own packets",
     "capture": "frame capture to a pcapng, and the Wireshark launch beside it",
     "endpoints": "the TCP and serial endpoints a node is served on",
     "experiment": "the whole experiment chain, which is the largest thing still only reachable by verb",
@@ -512,6 +520,7 @@
       "prefixes": [
         "sim",
         "replay",
+        "traffic",
         "emu"
       ]
     },

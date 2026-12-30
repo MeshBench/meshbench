@@ -51,6 +51,8 @@ type Sim struct {
 	sendClock sendClock
 	// replay is a recorded day of frames being flown from a feeder node.
 	replay frameReplay
+	// traffic is the real network's own packets being carried here.
+	traffic networkTraffic
 	// tickOwed is simulated time a tick has been given and the engine has not
 	// yet stepped through, because a tick can be shorter than one step.
 	tickOwed uint32
