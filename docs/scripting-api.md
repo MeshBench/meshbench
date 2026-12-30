@@ -671,7 +671,7 @@ report = wb.assertions.check()
 report.write_junit("results.xml")
 
 wb.provisioning.settings
-wb.provisioning.set(loop_detect=..., cad=..., advert_hops=...)
+wb.provisioning.set(loop_detect=..., cad=..., flood_max_advert=...)
 wb.provisioning.apply()
 node.provisioning                    # the exact lines this node is told
 ```

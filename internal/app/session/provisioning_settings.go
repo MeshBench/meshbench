@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MeshBench/meshbench/internal/sim/engine"
 	"github.com/MeshBench/meshbench/internal/world/scenario"
 )
 
@@ -34,9 +35,6 @@ type Provisioning struct {
 	// every node, and DefaultScope makes it the one they originate under.
 	RegionFromArea bool `json:"region_from_area"`
 	DefaultScope   bool `json:"default_scope"`
-	// AdvertHops caps how far an advert floods. Zero leaves the firmware's
-	// own setting alone.
-	AdvertHops int `json:"advert_hops"`
 	// AdvertMinutes is how often a node says it is there, zero-hop.
 	//
 	// Zero, which is MeshCore's own default, and means never. Worth knowing
@@ -47,8 +45,9 @@ type Provisioning struct {
 	// asking it to, which is what the fleet's advert command is for.
 	AdvertMinutes int `json:"advert_minutes"`
 
-	// StaggerMs spreads node starts, because bringing several hundred up in
-	// the same millisecond is a burst no real network ever sees.
+	// StaggerMs is the window node starts are spread over, because bringing
+	// several hundred up in the same millisecond is a burst no real network
+	// ever sees. Zero starts them together.
 	StaggerMs int `json:"stagger_ms"`
 	// FloodMaxAdvert caps how far an advert is relayed. The firmware ships
 	// with 8, which is generous on a town and short on a country: a node
@@ -72,13 +71,17 @@ type Provisioning struct {
 	Extra string `json:"extra"`
 }
 
+// MaxStaggerMs is the widest window node starts can be spread over: every
+// millisecond of it is run by each node before the run begins.
+const MaxStaggerMs = 120_000
+
 // DefaultProvisioning is what the shipped fixtures were built with - the same
 // values the old workbench applies at attach, because a run moved between the
 // two must be the same run.
 func DefaultProvisioning() Provisioning {
 	return Provisioning{
 		SetName: true, SetPosition: true, SetClock: true, SetRadio: true,
-		StaggerMs: 250,
+		StaggerMs: engine.DefaultBootSpreadMs,
 		// 32 against the firmware's default of 8, matching the old
 		// workbench: the cost is airtime on adverts, which are small and
 		// infrequent; the alternative is unroutable nodes on national runs.
@@ -100,8 +103,8 @@ func (p Provisioning) Describe() map[string]any {
 	return map[string]any{
 		"set_name": p.SetName, "set_position": p.SetPosition,
 		"set_clock": p.SetClock, "set_radio": p.SetRadio, "region_from_area": p.RegionFromArea,
-		"default_scope": p.DefaultScope, "advert_hops": p.AdvertHops,
-		"stagger_ms": p.StaggerMs, "extra": p.Extra,
+		"default_scope": p.DefaultScope,
+		"stagger_ms":    p.StaggerMs, "extra": p.Extra,
 		"advert_minutes":   p.AdvertMinutes,
 		"flood_max_advert": p.FloodMaxAdvert, "path_hash_mode": p.PathHashMode,
 		"loop_detect": p.LoopDetect, "cad": p.CadMode,
@@ -169,9 +172,6 @@ func (p Provisioning) CommandsFor(n scenario.Node, at time.Time) []string {
 			mins = 240
 		}
 		out = append(out, fmt.Sprintf("set advert.interval %d", mins))
-	}
-	if p.AdvertHops > 0 {
-		out = append(out, fmt.Sprintf("set advert.hops %d", p.AdvertHops))
 	}
 	if p.FloodMaxAdvert > 0 && n.Kind.Transmits() {
 		out = append(out, fmt.Sprintf("set flood.max.advert %d", p.FloodMaxAdvert))

@@ -724,9 +724,6 @@ long runs of a busy network are limited by memory first.**
   belong to the drawing, in the main window.
 - **On a Wayland desktop a window comes back at its size and not its place**,
   because Wayland does not tell an application where its windows are.
-- **Two boot settings a script can give do nothing useful**: `stagger_ms` never
-  changes when a node starts, and no MeshCore source checked here knows the
-  command `advert_hops` sends.
 
 ---
 

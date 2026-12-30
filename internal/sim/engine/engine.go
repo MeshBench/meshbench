@@ -260,6 +260,9 @@ type Engine struct {
 	// StaggerBoot spreads node start times. On by default: started together,
 	// nodes share a timer phase and their adverts collide for ever.
 	StaggerBoot bool
+	// BootSpreadMs is the window those start times are drawn from. Read when
+	// firmware is attached.
+	BootSpreadMs uint32
 
 	// seen is which payloads each receiver has already had. It is what turns a
 	// delivery count into the number that matters: whether a relay reached
@@ -312,6 +315,7 @@ func New(t propagation.Terrain, c Config) *Engine {
 		profCache:    map[[2]int][]terrain.Point{},
 		emitterNoise: map[int]emitterView{},
 		StaggerBoot:  true,
+		BootSpreadMs: DefaultBootSpreadMs,
 		seen:         map[string]map[uint64]bool{},
 		closing:      make(chan struct{}),
 	}

@@ -28,6 +28,8 @@ the chip and the processor did; the chip model at virtual-sx1262 v1.8.1 and
 Espressif's QEMU fork at -35.
 
 ### Added
+- **Spread of starts**, in Boot settings: the time node starts are spread over
+  (`stagger_ms`). It was kept and never used
 - **Noise floor**, on a node's radio: how noisy the place it stands in is, as the
   real node reports it. A noisy site hears less and is heard as well as before
   (`node.noise`)
@@ -314,6 +316,8 @@ Espressif's QEMU fork at -35.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **`provisioning.set` refuses `advert_hops`**, which sent a command MeshCore does not
+  have. `flood_max_advert` is the limit it has
 - **Results are called an estimate, not a best case.** The excess loss that stands
   in for trees and buildings makes some links too weak: 41 of 91 heard for real in
   Italy came out too weak to work

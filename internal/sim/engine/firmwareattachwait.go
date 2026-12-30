@@ -160,17 +160,20 @@ func exitedBeforeAttaching(ex exiter) error {
 // well distributed for adjacent indices — a plain multiply leaves the low bits
 // correlated, which would stagger nodes into a handful of groups rather than
 // spreading them.
-func bootOffsetMs(seed uint64, i int) uint32 {
+func bootOffsetMs(seed uint64, i int, spreadMs uint32) uint32 {
+	if spreadMs == 0 {
+		return 0
+	}
 	x := seed + uint64(i+1)*0x9E3779B97F4A7C15
 	x ^= x >> 30
 	x *= 0xBF58476D1CE4E5B9
 	x ^= x >> 27
 	x *= 0x94D049BB133111EB
 	x ^= x >> 31
-	return uint32(x % bootSpreadMs)
+	return uint32(x % uint64(spreadMs))
 }
 
-// bootSpreadMs is the window boot offsets are drawn from.
+// DefaultBootSpreadMs is the window boot offsets are drawn from.
 //
 // Two minutes - the repeater's own advert interval - was the right window when
 // the radio was a stub: a node's boot offset costs nothing to simulate if
@@ -183,4 +186,4 @@ func bootOffsetMs(seed uint64, i int) uint32 {
 // the window but that nodes do not all start their advert timers on the same
 // millisecond, which eight seconds breaks just as thoroughly - and MeshCore
 // jitters its adverts on top of this anyway.
-const bootSpreadMs = 8_000
+const DefaultBootSpreadMs = 8_000

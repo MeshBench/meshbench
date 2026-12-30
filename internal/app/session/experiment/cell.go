@@ -49,6 +49,7 @@ func runArm(ctx context.Context, s *session.Sim, e *experiment, arm session.ExpA
 
 	eng := engine.New(s.Terrain(), s.EngineConfig(seed))
 	eng.Env = s.Environment()
+	eng.BootSpreadMs = uint32(s.Provisioning().StaggerMs)
 	// Published while this cell runs, so the workbench draws the run somebody
 	// started: the clock advances, the map shows traffic, the tables fill. It
 	// is still this cell's own engine with its own storage - the isolation that
