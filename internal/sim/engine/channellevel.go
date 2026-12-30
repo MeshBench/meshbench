@@ -43,6 +43,14 @@ func (e *Engine) channelLevel(i int, nodes []*Node, air []transmission) float64 
 	return level
 }
 
+// quietLevel is channelLevel with nothing on the air.
+func (e *Engine) quietLevel(i int) float64 {
+	e.mu.Lock()
+	nodes := append([]*Node(nil), e.nodes...)
+	e.mu.Unlock()
+	return e.channelLevel(i, nodes, nil)
+}
+
 // ChannelLevelForTest is channelLevels for one node, with no firmware in it.
 func (e *Engine) ChannelLevelForTest(now uint32, i int) float64 {
 	return e.channelLevels(now, []ticked{{i: i}})[i]

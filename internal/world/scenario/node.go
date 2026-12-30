@@ -308,6 +308,11 @@ type Node struct {
 	// because a repeater with a masthead preamp and a handheld in a pocket do
 	// not have the same one.
 	NoiseFigureDB float64
+
+	// SiteNoiseDB is how much more noise there is at this place than the
+	// receiver makes by itself: a mast shared with transmitters, or a town. Two
+	// ends of a link with different amounts of it hear each other differently.
+	SiteNoiseDB float64 `json:",omitempty"`
 	// TrueRF asks for waveform verdicts at this receiver even when the run
 	// is in calculated mode - the hybrid the waveform plan describes: a big
 	// mesh priced fast, with full-fidelity reception where it matters.
@@ -430,7 +435,7 @@ func (n Node) Observer() (sdr.Observer, error) {
 		// The observer sees exactly the modelled channel — see
 		// docs/shortcomings.md §1.6 on why that is narrower than a real dongle.
 		SampleRateHz:  n.Radio.BandwidthHz,
-		NoiseFigureDB: n.NoiseFigureDB,
+		NoiseFigureDB: n.NoiseFigureDB + n.SiteNoiseDB,
 	}, nil
 }
 

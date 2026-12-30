@@ -250,6 +250,11 @@ func (e *Engine) refuses(dst *Node, txPHY phy) bool {
 // every result so far has been given the run-wide figure regardless of what its
 // board profile said.
 func (e *Engine) noiseFigOf(n *scenario.Node) float64 {
+	return e.ownNoiseFigOf(n) + n.SiteNoiseDB
+}
+
+// ownNoiseFigOf is noiseFigOf at a place with no noise of its own.
+func (e *Engine) ownNoiseFigOf(n *scenario.Node) float64 {
 	if n.NoiseFigureDB > 0 {
 		return n.NoiseFigureDB
 	}

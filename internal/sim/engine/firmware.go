@@ -263,7 +263,11 @@ func (e *Engine) attach(ctx context.Context, seed uint64, progress func(done, to
 		// timeout sized for that stub failed every node in a 154-node scenario
 		// on a stagger it had happily handled the week before.
 		advCtx, cancel := context.WithTimeout(waits, bootAdvanceTimeout(off))
-		err = fw.Bridge.Advance(advCtx, off)
+		// Told how loud its channel is first: a firmware measures its noise
+		// floor as it starts, and MeshCore's then refuses much louder readings.
+		if err = fw.Bridge.SetChannel(false, e.quietLevel(i)); err == nil {
+			err = fw.Bridge.Advance(advCtx, off)
+		}
 		cancel()
 		if err != nil {
 			_ = fw.Close()

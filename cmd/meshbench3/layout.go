@@ -70,8 +70,8 @@ var modes = []Mode{
 		}},
 		{"Nodes", []Item{
 			{"hw", "Hardware and antenna", "Board, antenna pattern and aim, SD card.",
-				[]string{"node.set_board", "node.antenna", "nodes.antenna", "node.aim", "node.emitter", "node.card", "sim.unverified_wiring"},
-				[]string{"board", "antenna", "yagi", "omni", "aim", "height", "sd card", "hardware", "device", "interference", "emitter"}, nil, false},
+				[]string{"node.set_board", "node.antenna", "nodes.antenna", "node.aim", "node.emitter", "node.noise", "node.card", "sim.unverified_wiring"},
+				[]string{"board", "antenna", "yagi", "omni", "aim", "height", "sd card", "hardware", "device", "interference", "emitter", "noise floor"}, nil, false},
 			{"radio", "Radio and regions", "Modem preset, regions, default scope and flood permissions.",
 				[]string{"radio.preset", "node.radio", "node.radio_adopt", "nodes.regions", "node.regions", "nodes.allow_flood", "companion.scope"},
 				[]string{"frequency", "preset", "spreading factor", "sf", "bandwidth", "scope", "region", "sco", "flood"}, nil, false},

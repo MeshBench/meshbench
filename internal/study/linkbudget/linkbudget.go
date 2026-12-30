@@ -63,15 +63,16 @@ func BandwidthHz(n scenario.Node) float64 {
 	return DefaultBandwidthHz
 }
 
-// NoiseFigDB is the node's own receive noise figure, or the usual one.
+// NoiseFigDB is the node's receive noise figure, or the usual one, and the
+// noise of the place it stands in.
 func NoiseFigDB(n scenario.Node) float64 {
 	if n.NoiseFigureDB > 0 {
-		return n.NoiseFigureDB
+		return n.NoiseFigureDB + n.SiteNoiseDB
 	}
-	return DefaultNoiseFigDB
+	return DefaultNoiseFigDB + n.SiteNoiseDB
 }
 
-// NoiseFloorDBm is the thermal floor in this node's bandwidth.
+// NoiseFloorDBm is the floor in this node's bandwidth.
 func NoiseFloorDBm(n scenario.Node) float64 {
 	return dsp.NoiseFloorDBm(BandwidthHz(n), NoiseFigDB(n))
 }

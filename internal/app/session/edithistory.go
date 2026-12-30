@@ -45,7 +45,7 @@ var editSays = map[string]string{
 	"nodes.place": "place a node", "nodes.duplicate": "duplicate", "nodes.move": "move",
 	"nodes.delete": "remove", "nodes.delete_many": "remove", "nodes.keep": "trim the network",
 	"nodes.undelete": "bring back nodes", "node.rename": "rename", "boundary.prune": "cut to the study area",
-	"node.antenna": "antenna", "nodes.antenna": "antenna", "node.aim": "aim the antenna", "node.emitter": "interference",
+	"node.antenna": "antenna", "nodes.antenna": "antenna", "node.aim": "aim the antenna", "node.emitter": "interference", "node.noise": "noise floor",
 	"node.set_board": "board", "node.set_firmware": "firmware", "node.set_firmware_only": "firmware", "firmware.set": "firmware",
 	"nodes.regions": "regions", "infer.apply": "regions", "nodes.allow_flood": "flood permission",
 	"radio.preset": "radio", "node.radio_adopt": "radio", "node.truerf": "reception model", "node.card": "SD card",
