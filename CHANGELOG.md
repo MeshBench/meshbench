@@ -363,6 +363,14 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Calculated mode was too harsh on weak links.** It lost half the frames at
+  the level where a real radio loses one in a hundred, and hops add up. It now
+  follows the curve measured in waveform mode, so coding rate and packet length
+  change the reach too (#827)
+- **SF10, SF11 and SF12 reach as far as they should in calculated mode.** It
+  dropped everything more than 10 dB under the noise, where they still work
+- **A node finds the channel busy, or its receiver taken, by a frame too weak to
+  read**, as a real one does. The limits for SF5 and SF6 were wrong and are fixed
 - **Networks on one channel are kept apart by their sync word**, in both RF
   modes. Every frame went out with MeshCore's and no receiver looked at it, so
   a MeshCore and a Meshtastic radio on the same settings received each other.

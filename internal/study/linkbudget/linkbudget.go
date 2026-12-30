@@ -68,23 +68,13 @@ func NoiseFloorDBm(n scenario.Node) float64 {
 	return dsp.NoiseFloorDBm(BandwidthHz(n), DefaultNoiseFigDB)
 }
 
-// RequiredSNRDB is what the spreading factor needs to decode.
+// RequiredSNRDB is what the spreading factor needs, by the published limit: a
+// link with no margin over it loses about one frame in a hundred.
 func RequiredSNRDB(n scenario.Node) float64 {
-	switch n.Radio.SpreadFactor {
-	case 7:
-		return -7.5
-	case 8:
-		return -10
-	case 9:
-		return -12.5
-	case 10:
-		return -15
-	case 11:
-		return -17.5
-	case 12:
-		return -20
+	if v, ok := dsp.RequiredSNRdB[n.Radio.SpreadFactor]; ok {
+		return v
 	}
-	return -15
+	return dsp.RequiredSNRdB[10]
 }
 
 // SensitivityDBm is the weakest signal this node can decode.

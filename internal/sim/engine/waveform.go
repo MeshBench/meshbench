@@ -257,10 +257,7 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 			noiseDBm = addDBm(noiseDBm, extra)
 		}
 		// 30 dB under the floor: SF12 decodes at -20 dB SNR, so the cull sits
-		// well below anything the demodulator could conceivably recover. The
-		// calculated path's -10 dB gate would silently discard decodable
-		// SF10+ signals here, which is exactly the class of decision this
-		// mode exists to stop making.
+		// well below anything the demodulator could conceivably recover.
 		if rxDBm <= noiseDBm-30 {
 			continue
 		}
@@ -436,7 +433,8 @@ func (e *Engine) settleWaveform(t transmission, src, dst *Node, c wfCandidate,
 		// held one loud enough to have taken the receiver. Appended to the
 		// demodulator's own account rather than replacing it: the chain says
 		// what it saw, and this says what beat it where that is isolable.
-		class, cause := waveformMissClass(c, r, txPHY.sf)
+		half, _ := dsp.DecodeSNRdB(txPHY.sf, txPHY.codingRate, len(t.frame))
+		class, cause := waveformMissClass(c, r, half)
 		if cause != "" {
 			why += "; " + cause
 		}
