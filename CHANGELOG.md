@@ -363,6 +363,12 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Calculated mode lost far too many packets on a busy mesh.** Two packets at
+  once destroyed each other unless one was 6 dB stronger; measured on real
+  receivers it is 1 dB. A collision with only the start of a packet's long
+  preamble was fatal too, and is harmless. In a test of relays talking over each
+  other it now delivers as many packets as waveform mode, where it managed a
+  little over half (#827)
 - **A node with no noise figure hears as well as the rest.** Turning on the
   receiver's gain boost, as MeshCore does, did nothing for it, so it was 2 dB
   deafer than every other node (#827)

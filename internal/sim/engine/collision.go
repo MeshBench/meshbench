@@ -26,8 +26,8 @@ import (
 )
 
 // corruptedSymbols counts how many of a transmission's symbols were destroyed
-// by co-channel traffic the receiver could not capture over, in the whole
-// packet and in its header block alone.
+// by co-channel traffic the receiver could not capture over, in as much of the
+// packet as it needs and in its header block alone.
 //
 // Overlaps are unioned, not summed: two interferers stamping on the same
 // stretch of a packet destroy it once. Anything the wanted signal leads by the
@@ -42,7 +42,13 @@ import (
 func (e *Engine) corruptedSymbols(rx int, t transmission, wantedDBm float64,
 	concurrent []transmission, nodes []*Node, txPHY phy) (total, header float64) {
 
-	hits := e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY)
+	var hits []span
+	from := neededFromMs(t, txPHY)
+	for _, h := range e.uncapturedSpans(rx, t, wantedDBm, concurrent, nodes, txPHY) {
+		if h.to > from {
+			hits = append(hits, span{max(h.from, from), h.to})
+		}
+	}
 	if len(hits) == 0 {
 		return 0, 0
 	}

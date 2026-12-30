@@ -139,12 +139,18 @@ func (a phy) sweepRate() float64 {
 	return a.bandwidthHz * a.bandwidthHz / math.Pow(2, float64(a.sf))
 }
 
+// neededFromMs is when a frame starts to matter to its receiver, which finds it
+// by the end of a long preamble and can lose the start of it for nothing.
+func neededFromMs(t transmission, p phy) uint32 {
+	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
+	return t.startMs + uint32(float64(max(p.preambleSymbols()-8, 0))*symbolMs)
+}
+
 // spoils reports whether a hit over that stretch of a frame is more than its
-// coding can repair. The start of a long preamble can be lost for nothing: the
-// receiver finds the frame by the end of it.
+// coding can repair.
 func spoils(t transmission, hit span, p phy) bool {
 	symbolMs := 1000 * math.Pow(2, float64(p.sf)) / p.bandwidthHz
-	needed := float64(t.startMs) + float64(max(p.preambleSymbols()-8, 0))*symbolMs
-	_, survives := survivesCorruption((float64(hit.to)-max(float64(hit.from), needed))/symbolMs, p.codingRate)
+	lostMs := float64(hit.to) - float64(max(hit.from, neededFromMs(t, p)))
+	_, survives := survivesCorruption(lostMs/symbolMs, p.codingRate)
 	return !survives
 }
