@@ -197,7 +197,6 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		if extra := e.emitterNoiseAt(i); !math.IsInf(extra, -1) {
 			noiseDBm = addDBm(noiseDBm, extra)
 		}
-		required := requiredSNRdB(txPHY.sf)
 
 		loss, ok := e.pathLoss(t.from, i)
 		if !ok {
@@ -209,17 +208,9 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		}
 
 		rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-		// The noise floor fluctuates run to run, so a link within a couple of
-		// dB of threshold decodes one seed and misses the next - which is the
-		// whole reason a sweep repeats an arm over several seeds and reads the
-		// spread. Without a draw here the calculated path was a pure function
-		// of geometry: every seed produced the identical run, rx_spread was
-		// structurally zero, and the number every experiment delta is measured
-		// against could never be observed (#671). The waveform path already
-		// draws its receiver noise per packet-receiver pair; this gives the
-		// calculated path the same stochasticity at the decision, no waveform.
-		noiseDBm += thermalNoiseSigmaDB *
-			dsp.Philox{Seed: e.Config.Seed}.NormalAt(t.packetID*0x9E3779B97F4A7C15+uint64(i))
+		// Seeded per packet and receiver, so runs repeat and seeds differ.
+		required, lockable := neededSNRdB(txPHY, len(t.frame),
+			dsp.Philox{Seed: e.Config.Seed}.NormalAt(t.packetID*0x9E3779B97F4A7C15+uint64(i)))
 		snr := rxDBm - noiseDBm
 
 		// Interference from anything else that was on the air during this
@@ -289,7 +280,7 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 		rec := capture.Reception{
 			PacketID: t.packetID, FromNode: src.specRef().Name, ToNode: dst.specRef().Name,
 			RSSIdBm: dsp.ReportRSSIdBm(rxDBm), SNRdB: reported,
-			Offered: rxDBm > noiseDBm-10,
+			Offered: snr > dsp.TraceSNRdB(txPHY.sf),
 		}
 		if e.refuses(dst, txPHY) {
 			e.refuse(t, src, dst, txPHY, rec.Offered && !deaf && held == "")
@@ -365,14 +356,17 @@ func (e *Engine) deliver(t transmission, concurrent []transmission, cache modCac
 			// and counting it as nearly-decoded would overstate what sensitivity
 			// buys on exactly the crowded mesh where the question is asked.
 			e.sens.note(effective-required, false)
-			why, class := weakMissCause(snr, effective, required, interferenceDBm, e.Config.SF)
+			why, class := weakMissCause(snr, effective, required, interferenceDBm, txPHY.sf)
 			e.record(Event{AtMs: t.endMs, Kind: "miss", From: src.specRef().Name, To: dst.specRef().Name,
 				PacketID: t.packetID, MessageID: t.payload, Outcome: rec.Outcome,
 				SNRdB: reported, Frame: t.frame, Class: class, Detail: why})
 			// Only while the demodulator is free: one following another frame
 			// has that frame's flags up, and that frame says how it ended.
 			if dst.Firmware != nil && held == "" {
-				why := e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, headerDamaged)
+				why := firmware.FailedNoLock
+				if snr >= lockable {
+					why = e.weakFailure(i, t, rxDBm, concurrent, nodes, txPHY, headerDamaged)
+				}
 				if err := dst.Firmware.Bridge.DeliverFailed(t.frame, why); err != nil {
 					e.Ledger.Record(rec)
 					e.captureWrite(t, src, dst, txPHY, rec)

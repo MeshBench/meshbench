@@ -16,6 +16,8 @@ import (
 // factors as well as the absolute values — the 2.5 dB per SF step is the part
 // that falls straight out of the physics.
 var RequiredSNRdB = map[int]float64{
+	5:  -2.5,
+	6:  -5.0,
 	7:  -7.5,
 	8:  -10.0,
 	9:  -12.5,

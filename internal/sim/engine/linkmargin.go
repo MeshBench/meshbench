@@ -74,7 +74,7 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			rxDBm := e.rxPowerDBm(nodes, from, to, loss)
 			out = append(out, LinkMargin{
 				From: from, To: to,
-				MarginDB: rxDBm - noiseDBm - requiredSNRdB(txPHY.sf),
+				MarginDB: rxDBm - noiseDBm - dsp.LimitSNRdB(txPHY.sf),
 			})
 		}
 	}

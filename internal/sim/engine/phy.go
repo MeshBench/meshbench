@@ -278,13 +278,12 @@ func (e *Engine) phyOf(n *scenario.Node) phy {
 	return p
 }
 
-// requiredSNRdB is Semtech's published demodulator floor, which the modem has
-// been measured against to within 1.6 dB (docs/shortcomings.md).
-func requiredSNRdB(sf int) float64 {
-	if v, ok := dsp.RequiredSNRdB[sf]; ok {
-		return v
-	}
-	return -20
+// neededSNRdB is what one receiver needs to decode one frame, and to lock on to
+// it, in the calculated path. luck is a standard normal draw: the same link
+// near its limit decodes one frame and loses the next.
+func neededSNRdB(p phy, frameBytes int, luck float64) (decode, lock float64) {
+	half, spread := dsp.DecodeSNRdB(p.sf, p.codingRate, frameBytes)
+	return half + spread*luck, dsp.PreambleSNRdB(p.sf) + spread*luck
 }
 
 // payloadID identifies a message by its content, across every hop it takes.

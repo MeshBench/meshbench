@@ -201,16 +201,9 @@ a real path better than we predict.
 `N = −174 + 10·log₁₀(BW) + NF` for the mean. No impulsive noise, no elevated
 man-made noise floor, no adjacent-channel interference, no intermodulation.
 
-The floor is that mean plus a short-term fluctuation: the calculated path draws
-a Gaussian of **σ = 2 dB** per reception, seeded from the run, and adds it to
-the floor before the decode decision. It is what makes a link within a couple
-of dB of threshold decode on one seed and miss on the next, so a sweep's
-`rx_spread` is a measured noise floor rather than a structural zero — without
-it the calculated path is a pure function of geometry and every seed produces
-the identical run. The waveform path needs none of this: it draws real noise
-into the samples. The 2 dB is a deliberately conservative, tunable figure
-(`thermalNoiseSigmaDB` in the engine), the one number in the reception decision
-that is a claim about the air rather than arithmetic.
+A link near its limit still wins some frames and loses others. Waveform mode
+gets that from real noise in the samples; the calculated path draws it from the
+curve in §2.2, seeded from the run.
 
 **Consequence.** A node beside a switch-mode supply, a solar inverter or an EV
 charger sees a noise floor well above thermal, and its *shape* — impulsive,
@@ -299,10 +292,6 @@ waveform mode, because it gives up waiting and looks again. The datasheet says
 to set the two alike and not what happens otherwise, and this has not been
 measured on a real part. The calculated path does not model it.
 
-The calculated path also gives every coding rate the same reach. In waveform
-mode 4/5 needs about 0.9 dB more than 4/8 at SF7 and SF8, for half of 80-byte
-frames to arrive.
-
 **Direction of error: optimistic.**
 
 ---
@@ -356,12 +345,21 @@ from a link-budget SNR against the demodulator floor. It never forms a symbol,
 so there is nothing for FEC to repair and no CRC to fail — a packet is received
 if the margin says so.
 
-**Consequence.** In calculated mode, symbol errors translate to packet errors
-differently from a real chip: FEC repairs scattered errors and interleaving
-spreads bursts, so a real receiver survives some noise realisations that mode
-calls lost and fails some it calls received. That is the price of the speed, and
-it is why every large scenario should run calculated and every claim about
-marginal reception should be re-checked under waveform.
+**What it uses instead** is a curve measured from waveform mode, set at the
+level Semtech publishes: at the limit 1% of 64-byte frames at CR 4/5 are lost,
+half are lost 1.65 dB below it, and nearly all 3.5 dB below.
+
+- CR 4/7 and 4/8 reach 0.75 dB further than 4/5 and 4/6, because they can repair
+  a bit and the others only notice it.
+- A longer frame needs more: about 0.4 dB for each time the length grows 2.7
+  times, half that at 4/7 and 4/8.
+- Half of 8-symbol preambles are found 3 dB below the limit, so a receiver is
+  held, and a channel is busy, for frames it cannot read. Longer preambles are
+  found a little further down, which is not modelled.
+
+`TestBothModesLoseTheSameFrames` holds the two modes to within 25 points of each
+other. The curve is of our own demodulator and has not been measured on a real
+SX1262; only its level is Semtech's, so the 1.6 dB in §2.1 is not in it.
 
 Airtime *is* computed with the coding rate in both modes (§4.1), so timing is
 right either way.
