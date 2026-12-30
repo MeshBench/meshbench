@@ -245,7 +245,7 @@ func (p Provenance) String() string {
 		fit = "excess loss fitted to real receptions"
 	}
 	return "MeshBench: " + p.RFMode + " reception, " + fit +
-		" — a best case; no multipath, no body loss, no oscillator error"
+		" — an estimate; no multipath, no body loss, no oscillator error"
 }
 
 // NameMatch is one answer from a name search, and how sure it is.

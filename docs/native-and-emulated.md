@@ -42,9 +42,9 @@ twelve runs — which read as "the change does nothing" when it actually meant
   take that one. A bug that only appears on ESP32 will not appear here — which
   is what the emulated backend below exists to close, at the cost of about a
   core per node.
-- **The simulator is kinder than the air.** No multipath, no body loss, no
-  oscillator error. Every result is a best case — which is what makes it usable:
-  if it does not work here, it will not work outdoors.
+- **Every result is an estimate.** No multipath and no body loss, and one figure
+  stands in for trees and buildings. A single link can come out too strong or too
+  weak; `shortcomings.md` says by how much.
 
 ## Two ways to run a node: native and emulated
 

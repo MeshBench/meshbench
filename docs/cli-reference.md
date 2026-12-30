@@ -31,9 +31,9 @@ per-user cache directory, which is `~/.cache` on Linux and different elsewhere;
 the binary prints the real path. And **required** in the default column means
 the command refuses to run without it.
 
-Results are a best case. The model has no multipath, bare-earth terrain and an
-idealised demodulator. If it says a link will not work, believe it; if it says a
-link works marginally, go and measure.
+Results are estimates. The model has no multipath, and one figure stands in for
+trees and buildings, so a single link can come out too strong or too weak. Trust
+a comparison more than either number in it, and measure a link that matters.
 
 ## What a flag is for
 

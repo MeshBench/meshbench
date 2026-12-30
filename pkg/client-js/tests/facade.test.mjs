@@ -378,7 +378,7 @@ test("a report carries the provenance, and no assertions is not a pass", async (
     assert.match(String(report), /no assertions, so this run checked nothing/);
     assert.match(String(report), /waveform reception/);
     assert.match(String(report), /excess loss fitted to real receptions/);
-    assert.match(String(report), /a best case; no multipath/);
+    assert.match(String(report), /an estimate; no multipath/);
   });
 });
 

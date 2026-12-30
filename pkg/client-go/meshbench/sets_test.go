@@ -128,7 +128,7 @@ func TestSchedulingAndAsserting(t *testing.T) {
 		t.Errorf("the failure does not name itself: %+v", report.Failures())
 	}
 	// And the caveats travel with the verdict.
-	if !strings.Contains(report.String(), "best case") {
+	if !strings.Contains(report.String(), "an estimate") {
 		t.Errorf("the report does not carry its provenance:\n%s", report)
 	}
 }
@@ -163,7 +163,7 @@ func TestJUnitCarriesTheProvenance(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(raw)
-	for _, want := range []string{"best case", "waveform", "at most 12", `failures="1"`} {
+	for _, want := range []string{"an estimate", "waveform", "at most 12", `failures="1"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the JUnit file does not contain %q:\n%s", want, body)
 		}

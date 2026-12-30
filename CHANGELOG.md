@@ -314,6 +314,9 @@ Espressif's QEMU fork at -35.
   Meshtastic's nRF52 builds run on all six nRF52 boards it is published for.
 
 ### Changed
+- **Results are called an estimate, not a best case.** The excess loss that stands
+  in for trees and buildings makes some links too weak: 41 of 91 heard for real in
+  Italy came out too weak to work
 - **`meshbench workbench` and the clients' `launch` open MeshBench 3**, with its
   flags: `-view`, `-play`, `-fixture`, `-seed` and `-control-socket`. The flags
   that only the MeshBench 2 window had are refused, and `-seed` and

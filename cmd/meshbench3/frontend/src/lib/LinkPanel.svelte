@@ -33,7 +33,7 @@
   <Prop name="From"><select bind:value={a} aria-label="From" title="The node that sends.">{#each names as n}<option>{n}</option>{/each}</select></Prop>
   <Prop name="To"><select bind:value={b} aria-label="To" title="The nodes the first one hears come first, strongest first.">{#each others as n}<option>{n}</option>{/each}</select></Prop>
   {#if l}
-    <dl class="kv" title="Spare signal above what the far end needs to decode; below 0 it can't. A best case: bare earth unless the ground is downloaded, no multipath."><dt>Distance</dt><dd>{l[2].toFixed(1)} km</dd><dt>{b} hears {a}</dt><dd>{db(ab)}</dd><dt>{a} hears {b}</dt><dd>{db(ba)}</dd><dt>Overall</dt><dd>{band(l[3])}</dd></dl>
+    <dl class="kv" title="Spare signal above what the far end needs to decode; below 0 it can't. An estimate: bare earth unless the ground is downloaded, no multipath."><dt>Distance</dt><dd>{l[2].toFixed(1)} km</dd><dt>{b} hears {a}</dt><dd>{db(ab)}</dd><dt>{a} hears {b}</dt><dd>{db(ba)}</dd><dt>Overall</dt><dd>{band(l[3])}</dd></dl>
     <div class="btns"><Act icon="linkb" word="Budget" long="The full budget and terrain cut" tip="Every term each way, and the ground between them." onclick={() => { S.sel = { kind: 'link', i: li }; S.panel = 'props'; }} /></div>
   {:else}
     <p class="dim" role="status">They don't hear each other</p>

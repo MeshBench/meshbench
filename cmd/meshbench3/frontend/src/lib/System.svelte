@@ -81,7 +81,7 @@
         <div class="seg" role="group"><button type="button" aria-pressed={v.lockstep === true} onclick={() => set('emu.lockstep', { on: true })}>In step</button><button type="button" aria-pressed={v.lockstep === false} onclick={() => set('emu.lockstep', { on: false })}>Free running</button></div></div>
       <div class="set"><div><b>ESP32 clock</b><small class="tell">Half speed runs an in-step ESP32 board about twice as fast. Its power is still measured, at the rate it ran, but signing and other work takes twice as long as on the real chip. Boards pick this up when they next start.</small></div>
         <div class="seg" role="group"><button type="button" aria-pressed={v.half === false} onclick={() => set('emu.esp32_half_speed', { on: false })}>Full speed</button><button type="button" aria-pressed={v.half === true} onclick={() => set('emu.esp32_half_speed', { on: true })}>Half speed</button></div></div>
-      <div class="set"><div><b>Realism</b><small class="tell">Crystal error, an echo, fading, receiver loss and clipping. All off by default, which is why every result is a best case.</small></div>
+      <div class="set"><div><b>Realism</b><small class="tell">Crystal error, an echo, fading, receiver loss and clipping. All off by default.</small></div>
         <button type="button" class="btn" onclick={() => { F.system = ''; S.form = 'rf.realism'; }}>Set realism…</button></div>
       <div class="set"><div><b>Boards nobody has seen start</b><small class="tell">Some board descriptions have never been watched booting. A mistake in one looks like a node out of range, so they are held back until you allow them. The choice is kept for next time.</small></div>
         <div class="seg" role="group" aria-label="Boards nobody has seen start"><button type="button" aria-pressed={v.untried === false} onclick={() => set('sim.unverified_wiring', { on: false })}>Hold back</button><button type="button" aria-pressed={v.untried === true} onclick={() => set('sim.unverified_wiring', { on: true })}>Let them run</button></div></div>
@@ -131,7 +131,7 @@
       <h3>Help</h3>
       <dl><dt><kbd>{chord('K')}</kbd> or <kbd>/</kbd></dt><dd>Search for anything, in your own words</dd><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt>The clock</dt><dd>Run to a time, then stop</dd><dt>Right-click</dt><dd>What you can do with that node, link or spot</dd><dt><kbd>{chord('O')}</kbd> <kbd>{chord('S')}</kbd></dt><dd>Open and save; the MeshBench mark is the File menu</dd><dt><kbd>{chord('W')}</kbd></dt><dd>Close the bench in front, stopping its firmware</dd></dl>
       <h4>What this run assumes</h4>
-      <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. The air is never kinder than this, so every result is a best case.</p>
+      <p>Bare earth, no multipath, an ideal demodulator unless Realism says otherwise. One figure, the excess loss, stands in for trees and buildings, so a single link can come out too strong or too weak.</p>
       <h4>The manual</h4>
       {#if man?.have}
         <p>A copy is on this computer, taken {man.fetched}, so it opens with no network.</p>

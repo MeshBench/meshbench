@@ -394,7 +394,7 @@ class Provenance:
             else "default excess loss"
         )
         return (
-            f"MeshBench: {self.rf_mode} reception, {fit} — a best case; "
+            f"MeshBench: {self.rf_mode} reception, {fit} — an estimate; "
             "no multipath, no body loss, no oscillator error"
         )
 

@@ -351,11 +351,11 @@ What a page owes its reader:
 - **Airtime must match the firmware's own `getEstAirtimeFor()`.** The firmware's
   CSMA timing is built on it; if our channel disagrees, the two desynchronise
   silently.
-- **The simulator is kinder than the air.** No multipath, no body loss, no
+- **The simulator is not the air.** No multipath, no body loss, no
   oscillator error. Say so in the UI — never let a user assume otherwise, and
-  keep `docs/shortcomings.md` honest as the model changes. The measured biases
-  are nearly all in one direction, which is what makes a result usable: treat it
-  as a best case.
+  keep `docs/shortcomings.md` honest as the model changes. One excess loss stands
+  in for trees and buildings, so a single link can also come out too weak: a
+  result is an estimate, not a best case.
 - **Determinism is a feature.** Same seed, same scenario, same result. Use
   counter-based RNG, never a stateful stream shared across goroutines. **With
   one stated exception: a node running in an emulator.** Its firmware is a
