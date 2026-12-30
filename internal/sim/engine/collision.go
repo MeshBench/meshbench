@@ -41,6 +41,15 @@ type hit struct {
 	noise, steady float64
 }
 
+// The symbols before the data, counted back from it: two upchirps of sync word
+// and two and a quarter downchirps, and the preamble before those.
+const (
+	syncA      = -4
+	syncB      = -3
+	downchirp1 = -2
+	downchirp2 = -1
+)
+
 // syncSymbols is the sync word and the start of frame between the preamble and
 // the header.
 const syncSymbols = 4.25
@@ -74,9 +83,10 @@ func (e *Engine) damageOf(rx int, t transmission, hits []hit, p phy) damage {
 	if len(hits) == 0 || symbolMs <= 0 {
 		return damage{}
 	}
+	blank := float64(dsp.BlankSymbols(p.sf))
 	dataMs, _ := headerBlockMs(t.startMs, p.preambleSymbols()+dsp.BlankSymbols(p.sf), symbolMs)
 	needed := float64(neededFromMs(t, p))
-	lost, noise := map[int]uint64{}, map[int]float64{}
+	lost, noise, part := map[int]uint64{}, map[int]float64{}, map[int]float64{}
 	pick := dsp.Philox{Seed: e.Config.Seed ^ t.packetID*0x9E3779B97F4A7C15}
 	at := func(k int) uint64 { return uint64(rx)<<32 | uint64(uint32(k)) }
 	steady := 0.0
@@ -85,24 +95,34 @@ func (e *Engine) damageOf(rx int, t transmission, hits []hit, p phy) damage {
 		if h.noise > 0 {
 			// Once locked on, a receiver loses nothing with a preamble symbol.
 			// Another frame's chirps there can still take it.
-			from, steady = max(from, dataMs-(syncSymbols+2)*symbolMs), h.steady
+			from, steady = max(from, dataMs-(blank+syncSymbols)*symbolMs), h.steady
 		}
-		for k := int(math.Floor((from - dataMs) / symbolMs)); dataMs+float64(k)*symbolMs < to; k++ {
+		for k := int(math.Floor((from-dataMs)/symbolMs - 1)); ; k++ {
 			start := dataMs + float64(k)*symbolMs
+			if k < 0 {
+				start -= (blank + 0.25) * symbolMs
+			}
+			if start >= to {
+				break
+			}
 			share := (min(to, start+symbolMs) - max(from, start)) / symbolMs
 			switch {
 			case share <= 0:
 			case h.noise > 0:
 				noise[k] += share * h.noise
+				part[k] = min(1, part[k]+share)
 			case h.overDB+20*math.Log10(share) >= 0:
 				lost[k] = pick.BitsAt(at(k))
 			}
 		}
 	}
 	// What the steady noise costs by itself is counted for the whole frame.
-	already := dsp.SymbolLoss(p.sf, steady)
 	for k, n := range noise {
-		if pick.UniformAt(at(k)|1<<63) < dsp.SymbolLoss(p.sf, steady+n)-already {
+		loss := dsp.SymbolLoss
+		if k == syncA || k == syncB {
+			loss = dsp.SyncSymbolLoss
+		}
+		if pick.UniformAt(at(k)|1<<63) < loss(p.sf, steady+n, (steady+n*part[k])/(steady+n))-loss(p.sf, steady, 1) {
 			lost[k] = pick.BitsAt(at(k))
 		}
 	}

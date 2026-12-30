@@ -159,7 +159,7 @@ func Decode(p Params, shifts []int) (payload []byte, ok bool, stats DecodeStats)
 	headed := 0
 	if !p.Implicit {
 		length, cr, hasCRC, hdrOK = parseHeader(hdrNibbles)
-		hdrOK = hdrOK && failed == 0
+		hdrOK = hdrOK && cr >= 1 && cr <= 4
 		headed = headerNibbleCount
 	}
 	stats.HeaderOK = hdrOK
