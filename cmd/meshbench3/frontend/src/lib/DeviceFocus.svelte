@@ -8,6 +8,7 @@
   import { EMU, boardLabel, loadProfiles, profileOf } from './emu.svelte';
   import { apiOf, doit, type Info } from './nodeinfo';
   import Act from './Act.svelte';
+  import BoardCheck from './BoardCheck.svelte';
   import BoardScreen from './BoardScreen.svelte';
   import Debugger from './Debugger.svelte';
   import NodeConsole from './NodeConsole.svelte';
@@ -52,6 +53,7 @@
   {#if emulated}<section class="dev" aria-label="Its screen"><div class="glass"><BoardScreen node={n.name} {api} {prof} running={on} fit /></div></section>{/if}
   <section class="log" aria-label="What it prints"><NodeConsole n={info} {bench} fill /></section>
   <section class="tools">
+    <BoardCheck node={n.name} {api} />
     <div><h4>USB port</h4>
       {#if emulated && !served}<button type="button" class="btn" onclick={() => go('bench.serve', { kind: 'usb' })}>Give it a USB port</button><p class="note">Your computer then sees it as a board on a cable, for uploads and a serial monitor.</p>{/if}
       {#if !emulated}<p class="note">Built for this computer, it has no screen and no port to upload to. Choose a board under Runs on to have both.</p>{/if}

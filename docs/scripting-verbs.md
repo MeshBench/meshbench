@@ -1,8 +1,8 @@
 # Every verb, and the call that covers it
 
 The wire underneath [scripting-api.md](scripting-api.md). The store registers
-**312**<!--verbdoc:public--> public verbs a script can call and
-**54**<!--verbdoc:internal--> internal callbacks it cannot, **366**<!--verbdoc:total-->
+**313**<!--verbdoc:public--> public verbs a script can call and
+**54**<!--verbdoc:internal--> internal callbacks it cannot, **367**<!--verbdoc:total-->
 in total, plus the two the socket answers itself, with what each reads, what
 each returns, and which façade call reaches it.
 
@@ -77,8 +77,8 @@ Two verbs are **not** in this table:
 
 ## What this table shows about the surface
 
-- **312**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
-  the workbench keeps to itself, **366**<!--verbdoc:total--> registered in
+- **313**<!--verbdoc:public--> public verbs, plus **54**<!--verbdoc:internal-->
+  the workbench keeps to itself, **367**<!--verbdoc:total--> registered in
   total. The façade covers the public verbs, over roughly 60 calls once
   objects and properties absorb them.
 - **The naming is not regular.** `node.*` and `nodes.*` are both node verbs and
@@ -191,6 +191,7 @@ Two verbs are **not** in this table:
 | `bluetooth.pin` | *a bare string*, `node` string, `pin` string | `node`, `state`, `why`, `address`, `paired` | `node.device.type_bluetooth_pin(pin)` |
 | `bluetooth.state` | *a bare string*, `node` string | `count`, `connections`, `paused` | `node.device.bluetooth_state()` |
 | `bluetooth.update` | *a bare string*, `node` string, `path` string | `node`, `state`, `why`, `address`, `paired`, `sent`, `total` | `node.device.update_over_bluetooth(path)` |
+| `board.check` | *a bare string*, `node` string | `node`, `board`, `running`, `settled`, `summary`, `counts`, `rows` | `node.device.check()` |
 | `board.key` | `node` string, `text` string | `node`, `typed` | `node.device.type(text)` |
 | `board.matrix` | *a bare string*, `version` string | `version`, `boards` | `wb.boards.matrix(version)` - *planned*, no client defines `wb.boards` yet; call the verb |
 | `board.press` | `node` string, `pin` number, `down` bool | `node`, `pin`, `down` | `node.device.press(pin, down)  /  .tap(pin)` |

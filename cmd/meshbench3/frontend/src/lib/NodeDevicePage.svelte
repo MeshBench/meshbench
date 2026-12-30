@@ -2,6 +2,7 @@
   // The device a node is: its screen, its card, how it boots.
   import { S } from './store.svelte';
   import { BV } from './board.svelte';
+  import BoardCheck from './BoardCheck.svelte';
   import NodeDevice from './NodeDevice.svelte';
   import { apiOf, doit as run, type Info } from './nodeinfo';
 
@@ -15,7 +16,8 @@
 
 <div class="dev" class:bare={n.emulated || !S.guided}>{#if !n.emulated && S.guided}<div class="scr"><b>{n.name.slice(0, 20)}</b><span>{n.flashed ? 'flashed over USB' : n.version}</span><span>{n.board}</span></div>{/if}<div class="btns"><button type="button" class="btn" onclick={() => doit('board.reset', { node: n.name })}>Reset</button>{#if n.emulated}<button type="button" class="btn" title="Its screen, buttons and wiring in a window of their own, beside the log" onclick={() => doit('node.boardview', { node: n.name })}>Open in its own window</button>{/if}</div></div>
 {#if !n.emulated}<p class="note tell">Built for this computer, it has no screen. Run it on a real board, emulated, to see the one it draws.</p>{/if}
-{#if there}<NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />{:else}<p class="note">Being put on the bench…</p>{/if}
+{#if there}<BoardCheck node={n.name} {api} onradio={() => (S.ntab = 'Radio')} />
+<NodeDevice node={n.name} {api} board={n.board ?? ''} full={!S.guided} emulated={!!n.emulated} running={n.state === 'running'} />{:else}<p class="note">Being put on the bench…</p>{/if}
 
 <style>
   .dev{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--s2);border:1px solid var(--line2);border-radius:min(22px,var(--round));padding:16px}

@@ -58,6 +58,40 @@ func (b Device) Screenshot(ctx context.Context) (Shot, error) {
 	return s, b.n.w.CallInto(ctx, "board.screenshot", map[string]any{"node": b.n.name}, &s)
 }
 
+// BoardCheckRow is one thing a node should have, beside what was found.
+type BoardCheckRow struct {
+	Group    string `json:"group"`
+	Name     string `json:"name"`
+	Where    string `json:"where"`
+	Expected string `json:"expected"`
+	Found    string `json:"found"`
+	// Verdict is "ok", "check", "fault", "waiting", "unwatched" or
+	// "unmodelled". Only "fault" means it cannot work as it is.
+	Verdict string `json:"verdict"`
+	Why     string `json:"why"`
+	See     string `json:"see"`
+}
+
+// BoardCheck is a node compared with what it should be.
+type BoardCheck struct {
+	Board   string `json:"board"`
+	Running bool   `json:"running"`
+	// Settled is false until a node has had time to take its settings; until
+	// then nothing about it is called a fault.
+	Settled bool            `json:"settled"`
+	Summary string          `json:"summary"`
+	Counts  map[string]int  `json:"counts"`
+	Rows    []BoardCheckRow `json:"rows"`
+}
+
+// Check compares what the node's board and network say it should be with what
+// its firmware has really done. It asks the firmware nothing, so it does not
+// disturb a run.
+func (b Device) Check(ctx context.Context) (BoardCheck, error) {
+	var c BoardCheck
+	return c, b.n.w.CallInto(ctx, "board.check", map[string]any{"node": b.n.name}, &c)
+}
+
 // Reset restarts the board, the way pressing its own reset button does.
 //
 // Torn down and built again from the same flash: whatever the firmware wrote

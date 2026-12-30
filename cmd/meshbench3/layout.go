@@ -172,8 +172,8 @@ var modes = []Mode{
 			{"sdr", "SDR source", "A node's antenna as an rtl_tcp source.",
 				[]string{"sdr.serve", "sdr.stop"}, []string{"rtl_tcp", "sdr", "gqrx", "sdr++"}, nil, false},
 			{"board", "Board", "The emulated device: screen, keys, buttons, touch, reset.",
-				[]string{"node.boardview", "board.key", "board.press", "board.touch", "board.reset", "board.probe", "board.matrix"},
-				[]string{"device", "screen", "button", "keyboard", "t-deck", "emulator", "renode"}, nil, false},
+				[]string{"node.boardview", "board.key", "board.press", "board.touch", "board.reset", "board.check", "board.probe", "board.matrix"},
+				[]string{"device", "screen", "button", "keyboard", "t-deck", "emulator", "renode", "wiring", "pins", "check"}, nil, false},
 		}},
 	}},
 	{"system", "System", "Library and settings", []Group{
