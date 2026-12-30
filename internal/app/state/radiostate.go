@@ -42,6 +42,10 @@ type RadioState struct {
 	FreqHz       uint32
 	BandwidthHz  uint32
 	PreambleSyms uint16
+	// SyncWord is as the chip's registers hold it, zero where the node does not
+	// say. InvertIQ is mirrored chirps.
+	SyncWord uint16
+	InvertIQ bool
 	// IRQMask is what the firmware allowed into the chip's interrupt status
 	// register; IRQFlags is what is raised now. The pair tells a node stuck on a
 	// flag from one with nothing to say.

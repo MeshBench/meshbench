@@ -60,6 +60,9 @@ func (e *Engine) LinkMargins() []LinkMargin {
 			if dst.specRef().Kind != scenario.SDRObserver && !txPHY.sameChannel(e.phyAt(dst)) {
 				continue
 			}
+			if e.refuses(dst, txPHY) {
+				continue
+			}
 			loss, ok := e.pathLoss(from, to)
 			if !ok {
 				continue

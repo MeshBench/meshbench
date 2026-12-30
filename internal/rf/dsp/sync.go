@@ -9,8 +9,10 @@
 package dsp
 
 import (
+	"cmp"
 	"math"
 	"math/cmplx"
+	"slices"
 )
 
 // FrameLayout is where a LoRa frame's parts sit in a sample stream, in
@@ -28,7 +30,20 @@ type FrameLayout struct {
 // each nibble times eight, independent of SF - measured off the air from a
 // real SX126x (goldencap capture, 2026-08-18), not taken from any document.
 func StandardSync(sf int) (int, int) {
-	return 1 * 8, 2 * 8
+	return SyncSymbols(PrivateSyncWord)
+}
+
+// PrivateSyncWord is the sync word a chip comes up on, as its two registers
+// hold it: 0x12, with a 4 after each nibble.
+const PrivateSyncWord = 0x1424
+
+// syncStep is how far apart two sync-word symbols are, in bins.
+const syncStep = 8
+
+// SyncSymbols is a sync word, as the chip's registers hold it, as the two
+// symbols sent on air. The low nibble of each register is not sent.
+func SyncSymbols(word uint16) (int, int) {
+	return int(word>>12) * syncStep, int(word>>4&0xF) * syncStep
 }
 
 // sfdSamples is the SFD's length in samples: 2.25 downchirp symbols.
@@ -95,14 +110,30 @@ type Sync struct {
 	PreambleConfidence float64
 }
 
-// Detect finds a frame in iq, or reports that no receiver honestly could.
+// Detect finds a frame in iq that carries layout's sync word, or reports that
+// no receiver honestly could. layout is the receiver's own: its preamble is how
+// long it waits for the frame to start once it has found one. A lock that comes
+// to nothing, or is on another network's frame, starts the search again.
+func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
+	for at := 0; at < len(iq); {
+		s, next, ok := detectFrom(iq, layout, at)
+		if ok || next <= at {
+			return s, ok
+		}
+		at = next
+	}
+	return Sync{}, false
+}
+
+// detectFrom is one attempt at Detect from a sample onwards. When it locks and
+// fails, next is where the receiver starts looking again.
 //
 // The search dechirps symbol-sized windows and looks for the preamble's
 // signature: consecutive windows whose peak bin holds still. The SFD's
 // downchirps then pin the boundary: dechirped against an upchirp reference
 // they peak at the mirrored bin, so bin_up + bin_down separates frequency
 // error from timing error (bin_up = cfo + sto, bin_down = cfo - sto).
-func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
+func detectFrom(iq []complex128, layout FrameLayout, from int) (s Sync, next int, ok bool) {
 	sf := layout.SF
 	n := SamplesPerSymbol(sf)
 	need := PreambleDetectSymbols // consecutive stable windows to call it a preamble
@@ -114,7 +145,7 @@ func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
 	scratch := make([]complex128, n)
 	run, runBin, foundAt := 0, -1, -1
 	var confAtLock float64
-	for at := 0; at+n <= len(iq); at += n {
+	for at := from; at+n <= len(iq); at += n {
 		bin, conf := d.DemodulateSymbolInto(scratch, iq[at:at+n])
 		near := bin == runBin || bin == (runBin+1)%n || (bin+1)%n == runBin
 		if near {
@@ -129,7 +160,7 @@ func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
 		}
 	}
 	if foundAt < 0 {
-		return Sync{}, false
+		return Sync{}, 0, false
 	}
 
 	// The preamble's own bin is cfo+sto folded together; the SFD separates
@@ -139,7 +170,8 @@ func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
 	sfdStart := -1
 	binUp := runBin
 	var binDown int
-	for at := foundAt + need*n; at+n <= len(iq) && at < foundAt+(layout.Preamble+6)*n; at += n {
+	giveUp := foundAt + (layout.Preamble+6)*n
+	for at := foundAt + need*n; at+n <= len(iq) && at < giveUp; at += n {
 		// A window is a downchirp when conjugate-dechirping (multiplying by
 		// the base chirp itself) concentrates its energy - and, decisively,
 		// when it concentrates MORE that way than as an upchirp. A strong
@@ -166,7 +198,7 @@ func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
 		}
 	}
 	if sfdStart < 0 {
-		return Sync{}, false
+		return Sync{}, giveUp, false
 	}
 
 	// Under this dechirp convention, calibrated by test rather than derived
@@ -204,46 +236,84 @@ func Detect(iq []complex128, layout FrameLayout) (Sync, bool) {
 	// the window before it: the true start is preceded by the SFD's
 	// downchirps, which dechirp-as-upchirp into mush; a one-late candidate
 	// is preceded by data symbol zero, which is pristine.
-	bestScore, dataStart := math.Inf(-1), base
-	for _, cand := range [3]int{base - n, base, base + n} {
-		score := upConf(cand) - upConf(cand-n)
-		if score > bestScore {
-			bestScore, dataStart = score, cand
+	//
+	// Near the noise floor that alone picks a start one symbol late about one
+	// time in ten, so the sync word has the last say: it is only where it
+	// should be for the true start.
+	cands := []int{base - n, base, base + n}
+	score := make(map[int]float64, len(cands))
+	for _, c := range cands {
+		score[c] = upConf(c) - upConf(c-n)
+	}
+	slices.SortStableFunc(cands, func(a, b int) int { return cmp.Compare(score[b], score[a]) })
+	for _, c := range cands {
+		start, cfo := alignTo(iq, sf, c, cfo)
+		if syncMatches(iq, layout, start, cfo) {
+			return Sync{DataStart: start, CFOBins: cfo, PreambleConfidence: confAtLock}, 0, true
 		}
 	}
+	return Sync{}, sfdStart + n, false
+}
 
-	// Fine alignment: a boundary off by one sample shifts every data bin by
-	// one and garbles the whole decode, so the coarse estimate is finished
-	// to the sample. At each candidate slip the aligned preamble upchirp
-	// measures cfo - sto and the aligned SFD downchirp measures cfo + sto;
-	// the slip that zeroes the residual sto is the boundary, and the
-	// half-sum there is the exact integer CFO.
-	bestResidual := 1 << 30
-	fineStart, fineCFO := dataStart, cfo
+// alignTo finishes a coarse start to the sample, and the frequency offset with
+// it. A boundary off by one sample shifts every data bin by one and garbles the
+// whole decode. At each slip the aligned preamble upchirp measures cfo - sto
+// and the aligned SFD downchirp measures cfo + sto; the slip that zeroes the
+// residual sto is the boundary, and the half-sum there is the exact CFO.
+func alignTo(iq []complex128, sf, dataStart, cfo int) (start, cfoBins int) {
+	n := SamplesPerSymbol(sf)
+	up, d, scratch := baseFor(sf), Demodulator{SF: sf}, make([]complex128, n)
+	best := 1 << 30
+	start, cfoBins = dataStart, cfo
 	for delta := -2; delta <= 2; delta++ {
 		preAt := dataStart + delta - sfdSamples(sf) - 4*n
-		sfdAt := dataStart + delta - 9*n/4
-		if preAt < 0 || sfdAt < 0 || sfdAt+n > len(iq) {
+		sfdAt := dataStart + delta - sfdSamples(sf)
+		if preAt < 0 || sfdAt+n > len(iq) {
 			continue
 		}
-		binU, _ := d2.DemodulateSymbolInto(scratch, iq[preAt:preAt+n])
+		binU, _ := d.DemodulateSymbolInto(scratch, iq[preAt:preAt+n])
 		for i := 0; i < n; i++ {
 			scratch[i] = iq[sfdAt+i] * up[i]
 		}
 		FFT(scratch)
-		binD := argmax(scratch)
-		suf, sdf := signedBin(binU, n), signedBin(binD, n)
-		residual := sdf - suf
-		if residual < 0 {
-			residual = -residual
-		}
-		if residual < bestResidual {
-			bestResidual = residual
-			fineStart = dataStart + delta
-			fineCFO = (suf + sdf) / 2
+		suf, sdf := signedBin(binU, n), signedBin(argmax(scratch), n)
+		residual := max(sdf-suf, suf-sdf)
+		if residual < best {
+			best, start, cfoBins = residual, dataStart+delta, (suf+sdf)/2
 		}
 	}
-	return Sync{DataStart: fineStart, CFOBins: fineCFO, PreambleConfidence: confAtLock}, true
+	return start, cfoBins
+}
+
+// syncMatches reads the two symbols before the SFD and reports whether they are
+// layout's sync word. Each is one of sixteen values, so the strongest of those
+// is taken rather than the strongest bin.
+func syncMatches(iq []complex128, layout FrameLayout, dataStart, cfoBins int) bool {
+	n := SamplesPerSymbol(layout.SF)
+	at := dataStart - sfdSamples(layout.SF) - 2*n
+	if at < 0 || at+2*n > len(iq) {
+		return false
+	}
+	d := Demodulator{SF: layout.SF}
+	win, spectrum := make([]complex128, n), make([]complex128, n)
+	for i, want := range [2]int{layout.SyncA, layout.SyncB} {
+		copy(win, iq[at+i*n:at+(i+1)*n])
+		CorrectCFO(win, layout.SF, cfoBins)
+		d.DemodulateSymbolInto(spectrum, win)
+		best, got := -1.0, 0
+		for v := 0; v < 16*syncStep; v += syncStep {
+			for _, bin := range [3]int{(v + n - 1) % n, v, v + 1} {
+				c := spectrum[bin]
+				if p := real(c)*real(c) + imag(c)*imag(c); p > best {
+					best, got = p, v
+				}
+			}
+		}
+		if got != want {
+			return false
+		}
+	}
+	return true
 }
 
 // CorrectCFO removes an integer-bin frequency offset in place.

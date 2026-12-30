@@ -363,6 +363,14 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Networks on one channel are kept apart by their sync word**, in both RF
+  modes. Every frame went out with MeshCore's and no receiver looked at it, so
+  a MeshCore and a Meshtastic radio on the same settings received each other.
+  They still fill the channel and collide. A radio on inverted IQ hears only
+  others that are, and a receiver waits by its own preamble setting. An emulated
+  ESP32 board counts as MeshCore's until its emulator is next updated
+- **Waveform mode lost good frames near the limit.** It could start reading one
+  symbol late, on up to one frame in seven at the weakest signal that decodes
 - **Meshtastic on an emulated RAK4631 has working random numbers and
   encryption.** The crypto engine's random number generator never gave the
   firmware any, so setting a region for the first time crashed the board and

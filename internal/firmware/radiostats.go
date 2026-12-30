@@ -61,6 +61,10 @@ type RadioStats struct {
 	FreqHz       uint32
 	BandwidthHz  uint32
 	PreambleSyms uint16
+	// SyncWord is the network's mark, as the chip's two registers hold it, and
+	// zero from a node that does not say. InvertIQ is mirrored chirps.
+	SyncWord uint16
+	InvertIQ bool
 
 	// IRQMask is what the firmware allowed into the chip's interrupt status
 	// register; IRQFlags is what is currently raised. The pair is how a node that

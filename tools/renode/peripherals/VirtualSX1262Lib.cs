@@ -147,6 +147,9 @@ namespace Antmicro.Renode.Peripherals.Radio
         public const int PowerSize = 408;
         // The minor that appended irq_suppressed to vsx_counters.
         public const int AbiIrqSuppressed = 4;
+
+        // The minor that added InvertIq to the state.
+        public const int AbiInvertIq = 6;
         // sizeof(vsx_state) and sizeof(vsx_counters) at AbiNewestMinor, as a C
         // compiler lays them out. Checked on load, so a field mistyped here
         // fails loudly rather than shifting every field after it.
