@@ -20,9 +20,13 @@ type rival struct {
 
 // heardUnder counts the frames of 20 that arrive while a rival is on the air.
 func heardUnder(mode engine.RFMode, r rival, louder float64) int {
+	return heardWith(mode, r, louder, engine.Realism{})
+}
+
+func heardWith(mode engine.RFMode, r rival, louder float64, real engine.Realism) int {
 	heard := 0
 	for seed := uint64(1); seed <= 20; seed++ {
-		e := engine.New(flat{100}, engine.Config{StepMs: 10, Seed: seed * 7919, RFMode: mode})
+		e := engine.New(flat{100}, engine.Config{StepMs: 10, Seed: seed * 7919, RFMode: mode, Realism: real})
 		for i, name := range []string{"a", "b", "rival"} {
 			n := node(name, 56.7, -3.9+[]float64{0, 0.2, 0.4}[i], 14)
 			n.Radio.CentreHz, n.Radio.BandwidthHz = 869.618e6, 62500

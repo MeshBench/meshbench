@@ -363,6 +363,9 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **Calculated mode has a receiver clipping.** The setting did nothing there. A
+  signal loud enough to clip the receiver now costs a weaker one as much as in
+  waveform mode
 - **Radios a little off frequency hear each other, and ones too far off do not.**
   Two radios set 1 kHz apart were deaf to each other, and a crystal could be any
   distance out for nothing. Both now follow the SX1262's limit, a quarter of the

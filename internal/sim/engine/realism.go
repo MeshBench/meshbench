@@ -3,8 +3,8 @@
 // Every effect here defaults off, is switched in the RF Simulation section
 // of Configuration, and is stamped into results with the rest of the run's
 // physics. Waveform mode puts them in the samples. The calculated path takes
-// echoes, fading and receiver loss as decibels; crystal error costs a real
-// receiver nothing until it is too far off to hear, and clipping it does not model.
+// echoes, fading, receiver loss and clipping as decibels; crystal error costs a
+// real receiver nothing until it is too far off to hear.
 package engine
 
 import (
@@ -144,6 +144,18 @@ func (e *Engine) saturate(iq []complex128) {
 			iq[i] = complex(real(v)*scale, imag(v)*scale)
 		}
 	}
+}
+
+// clippedByDB is how much more a signal spoils a weaker one on other settings
+// when it is loud enough to clip the receiver, for the calculated path. Measured
+// on saturate: it starts 1.8 dB below the ceiling and stops at 6.4 dB. A signal
+// alone loses nothing, because a chirp's level never changes.
+func (e *Engine) clippedByDB(dBm float64) float64 {
+	ceiling := e.Config.Realism.SaturationDBm
+	if ceiling == 0 {
+		return 0
+	}
+	return min(max(2.4+1.3*(dBm-ceiling), 0), 6.4)
 }
 
 // SetRealism switches the imperfections live, on the same
