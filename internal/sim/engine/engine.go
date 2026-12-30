@@ -278,6 +278,8 @@ type transmission struct {
 	payload uint64
 	startMs uint32
 	endMs   uint32
+	// lost is which receivers were busy with something else when it came.
+	lost *lostLocks
 }
 
 // New prepares an engine.

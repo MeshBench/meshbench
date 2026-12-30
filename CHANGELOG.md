@@ -363,6 +363,10 @@ Espressif's QEMU fork at -35.
   0x27000 needs left the board waiting in DFU mode.
 
 ### Fixed
+- **A receiver follows one packet at a time, and the right one.** On a busy mesh
+  it could forget what it had been receiving, and then decode two packets at
+  once or lose one to a packet it never had. A node that had just finished
+  sending was also held by packets it had been deaf to
 - **Waveform mode hears no further than the chip's data sheet says.** It was up
   to 1.1 dB too good at SF10 to SF12, and 0.35 dB too deaf at SF7
 - **Crystal error costs nothing, as on a real radio.** With it switched on,

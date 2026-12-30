@@ -46,9 +46,17 @@ func (e *Engine) completeTransmissions(now uint32) error {
 				minStart = s.startMs
 			}
 		}
-		kept := e.recent[:0]
+		reach := minStart
+		// And whatever overlapped one of those: it may have had a receiver
+		// one of them wanted.
 		for _, r := range e.recent {
 			if r.endMs > minStart {
+				reach = min(reach, r.startMs)
+			}
+		}
+		kept := e.recent[:0]
+		for _, r := range e.recent {
+			if r.endMs > reach {
 				kept = append(kept, r)
 			}
 		}
@@ -465,6 +473,7 @@ func (e *Engine) startTransmission(from int, frame []byte, now uint32) {
 	e.packet++
 	id := e.packet
 	t := transmission{
+		lost: &lostLocks{},
 		from: from, packetID: id, frame: frame, payload: payloadID(frame),
 		startMs: now, endMs: now + uint32(airtime),
 	}
