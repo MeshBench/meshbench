@@ -249,10 +249,7 @@ func (e *Engine) waveformCandidates(t transmission, concurrent []transmission,
 			continue
 		}
 		rxDBm := e.rxPowerDBm(nodes, t.from, i, loss)
-		noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
-		if extra := e.emitterNoiseAt(i); !math.IsInf(extra, -1) {
-			noiseDBm = addDBm(noiseDBm, extra)
-		}
+		noiseDBm := e.noiseAt(i, dst, txPHY.bandwidthHz)
 		// 30 dB under the floor: SF12 decodes at -20 dB SNR, so the cull sits
 		// well below anything the demodulator could conceivably recover.
 		if rxDBm <= noiseDBm-30 {

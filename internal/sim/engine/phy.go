@@ -254,6 +254,12 @@ func (e *Engine) noiseFigOf(n *scenario.Node) float64 {
 	return e.Config.NoiseFigDB
 }
 
+// noiseAt is the noise in node i's receiver over a bandwidth: its own, and what
+// the interference sources around it add.
+func (e *Engine) noiseAt(i int, n *Node, bandwidthHz float64) float64 {
+	return addDBm(dsp.NoiseFloorDBm(bandwidthHz, e.noiseFigOf(n.specRef())), e.emitterNoiseAt(i))
+}
+
 // phyOf is the modem the network gives a node, falling back to the scenario's defaults for
 // nodes imported without one.
 func (e *Engine) phyOf(n *scenario.Node) phy {

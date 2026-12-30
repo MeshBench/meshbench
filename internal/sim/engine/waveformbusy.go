@@ -64,7 +64,7 @@ func (e *Engine) waveformBusy(now uint32, nodes []*Node, air []transmission) []b
 				return
 			}
 			n := dsp.SamplesPerSymbol(rxPHY.sf)
-			noiseDBm := dsp.NoiseFloorDBm(rxPHY.bandwidthHz, e.noiseFigOf(dst.specRef()))
+			noiseDBm := e.applyImplementationLoss(e.noiseAt(i, dst, rxPHY.bandwidthHz))
 			window := channel.Observe(txs, channel.Receiver{
 				NoisePowerLinear: math.Pow(10, noiseDBm/10),
 				Seed:             e.Config.Seed,
@@ -120,10 +120,7 @@ func (e *Engine) judgeHybrid(t transmission, rxIdx int, concurrent []transmissio
 	}
 	src := nodes[t.from]
 	rxDBm := e.rxPowerDBm(nodes, t.from, rxIdx, loss)
-	noiseDBm := dsp.NoiseFloorDBm(txPHY.bandwidthHz, e.noiseFigOf(nodes[rxIdx].specRef()))
-	if extra := e.emitterNoiseAt(rxIdx); !math.IsInf(extra, -1) {
-		noiseDBm = addDBm(noiseDBm, extra)
-	}
+	noiseDBm := e.noiseAt(rxIdx, nodes[rxIdx], txPHY.bandwidthHz)
 	if rxDBm <= noiseDBm-30 {
 		return false // nothing recoverable; let the calculated path narrate
 	}

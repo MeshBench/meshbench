@@ -206,7 +206,11 @@ func residual(src, dst Station, r provider.Reception, t propagation.Terrain, p P
 		terrain.MultiEdgeLossDB(profile, src.HeightAGLm, dst.HeightAGLm, p.FreqMHz)
 
 	rxDBm := src.TxPowerDBm + src.gainTowardsDBi(dst) - loss + dst.gainTowardsDBi(src)
-	noiseDBm := dsp.NoiseFloorDBm(p.BandwidthHz, dst.NoiseFigureDB)
+	noiseFig := dst.NoiseFigureDB
+	if noiseFig <= 0 {
+		noiseFig = dsp.DefaultNoiseFigureDB
+	}
+	noiseDBm := dsp.NoiseFloorDBm(p.BandwidthHz, noiseFig)
 	// Clamped, because the thing it is subtracted from is.
 	//
 	// An observed SNR comes off a real modem whose estimator saturates, so a

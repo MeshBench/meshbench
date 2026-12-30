@@ -18,15 +18,10 @@ strength of a simulation.
 MeshBench has two reception models, chosen in Configuration under **RF Simulation** and stamped
 into every result:
 
-**Calculated** (the default): reception is a link-budget SNR against the
-demodulator floor, with concurrent transmissions summed into the noise in
-dBm. Fast, and the mode every large scenario should use. Two known biases:
-any overlap counts as full-length interference however briefly it clipped
-the packet (pessimistic under partial collisions), and there is no capture -
-a strong signal is destroyed by a weak overlap the real chip would ignore
-(measured against waveform mode: on a dense 60-node, 6-simultaneous-sender
-burst, roughly half the collision-affected pairs decode under the waveform
-that calculated calls lost).
+**Calculated** (the default): reception is a link-budget SNR against a curve
+measured from waveform mode (§2.2). Fast, and the mode every large scenario
+should use. Capture, partial overlap and what the coding can repair are rules
+here (§2.3), and none of the optional effects in §1.1 and §1.2 reach it.
 
 **Waveform**: the channel synthesises IQ, every concurrent transmission
 lands in the receiver's window at its true offset, and the verdict is the
@@ -34,9 +29,8 @@ full receive chain - demodulation, Gray, the diagonal deinterleaver, Hamming
 FEC, dewhitening, the explicit header and the payload CRC (internal/rf/lora).
 What reaches MeshCore is the decoded bytes. Capture, partial overlap and
 interference alignment are emergent; a grazing collision that FEC can repair
-is repaired, and the ledger says how many codewords it cost. One remaining
-caveat: the receiver front end models ideal sync (plan W3 grants exact
-timing inside the engine). The bit-level conventions - sync word, Hamming
+is repaired, and the ledger says how many codewords it cost. The receiver finds
+the preamble, the sync word and the timing from the samples too. The bit-level conventions - sync word, Hamming
 parity matrix, whitening, header checksum, payload CRC - have been verified
 against a real SX1262 over the air (tools/goldencap, 2026-08-18): the
 sync-word chirps, the chip's four-XOR parity equations and the CRC's
@@ -64,13 +58,15 @@ looks fine.
 **Direction of error: optimistic.** This is the one to say out loud to anyone
 planning from a result.
 
-Fixing it properly means a tapped-delay-line channel with a fading process per
-tap, which the sample-accurate architecture supports but nothing currently
-builds.
+Waveform mode can add one reflection to every path, and make it fade, from
+Configuration. It is off by default and has no effect in calculated mode. Fixing
+it properly means a tapped-delay-line channel with a fading process per tap.
 
-### 1.2 No frequency error, no oscillator drift
+### 1.2 No frequency error unless you ask for it
 
-We demodulate against a perfect reference chirp. A real SX1262 runs on a crystal
+Every crystal is perfect by default. Waveform mode can give each node its own
+fixed error, from Configuration; calculated mode cannot, and neither has drift.
+A real SX1262 runs on a crystal
 with a few ppm of error, which at 869 MHz is several kHz — a non-trivial
 fraction of a 125 kHz channel — plus drift with temperature over a day.
 
@@ -600,7 +596,7 @@ the same pair and puts it in the status line, the sweep panel prints it beside
 the cost estimate before the run starts, and the results panel repeats it above
 the table. Use native for anything being compared.
 
-### 3.2b A failed frame reaches the chip from interference, and from nothing else
+### 3.2b How a failed frame reaches the chip
 
 A frame a receiver locked onto and lost reaches the firmware's chip as the part
 reports it: a header it could not read raises `HeaderErr` and nothing more, and
@@ -623,16 +619,12 @@ Native builds with strict receive keep the detection flags as the part does:
 and a frame the receiver was not listening for from its preamble to its end is
 not received, so a re-arm or a CAD scan part-way through a frame loses it.
 
-Only a node that says it takes each message is told: a native build whose
-bridge sets the capability bits in its radio stats record. Emulated boards, and
-native builds from before those bits, are told nothing, and their chip clears
-the detection flags when the carrier ends, as before.
+Only a node that says it takes each message is told. Native builds from before
+that are told nothing, and their chip clears the detection flags when the
+carrier ends.
 
-Four things are still kinder than the part:
+Three things are still kinder than the part:
 
-- **Only interference fails a frame.** A signal near the floor that the chip
-  would lock onto and then lose is, in calculated mode, simply not heard. Real
-  radios raise header and CRC errors on weak signals all the time.
 - **The failure arrives when the packet ends.** The calculated path judges a
   reception once the whole packet is on the air, so `HeaderErr` is raised at the
   end of the frame rather than the end of its header.
